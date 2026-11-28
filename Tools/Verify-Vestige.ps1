@@ -17,10 +17,16 @@ succeeded and, unless -BuildOnly is given, at least one test ran and none failed
 A short name for the task, used as the log folder name (letters, digits, - and _).
 
 .PARAMETER Filter
-Which tests to run: Vestige for the whole suite, or Vestige.<Area> for one area.
+Which tests to run: Vestige for the whole suite, or Vestige.<Area> for one area. With -Game it must name an area (Vestige.BagInput).
 
 .PARAMETER BuildOnly
 Build without running the tests.
+
+.PARAMETER Game
+Run the tests in an off-screen game (UnrealEditor.exe -game -RenderOffScreen, saves and config in a folder under the log folder)
+instead of the editor suite, for the test classes that need a game viewport, a local player and Slate focus (the ClientContext
+ones, such as Vestige.BagInput). -Filter must name the area: CQTest's default flags include ClientContext, so an unfiltered run
+would run every editor-suite test in the live game. The summary line starts with "Game tests".
 
 .PARAMETER EngineRoot
 The Unreal Engine install folder (the one that contains Engine). When omitted, the script tries the
@@ -43,6 +49,8 @@ param(
 
 	[switch]$BuildOnly,
 
+	[switch]$Game,
+
 	[string]$EngineRoot,
 
 	[ValidateRange(1, 120)]
@@ -54,7 +62,7 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Uproject = Join-Path $ProjectRoot 'Vestige.uproject'
 $LogDir = Join-Path $ProjectRoot "Saved\AgentWork\$Task"
 $BuildLog = Join-Path $LogDir 'build.log'
-$TestLog = Join-Path $LogDir 'tests.log'
+$TestLog = Join-Path $LogDir $(if ($Game) { 'game-tests.log' } else { 'tests.log' })
 
 function Stop-Verify([string]$Reason)
 {
@@ -142,7 +150,14 @@ $EngineRoot = Resolve-EngineRoot $EngineRoot
 $BuildBat = Join-Path $EngineRoot 'Engine\Build\BatchFiles\Build.bat'
 $EditorCmd = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 
-foreach ($RequiredPath in @($Uproject, $BuildBat, $EditorCmd))
+$EditorExe = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor.exe'
+
+if ($Game -and $Filter -eq 'Vestige')
+{
+	Stop-Verify '-Game needs -Filter Vestige.<Area> (for example Vestige.BagInput): an unfiltered game run would run every editor-suite test in the live game.'
+}
+
+foreach ($RequiredPath in @($Uproject, $BuildBat, $EditorCmd, $EditorExe))
 {
 	if (-not (Test-Path -LiteralPath $RequiredPath))
 	{
@@ -189,8 +204,21 @@ if (Test-Path -LiteralPath $TestLog)
 {
 	Remove-Item -LiteralPath $TestLog
 }
-$TestArguments = "`"$Uproject`" -ExecCmds=`"Automation RunTests $Filter; Quit`" -unattended -nopause -nullrhi -nosplash -testexit=`"Automation Test Queue Empty`" -abslog=`"$TestLog`""
-$TestProcess = Start-Process -FilePath $EditorCmd -ArgumentList $TestArguments -PassThru -WindowStyle Hidden
+if ($Game)
+{
+	# An off-screen game on the farm map. -userdir moves the whole Saved folder under the log folder, so the user's saves are never touched.
+	$UserDir = Join-Path $LogDir 'user'
+	$TestArguments = "`"$Uproject`" /Game/Maps/L_Farm -game -RenderOffScreen -nosound -unattended -nopause -nosplash -userdir=`"$UserDir`" -ExecCmds=`"Automation RunTests $Filter; Quit`" -testexit=`"Automation Test Queue Empty`" -abslog=`"$TestLog`""
+	$TestExecutable = $EditorExe
+	$TestLabel = 'Game tests'
+}
+else
+{
+	$TestArguments = "`"$Uproject`" -ExecCmds=`"Automation RunTests $Filter; Quit`" -unattended -nopause -nullrhi -nosplash -testexit=`"Automation Test Queue Empty`" -abslog=`"$TestLog`""
+	$TestExecutable = $EditorCmd
+	$TestLabel = 'Tests'
+}
+$TestProcess = Start-Process -FilePath $TestExecutable -ArgumentList $TestArguments -PassThru -WindowStyle Hidden
 $null = $TestProcess.Handle
 $TimedOut = $false
 if (-not $TestProcess.WaitForExit($TestTimeoutMinutes * 60 * 1000))
@@ -214,7 +242,7 @@ $FinishedMatch = if (Test-Path -LiteralPath $TestLog) { Select-String -Path $Tes
 $LoggedExitCode = if ($FinishedMatch) { [int]$FinishedMatch.Matches[0].Groups[1].Value } else { $null }
 $ExitDisplay = if ($null -ne $LoggedExitCode) { $LoggedExitCode } else { 'not logged' }
 
-Write-Output "Tests ($Filter): $($Completed.Count) run, $Passed passed, $($Failed.Count) failed, editor exit code $ExitDisplay"
+Write-Output "$TestLabel ($Filter): $($Completed.Count) run, $Passed passed, $($Failed.Count) failed, editor exit code $ExitDisplay"
 Write-Lines 'Failed tests' $FailedNames
 
 if ($TimedOut)

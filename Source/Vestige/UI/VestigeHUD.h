@@ -10,6 +10,8 @@
 #include "VestigeHUD.generated.h"
 
 class AFarmGrid;
+class FNavigationConfig;
+class FSlateUser;
 class AVestigePlayerCharacter;
 class APawn;
 class UFarmField;
@@ -121,6 +123,10 @@ private:
 	/** The layout added to the screen, removed in EndPlay. */
 	UPROPERTY(Transient)
 	TObjectPtr<UVestigeLayoutWidget> Layout;
+
+	/** The navigation config set on the local player's Slate user (Tab is not a navigation key), cleared in EndPlay if still set. */
+	TSharedPtr<FNavigationConfig> NavigationConfig;
+	TWeakPtr<FSlateUser> NavigationUser;
 
 	/** What each feedback report shows. Without it the HUD logs an error and shows no messages. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
