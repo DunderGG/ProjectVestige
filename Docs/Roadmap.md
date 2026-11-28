@@ -55,6 +55,7 @@ All its items are done and listed in [RoadmapArchive.md](RoadmapArchive.md#2-mil
 
 Work outside the milestones' features: the tools, the tests and the rules.
 
+- [ ] Name the failing wave in the duration and channel asserts of `Vestige.Audio.TheMorningSoundsAreShortRetainedOneShots` (`Source/Vestige/Tests/VestigeAudioTests.cpp`), as its null check already does with the path (code review of the morning sounds import, 2026-11-28)
 - [ ] Rename the two event handlers named for when they run, `UFarmingComponent::HandleItemInHandChanged` and `AVestigeHUD::HandleInputMethodChanged`, for what they do ([CodingGuidelines.md, section 2.3](CodingGuidelines.md#23-case-and-wording)), in a small commit of its own (code review of the contamination slice, 2026-11-22)
 - [ ] A docs checker, `Tools/check_docs.py` (standard-library Python, so it runs anywhere, cloud threads included), run by `Tools/Verify-Vestige.ps1` (@DunderGG said yes, 2026-11-26):
    - Every relative link in the repository's Markdown files leads to a file that exists, and every `#section` link to a heading or `<a id>` there. A first run on 2026-11-26 found four broken links in 88 files: `Docs/Systems/14-Audio.md` links `CONTRIBUTING.md`, `LICENSING.md` and `CREDITS.md` one folder too shallow (`../` instead of `../../`), and `Docs/RoadmapSuggestions.md` links `GameDesign.md#farming`, which has no such heading. Fix those four with it. The audit files' links to the old `FarmSim` names are history and stay as they are, so the checker needs a short list of files it skips
