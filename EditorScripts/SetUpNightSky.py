@@ -11,12 +11,16 @@ Run Art/Blender/make_night_sky.py first (with its defaults), so Art/Export/T_Nig
 1. T_NightSky (/Game/Vestige/Textures): imported again from the PNG on every run, then set to BC1 (Default compression,
    no alpha), sRGB, mips, Texture Group Skybox, Wrap in X and Clamp in Y, Never Stream (the material reads the view
    direction, not the dome's UVs, so the streamer can't judge the mip it needs).
-2. M_NightSky (/Game/Vestige/Materials): Opaque, Unlit, Is Sky, Two Sided. Its graph is rebuilt from scratch on every
-   run, with regular nodes only (no Custom node); each step's first node carries a comment saying what the step does:
-   the view direction, the star map's coordinates (the hemisphere layout of make_night_sky.py), the mip from the view,
-   the sample, the stars' strength, and the sky. Emissive is a ReflectionCapturePassSwitch: Default is
-   SkyAtmosphereViewLuminance + SkyAtmosphereLightDiskLuminance (light 0) + stars, Reflection the same without stars,
-   so the sky light and reflections never pick the stars up.
+2. M_NightSky (/Game/Vestige/Materials): the stars only, added over the atmosphere's own sky. Unlit, Additive, Two
+   Sided, Is Sky off; Apply Fogging, Compute Fog Per Pixel and Apply Cloud Fogging on (fog and cloud dim the stars);
+   Translucency Pass Before DOF; depth test on, so terrain and meshes hide the stars; Output Depth and Velocity off and
+   Responsive AA off. A legacy Unlit material with Front Material left unconnected: under Substrate the engine converts
+   it to an Unlit BSDF, so it compiles as an optimized unlit, the one additive case that adds no fog colour of its own
+   (SUBSTRATE_OPTIMIZED_UNLIT, BasePassPixelShader.usf). Its graph is rebuilt from scratch on every run, with regular
+   nodes only (no Custom node); each step's first node carries a comment saying what the step does: the view
+   direction, the star map's coordinates (the hemisphere layout of make_night_sky.py), the mip from the view, the
+   sample, and the stars' strength, which goes to Emissive Color. Nothing else is added: the atmosphere draws the sky
+   and the sun's and moon's disks, and no capture sees the dome.
    Parameters: StarMap (texture), StarBrightness (art, default 1), StarFade (set by code, default 0, so the sky is the
    day sky until the game says otherwise) and HorizonFadeZ (default 0.12, about 7 degrees).
 3. MI_NightSky (/Game/Vestige/Materials): an instance of M_NightSky with StarMap T_NightSky, StarBrightness 0.7 and
@@ -51,6 +55,20 @@ HORIZON_FADE_Z = "HorizonFadeZ"
 DEFAULT_STAR_BRIGHTNESS = 1.0
 INSTANCE_STAR_BRIGHTNESS = 0.7  # variant B as @DunderGG chose it
 HORIZON_FADE_Z_VALUE = 0.12  # the stars fade out over the lowest 7 degrees above the horizon
+
+MATERIAL_SETTINGS = {
+    "blend_mode": unreal.BlendMode.BLEND_ADDITIVE,  # the stars add to the atmosphere's sky behind them
+    "shading_model": unreal.MaterialShadingModel.MSM_UNLIT,  # converted to an Unlit BSDF under Substrate
+    "two_sided": True,  # the camera is inside the dome
+    "is_sky": False,  # a translucent dome, fogged like any far surface
+    "use_translucency_vertex_fog": True,  # Apply Fogging: height fog and aerial perspective dim the stars
+    "compute_fog_per_pixel": True,  # the dome's large triangles would band per-vertex fog
+    "apply_cloud_fogging": True,  # thick cloud hides the stars, thin cloud dims them
+    "translucency_pass": unreal.MaterialTranslucencyPass.MTP_BEFORE_DOF,  # drawn into the scene colour at full resolution
+    "disable_depth_test": False,  # terrain and meshes hide the stars
+    "output_translucent_velocity": False,  # the stars are at infinity: the camera's motion reprojects them
+    "enable_responsive_aa": False,
+}
 
 LIB = unreal.MaterialEditingLibrary
 ASSETS = unreal.EditorAssetLibrary
@@ -228,22 +246,12 @@ def build_graph(material, texture):
                        g.op(unreal.MaterialExpressionDivide, -500, 330, dz, horizon_z))
     strength = g.op(unreal.MaterialExpressionMultiply, -100, 230,
                     g.op(unreal.MaterialExpressionMultiply, -300, 180, brightness, fade), horizon)
-    stars = g.node(unreal.MaterialExpressionMultiply, 100, 0)
+    stars = g.node(unreal.MaterialExpressionMultiply, 100, 0,
+                   "Emissive = the stars only, added over the atmosphere's sky")
     g.connect(star_map, stars, "A", "RGB")
     g.connect(strength, stars, "B")
-
-    # 6. The sky: the atmosphere's colour for this view and the sun's or moon's disk (light 0), plus the stars,
-    #    except in the reflection and sky light captures, which get the sky without the stars.
-    view_luminance = g.node(unreal.MaterialExpressionSkyAtmosphereViewLuminance, 100, -300,
-                            "6. Sky = atmosphere + light 0's disk; stars added only outside reflection and sky light captures")
-    disk = g.node(unreal.MaterialExpressionSkyAtmosphereLightDiskLuminance, 100, -200, light_index=0)
-    sky = g.op(unreal.MaterialExpressionAdd, 350, -250, view_luminance, disk)
-    sky_with_stars = g.op(unreal.MaterialExpressionAdd, 550, -100, sky, stars)
-    switch = g.node(unreal.MaterialExpressionReflectionCapturePassSwitch, 750, -200)
-    g.connect(sky_with_stars, switch, "Default")
-    g.connect(sky, switch, "Reflection")
-    if not LIB.connect_material_property(switch, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
-        fail("Can't connect the switch to Emissive Color")
+    if not LIB.connect_material_property(stars, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+        fail("Can't connect the stars to Emissive Color")
 
 
 def set_up_material(texture):
@@ -261,10 +269,8 @@ def set_up_material(texture):
         if material is None:
             fail("Can't create " + path)
         log("made " + path)
-    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
-    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    material.set_editor_property("two_sided", True)  # the camera is inside the dome
-    material.set_editor_property("is_sky", True)
+    for name, value in MATERIAL_SETTINGS.items():
+        material.set_editor_property(name, value)
     build_graph(material, texture)
     LIB.recompile_material(material)
     save(material)
@@ -297,8 +303,12 @@ def report(texture, material, instance):
                  "address_y", "never_stream"):
         log("fact %s.%s = %s" % (TEXTURE_NAME, name, texture.get_editor_property(name)))
     log("fact %s size = %dx%d" % (TEXTURE_NAME, texture.blueprint_get_size_x(), texture.blueprint_get_size_y()))
-    for name in ("blend_mode", "shading_model", "two_sided", "is_sky"):
+    for name in MATERIAL_SETTINGS:
         log("fact %s.%s = %s" % (MATERIAL_NAME, name, material.get_editor_property(name)))
+    emissive = LIB.get_material_property_input_node(material, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    front = LIB.get_material_property_input_node(material, unreal.MaterialProperty.MP_FRONT_MATERIAL)
+    log("fact %s Emissive Color input = %s, Front Material input = %s (none: the legacy Unlit conversion)" % (
+        MATERIAL_NAME, emissive.get_class().get_name() if emissive else None, front.get_class().get_name() if front else None))
     expressions = LIB.get_material_expressions(material)
     custom = [e for e in expressions if isinstance(e, unreal.MaterialExpressionCustom)]
     log("fact %s nodes = %d, Custom nodes = %d" % (MATERIAL_NAME, len(expressions), len(custom)))

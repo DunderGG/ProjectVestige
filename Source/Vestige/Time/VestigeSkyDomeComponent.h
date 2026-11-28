@@ -11,18 +11,24 @@ class UMaterialInstanceDynamic;
 
 namespace VestigeSkyDome
 {
-	/** Radius of the dome in cm (1,000 km): beyond any level geometry, which the sky pass still depth-tests against. */
+	/**
+	 * Radius of the dome in cm (1,000 km): farther than any level geometry and any cloud front, because cloud fogging
+	 * dims only what is behind the front of the cloud.
+	 */
 	constexpr float Radius = 1.e8f;
+
+	/** Translucency sort priority: the dome draws before other translucent objects, so they sit over the stars. */
+	constexpr int32 TranslucencySortPriority = -100;
 
 	/** Scalar parameter of the sky material that sets how strongly the stars show, 0 to 1. */
 	inline const FName StarFadeParameter(TEXT("StarFade"));
 }
 
 /**
- * The sky around the level: the engine sphere, seen from inside through a Two Sided Is Sky material (the atmosphere's colour, the sun's or
- * moon's disk and the stars), in this component's material slot 0. Set the material on the placed actor; without an
- * Is Sky material the dome stays hidden and the sky is the atmosphere's own, with no stars. Presentation only: it knows
- * no clock, and its owner (AVestigeSkyLighting) tells it how strongly the stars show.
+ * The stars over the atmosphere's sky: the engine sphere, seen from inside through a Two Sided additive unlit material
+ * (the stars only), in this component's material slot 0. Set the material on the placed actor; without an additive
+ * material the dome stays hidden and the sky has no stars. The dome is shown only while the stars are (star fade above 0).
+ * Presentation only: it knows no clock, and its owner (AVestigeSkyLighting) tells it how strongly the stars show.
  */
 UCLASS(ClassGroup = (Time))
 class UVestigeSkyDomeComponent : public UStaticMeshComponent
@@ -37,15 +43,18 @@ public:
 
 	float GetStarFade() const { return StarFade; }
 
-	/** True when the material in slot 0 is an Is Sky material, so the dome replaces the atmosphere's own sky pixels. */
-	bool IsDrawingSky() const;
+	/** True when the material in slot 0 is an additive material, the star material the dome needs. */
+	bool HasStarMaterial() const;
 
 protected:
 	virtual void OnRegister() override;
 	virtual void BeginPlay() override;
 
 private:
-	/** The material in slot 0 with its parameters writable, made once at BeginPlay. Null when the dome isn't drawing sky. */
+	/** Shows the dome only with a star material and a star fade above 0, so it costs nothing by day. */
+	void UpdateVisibility();
+
+	/** The material in slot 0 with its parameters writable, made once at BeginPlay. Null when the dome has no star material. */
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> SkyMaterialInstance;
 
