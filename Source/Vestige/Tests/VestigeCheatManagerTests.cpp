@@ -15,6 +15,9 @@
 #include "Content/VestigeCharacterData.h"
 #include "Farming/VestigeRestComponent.h"
 #include "Game/VestigeGameMode.h"
+#include "Content/VestigeItemData.h"
+#include "Inventory/VestigeInventoryComponent.h"
+#include "Player/VestigePlayerCharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "Player/VestigeCheatManager.h"
@@ -195,6 +198,63 @@ namespace VestigeCheatManagerTests
 				Cheats->SkipToTime(Time);
 				ASSERT_THAT(IsTrue(GetClock().GetTimeOfDay() == Skipped));
 			}
+		}
+
+		/** A cheat manager for a controller with the game's player state and a farmer from the character Blueprint. */
+		UVestigeCheatManager* SpawnCheatsWithFarmer(AVestigePlayerState*& OutPlayerState, AVestigePlayerCharacter*& OutFarmer)
+		{
+			OutPlayerState = &Spawner.SpawnActor<AVestigePlayerState>();
+			OutPlayerState->DispatchBeginPlay();
+			APlayerController& Controller = Spawner.SpawnActor<APlayerController>();
+			Controller.PlayerState = OutPlayerState;
+			UClass* FarmerClass =
+				LoadClass<AVestigePlayerCharacter>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerCharacter.BP_PlayerCharacter_C"));
+			check(FarmerClass);
+			Spawner.SpawnActor<AFarmGrid>().DispatchBeginPlay();
+			OutFarmer = &Spawner.SpawnActor<AVestigePlayerCharacter>(FActorSpawnParameters(), FarmerClass);
+			OutFarmer->DispatchBeginPlay();
+			Controller.Possess(OutFarmer);
+			return NewObject<UVestigeCheatManager>(&Controller);
+		}
+
+		TEST_METHOD(AddItemPutsTheItemsInTheBagAndRefusesWhatItCannotAdd)
+		{
+			AVestigePlayerState* PlayerState = nullptr;
+			AVestigePlayerCharacter* Farmer = nullptr;
+			UVestigeCheatManager* Cheats = SpawnCheatsWithFarmer(PlayerState, Farmer);
+			const UVestigeInventoryComponent* Inventory = UVestigeInventoryComponent::FindForPawn(Farmer);
+			ASSERT_THAT(IsNotNull(Inventory));
+			const FPrimaryAssetId Seeds(UVestigeItemData::AssetType, TEXT("Base.TurnipSeeds"));
+
+			Cheats->AddItem(TEXT("Base.TurnipSeeds"), 5);
+			ASSERT_THAT(IsTrue(Inventory->GetItemCount(Seeds) == 5));
+
+			// A bad count or an unknown item says so and changes nothing.
+			TestRunner->AddExpectedMessagePlain(TEXT("Give a count of 1 or more"), ELogVerbosity::Warning);
+			Cheats->AddItem(TEXT("Base.TurnipSeeds"), 0);
+			TestRunner->AddExpectedMessagePlain(TEXT("There is no item"), ELogVerbosity::Warning);
+			Cheats->AddItem(TEXT("Base.NoSuchItem"), 2);
+			ASSERT_THAT(IsTrue(Inventory->GetItemCount(Seeds) == 5));
+		}
+
+		TEST_METHOD(OpenBagAsksTheFarmerForTheBag)
+		{
+			AVestigePlayerState* PlayerState = nullptr;
+			AVestigePlayerCharacter* Farmer = nullptr;
+			UVestigeCheatManager* Cheats = SpawnCheatsWithFarmer(PlayerState, Farmer);
+			int32 Requests = 0;
+			Farmer->OnBagRequested.AddLambda([&Requests]() { ++Requests; });
+
+			Cheats->OpenBag();
+
+			ASSERT_THAT(IsTrue(Requests == 1));
+		}
+
+		TEST_METHOD(OpenBagWithoutAFarmerSaysSo)
+		{
+			TestRunner->AddExpectedMessagePlain(TEXT("There is no farmer"), ELogVerbosity::Warning);
+
+			SpawnCheats()->OpenBag();
 		}
 
 		TEST_METHOD(AddTrustAndReachMilestoneAskTheirOwners)

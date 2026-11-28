@@ -73,4 +73,19 @@ public:
 	 */
 	UFUNCTION(Exec)
 	void ReachMilestone(FName Tag);
+
+	/**
+	 * Console: AddItem <ItemId> <Count>, for example AddItem Base.TurnipSeeds 5. Adds the item to the player's inventory as a
+	 * pickup does, with the "Added to your bag" message when it starts a stack in the bag. An unknown item, a Count below 1 or a
+	 * full bag logs why and changes nothing.
+	 */
+	UFUNCTION(Exec)
+	void AddItem(FName ItemId, int32 Count);
+
+	/**
+	 * Console: OpenBag. Asks the player's farmer for the bag screen, as the bag key does, so it is refused during a talk. Without
+	 * a farmer it logs why. It lets a script open the bag, for a screenshot of its layout.
+	 */
+	UFUNCTION(Exec)
+	void OpenBag();
 };

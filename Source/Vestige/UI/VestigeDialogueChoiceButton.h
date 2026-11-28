@@ -18,7 +18,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnVestigeChoiceClicked, int32 /* Index */);
  * reports the reply's index; hovering it with the mouse focuses it, so the highlight is always the focused reply: the text takes
  * FocusedColor and the optional marker shows while the button has the focus.
  */
-UCLASS(Abstract)
+UCLASS(Abstract, meta = (DisableNativeTick))
 class UVestigeDialogueChoiceButton : public UCommonButtonBase
 {
 	GENERATED_BODY()

@@ -297,6 +297,63 @@ namespace VestigeItemDataTests
 			ASSERT_THAT(IsTrue(PassesValidation(Crop)));
 		}
 #endif
+
+		TEST_METHOD(TheIconIsInTheIconsBundle)
+		{
+			const UVestigeItemData* Turnip = LoadContent<UVestigeItemData>(TurnipItemId);
+			ASSERT_THAT(IsNotNull(Turnip));
+			ASSERT_THAT(IsFalse(Turnip->GetIcon().IsNull()));
+
+			// The bundle is what lets a widget load the icon by the item's ID without the catalogue ever loading it.
+			const FAssetBundleEntry Icons = UAssetManager::Get().GetAssetBundleEntry(TurnipItemId, TEXT("Icons"));
+			ASSERT_THAT(IsTrue(Icons.AssetPaths.Num() == 1));
+			ASSERT_THAT(IsTrue(FSoftObjectPath(Icons.AssetPaths[0]) == Turnip->GetIcon().ToSoftObjectPath()));
+		}
+
+		TEST_METHOD(EveryBaseItemHasAnIconThatLoads)
+		{
+			TArray<FPrimaryAssetId> Ids;
+			UAssetManager::Get().GetPrimaryAssetIdList(UVestigeItemData::AssetType, Ids);
+			int32 Checked = 0;
+			for (const FPrimaryAssetId& Id : Ids)
+			{
+				if (!Id.PrimaryAssetName.ToString().StartsWith(TEXT("Base.")))
+				{
+					continue;
+				}
+				const UVestigeItemData* Item = LoadContent<UVestigeItemData>(Id);
+				ASSERT_THAT(IsNotNull(Item, *Id.ToString()));
+				ASSERT_THAT(IsFalse(Item->GetIcon().IsNull(), *Id.ToString()));
+				ASSERT_THAT(IsNotNull(Item->GetIcon().LoadSynchronous(), *Id.ToString()));
+				++Checked;
+			}
+			ASSERT_THAT(IsTrue(Checked >= 13));
+		}
+
+#if WITH_EDITOR
+		TEST_METHOD(AnItemWithoutAnIconWarnsButIsValid)
+		{
+			UVestigeItemData& Item = MakeItem();
+			FDataValidationContext Context;
+
+			const EDataValidationResult Result = Item.IsDataValid(Context);
+
+			ASSERT_THAT(IsTrue(Result != EDataValidationResult::Invalid));
+			ASSERT_THAT(IsTrue(Context.GetNumErrors() == 0));
+			ASSERT_THAT(IsTrue(Context.GetNumWarnings() == 1));
+		}
+
+		TEST_METHOD(AnItemWithAnIconDoesNotWarn)
+		{
+			UVestigeItemData& Item = MakeItem();
+			Item.SetIconForTests(TSoftObjectPtr<UTexture2D>(FSoftObjectPath(TEXT("/Game/Vestige/UI/Icons/T_Icon_Turnip.T_Icon_Turnip"))));
+			FDataValidationContext Context;
+
+			Item.IsDataValid(Context);
+
+			ASSERT_THAT(IsTrue(Context.GetNumWarnings() == 0));
+		}
+#endif
 	};
 }
 

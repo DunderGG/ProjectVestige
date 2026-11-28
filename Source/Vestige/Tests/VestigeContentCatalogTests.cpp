@@ -140,6 +140,28 @@ namespace VestigeContentCatalogTests
 			// This test's own game still holds its load.
 			ASSERT_THAT(IsTrue(Catalog->GetLoadHandleForTests()->IsActive()));
 		}
+
+		TEST_METHOD(TheCatalogueLoadsNoIcon)
+		{
+			const TSharedPtr<FStreamableHandle> Handle = Catalog->GetLoadHandleForTests();
+			ASSERT_THAT(IsTrue(Handle.IsValid()));
+			TArray<FSoftObjectPath> Requested;
+			Handle->GetRequestedAssets(Requested);
+
+			// Icons are the widgets' to load: the catalogue holds the items, never their pictures.
+			int32 Icons = 0;
+			for (const FPrimaryAssetId& Id : IdsOfType(UVestigeItemData::AssetType))
+			{
+				const UVestigeItemData* Item = Catalog->Find<UVestigeItemData>(Id);
+				ASSERT_THAT(IsNotNull(Item, *Id.ToString()));
+				if (!Item->GetIcon().IsNull())
+				{
+					ASSERT_THAT(IsFalse(Requested.Contains(Item->GetIcon().ToSoftObjectPath()), *Id.ToString()));
+					++Icons;
+				}
+			}
+			ASSERT_THAT(IsTrue(Icons > 0));
+		}
 	};
 }
 

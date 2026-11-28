@@ -3,10 +3,13 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Characters/VestigeConversationComponent.h"
 #include "Components/ActorTestSpawner.h"
+#include "Content/VestigeCharacterData.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
 #include "CQTest.h"
+#include "Farming/FarmGrid.h"
 #include "Farming/FarmingComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -59,10 +62,12 @@ namespace VestigePlayerCharacterTests
 
 			const TArray<FVestigeKeyHint> Hints = Farmer.GetActionKeyHints(EVestigeHintDevice::KeyboardAndMouse);
 
-			// One hint per action with a description, with its keyboard key: the gamepad keys (X, B) don't show.
-			ASSERT_THAT(IsTrue(Hints.Num() == 2));
+			// One hint per action with a description, with its keyboard key: the gamepad keys (X, B, Y) don't show. The bag ends the list.
+			ASSERT_THAT(IsTrue(Hints.Num() == 3));
 			ASSERT_THAT(IsTrue(Hints[0].Key.ToString() == TEXT("E")));
 			ASSERT_THAT(IsTrue(Hints[1].Key.ToString() == TEXT("F")));
+			ASSERT_THAT(IsTrue(Hints[2].Key.ToString() == TEXT("Tab")));
+			ASSERT_THAT(IsTrue(Hints[2].Action.ToString() == TEXT("Bag")));
 			for (const FVestigeKeyHint& Hint : Hints)
 			{
 				ASSERT_THAT(IsFalse(Hint.Action.IsEmpty()));
@@ -77,9 +82,10 @@ namespace VestigePlayerCharacterTests
 			const TArray<FVestigeKeyHint> GamepadHints = Farmer.GetActionKeyHints(EVestigeHintDevice::Gamepad);
 
 			// The same actions, with the gamepad's keys in their short names.
-			ASSERT_THAT(IsTrue(GamepadHints.Num() == 2));
+			ASSERT_THAT(IsTrue(GamepadHints.Num() == 3));
 			ASSERT_THAT(IsTrue(GamepadHints[0].Key.ToString() == TEXT("X")));
 			ASSERT_THAT(IsTrue(GamepadHints[1].Key.ToString() == TEXT("B")));
+			ASSERT_THAT(IsTrue(GamepadHints[2].Key.ToString() == TEXT("Y")));
 			ASSERT_THAT(IsTrue(KeyboardHints.Num() == GamepadHints.Num()));
 			for (int32 Index = 0; Index < GamepadHints.Num(); ++Index)
 			{
@@ -166,44 +172,32 @@ namespace VestigePlayerCharacterTests
 			ASSERT_THAT(IsTrue(Movement->RotationRate.Yaw > 0.f));
 		}
 
-		TEST_METHOD(HotbarKeyHintsLeaveOutEmptySlots)
+		TEST_METHOD(TheHotbarKeysNameEverySlot)
 		{
 			AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
-			UVestigeItemData& Hoe = Spawner.SpawnObject<UVestigeItemData>();
-			Hoe.SetContentIdForTests(TEXT("Base.Hoe"));
-			UVestigeItemData& Can = Spawner.SpawnObject<UVestigeItemData>();
-			Can.SetContentIdForTests(TEXT("Base.WateringCan"));
-			UVestigeInventoryComponent* Inventory = MakeInventory(Farmer, 12, {&Hoe, &Can});
-			FVestigeInventorySaveData Bag;
-			Bag.Slots = {{0, Hoe.GetContentId(), 1}, {2, Can.GetContentId(), 1}, {10, Hoe.GetContentId(), 1}};
-			Inventory->RestoreFromSaveData(Bag);
 
-			// Slot 1 is empty and slot 10 is past the hotbar, so two hints, for the keys 1 and 3.
-			const TArray<FVestigeKeyHint> Hints = Farmer.GetHotbarKeyHints(*Inventory, EVestigeHintDevice::KeyboardAndMouse);
-			ASSERT_THAT(IsTrue(Hints.Num() == 2));
-			ASSERT_THAT(IsTrue(Hints[0].Key.ToString() == EKeys::One.GetDisplayName(false).ToString()));
-			ASSERT_THAT(IsTrue(Hints[1].Key.ToString() == EKeys::Three.GetDisplayName(false).ToString()));
+			// One text per hotbar slot, the keys 1 to 9, empty slots included (the slot widget shows the key of an empty slot too).
+			const TArray<FText> Keys = Farmer.GetHotbarSlotKeys(EVestigeHintDevice::KeyboardAndMouse);
+			ASSERT_THAT(IsTrue(Keys.Num() == 9));
+			ASSERT_THAT(IsTrue(Keys[0].ToString() == EKeys::One.GetDisplayName(false).ToString()));
+			ASSERT_THAT(IsTrue(Keys[2].ToString() == EKeys::Three.GetDisplayName(false).ToString()));
+
+			// The gamepad has no slot keys: it steps.
+			for (const FText& Key : Farmer.GetHotbarSlotKeys(EVestigeHintDevice::Gamepad))
+			{
+				ASSERT_THAT(IsTrue(Key.IsEmpty()));
+			}
 		}
 
-		TEST_METHOD(TheGamepadHotbarHintIsTheSteppingKeys)
+		TEST_METHOD(TheGamepadHotbarKeysAreTheStepKeys)
 		{
 			AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
-			UVestigeItemData& Hoe = Spawner.SpawnObject<UVestigeItemData>();
-			Hoe.SetContentIdForTests(TEXT("Base.Hoe"));
-			UVestigeInventoryComponent* Inventory = MakeInventory(Farmer, 12, {&Hoe});
 
-			// An empty hotbar has nothing to step through.
-			ASSERT_THAT(IsTrue(Farmer.GetHotbarKeyHints(*Inventory, EVestigeHintDevice::Gamepad).IsEmpty()));
-
-			FVestigeInventorySaveData Bag;
-			Bag.Slots = {{0, Hoe.GetContentId(), 1}, {2, Hoe.GetContentId(), 1}};
-			Inventory->RestoreFromSaveData(Bag);
-
-			// The gamepad has no slot keys, so one hint: the previous and next keys.
-			const TArray<FVestigeKeyHint> Hints = Farmer.GetHotbarKeyHints(*Inventory, EVestigeHintDevice::Gamepad);
-			ASSERT_THAT(IsTrue(Hints.Num() == 1));
-			ASSERT_THAT(IsTrue(Hints[0].Key.ToString() == TEXT("LB / RB")));
-			ASSERT_THAT(IsTrue(Hints[0].Action.ToString() == TEXT("Hotbar")));
+			FText Previous;
+			FText Next;
+			ASSERT_THAT(IsTrue(Farmer.GetHotbarStepKeys(EVestigeHintDevice::Gamepad, Previous, Next)));
+			ASSERT_THAT(IsTrue(Previous.ToString() == TEXT("LB")));
+			ASSERT_THAT(IsTrue(Next.ToString() == TEXT("RB")));
 		}
 
 		TEST_METHOD(WithoutAnInputConfigTheHintsAreEmpty)
@@ -220,7 +214,10 @@ namespace VestigePlayerCharacterTests
 			for (const EVestigeHintDevice Device : {EVestigeHintDevice::KeyboardAndMouse, EVestigeHintDevice::Gamepad})
 			{
 				ASSERT_THAT(IsTrue(Farmer.GetActionKeyHints(Device).IsEmpty()));
-				ASSERT_THAT(IsTrue(Farmer.GetHotbarKeyHints(*Inventory, Device).IsEmpty()));
+				for (const FText& Key : Farmer.GetHotbarSlotKeys(Device))
+				{
+					ASSERT_THAT(IsTrue(Key.IsEmpty()));
+				}
 				ASSERT_THAT(IsTrue(Farmer.GetInteractKey(Device).IsEmpty()));
 			}
 		}
@@ -267,6 +264,71 @@ namespace VestigePlayerCharacterTests
 			ASSERT_THAT(IsTrue(HeldChanges.Num() == 2 && !HeldChanges[1]));
 			ASSERT_THAT(IsTrue(Movement->GetMaxSpeed() == WalkSpeed));
 			Farming->OnToolUseHeldChanged.Remove(Recorder);
+		}
+
+		// ---- The bag key ----
+
+		/** A farmer from the game's Blueprint, possessed by a controller that has a BP_PlayerState, in play. */
+		AVestigePlayerCharacter& SpawnPossessedFarmer(AVestigePlayerState*& OutPlayerState)
+		{
+			UClass* PlayerStateClass = LoadClass<AVestigePlayerState>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerState.BP_PlayerState_C"));
+			check(PlayerStateClass);
+			OutPlayerState = &Spawner.SpawnActor<AVestigePlayerState>(FActorSpawnParameters(), PlayerStateClass);
+			OutPlayerState->DispatchBeginPlay();
+			APlayerController& Controller = Spawner.SpawnActor<APlayerController>();
+			Controller.PlayerState = OutPlayerState;
+			// The farmer's facing comes from the farm grid, so the grid is in play before he is.
+			Spawner.SpawnActor<AFarmGrid>().DispatchBeginPlay();
+			AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
+			Farmer.DispatchBeginPlay();
+			Controller.Possess(&Farmer);
+			return Farmer;
+		}
+
+		TEST_METHOD(TheBagKeyAsksForTheBag)
+		{
+			AVestigePlayerState* PlayerState = nullptr;
+			AVestigePlayerCharacter& Farmer = SpawnPossessedFarmer(PlayerState);
+			int32 Requests = 0;
+			Farmer.OnBagRequested.AddLambda([&Requests]() { ++Requests; });
+
+			Farmer.RequestBag();
+
+			// The farmer knows no widget: the HUD listens and shows the screen.
+			ASSERT_THAT(IsTrue(Requests == 1));
+		}
+
+		TEST_METHOD(TheBagKeyDoesNothingDuringATalk)
+		{
+			AVestigePlayerState* PlayerState = nullptr;
+			AVestigePlayerCharacter& Farmer = SpawnPossessedFarmer(PlayerState);
+			UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Catalog));
+			const UVestigeCharacterData* Hob =
+				Catalog->Find<UVestigeCharacterData>(FPrimaryAssetId(UVestigeCharacterData::AssetType, TEXT("Base.Hob")));
+			ASSERT_THAT(IsNotNull(Hob));
+			UVestigeConversationComponent* Talk = UVestigeConversationComponent::Find(&Farmer);
+			ASSERT_THAT(IsNotNull(Talk));
+			ASSERT_THAT(IsTrue(Talk->StartConversation(Spawner.SpawnActor<AActor>(), *Hob)));
+			int32 Requests = 0;
+			Farmer.OnBagRequested.AddLambda([&Requests]() { ++Requests; });
+
+			Farmer.RequestBag();
+
+			ASSERT_THAT(IsTrue(Requests == 0));
+
+			// After the talk the key works again.
+			Talk->EndConversation();
+			Farmer.RequestBag();
+			ASSERT_THAT(IsTrue(Requests == 1));
+		}
+
+		TEST_METHOD(TheBagKeyIsNamedOnEachDevice)
+		{
+			const AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
+
+			ASSERT_THAT(AreEqual(Farmer.GetBagKey(EVestigeHintDevice::KeyboardAndMouse).ToString(), FString(TEXT("Tab"))));
+			ASSERT_THAT(AreEqual(Farmer.GetBagKey(EVestigeHintDevice::Gamepad).ToString(), FString(TEXT("Y"))));
 		}
 	};
 }

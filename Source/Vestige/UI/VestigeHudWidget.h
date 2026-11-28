@@ -10,6 +10,7 @@
 
 class UTextBlock;
 class UVerticalBox;
+class UVestigeHotbarWidget;
 class UVestigeHudMessageWidget;
 struct FVestigeHudMessage;
 
@@ -42,9 +43,6 @@ public:
 	/** "Coins 250", under the stamina. Does nothing while the widget has no MoneyText. */
 	void SetMoneyText(const FText& Text);
 
-	/** "Bag: Turnip Seeds 9   Turnip 2". */
-	void SetBagText(const FText& Text);
-
 	/** "F Sleep" while an interactable is focused; empty collapses the prompt box. Fires OnPromptChanged. */
 	void SetPromptText(const FText& Text);
 
@@ -55,10 +53,16 @@ public:
 	void SetTileText(const FText& Text);
 
 	/**
-	 * Hides the prompt box and the key hints while a talk runs, and shows them again after: the box has its own hint, and the
-	 * prompt is about the world. The clock, date, stamina and bag stay. Fires OnTalkingChanged.
+	 * Hides the prompt box, the key hints and the hotbar row while a talk runs, and shows them again after: the box has its own
+	 * hint, and the prompt is about the world. The clock, date, stamina and money stay. Fires OnTalkingChanged.
 	 */
 	void SetTalking(bool bInTalking);
+
+	/**
+	 * Hides the same parts while the bag screen is open, which draws a row of its own in the hotbar's place and has its own hint.
+	 * A part stays hidden while either a talk or the bag holds. Fires OnBagOpenChanged.
+	 */
+	void SetBagOpen(bool bInBagOpen);
 
 	/** The input config while the HUD is the active screen: the game's, with the mouse captured and hidden. */
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
@@ -73,6 +77,10 @@ public:
 	TSubclassOf<UVestigeHudMessageWidget> GetMessageWidgetClass() const { return MessageWidgetClass; }
 
 protected:
+	/** After the prompt, key hints and hotbar have been hidden for the bag screen or shown again. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
+	void OnBagOpenChanged(bool bInBagOpen);
+
 	/** After the stamina line has been set: the numbers it shows, for a Blueprint that draws stamina its own way. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnStaminaChanged(int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted);
@@ -89,11 +97,17 @@ private:
 	/** Shows or collapses the prompt box: shown while the prompt has a text and no talk runs. */
 	void ApplyPromptVisibility();
 
+	/** Shows or collapses the prompt box, the key hints and the hotbar: hidden while a talk runs or the bag is open. */
+	void ApplyScreenVisibility();
+
 	/** Whether the prompt has a text to show, kept so a talk can hide the box and give it back. */
 	bool bPromptHasText = false;
 
-	/** Whether a talk runs, which hides the prompt and the key hints. */
+	/** Whether a talk runs, which hides the prompt, the key hints and the hotbar. */
 	bool bTalking = false;
+
+	/** Whether the bag screen is open, which hides the same parts. */
+	bool bBagOpen = false;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StatusText;
@@ -109,9 +123,6 @@ private:
 	TObjectPtr<UTextBlock> MoneyText;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> BagText;
-
-	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> PromptText;
 
 	/**
@@ -120,6 +131,13 @@ private:
 	 */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TileText;
+
+	/**
+	 * The hotbar row and the item-in-hand label (WBP_Hotbar), which finds its own data: this widget only collapses it. Optional, as
+	 * MoneyText is: it was added after WBP_Hud's layout, so a person adds it in the designer.
+	 */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UVestigeHotbarWidget> Hotbar;
 
 	/** The backdrop around PromptText, collapsed while the prompt is empty. */
 	UPROPERTY(meta = (BindWidget))

@@ -6,6 +6,7 @@
 #include "CoreMinimal.h"
 
 class UInputAction;
+enum class ECommonInputType : uint8;
 class UInputMappingContext;
 struct FKey;
 
@@ -25,6 +26,12 @@ enum class EVestigeHintDevice : uint8
 
 namespace VestigeKeyHints
 {
+	/**
+	 * The device whose keys hints name after the player used InputType: the gamepad's after the gamepad, else the keyboard's.
+	 * The game has no touch controls, so a touch leaves the keyboard hints.
+	 */
+	EVestigeHintDevice GetHintDevice(ECommonInputType InputType);
+
 	/**
 	 * The short name a hint shows for Key. Gamepad buttons get the Xbox labels players on Windows expect ("X", "LB"), until
 	 * controller data gives each gamepad its own icons; every other key is its short display name, as "E" or "1".

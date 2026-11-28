@@ -15,15 +15,6 @@ class UVestigeConversationComponent;
 class UVestigeDialogueChoiceButton;
 enum class ECommonInputType : uint8;
 
-namespace VestigeDialogue
-{
-	/**
-	 * The priority of the dialogue box's mapping context: above every context the pawn applies (0 and 1), so while the box is
-	 * open its keys win over the pawn's actions on the shared keys (F, Space, gamepad A and B). Systems.md, section 6.
-	 */
-	constexpr int32 InputMappingPriority = 100;
-}
-
 /**
  * The dialogue box: the base of WBP_Dialogue (Content/Vestige/UI), a Common UI screen on the layout's menu layer, the first that
  * takes the input (Systems.md, section 6). While active it shows what the player's conversation component says (the speaker's

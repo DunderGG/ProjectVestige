@@ -49,6 +49,8 @@ namespace VestigeGameplayTags
 		Feedback_Farm_Cleaned_Clean, "Vestige.Feedback.Farm.Cleaned.Clean", "Feedback: the harvest left its tile clean.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Feedback_Inventory_Full, "Vestige.Feedback.Inventory.Full", "Feedback: no room in the inventory, so nothing is added.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Inventory_AddedToBag, "Vestige.Feedback.Inventory.AddedToBag",
+		"Feedback: an add started a stack in the bag rows. Values: Item, Count.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Water_CanEmpty, "Vestige.Feedback.Water.CanEmpty", "Feedback: the watering can is empty.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Water_CanFull, "Vestige.Feedback.Water.CanFull", "Feedback: the watering can is already full.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Water_CanFilled, "Vestige.Feedback.Water.CanFilled", "Feedback: the watering can was filled.");
@@ -63,6 +65,8 @@ namespace VestigeGameplayTags
 		"Feedback: the Paid clause of the game mode's day reports, when the night's sale paid. Value: Amount. Never reported alone.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Feedback_Shop_Bought, "Vestige.Feedback.Shop.Bought", "Feedback: a purchase at a shop went through. Values: Item, Count, Price.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Shop_BoughtIntoBag, "Vestige.Feedback.Shop.BoughtIntoBag",
+		"Feedback: a purchase went through and started a stack in the bag rows. Values: Item, Count, Price.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Shop_NotEnoughMoney, "Vestige.Feedback.Shop.NotEnoughMoney",
 		"Feedback: the purse holds less than the cost, so nothing is bought. Value: Price.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
@@ -127,6 +131,8 @@ namespace VestigeGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Interact, "Vestige.Input.Interact", "Input: use the focused interactable.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_DialogueNext, "Vestige.Input.DialogueNext", "Input: advance the dialogue box.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_DialogueEnd, "Vestige.Input.DialogueEnd", "Input: end the talk early.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Bag, "Vestige.Input.Bag", "Input: open the bag screen, and close it from the screen.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_BagBack, "Vestige.Input.BagBack", "Input: cancel a picked stack in the bag, or close it.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_HotbarSlot1, "Vestige.Input.HotbarSlot.1", "Input: select the first hotbar slot.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_HotbarSlot2, "Vestige.Input.HotbarSlot.2", "Input: select the second hotbar slot.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_HotbarSlot3, "Vestige.Input.HotbarSlot.3", "Input: select the third hotbar slot.");

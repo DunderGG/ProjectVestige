@@ -134,6 +134,11 @@ void AVestigePlayerCharacter::BindNativeActions(UEnhancedInputComponent& Enhance
 		}
 	}
 
+	if (const UInputAction* BagAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_Bag, true))
+	{
+		EnhancedInput.BindAction(BagAction, ETriggerEvent::Started, this, &AVestigePlayerCharacter::RequestBag);
+	}
+
 	// One wheel notch is one press; several notches in one frame are one step.
 	if (const UInputAction* NextAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_HotbarNext, true))
 	{
@@ -284,43 +289,52 @@ UEnhancedInputLocalPlayerSubsystem* AVestigePlayerCharacter::GetInputSubsystem()
 	return PlayerController ? ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()) : nullptr;
 }
 
-TArray<FVestigeKeyHint> AVestigePlayerCharacter::GetHotbarKeyHints(
-	const UVestigeInventoryComponent& Inventory, EVestigeHintDevice Device) const
+TArray<FText> AVestigePlayerCharacter::GetHotbarSlotKeys(EVestigeHintDevice Device) const
 {
-	TArray<FVestigeKeyHint> Hints;
-	const TArray<FVestigeInventorySlot>& Slots = Inventory.GetSlots();
-	const int32 HotbarSlotCount = FMath::Min(Inventory.GetHotbarSlotCount(), Slots.Num());
-
-	// The gamepad has no slot keys: it steps through the hotbar, so its hint is the two stepping keys.
-	if (Device == EVestigeHintDevice::Gamepad)
+	TArray<FText> Keys;
+	Keys.Reserve(UE_ARRAY_COUNT(VestigeGameplayTags::Input_HotbarSlots));
+	for (const FNativeGameplayTag* SlotTag : VestigeGameplayTags::Input_HotbarSlots)
 	{
-		bool bHotbarHasAnItem = false;
-		for (int32 Slot = 0; Slot < HotbarSlotCount; ++Slot)
-		{
-			bHotbarHasAnItem |= !Slots[Slot].IsEmpty();
-		}
-		const FKey PreviousKey = FindHintKey(FindActionForHint(VestigeGameplayTags::Input_HotbarPrevious), Device);
-		const FKey NextKey = FindHintKey(FindActionForHint(VestigeGameplayTags::Input_HotbarNext), Device);
-		if (bHotbarHasAnItem && PreviousKey.IsValid() && NextKey.IsValid())
-		{
-			Hints.Add({FText::FormatNamed(LOCTEXT("HotbarStepKeys", "{Previous} / {Next}"), TEXT("Previous"),
-						   VestigeKeyHints::GetKeyName(PreviousKey), TEXT("Next"), VestigeKeyHints::GetKeyName(NextKey)),
-				LOCTEXT("HotbarStepHint", "Hotbar")});
-		}
-		return Hints;
+		// The gamepad steps through the hotbar and has no key for a slot.
+		const FKey Key = Device == EVestigeHintDevice::Gamepad ? FKey() : FindHintKey(FindActionForHint(*SlotTag), Device);
+		Keys.Add(Key.IsValid() ? VestigeKeyHints::GetKeyName(Key) : FText::GetEmpty());
+	}
+	return Keys;
+}
+
+bool AVestigePlayerCharacter::GetHotbarStepKeys(EVestigeHintDevice Device, FText& OutPrevious, FText& OutNext) const
+{
+	OutPrevious = FText::GetEmpty();
+	OutNext = FText::GetEmpty();
+	const FKey PreviousKey = FindHintKey(FindActionForHint(VestigeGameplayTags::Input_HotbarPrevious), Device);
+	const FKey NextKey = FindHintKey(FindActionForHint(VestigeGameplayTags::Input_HotbarNext), Device);
+	if (!PreviousKey.IsValid() || !NextKey.IsValid())
+	{
+		return false;
+	}
+	OutPrevious = VestigeKeyHints::GetKeyName(PreviousKey);
+	OutNext = VestigeKeyHints::GetKeyName(NextKey);
+	return true;
+}
+
+FText AVestigePlayerCharacter::GetBagKey(EVestigeHintDevice Device) const
+{
+	const FKey Key = FindHintKey(FindActionForHint(VestigeGameplayTags::Input_Bag), Device);
+	return Key.IsValid() ? VestigeKeyHints::GetKeyName(Key) : FText::GetEmpty();
+}
+
+void AVestigePlayerCharacter::RequestBag()
+{
+	// A talk owns the keys and the clock: the bag waits for it to end.
+	const UVestigeConversationComponent* Talk = UVestigeConversationComponent::Find(this);
+	if (Talk && Talk->IsInConversation())
+	{
+		return;
 	}
 
-	const int32 SlotCount = FMath::Min(HotbarSlotCount, static_cast<int32>(UE_ARRAY_COUNT(VestigeGameplayTags::Input_HotbarSlots)));
-	for (int32 Slot = 0; Slot < SlotCount; ++Slot)
-	{
-		const UVestigeItemData* Item = Slots[Slot].Item;
-		const FKey Key = FindHintKey(FindActionForHint(*VestigeGameplayTags::Input_HotbarSlots[Slot]), Device);
-		if (Item && Key.IsValid())
-		{
-			Hints.Add({VestigeKeyHints::GetKeyName(Key), Item->GetDisplayName()});
-		}
-	}
-	return Hints;
+	// The use key is still down when the bag opens, and the screen takes its release, so the use is let go here.
+	Farming->StopUsingTool();
+	OnBagRequested.Broadcast();
 }
 
 void AVestigePlayerCharacter::SelectHotbarSlot(int32 Slot)

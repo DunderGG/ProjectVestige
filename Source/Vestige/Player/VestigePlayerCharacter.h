@@ -25,6 +25,8 @@ class UStaticMeshComponent;
 class UVestigeConversationComponent;
 struct FGameplayTag;
 
+DECLARE_MULTICAST_DELEGATE(FOnVestigeBagRequested);
+
 /** A mapping context the pawn adds to its player while it is possessed, and its priority. */
 USTRUCT()
 struct FVestigeMappingContextAndPriority
@@ -60,11 +62,20 @@ public:
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
 	/**
-	 * The hotbar's keys on Device. For the keyboard, the slot keys in slot order, each named after the item in its slot of
-	 * Inventory, with empty slots left out. The gamepad has no slot keys, it steps, so for the gamepad one hint, its
-	 * previous and next keys ("LB / RB Hotbar"), when the hotbar has an item.
+	 * The key of each hotbar slot on Device, in slot order, one text per slot (the hotbar's first nine at most): the slot's
+	 * short key name on the keyboard, and empty for a slot without a key. The gamepad has no slot keys, it steps, so every text
+	 * is empty there (see GetHotbarStepKeys).
 	 */
-	TArray<FVestigeKeyHint> GetHotbarKeyHints(const UVestigeInventoryComponent& Inventory, EVestigeHintDevice Device) const;
+	TArray<FText> GetHotbarSlotKeys(EVestigeHintDevice Device) const;
+
+	/**
+	 * The keys that step the hotbar back and forward on Device, for the gamepad's row ("LB", "RB"). Empty texts, and false,
+	 * when Device has no such key or there is no input config.
+	 */
+	bool GetHotbarStepKeys(EVestigeHintDevice Device, FText& OutPrevious, FText& OutNext) const;
+
+	/** The key on Device that opens the bag, for the bag screen's hint. Empty without one. */
+	FText GetBagKey(EVestigeHintDevice Device) const;
 
 	/**
 	 * The other farming keys and what they do (use tool, interact): every action of the input config with a description, in
@@ -75,6 +86,15 @@ public:
 
 	/** The key on Device that interacts, for the prompt shown next to an interactable. Empty without an input config. */
 	FText GetInteractKey(EVestigeHintDevice Device) const;
+
+	/**
+	 * The bag key (Tab, gamepad Y) or the bag action: nothing while a talk runs; otherwise lets go of a held tool use, as a release
+	 * would, and broadcasts OnBagRequested. The farmer knows no widget; the HUD listens and pushes the bag screen.
+	 */
+	void RequestBag();
+
+	/** Broadcast when the player asks for the bag and may have it. */
+	FOnVestigeBagRequested OnBagRequested;
 
 	/**
 	 * Walks as the template does, and aims the targeting component at the neighbouring tile in the movement direction. The

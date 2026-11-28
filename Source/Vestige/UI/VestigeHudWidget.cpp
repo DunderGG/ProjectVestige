@@ -8,6 +8,7 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Core/VestigeLog.h"
 #include "Engine/EngineBaseTypes.h"
+#include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
 
@@ -53,11 +54,6 @@ void UVestigeHudWidget::SetMoneyText(const FText& Text)
 	}
 }
 
-void UVestigeHudWidget::SetBagText(const FText& Text)
-{
-	BagText->SetText(Text);
-}
-
 void UVestigeHudWidget::SetPromptText(const FText& Text)
 {
 	bPromptHasText = !Text.IsEmpty();
@@ -68,16 +64,33 @@ void UVestigeHudWidget::SetPromptText(const FText& Text)
 
 void UVestigeHudWidget::ApplyPromptVisibility()
 {
-	const bool bShown = bPromptHasText && !bTalking;
+	const bool bShown = bPromptHasText && !bTalking && !bBagOpen;
 	PromptBox->SetVisibility(bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 
 void UVestigeHudWidget::SetTalking(bool bInTalking)
 {
 	bTalking = bInTalking;
-	ApplyPromptVisibility();
-	KeyHintsText->SetVisibility(bTalking ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	ApplyScreenVisibility();
 	OnTalkingChanged(bTalking);
+}
+
+void UVestigeHudWidget::SetBagOpen(bool bInBagOpen)
+{
+	bBagOpen = bInBagOpen;
+	ApplyScreenVisibility();
+	OnBagOpenChanged(bBagOpen);
+}
+
+void UVestigeHudWidget::ApplyScreenVisibility()
+{
+	ApplyPromptVisibility();
+	const bool bHidden = bTalking || bBagOpen;
+	KeyHintsText->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	if (Hotbar)
+	{
+		Hotbar->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
 }
 
 void UVestigeHudWidget::SetKeyHintsText(const FText& Text)

@@ -73,7 +73,7 @@ namespace VestigeInputTests
 		static TArray<FGameplayTag> GetBoundTags()
 		{
 			TArray<FGameplayTag> Tags = {VestigeGameplayTags::Input_UseTool, VestigeGameplayTags::Input_Interact,
-				VestigeGameplayTags::Input_HotbarNext, VestigeGameplayTags::Input_HotbarPrevious};
+				VestigeGameplayTags::Input_HotbarNext, VestigeGameplayTags::Input_HotbarPrevious, VestigeGameplayTags::Input_Bag};
 			for (const FNativeGameplayTag* SlotTag : VestigeGameplayTags::Input_HotbarSlots)
 			{
 				Tags.Add(SlotTag->GetTag());
@@ -265,6 +265,28 @@ namespace VestigeInputTests
 			ASSERT_THAT(AreEqual(Context.GetNumErrors(), 1u));
 		}
 #endif
+
+		TEST_METHOD(TheBagHasAKeyOnEachDevice)
+		{
+			const AVestigePlayerCharacter* Defaults = GetFarmerDefaults();
+			ASSERT_THAT(IsNotNull(Defaults));
+			const UVestigeInputConfig* Config = Defaults->GetInputConfigForTests();
+			ASSERT_THAT(IsNotNull(Config));
+			const UInputAction* BagAction = Config->FindNativeInputActionForTag(VestigeGameplayTags::Input_Bag, true);
+			ASSERT_THAT(IsNotNull(BagAction));
+
+			TSet<FKey> Keys;
+			for (const FEnhancedActionKeyMapping& Mapping : GetFarmerMappings(*Defaults))
+			{
+				if (Mapping.Action == BagAction)
+				{
+					Keys.Add(Mapping.Key);
+				}
+			}
+
+			ASSERT_THAT(IsTrue(Keys.Contains(EKeys::Tab)));
+			ASSERT_THAT(IsTrue(Keys.Contains(EKeys::Gamepad_FaceButton_Top)));
+		}
 	};
 }
 

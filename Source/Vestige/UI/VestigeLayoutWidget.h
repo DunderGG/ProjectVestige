@@ -5,9 +5,20 @@
 
 #include "CommonUserWidget.h"
 #include "CoreMinimal.h"
+#include "Templates/Identity.h"
 #include "Templates/SubclassOf.h"
 #include "Widgets/CommonActivatableWidgetContainer.h"
 #include "VestigeLayoutWidget.generated.h"
+
+namespace VestigeUI
+{
+	/**
+	 * The priority of every screen's mapping context (Common UI's InputMapping): above every context the pawn applies (0 and 1), so
+	 * while a screen is open its keys win over the pawn's actions on the shared keys (F, Space, Tab, gamepad A, B and Y). Systems.md,
+	 * section 6.
+	 */
+	constexpr int32 ScreenInputMappingPriority = 100;
+}
 
 /** The layers of the root layout, bottom first. A new layer (a modal for confirmations) is added here when a screen needs it. */
 enum class EVestigeUILayer : uint8
@@ -24,7 +35,7 @@ enum class EVestigeUILayer : uint8
  * AVestigeHUD makes it, adds it to the screen once and pushes the HUD and the screens onto its layers. It knows no screen, and
  * holds no state besides the stacks (Systems.md, section 6).
  */
-UCLASS(Abstract)
+UCLASS(Abstract, meta = (DisableNativeTick))
 class UVestigeLayoutWidget : public UCommonUserWidget
 {
 	GENERATED_BODY()
@@ -38,6 +49,16 @@ public:
 	{
 		UCommonActivatableWidgetStack* Stack = GetLayer(Layer);
 		return Stack && WidgetClass ? Stack->AddWidget<T>(WidgetClass) : nullptr;
+	}
+
+	/**
+	 * As above, and InitInstance runs on the widget before the stack activates it, so a caller can bind the instance's events
+	 * before its first activation. The stack pools its widgets, so the same instance comes back and InitInstance runs again.
+	 */
+	template <typename T> T* PushToLayer(EVestigeUILayer Layer, TSubclassOf<T> WidgetClass, TIdentity_T<TFunctionRef<void(T&)>> InitInstance)
+	{
+		UCommonActivatableWidgetStack* Stack = GetLayer(Layer);
+		return Stack && WidgetClass ? Stack->AddWidget<T>(WidgetClass, InitInstance) : nullptr;
 	}
 
 	/** The stack of Layer, or nullptr when the Blueprint lacks it. */
