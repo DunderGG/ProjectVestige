@@ -27,6 +27,13 @@ namespace VestigeAudioTests
 	constexpr float MaxSplashSeconds = 1.5f;
 	constexpr int32 MonoChannels = 1;
 
+	const TCHAR* const MorningSleptPath = TEXT("/Game/Vestige/Audio/Morning/S_Morning_Slept.S_Morning_Slept");
+	const TCHAR* const MorningStayedUpPath = TEXT("/Game/Vestige/Audio/Morning/S_Morning_StayedUp.S_Morning_StayedUp");
+
+	// Bounds of a morning one-shot, in seconds (the waves are about 2.4 and 2.55 s).
+	constexpr float MinMorningSeconds = 1.5f;
+	constexpr float MaxMorningSeconds = 4.0f;
+
 	TEST_CLASS(Audio, "Vestige")
 	{
 		TEST_METHOD(TheFilledCanSplashes)
@@ -68,6 +75,53 @@ namespace VestigeAudioTests
 			ASSERT_THAT(IsNull(Splash->AttenuationSettings.Get()));
 			// The property, not GetLoadingBehavior(true), which asserts unless the inherited behavior was cached first.
 			ASSERT_THAT(IsTrue(Splash->LoadingBehavior == ESoundWaveLoadingBehavior::RetainOnLoad));
+		}
+
+		TEST_METHOD(TheMorningsPlayTheirSounds)
+		{
+			const UClass* GameModeClass = LoadClass<AGameModeBase>(nullptr, GameModePath);
+			ASSERT_THAT(IsNotNull(GameModeClass));
+			const UClass* HudActorClass = GameModeClass->GetDefaultObject<AGameModeBase>()->HUDClass;
+			ASSERT_THAT(IsTrue(HudActorClass && HudActorClass->IsChildOf<AVestigeHUD>()));
+			const UVestigeFeedbackResponses* Responses = HudActorClass->GetDefaultObject<AVestigeHUD>()->GetFeedbackResponses();
+			ASSERT_THAT(IsNotNull(Responses));
+			const USoundBase* Slept = LoadObject<USoundBase>(nullptr, MorningSleptPath);
+			const USoundBase* StayedUp = LoadObject<USoundBase>(nullptr, MorningStayedUpPath);
+			ASSERT_THAT(IsNotNull(Slept));
+			ASSERT_THAT(IsNotNull(StayedUp));
+
+			const TArray<FGameplayTag> SleptTags = {VestigeGameplayTags::Feedback_Day_Slept,
+				VestigeGameplayTags::Feedback_Day_Slept_LastDay, VestigeGameplayTags::Feedback_Day_Slept_NewSeason};
+			for (const FGameplayTag& Tag : SleptTags)
+			{
+				const FVestigeFeedbackResponse* Response = Responses->FindResponse(Tag);
+				ASSERT_THAT(IsNotNull(Response));
+				ASSERT_THAT(IsTrue(Response->Sound == Slept, *FString::Printf(TEXT("%s does not play S_Morning_Slept"), *Tag.ToString())));
+			}
+
+			const TArray<FGameplayTag> StayedUpTags = {VestigeGameplayTags::Feedback_Day_StayedUp,
+				VestigeGameplayTags::Feedback_Day_StayedUp_LastDay, VestigeGameplayTags::Feedback_Day_StayedUp_NewSeason};
+			for (const FGameplayTag& Tag : StayedUpTags)
+			{
+				const FVestigeFeedbackResponse* Response = Responses->FindResponse(Tag);
+				ASSERT_THAT(IsNotNull(Response));
+				ASSERT_THAT(IsTrue(Response->Sound == StayedUp, *FString::Printf(TEXT("%s does not play S_Morning_StayedUp"), *Tag.ToString())));
+			}
+		}
+
+		TEST_METHOD(TheMorningSoundsAreShortRetainedOneShots)
+		{
+			for (const TCHAR* Path : {MorningSleptPath, MorningStayedUpPath})
+			{
+				const USoundWave* Wave = LoadObject<USoundWave>(nullptr, Path);
+				ASSERT_THAT(IsNotNull(Wave, *FString::Printf(TEXT("%s is not imported"), Path)));
+
+				ASSERT_THAT(AreEqual(Wave->NumChannels, MonoChannels));
+				ASSERT_THAT(IsFalse(Wave->bLooping));
+				ASSERT_THAT(IsTrue(Wave->Duration >= MinMorningSeconds && Wave->Duration <= MaxMorningSeconds));
+				ASSERT_THAT(IsNull(Wave->AttenuationSettings.Get()));
+				ASSERT_THAT(IsTrue(Wave->LoadingBehavior == ESoundWaveLoadingBehavior::RetainOnLoad));
+			}
 		}
 
 		TEST_METHOD(EverySoundHasAVolumeCategory)
