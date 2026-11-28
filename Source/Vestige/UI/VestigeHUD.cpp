@@ -9,11 +9,7 @@
 #include "AbilitySystemGlobals.h"
 #include "CommonInputSubsystem.h"
 #include "CommonInputTypeEnum.h"
-#include "Content/FarmCropData.h"
-#include "Content/FarmSeedFragment.h"
 #include "Content/VestigeCalendar.h"
-#include "Content/VestigeContentCatalog.h"
-#include "Content/VestigeItemData.h"
 #include "Characters/VestigeConversationComponent.h"
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "Core/VestigeLog.h"
@@ -23,19 +19,18 @@
 #include "Farming/FarmGrid.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "Farming/FarmTileState.h"
-#include "Farming/FarmWateringCan.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "GameplayTagContainer.h"
 #include "Interaction/VestigeInteractionComponent.h"
-#include "Inventory/VestigeInventoryComponent.h"
 #include "Inventory/VestigeWalletComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "TimerManager.h"
+#include "UI/VestigeBagWidget.h"
 #include "UI/VestigeDialogueWidget.h"
 #include "UI/VestigeFeedbackResponses.h"
 #include "UI/VestigeHudSettings.h"
@@ -121,6 +116,10 @@ void AVestigeHUD::BeginPlay()
 	{
 		VESTIGE_LOG(this, LogVestige, Error, "No Dialogue Widget Class is set, so talks show no box. Set it on BP_HUD.");
 	}
+	if (!BagWidgetClass)
+	{
+		VESTIGE_LOG(this, LogVestige, Error, "No Bag Widget Class is set, so the bag key does nothing. Set it on BP_HUD.");
+	}
 
 	// The layout is the one widget added to the screen; the HUD and the screens are pushed onto its layers.
 	Layout = CreateWidget<UVestigeLayoutWidget>(PlayerOwner, LayoutWidgetClass);
@@ -153,7 +152,6 @@ void AVestigeHUD::BeginPlay()
 	SetActorTickEnabled(Clock.IsValid());
 	PlayerOwner->OnPossessedPawnChanged.AddDynamic(this, &AVestigeHUD::FollowPawn);
 	FollowPawn(nullptr, PlayerOwner->GetPawn());
-	FollowInventory();
 	FollowWallet();
 	FollowConversation();
 	FollowAbilitySystem();
@@ -175,11 +173,13 @@ void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		PlayerOwner->OnPossessedPawnChanged.RemoveDynamic(this, &AVestigeHUD::FollowPawn);
 	}
 	StopFollowingPawn();
-	if (UVestigeInventoryComponent* CurrentInventory = Inventory.Get())
+	if (UVestigeBagWidget* BoundInstance = BoundBag.Get())
 	{
-		CurrentInventory->OnInventoryChanged.RemoveAll(this);
-		CurrentInventory->OnItemInHandChanged.RemoveAll(this);
+		BoundInstance->OnActivated().RemoveAll(this);
+		BoundInstance->OnDeactivated().RemoveAll(this);
 	}
+	BoundBag.Reset();
+	Bag.Reset();
 	if (UVestigeWalletComponent* CurrentWallet = Wallet.Get())
 	{
 		CurrentWallet->OnMoneyChanged.RemoveAll(this);
@@ -250,8 +250,12 @@ void AVestigeHUD::RefreshStatusText()
 		StatusDay = Today.Day;
 	}
 	StatusClockMinutes = VestigeHudClock::ToShownMinutes(CurrentClock->GetTimeOfDay());
-	HudWidget->SetStatusText(FText::FormatNamed(LOCTEXT("Status", "{Date}   {Clock}   |   {Item}"), TEXT("Date"), DateText, TEXT("Clock"),
-		VestigeHudClock::Format(StatusClockMinutes), TEXT("Item"), ItemInHandText));
+	HudWidget->SetStatusText(FormatStatusLine(DateText, VestigeHudClock::Format(StatusClockMinutes)));
+}
+
+FText AVestigeHUD::FormatStatusLine(const FText& Date, const FText& Clock)
+{
+	return FText::FormatNamed(LOCTEXT("Status", "{Date}   {Clock}"), TEXT("Date"), Date, TEXT("Clock"), Clock);
 }
 
 FText AVestigeHUD::FormatDate(const FVestigeDate& Date, const FText& SeasonName)
@@ -264,26 +268,6 @@ FText AVestigeHUD::FormatDate(const FVestigeDate& Date, const FText& SeasonName)
 		LOCTEXT("Date", "{Season}, Day {DayOfSeason}"), TEXT("Season"), SeasonName, TEXT("DayOfSeason"), Date.DayOfSeason);
 }
 
-FText AVestigeHUD::FormatItemInHand(const FText& ItemName, const UFarmCropData* Crop, int32 Water, int32 Capacity)
-{
-	if (Capacity != INDEX_NONE && Water != INDEX_NONE)
-	{
-		return FText::FormatNamed(LOCTEXT("ItemWithWater", "{Item} ({Water}/{Capacity})"), TEXT("Item"), ItemName, TEXT("Water"), Water,
-			TEXT("Capacity"), Capacity);
-	}
-	if (!Crop)
-	{
-		return ItemName;
-	}
-	return FText::FormatNamed(LOCTEXT("ItemWithDaysToRipen", "{Item} ({DaysToRipe} {DaysToRipe}|plural(one=day,other=days) to ripen)"),
-		TEXT("Item"), ItemName, TEXT("DaysToRipe"), Crop->GetDaysToMature());
-}
-
-EVestigeHintDevice AVestigeHUD::GetHintDevice(ECommonInputType InputType)
-{
-	return InputType == ECommonInputType::Gamepad ? EVestigeHintDevice::Gamepad : EVestigeHintDevice::KeyboardAndMouse;
-}
-
 void AVestigeHUD::FollowInputMethod()
 {
 	// Common Input sorts every key, button, mouse move and touch by the key itself, and is what Common UI's menus will
@@ -291,14 +275,14 @@ void AVestigeHUD::FollowInputMethod()
 	InputMethod = UCommonInputSubsystem::Get(PlayerOwner ? PlayerOwner->GetLocalPlayer() : nullptr);
 	if (UCommonInputSubsystem* CurrentInputMethod = InputMethod.Get())
 	{
-		HintDevice = GetHintDevice(CurrentInputMethod->GetCurrentInputType());
+		HintDevice = VestigeKeyHints::GetHintDevice(CurrentInputMethod->GetCurrentInputType());
 		CurrentInputMethod->OnInputMethodChangedNative.AddUObject(this, &AVestigeHUD::HandleInputMethodChanged);
 	}
 }
 
 void AVestigeHUD::HandleInputMethodChanged(ECommonInputType InputType)
 {
-	const EVestigeHintDevice NewDevice = GetHintDevice(InputType);
+	const EVestigeHintDevice NewDevice = VestigeKeyHints::GetHintDevice(InputType);
 	if (NewDevice == HintDevice)
 	{
 		return;
@@ -312,6 +296,10 @@ void AVestigeHUD::FollowPawn(APawn* OldPawn, APawn* NewPawn)
 {
 	StopFollowingPawn();
 	Farmer = Cast<AVestigePlayerCharacter>(NewPawn);
+	if (AVestigePlayerCharacter* NewFarmer = Farmer.Get())
+	{
+		NewFarmer->OnBagRequested.AddUObject(this, &AVestigeHUD::ShowBag);
+	}
 	RefreshKeyHintsText();
 
 	Interaction = NewPawn ? NewPawn->FindComponentByClass<UVestigeInteractionComponent>() : nullptr;
@@ -331,6 +319,10 @@ void AVestigeHUD::FollowPawn(APawn* OldPawn, APawn* NewPawn)
 
 void AVestigeHUD::StopFollowingPawn()
 {
+	if (AVestigePlayerCharacter* OldFarmer = Farmer.Get())
+	{
+		OldFarmer->OnBagRequested.RemoveAll(this);
+	}
 	if (UVestigeInteractionComponent* OldInteraction = Interaction.Get())
 	{
 		OldInteraction->OnFocusChanged.RemoveAll(this);
@@ -467,19 +459,6 @@ void AVestigeHUD::RefreshPromptText()
 		VestigeHudHints::Format({CurrentFarmer->GetInteractKey(HintDevice), CurrentInteraction->GetFocusedOption().Text}));
 }
 
-void AVestigeHUD::FollowInventory()
-{
-	const APlayerState* PlayerState = PlayerOwner ? PlayerOwner->PlayerState.Get() : nullptr;
-	Inventory = PlayerState ? PlayerState->FindComponentByClass<UVestigeInventoryComponent>() : nullptr;
-	if (UVestigeInventoryComponent* CurrentInventory = Inventory.Get())
-	{
-		CurrentInventory->OnInventoryChanged.AddUObject(this, &AVestigeHUD::RefreshInventoryTexts);
-		CurrentInventory->OnItemInHandChanged.AddUObject(this, &AVestigeHUD::RefreshItemInHandText);
-	}
-	RefreshInventoryTexts();
-	RefreshItemInHandText();
-}
-
 void AVestigeHUD::FollowConversation()
 {
 	const APlayerState* PlayerState = PlayerOwner ? PlayerOwner->PlayerState.Get() : nullptr;
@@ -512,6 +491,54 @@ void AVestigeHUD::HideDialogue()
 	if (HudWidget)
 	{
 		HudWidget->SetTalking(false);
+	}
+}
+
+void AVestigeHUD::ShowBag()
+{
+	// Pressed while the screen it pushed is still open (a key that arrives in the frame it opens): nothing more to push.
+	const UVestigeBagWidget* OpenBag = Bag.Get();
+	if (!Layout || !BagWidgetClass || (OpenBag && OpenBag->IsActivated()))
+	{
+		return;
+	}
+	Bag = Layout->PushToLayer(EVestigeUILayer::Menu, BagWidgetClass,
+		[this](UVestigeBagWidget& Instance)
+		{
+			BindBag(Instance);
+		});
+}
+
+void AVestigeHUD::BindBag(UVestigeBagWidget& Instance)
+{
+	// The stack pools its widgets, so the same instance comes back: it is bound the first time only, before its first activation.
+	if (BoundBag.Get() == &Instance)
+	{
+		return;
+	}
+	if (UVestigeBagWidget* OldInstance = BoundBag.Get())
+	{
+		OldInstance->OnActivated().RemoveAll(this);
+		OldInstance->OnDeactivated().RemoveAll(this);
+	}
+	Instance.OnActivated().AddUObject(this, &AVestigeHUD::HandleBagActivated);
+	Instance.OnDeactivated().AddUObject(this, &AVestigeHUD::HandleBagDeactivated);
+	BoundBag = &Instance;
+}
+
+void AVestigeHUD::HandleBagActivated()
+{
+	if (HudWidget)
+	{
+		HudWidget->SetBagOpen(true);
+	}
+}
+
+void AVestigeHUD::HandleBagDeactivated()
+{
+	if (HudWidget)
+	{
+		HudWidget->SetBagOpen(false);
 	}
 }
 
@@ -599,65 +626,6 @@ void AVestigeHUD::RefreshStamina()
 	HudWidget->SetStamina(Text, Stamina, MaxStamina, bOutOfStamina, bExhausted);
 }
 
-void AVestigeHUD::RefreshItemInHandText()
-{
-	// Read now rather than passed, since a nested change may reach this handler out of order.
-	const UVestigeInventoryComponent* CurrentInventory = Inventory.Get();
-	const UVestigeItemData* Item = CurrentInventory ? CurrentInventory->GetItemInHand() : nullptr;
-	ShownHandWater = GetHandWater();
-	ItemInHandText = Item
-		? FormatItemInHand(Item->GetDisplayName(), UFarmSeedFragment::FindCropOf(Item, UVestigeContentCatalog::Get(GetWorld())),
-			  ShownHandWater, FarmWateringCan::GetCapacity(Item))
-		: LOCTEXT("EmptyHand", "Empty hand");
-	RefreshStatusText();
-}
-
-int32 AVestigeHUD::GetHandWater() const
-{
-	const UVestigeInventoryComponent* CurrentInventory = Inventory.Get();
-	return CurrentInventory ? FarmWateringCan::GetWater(*CurrentInventory, CurrentInventory->GetSelectedHotbarSlot()) : INDEX_NONE;
-}
-
-void AVestigeHUD::RefreshInventoryTexts()
-{
-	// A pour or a fill changes a stat of the slot, which fires this but not OnItemInHandChanged, so the hand's text follows here.
-	if (GetHandWater() != ShownHandWater)
-	{
-		RefreshItemInHandText();
-	}
-	RefreshBagText();
-
-	// The hotbar hints name the items in the hotbar slots.
-	RefreshKeyHintsText();
-}
-
-void AVestigeHUD::RefreshBagText()
-{
-	if (!HudWidget)
-	{
-		return;
-	}
-
-	const UVestigeInventoryComponent* CurrentInventory = Inventory.Get();
-	if (!CurrentInventory)
-	{
-		HudWidget->SetBagText(FText::GetEmpty());
-		return;
-	}
-
-	TArray<FText> Stacks;
-	for (const FVestigeInventorySlot& Slot : CurrentInventory->GetSlots())
-	{
-		if (!Slot.IsEmpty())
-		{
-			Stacks.Add(FText::FormatNamed(
-				LOCTEXT("Stack", "{Item} {Count}"), TEXT("Item"), Slot.Item->GetDisplayName(), TEXT("Count"), Slot.Count));
-		}
-	}
-	const FText Contents = Stacks.IsEmpty() ? LOCTEXT("BagEmpty", "empty") : FText::Join(FText::AsCultureInvariant(TEXT("   ")), Stacks);
-	HudWidget->SetBagText(FText::FormatNamed(LOCTEXT("Inventory", "Bag: {Contents}"), TEXT("Contents"), Contents));
-}
-
 void AVestigeHUD::RefreshKeyHintsText()
 {
 	if (!HudWidget)
@@ -672,21 +640,8 @@ void AVestigeHUD::RefreshKeyHintsText()
 		return;
 	}
 
-	TArray<FText> HotbarHints;
-	if (const UVestigeInventoryComponent* CurrentInventory = Inventory.Get())
-	{
-		for (const FVestigeKeyHint& Hint : CurrentFarmer->GetHotbarKeyHints(*CurrentInventory, HintDevice))
-		{
-			HotbarHints.Add(VestigeHudHints::Format(Hint));
-		}
-	}
-
-	// The hotbar hints belong together; the other hints are set apart from them and from each other.
+	// The slots show the hotbar's keys; the hints are the other actions, set apart from each other.
 	TArray<FText> Groups;
-	if (!HotbarHints.IsEmpty())
-	{
-		Groups.Add(FText::Join(FText::AsCultureInvariant(TEXT("   ")), HotbarHints));
-	}
 	for (const FVestigeKeyHint& Hint : CurrentFarmer->GetActionKeyHints(HintDevice))
 	{
 		Groups.Add(VestigeHudHints::Format(Hint));

@@ -8,6 +8,7 @@
 #include "Content/FarmCropData.h"
 #include "Content/VestigeCharacterData.h"
 #include "Content/VestigeContentCatalog.h"
+#include "Content/VestigeItemData.h"
 #include "Algo/AllOf.h"
 #include "Core/VestigeLog.h"
 #include "Core/VestigeMilestoneSubsystem.h"
@@ -21,6 +22,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "GameplayTagContainer.h"
+#include "Inventory/VestigeInventoryComponent.h"
+#include "Player/VestigePlayerCharacter.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Save/VestigeSaveSubsystem.h"
 #include "Time/VestigeClockSubsystem.h"
@@ -252,4 +255,45 @@ void UVestigeCheatManager::ReachMilestone(FName Tag)
 	{
 		VESTIGE_LOG(this, LogVestige, Log, "{Tag} was reached already.", Tag.ToString());
 	}
+}
+
+void UVestigeCheatManager::AddItem(FName ItemId, int32 Count)
+{
+	if (Count < 1)
+	{
+		VESTIGE_LOG(this, LogVestige, Warning, "Give a count of 1 or more, for example AddItem Base.TurnipSeeds 5, not {Count}.", Count);
+		return;
+	}
+
+	const FPrimaryAssetId Id(UVestigeItemData::AssetType, ItemId);
+	const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(GetWorld());
+	if (!Catalog || !Catalog->Find<UVestigeItemData>(Id))
+	{
+		VESTIGE_LOG(this, LogVestige, Warning, "There is no item {Item}, for example Base.TurnipSeeds.", ItemId.ToString());
+		return;
+	}
+
+	const APlayerController* Controller = GetPlayerController();
+	UVestigeInventoryComponent* Inventory = Controller ? UVestigeInventoryComponent::FindForPawn(Controller->GetPawn()) : nullptr;
+	if (!Inventory)
+	{
+		VESTIGE_LOG(this, LogVestige, Warning, "The player has no inventory to add {Item} to.", ItemId.ToString());
+		return;
+	}
+	if (!Inventory->AddItem(Id, Count))
+	{
+		VESTIGE_LOG(this, LogVestige, Warning, "{Count} of {Item} don't fit in the bag.", Count, ItemId.ToString());
+	}
+}
+
+void UVestigeCheatManager::OpenBag()
+{
+	const APlayerController* Controller = GetPlayerController();
+	AVestigePlayerCharacter* Farmer = Controller ? Cast<AVestigePlayerCharacter>(Controller->GetPawn()) : nullptr;
+	if (!Farmer)
+	{
+		VESTIGE_LOG(this, LogVestige, Warning, "There is no farmer to open the bag for.");
+		return;
+	}
+	Farmer->RequestBag();
 }

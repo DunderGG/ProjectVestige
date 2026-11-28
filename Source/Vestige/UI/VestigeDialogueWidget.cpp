@@ -20,14 +20,14 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "UI/VestigeDialogueChoiceButton.h"
-#include "UI/VestigeHUD.h"
+#include "UI/VestigeLayoutWidget.h"
 
 #define LOCTEXT_NAMESPACE "VestigeDialogueWidget"
 
 UVestigeDialogueWidget::UVestigeDialogueWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	// Above every context the pawn applies, or the pawn's actions would keep the keys they share with the box (Systems.md, section 6).
-	InputMappingPriority = VestigeDialogue::InputMappingPriority;
+	InputMappingPriority = VestigeUI::ScreenInputMappingPriority;
 
 	// A focused box is how keys reach it when no reply button is shown.
 	SetIsFocusable(true);
@@ -319,7 +319,7 @@ void UVestigeDialogueWidget::FollowInputMethod()
 	{
 		return;
 	}
-	HintDevice = AVestigeHUD::GetHintDevice(InputMethod->GetCurrentInputType());
+	HintDevice = VestigeKeyHints::GetHintDevice(InputMethod->GetCurrentInputType());
 	InputMethod->OnInputMethodChangedNative.AddUObject(this, &UVestigeDialogueWidget::HandleInputMethodChanged);
 }
 
@@ -333,7 +333,7 @@ void UVestigeDialogueWidget::StopFollowingInputMethod()
 
 void UVestigeDialogueWidget::HandleInputMethodChanged(ECommonInputType InputType)
 {
-	const EVestigeHintDevice NewDevice = AVestigeHUD::GetHintDevice(InputType);
+	const EVestigeHintDevice NewDevice = VestigeKeyHints::GetHintDevice(InputType);
 	if (NewDevice == HintDevice)
 	{
 		return;

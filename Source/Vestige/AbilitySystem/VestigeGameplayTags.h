@@ -104,6 +104,12 @@ namespace VestigeGameplayTags
 	 */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Inventory_Full);
 
+	/**
+	 * An add started one or more stacks in the bag rows, outside the hotbar. Values Item (the display name) and Count (how many
+	 * went into those new stacks).
+	 */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Inventory_AddedToBag);
+
 	/** The watering can: it holds no water, so nothing is watered. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Water_CanEmpty);
 
@@ -130,6 +136,9 @@ namespace VestigeGameplayTags
 
 	/** A seed dispenser: the purchase went through. Values Item (the display name), Count and Price (the cost). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Shop_Bought);
+
+	/** A seed dispenser: the purchase went through and started a stack in the bag rows. Values Item, Count and Price. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Shop_BoughtIntoBag);
 
 	/** A seed dispenser: the purse holds less than the cost, so nothing is bought. Value Price (the cost). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Shop_NotEnoughMoney);
@@ -250,6 +259,12 @@ namespace VestigeGameplayTags
 
 	/** Ends the talk early (Escape). The same: the dialogue box's own action. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_DialogueEnd);
+
+	/** Opens the bag screen (Tab, gamepad Y); in the bag's own context it closes it. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_Bag);
+
+	/** The bag screen: cancels a picked stack, and closes the screen when nothing is picked (Escape, gamepad B). */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_BagBack);
 
 	/** Selects one hotbar slot (keys 1 to 9). Input_HotbarSlots lists them in slot order. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_HotbarSlot1);

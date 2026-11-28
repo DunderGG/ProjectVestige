@@ -17,6 +17,15 @@ struct FVestigeInventorySlotSaveData;
 DECLARE_MULTICAST_DELEGATE(FOnVestigeInventoryChanged);
 DECLARE_MULTICAST_DELEGATE(FOnVestigeItemInHandChanged);
 
+/** Whether AddItem says where a stack it started in the bag rows went, or leaves that to its caller. */
+enum class EVestigeAddReport : uint8
+{
+	/** Reports Vestige.Feedback.Inventory.AddedToBag when the add started a stack outside the hotbar. */
+	SayWhereItWent,
+	/** Reports nothing: the caller says the add in a message of its own. */
+	CallerSays,
+};
+
 /**
  * An item and how many of it, for setting up an inventory's contents. BlueprintType so that editor Python scripts can set
  * starting items on a Blueprint.
@@ -57,8 +66,21 @@ public:
 	/** True if all Count of the item fit. False for an ID that names no item. */
 	bool CanAddItem(const FPrimaryAssetId& ItemId, int32 Count) const;
 
-	/** Adds Count of the item. Returns false, changing nothing, if they don't all fit or the ID names no item. */
-	bool AddItem(const FPrimaryAssetId& ItemId, int32 Count);
+	/**
+	 * Adds Count of the item. Returns false, changing nothing, if they don't all fit or the ID names no item.
+	 * When the add starts a new stack in a slot outside the hotbar it reports Vestige.Feedback.Inventory.AddedToBag (Item,
+	 * Count) after broadcasting, unless Report is CallerSays. bOutStartedBagStack, when given, is set whatever Report is: true
+	 * when the add started such a stack. An inventory without a hotbar never does.
+	 */
+	bool AddItem(const FPrimaryAssetId& ItemId, int32 Count, EVestigeAddReport Report = EVestigeAddReport::SayWhereItWent,
+		bool* bOutStartedBagStack = nullptr);
+
+	/**
+	 * Moves the stack in FromSlot to ToSlot with the rules of FVestigeInventory::MoveStack, with its stats, and broadcasts
+	 * OnInventoryChanged once, then OnItemInHandChanged if the item in the selected slot changed. Returns false, changing
+	 * nothing, if the move was refused.
+	 */
+	bool MoveStack(int32 FromSlot, int32 ToSlot);
 
 	/** Removes Count of the item. Returns false, changing nothing, if there are fewer, the ID names no item, or Count is below 1. */
 	bool RemoveItem(const FPrimaryAssetId& ItemId, int32 Count);
@@ -175,9 +197,9 @@ private:
 	 */
 	void BroadcastItemInHandIfChanged();
 
-	/** How many slots the inventory has. */
+	/** How many slots the inventory has: three rows of the hotbar's size, the first row being the hotbar. */
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory", meta = (AllowPrivateAccess = "true", ClampMin = 1))
-	int32 SlotCount = 24;
+	int32 SlotCount = 27;
 
 	/**
 	 * How many of the first slots are the hotbar, selected with keys 1 to 9 or stepped through. 0 for an inventory without a

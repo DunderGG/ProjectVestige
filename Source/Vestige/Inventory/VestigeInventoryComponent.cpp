@@ -3,8 +3,10 @@
 
 #include "Inventory/VestigeInventoryComponent.h"
 
+#include "AbilitySystem/VestigeGameplayTags.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
+#include "Core/VestigeFeedbackSubsystem.h"
 #include "Core/VestigeSaveRegistry.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -103,10 +105,53 @@ bool UVestigeInventoryComponent::CanAddItem(const FPrimaryAssetId& ItemId, int32
 	return Item && Inventory.CanAdd(*Item, Count);
 }
 
-bool UVestigeInventoryComponent::AddItem(const FPrimaryAssetId& ItemId, int32 Count)
+bool UVestigeInventoryComponent::AddItem(
+	const FPrimaryAssetId& ItemId, int32 Count, EVestigeAddReport Report, bool* bOutStartedBagStack)
 {
+	if (bOutStartedBagStack)
+	{
+		*bOutStartedBagStack = false;
+	}
 	const UVestigeItemData* Item = FindItem(ItemId);
-	if (!Item || !Inventory.Add(*Item, Count))
+	TArray<int32> NewStackSlots;
+	if (!Item || !Inventory.Add(*Item, Count, &NewStackSlots))
+	{
+		return false;
+	}
+
+	// The new stacks outside the hotbar: where the player may not look for what they just got.
+	const int32 HotbarCount = GetHotbarSlotCount();
+	int32 CountInBag = 0;
+	if (HotbarCount > 0)
+	{
+		for (const int32 NewStackSlot : NewStackSlots)
+		{
+			if (NewStackSlot >= HotbarCount)
+			{
+				CountInBag += Inventory.GetSlots()[NewStackSlot].Count;
+			}
+		}
+	}
+	const bool bStartedBagStack = CountInBag > 0;
+	if (bOutStartedBagStack)
+	{
+		*bOutStartedBagStack = bStartedBagStack;
+	}
+
+	BroadcastChanges();
+	if (bStartedBagStack && Report == EVestigeAddReport::SayWhereItWent)
+	{
+		FFormatNamedArguments Values;
+		Values.Add(TEXT("Item"), Item->GetDisplayName());
+		Values.Add(TEXT("Count"), CountInBag);
+		UVestigeFeedbackSubsystem::Report(GetWorld(), VestigeGameplayTags::Feedback_Inventory_AddedToBag, MoveTemp(Values));
+	}
+	return true;
+}
+
+bool UVestigeInventoryComponent::MoveStack(int32 FromSlot, int32 ToSlot)
+{
+	if (!Inventory.MoveStack(FromSlot, ToSlot))
 	{
 		return false;
 	}

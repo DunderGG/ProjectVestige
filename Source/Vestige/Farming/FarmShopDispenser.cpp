@@ -108,7 +108,8 @@ void AFarmShopDispenser::Interact_Implementation(AActor* Interactor, const FVest
 
 	const int32 Count = FarmShopDispenserInteraction::CountPerPress;
 	const int32 Cost = Offer.Price * Count;
-	switch (VestigeShop::Buy(*Inventory, *Wallet, Offer, Count))
+	bool bStartedBagStack = false;
+	switch (VestigeShop::Buy(*Inventory, *Wallet, Offer, Count, &bStartedBagStack))
 	{
 	case EVestigeBuyResult::Bought:
 	{
@@ -116,7 +117,10 @@ void AFarmShopDispenser::Interact_Implementation(AActor* Interactor, const FVest
 		Values.Add(TEXT("Item"), Item->GetDisplayName());
 		Values.Add(TEXT("Count"), Count);
 		Values.Add(TEXT("Price"), Cost);
-		UVestigeFeedbackSubsystem::Report(GetWorld(), VestigeGameplayTags::Feedback_Shop_Bought, MoveTemp(Values));
+		// A buy that started a stack in the bag rows says so in its own message, so the player gets one line, not two.
+		UVestigeFeedbackSubsystem::Report(GetWorld(),
+			bStartedBagStack ? VestigeGameplayTags::Feedback_Shop_BoughtIntoBag : VestigeGameplayTags::Feedback_Shop_Bought,
+			MoveTemp(Values));
 		return;
 	}
 	case EVestigeBuyResult::NoRoom:

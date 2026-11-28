@@ -26,8 +26,10 @@ namespace VestigeShop
 {
 	/**
 	 * Buys Count of Offer's item: checks the bag first, then the purse, and only then spends the cost (Price times Count) and
-	 * adds the items. All or nothing: a refusal changes neither. Instant and free; needs no world.
+	 * adds the items. All or nothing: a refusal changes neither. Instant and free; needs no world. The add is reported by the
+	 * caller's own message, so the inventory says nothing; bOutStartedBagStack, when given, is set to whether the buy started a
+	 * stack in the bag rows (outside the hotbar), which the caller's message may mention.
 	 */
-	EVestigeBuyResult Buy(
-		UVestigeInventoryComponent& Inventory, UVestigeWalletComponent& Wallet, const FVestigeShopOffer& Offer, int32 Count);
+	EVestigeBuyResult Buy(UVestigeInventoryComponent& Inventory, UVestigeWalletComponent& Wallet, const FVestigeShopOffer& Offer,
+		int32 Count, bool* bOutStartedBagStack = nullptr);
 }

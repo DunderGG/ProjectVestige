@@ -579,3 +579,9 @@ Hob's trust grows when the player asks Hob's opinion on a farm topic and with th
 - [x] **The caption's look** (looks): when a line shows, it reads as the same family as the dialogue box and the message boxes, stays readable over the field while you walk, at 1280 by 800 too, and doesn't cover the key hints.
 - [x] **The harvest and Bloom lines read as Hob noticing** (feel): with Hob nearby, harvest the first crop, and on a later day the first Bloom crop (or `ReachMilestone Vestige.Milestone.Farm.HarvestedMutated`). Each reads as him noticing in passing, not as a prompt, and the next day's Bloom topic still has something to add.
 - [x] **The late line is kindly, not nagging** (feel; the writer's check): near Hob, `SkipToTime 0100` on a day with no line yet. It reads as someone noticing you are still up, never as telling you off.
+
+### The bed mesh, 2026-11-27
+
+`BP_Bed` uses the new `SM_Bed` mesh instead of the engine cube. Its mesh, scale and the interaction volume containing it are automated (`Vestige.Interaction.TheBedBlueprintHasItsMesh`). **For the milestone 2 play-test.** Look at the commit "Import the bed mesh and use it on BP_Bed" if something is wrong.
+
+- [x] **Look and walk** (why a person: first look and feel): open `/Game/Maps/L_Farm` and press Play. From the game camera the bed reads as a bed, its colours sit well on the ground in the morning light, and the farmer walks around it without snagging.

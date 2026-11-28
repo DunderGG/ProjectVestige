@@ -18,6 +18,7 @@
 #include "Player/VestigePlayerState.h"
 #include "UI/VestigeDialogueChoiceButton.h"
 #include "UI/VestigeDialogueWidget.h"
+#include "UI/VestigeLayoutWidget.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeDialogueBoxTests
@@ -324,7 +325,7 @@ namespace VestigeDialogueBoxTests
 			const FIntProperty* BoxPriority = FindFProperty<FIntProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMappingPriority"));
 			ASSERT_THAT(IsNotNull(BoxPriority));
 			const int32 Priority = BoxPriority->GetPropertyValue_InContainer(Box->GetClass()->GetDefaultObject());
-			ASSERT_THAT(IsTrue(Priority == VestigeDialogue::InputMappingPriority));
+			ASSERT_THAT(IsTrue(Priority == VestigeUI::ScreenInputMappingPriority));
 
 			UClass* FarmerClass =
 				LoadClass<AVestigePlayerCharacter>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerCharacter.BP_PlayerCharacter_C"));

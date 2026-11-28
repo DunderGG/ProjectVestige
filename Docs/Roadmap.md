@@ -30,7 +30,7 @@ Contents
 - **Now:** the rest of milestone 2, the one-season vertical slice. What is left is the caretaker robot, the sprinkler, dirty water, the screens a first-time player needs, and the slice play-test that ends the milestone.
 - **Next up**, in order (reviewed 2026-11-24, @DunderGG said yes; the hotbar moved before the sprinkler and the feel pass and the day-one test added on 2026-11-26, from [RoadmapSuggestions.md](RoadmapSuggestions.md) items 1, 2, 16 and 17):
   1. The open play-tests of contamination and the seed shop (the housekeeping quick fixes before them were done on 2026-11-25).
-  2. The hotbar and the bag on screen ([4.6](#46-interface-and-input)), before the sprinkler, so the player buys and places it with an inventory they can see (2026-11-26). Hob's trust track and his short lines on events, before it, were done on 2026-11-27.
+  2. The hotbar and the bag on screen ([4.6](#46-interface-and-input)): done on 2026-11-28, before the sprinkler, so the player buys and places it with an inventory they can see.
   3. [4.5](#45-automation-and-selling): placing objects on the farm grid, and the sprinkler, bought at the seed shop.
   4. Dirty water and its source ([4.2](#42-farming-depth)).
   5. Lay out the home farm ([4.7](#47-starting-and-testing-the-slice)): the farmhouse with the bed inside, the service yard, Hob's spot and the dirty water source, as a blockout, once every slice prop exists. The screenshot art pass's ground dressing comes after it, so it doesn't dress a layout that still moves; its meshes and sky don't wait for it.
@@ -181,10 +181,9 @@ The code changes that the slice's content depends on. Doing them first means add
 
 Needed for the slice play-test, so a first-time player sees what they carry:
 
-- [ ] The hotbar and the bag on screen, built in UMG with C++ base classes: the hotbar as a row of slots with the selected one marked (its rules are built since 2026-11-07, [4.0](#40-structure-from-the-code-review), H2), and an inventory screen for moving items between slots
-   - Item icons come with it: a soft texture on `UVestigeItemData` in an `Icons` bundle of its own, which the content catalogue never loads, preloaded by the row and the screen with a handle each owns while it shows them. Design there the empty or unknown list (no handle), icons already in memory (the callback still comes a frame later) and a callback for a replaced handle ([Systems.md, section 2](Systems.md#2-content-and-the-asset-manager), the content catalogue; M5, 2026-11-08)
 - [ ] A layout pass on the HUD once the vertical slice's features are in: the status line now carries the date, the clock, the item in hand with a seed's days to ripen, and the stamina, and @DunderGG expects the interface to need a rework anyway (play-test note, 2026-11-20). Plan it with the hotbar and the bag on screen, and design it first with the game designer
    - Laid out for handheld PCs and for translation (@DunderGG, 2026-11-26): every screen reads at 1280x800 and 16:10 with the smallest text at least 12 pixels tall there, every menu works with a gamepad alone, room for text a third longer than English, no text in fixed-size boxes or images, and a font set with fallbacks for Cyrillic, Chinese, Japanese and Korean. English only ships for now; the rules are in [GameDesign.md, section 14](GameDesign.md#14-decision-log)
+   - The bag slots show uneven light grey strips at their sides, probably the Common UI button style's own brush around `WBP_ItemSlot`; clear the style's brushes in `WBP_BagSlot` (code review of the hotbar and the bag, 2026-11-28). The hoe icon's blade is thin at 44 px, and the mutated icons may look more saturated than the field (art review, 2026-11-28)
 
 Polish, after the slice's features unless cheap alongside them:
 
@@ -193,6 +192,7 @@ Polish, after the slice's features unless cheap alongside them:
 - [ ] Test the dialogue box's typing over time: move the characters-shown count out of `UVestigeDialogueWidget::NativeTick` into a function a test can call with a time step (code review of Hob's dialogue, 2026-11-26)
 - [ ] A marker on what F would use (an outline on the bed, a highlight on the ripe tile), if the prompt and the tile frame aren't enough in play
 - [ ] A held mesh for items that aren't tools (a turnip in the hand), with the meshes for the new crops
+- [ ] Meshes for the hoe and the seed packet, which the placeholder item icons model as simple shapes of their own in `Art/Blender/make_item_icons.py`; re-render the icons from the real meshes once they exist (art review of the icons, 2026-11-28)
 - Input actions as assets: moved to [4.0](#40-structure-from-the-code-review) and decided as now (code review, 2026-11-04)
 - [ ] A feel pass on the four farming actions, after Hob's dialogue (2026-11-26, [RoadmapSuggestions.md](RoadmapSuggestions.md) item 17): they fill most of a day, so how they feel is most of how the game feels, and they are what clips of the game show
    - An animation per action (till, plant, water, harvest): a montage played by the tool ability in place of its timed wait, timed so the effect starts when the tool meets the soil; it is also the montage that [4.3](#43-stamina-and-late-nights)'s use time comes from

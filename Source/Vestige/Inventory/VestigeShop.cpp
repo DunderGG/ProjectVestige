@@ -10,9 +10,13 @@
 
 namespace VestigeShop
 {
-	EVestigeBuyResult Buy(
-		UVestigeInventoryComponent& Inventory, UVestigeWalletComponent& Wallet, const FVestigeShopOffer& Offer, int32 Count)
+	EVestigeBuyResult Buy(UVestigeInventoryComponent& Inventory, UVestigeWalletComponent& Wallet, const FVestigeShopOffer& Offer,
+		int32 Count, bool* bOutStartedBagStack)
 	{
+		if (bOutStartedBagStack)
+		{
+			*bOutStartedBagStack = false;
+		}
 		const FString ItemName = Offer.ItemId.ToString();
 		if (Count < 1 || Offer.Price < 1)
 		{
@@ -43,7 +47,7 @@ namespace VestigeShop
 		{
 			return EVestigeBuyResult::NotEnoughMoney;
 		}
-		if (!Inventory.AddItem(Offer.ItemId, Count))
+		if (!Inventory.AddItem(Offer.ItemId, Count, EVestigeAddReport::CallerSays, bOutStartedBagStack))
 		{
 			// Both were checked, so this is broken state; give the coins back so the player never pays for nothing.
 			Wallet.AddMoney(Spent);

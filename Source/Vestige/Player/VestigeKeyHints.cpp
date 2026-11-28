@@ -3,6 +3,7 @@
 
 #include "Player/VestigeKeyHints.h"
 
+#include "CommonInputTypeEnum.h"
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 
@@ -10,6 +11,11 @@
 
 namespace VestigeKeyHints
 {
+	EVestigeHintDevice GetHintDevice(ECommonInputType InputType)
+	{
+		return InputType == ECommonInputType::Gamepad ? EVestigeHintDevice::Gamepad : EVestigeHintDevice::KeyboardAndMouse;
+	}
+
 	FText GetKeyName(const FKey& Key)
 	{
 		// The engine names these "Gamepad Face Button Left" and so on on Windows, too long for a hint. Its console labels

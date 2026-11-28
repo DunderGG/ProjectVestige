@@ -5,6 +5,7 @@
 
 #include "CoreMinimal.h"
 #include "Content/VestigeContentData.h"
+#include "Engine/Texture2D.h"
 #include "Templates/SubclassOf.h"
 #include "VestigeItemData.generated.h"
 
@@ -36,6 +37,12 @@ public:
 	int32 GetMaxStackSize() const { return MaxStackSize; }
 	int32 GetSellPrice() const { return SellPrice; }
 
+	/**
+	 * What the item's inventory slot shows. A soft reference in the Icons asset bundle, so the content catalogue never loads it;
+	 * the widget that shows it does. Null for an item without an icon, whose slot shows its name.
+	 */
+	const TSoftObjectPtr<UTexture2D>& GetIcon() const { return Icon; }
+
 	/** Whether the shipping bin takes this item: its sell price is above 0 (0 means "not for sale", never "sell at a default"). */
 	bool CanBeSold() const { return SellPrice > 0; }
 
@@ -46,13 +53,14 @@ public:
 	template <typename T> const T* FindFragment() const { return Cast<T>(FindFragmentByClass(T::StaticClass())); }
 
 #if WITH_EDITOR
-	/** Reports a stack size below one, empty fragment entries, two fragments of one class, and each fragment's own mistakes. */
+	/** Warns about a missing icon, and reports a stack size below one, empty fragment entries, two fragments of one class, and each fragment's own mistakes. */
 	virtual EDataValidationResult IsDataValid(FDataValidationContext& Context) const override;
 #endif
 
 #if WITH_DEV_AUTOMATION_TESTS
 	/** For tests only. Items get their stack size and fragments in the editor. */
 	void SetMaxStackSizeForTests(int32 InMaxStackSize) { MaxStackSize = InMaxStackSize; }
+	void SetIconForTests(const TSoftObjectPtr<UTexture2D>& InIcon) { Icon = InIcon; }
 	void AddFragmentForTests(UVestigeItemFragment* Fragment) { Fragments.Add(Fragment); }
 #endif
 
@@ -63,6 +71,10 @@ private:
 	/** How many of this item fit in one inventory slot. 1 for items that don't stack. */
 	UPROPERTY(EditDefaultsOnly, Category = "Item", meta = (AllowPrivateAccess = "true", ClampMin = 1))
 	int32 MaxStackSize = 99;
+
+	/** The picture in the item's slot (see GetIcon). The Icons bundle is what lets a widget load it by the item's ID. */
+	UPROPERTY(EditDefaultsOnly, Category = "Item", meta = (AllowPrivateAccess = "true", AssetBundles = "Icons"))
+	TSoftObjectPtr<UTexture2D> Icon;
 
 	/** What the shipping bin pays for one of this item, in coins. 0 for an item the bin won't take. */
 	UPROPERTY(EditDefaultsOnly, Category = "Economy", meta = (AllowPrivateAccess = "true", ClampMin = 0))

@@ -74,8 +74,17 @@ public:
 	/**
 	 * Adds Count of Item, topping up its stacks in slot order before filling empty slots in order.
 	 * Returns false, changing nothing, if they don't all fit or Count is below 1.
+	 * OutNewStackSlots, when given, gets each slot a new stack started in, in slot order (top-ups aren't listed).
 	 */
-	bool Add(const UVestigeItemData& Item, int32 Count);
+	bool Add(const UVestigeItemData& Item, int32 Count, TArray<int32>* OutNewStackSlots = nullptr);
+
+	/**
+	 * Moves the stack in FromSlot to ToSlot: into an empty slot it moves; onto another item the two swap; onto the same item
+	 * it tops that stack up to the item's stack size and the rest stays in FromSlot; onto a full stack of the same item the two
+	 * swap. Stats go with their item. Returns false, changing nothing, for a slot outside the inventory, an empty FromSlot or
+	 * the same slot twice.
+	 */
+	bool MoveStack(int32 FromSlot, int32 ToSlot);
 
 	/** Removes Count of Item, from its last stacks first. Returns false, changing nothing, if there are fewer or Count is below 1. */
 	bool Remove(const UVestigeItemData& Item, int32 Count);

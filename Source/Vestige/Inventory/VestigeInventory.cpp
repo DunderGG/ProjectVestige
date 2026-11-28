@@ -25,7 +25,7 @@ bool FVestigeInventory::CanAdd(const UVestigeItemData& Item, int32 Count) const
 	return Count > 0 && GetRoomFor(Item) >= Count;
 }
 
-bool FVestigeInventory::Add(const UVestigeItemData& Item, int32 Count)
+bool FVestigeInventory::Add(const UVestigeItemData& Item, int32 Count, TArray<int32>* OutNewStackSlots)
 {
 	if (!CanAdd(Item, Count))
 	{
@@ -43,14 +43,52 @@ bool FVestigeInventory::Add(const UVestigeItemData& Item, int32 Count)
 			Left -= Added;
 		}
 	}
-	for (FVestigeInventorySlot& Slot : Slots)
+	for (int32 Index = 0; Index < Slots.Num(); ++Index)
 	{
+		FVestigeInventorySlot& Slot = Slots[Index];
 		if (Left > 0 && Slot.IsEmpty())
 		{
 			Slot.Item = &Item;
 			Slot.Count = FMath::Min(Left, StackSize);
 			Left -= Slot.Count;
+			if (OutNewStackSlots)
+			{
+				OutNewStackSlots->Add(Index);
+			}
 		}
+	}
+	return true;
+}
+
+bool FVestigeInventory::MoveStack(int32 FromSlot, int32 ToSlot)
+{
+	if (FromSlot == ToSlot || !Slots.IsValidIndex(FromSlot) || !Slots.IsValidIndex(ToSlot) || Slots[FromSlot].IsEmpty())
+	{
+		return false;
+	}
+
+	FVestigeInventorySlot& From = Slots[FromSlot];
+	FVestigeInventorySlot& To = Slots[ToSlot];
+	if (To.IsEmpty())
+	{
+		To = MoveTemp(From);
+		From = FVestigeInventorySlot();
+		return true;
+	}
+
+	const int32 Room = (To.Item == From.Item) ? VestigeInventoryRules::GetStackSize(*To.Item) - To.Count : 0;
+	if (Room <= 0)
+	{
+		Swap(From, To);
+		return true;
+	}
+
+	const int32 Moved = FMath::Min(Room, From.Count);
+	To.Count += Moved;
+	From.Count -= Moved;
+	if (From.Count == 0)
+	{
+		From.Clear();
 	}
 	return true;
 }

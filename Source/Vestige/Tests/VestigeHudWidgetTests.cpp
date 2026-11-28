@@ -13,7 +13,6 @@
 #include "CommonInputTypeEnum.h"
 #include "Components/TextBlock.h"
 #include "Core/VestigeFeedbackSubsystem.h"
-#include "Content/FarmCropData.h"
 #include "Content/VestigeCalendar.h"
 #include "Blueprint/WidgetTree.h"
 #include "CQTest.h"
@@ -32,6 +31,8 @@
 #include "UI/VestigeFeedbackResponses.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
+#include "UI/VestigeBagWidget.h"
+#include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeLayoutWidget.h"
 
@@ -302,9 +303,9 @@ namespace VestigeHudWidgetTests
 		TEST_METHOD(TheHintDeviceFollowsTheInputType)
 		{
 			// The game has no touch controls, so a touch leaves the keyboard hints.
-			ASSERT_THAT(IsTrue(AVestigeHUD::GetHintDevice(ECommonInputType::Gamepad) == EVestigeHintDevice::Gamepad));
-			ASSERT_THAT(IsTrue(AVestigeHUD::GetHintDevice(ECommonInputType::MouseAndKeyboard) == EVestigeHintDevice::KeyboardAndMouse));
-			ASSERT_THAT(IsTrue(AVestigeHUD::GetHintDevice(ECommonInputType::Touch) == EVestigeHintDevice::KeyboardAndMouse));
+			ASSERT_THAT(IsTrue(VestigeKeyHints::GetHintDevice(ECommonInputType::Gamepad) == EVestigeHintDevice::Gamepad));
+			ASSERT_THAT(IsTrue(VestigeKeyHints::GetHintDevice(ECommonInputType::MouseAndKeyboard) == EVestigeHintDevice::KeyboardAndMouse));
+			ASSERT_THAT(IsTrue(VestigeKeyHints::GetHintDevice(ECommonInputType::Touch) == EVestigeHintDevice::KeyboardAndMouse));
 		}
 
 		TEST_METHOD(TheFeedbackResponsesFormatTheReport)
@@ -351,45 +352,6 @@ namespace VestigeHudWidgetTests
 			const FVestigeDate Date = Calendar.GetDate(30);
 
 			ASSERT_THAT(AreEqual(AVestigeHUD::FormatDate(Date, Calendar.GetSeasonName(Date)).ToString(), FString(TEXT("Day 30"))));
-		}
-
-		/** A crop that takes Days to ripen. */
-		UFarmCropData& MakeCrop(int32 Days)
-		{
-			UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
-			Crop.SetDaysToMatureForTests(Days);
-			return Crop;
-		}
-
-		TEST_METHOD(SeedsInHandShowTheirDaysToRipen)
-		{
-			const FText Seeds = FText::FromString(TEXT("Cabbage Seeds"));
-
-			ASSERT_THAT(AreEqual(
-				AVestigeHUD::FormatItemInHand(Seeds, &MakeCrop(10)).ToString(), FString(TEXT("Cabbage Seeds (10 days to ripen)"))));
-		}
-
-		TEST_METHOD(ASeedOfOneDayShowsOneDay)
-		{
-			const FText Seeds = FText::FromString(TEXT("Radish Seeds"));
-
-			ASSERT_THAT(
-				AreEqual(AVestigeHUD::FormatItemInHand(Seeds, &MakeCrop(1)).ToString(), FString(TEXT("Radish Seeds (1 day to ripen)"))));
-		}
-
-		TEST_METHOD(OtherItemsInHandShowTheirNameOnly)
-		{
-			const FText Hoe = FText::FromString(TEXT("Hoe"));
-
-			ASSERT_THAT(AreEqual(AVestigeHUD::FormatItemInHand(Hoe, nullptr).ToString(), FString(TEXT("Hoe"))));
-		}
-
-		TEST_METHOD(TheCanInHandShowsItsWater)
-		{
-			const FText Can = FText::FromString(TEXT("Watering Can"));
-
-			ASSERT_THAT(AreEqual(AVestigeHUD::FormatItemInHand(Can, nullptr, 5, 8).ToString(), FString(TEXT("Watering Can (5/8)"))));
-			ASSERT_THAT(AreEqual(AVestigeHUD::FormatItemInHand(Can, nullptr, 0, 8).ToString(), FString(TEXT("Watering Can (0/8)"))));
 		}
 
 		TEST_METHOD(TheLateWarningAgreesWithItsNumbers)
@@ -821,6 +783,7 @@ namespace VestigeHudWidgetTests
 				{VestigeGameplayTags::Feedback_Farm_Cleaned, NoValues},
 				{VestigeGameplayTags::Feedback_Farm_Cleaned_Clean, NoValues},
 				{VestigeGameplayTags::Feedback_Inventory_Full, NoValues},
+				{VestigeGameplayTags::Feedback_Inventory_AddedToBag, ItemAndCountValues},
 				{VestigeGameplayTags::Feedback_Water_CanEmpty, NoValues},
 				{VestigeGameplayTags::Feedback_Water_CanFull, NoValues},
 				{VestigeGameplayTags::Feedback_Water_CanFilled, NoValues},
@@ -830,6 +793,7 @@ namespace VestigeHudWidgetTests
 				{VestigeGameplayTags::Feedback_Shipping_NothingToShip, NoValues},
 				{VestigeGameplayTags::Feedback_Shipping_Paid, AmountValues},
 				{VestigeGameplayTags::Feedback_Shop_Bought, BoughtValues},
+				{VestigeGameplayTags::Feedback_Shop_BoughtIntoBag, BoughtValues},
 				{VestigeGameplayTags::Feedback_Shop_NotEnoughMoney, PriceValues},
 				{VestigeGameplayTags::Feedback_Stamina_Empty, NoValues},
 				{VestigeGameplayTags::Feedback_Rest_GettingLate, NoValues},
@@ -876,6 +840,103 @@ namespace VestigeHudWidgetTests
 					ASSERT_THAT(IsTrue(bAllowed, Entry.Key.ToString() + TEXT(" uses {") + Name + TEXT("}")));
 				}
 			}
+		}
+
+		TEST_METHOD(TheStatusLineIsTheDateAndTheClock)
+		{
+			// The item in hand and the bag are the hotbar row's now: the status line holds the date and the clock only.
+			ASSERT_THAT(AreEqual(AVestigeHUD::FormatStatusLine(LOCTEXT("TestDate", "Spring, Day 3"), LOCTEXT("TestClock", "06:40")).ToString(),
+				FString(TEXT("Spring, Day 3   06:40"))));
+		}
+
+		TEST_METHOD(TheHudWidgetHasTheHotbar)
+		{
+			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
+			ASSERT_THAT(IsNotNull(Hotbar));
+			ASSERT_THAT(IsTrue(Hotbar->IsA<UVestigeHotbarWidget>()));
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() != ESlateVisibility::Collapsed));
+			// The old bag line is gone with the hotbar's arrival.
+			ASSERT_THAT(IsNull(Hud->GetWidgetFromName(TEXT("BagText"))));
+		}
+
+		TEST_METHOD(TheHudHidesThePromptHintsAndHotbarWhileTheBagIsOpen)
+		{
+			const UWidget* PromptBox = Hud->GetWidgetFromName(TEXT("PromptBox"));
+			const UWidget* KeyHints = Hud->GetWidgetFromName(TEXT("KeyHintsText"));
+			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
+			const UWidget* StatusText = Hud->GetWidgetFromName(TEXT("StatusText"));
+			ASSERT_THAT(IsNotNull(PromptBox));
+			ASSERT_THAT(IsNotNull(KeyHints));
+			ASSERT_THAT(IsNotNull(Hotbar));
+			ASSERT_THAT(IsNotNull(StatusText));
+			Hud->SetPromptText(LOCTEXT("Sleep", "F Sleep"));
+
+			Hud->SetBagOpen(true);
+
+			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
+			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::Collapsed));
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
+			// The clock and the date stay on screen.
+			ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed));
+
+			Hud->SetBagOpen(false);
+
+			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::HitTestInvisible));
+		}
+
+		TEST_METHOD(ATalkHidesTheHotbarToo)
+		{
+			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
+			ASSERT_THAT(IsNotNull(Hotbar));
+
+			Hud->SetTalking(true);
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
+
+			Hud->SetTalking(false);
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() != ESlateVisibility::Collapsed));
+		}
+
+		TEST_METHOD(APartStaysHiddenWhileEitherTheTalkOrTheBagHolds)
+		{
+			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
+			ASSERT_THAT(IsNotNull(Hotbar));
+			Hud->SetBagOpen(true);
+			Hud->SetTalking(true);
+
+			Hud->SetBagOpen(false);
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
+
+			Hud->SetTalking(false);
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() != ESlateVisibility::Collapsed));
+		}
+
+		TEST_METHOD(ABagThatClosesAsItOpensLeavesTheHudShown)
+		{
+			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
+			ASSERT_THAT(IsNotNull(Hotbar));
+
+			// An open and a close with no frame between: the same event order a bag popped in the frame it was pushed gives.
+			Hud->SetBagOpen(true);
+			Hud->SetBagOpen(false);
+			Hud->SetBagOpen(false);
+
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() != ESlateVisibility::Collapsed));
+		}
+
+		TEST_METHOD(TheHudShowsTheBagScreenOnTheMenuLayer)
+		{
+			const AVestigeHUD* HudDefaults = GetGameHudDefaults();
+			ASSERT_THAT(IsNotNull(HudDefaults));
+			const UClass* BagClass = HudDefaults->GetBagWidgetClass().Get();
+			ASSERT_THAT(IsNotNull(BagClass));
+			ASSERT_THAT(IsFalse(BagClass->HasAnyClassFlags(CLASS_Abstract)));
+
+			// Menu input: the farmer stands still, and the cursor shows.
+			const TOptional<FUIInputConfig> BagConfig = BagClass->GetDefaultObject<UVestigeBagWidget>()->GetDesiredInputConfig();
+			ASSERT_THAT(IsTrue(BagConfig.IsSet()));
+			ASSERT_THAT(IsTrue(BagConfig->GetInputMode() == ECommonInputMode::Menu));
 		}
 	};
 }

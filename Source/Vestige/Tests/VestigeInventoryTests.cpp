@@ -3,9 +3,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AbilitySystem/VestigeGameplayTags.h"
 #include "Components/ActorTestSpawner.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
+#include "Core/VestigeFeedbackSubsystem.h"
 #include "CQTest.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerState.h"
@@ -20,6 +22,7 @@ namespace VestigeInventoryTests
 	TEST_CLASS(Inventory, "Vestige")
 	{
 		FActorTestSpawner Spawner;
+		TArray<FVestigeFeedbackReport> Reports;
 
 		/** The content catalogue lives in the game instance. */
 		BEFORE_EACH() { Spawner.InitializeGameSubsystems(); }
@@ -568,6 +571,381 @@ namespace VestigeInventoryTests
 				ASSERT_THAT(IsTrue(Slots[Slot].Count > 0, *FString::FromInt(Slot)));
 			}
 			ASSERT_THAT(IsTrue(Component->GetSelectedHotbarSlot() == 0));
+		}
+
+		// ---- Moving stacks ----
+
+		TEST_METHOD(AStackMovesToAnEmptySlot)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			FVestigeInventory Bag;
+			Bag.Reset(4);
+			ASSERT_THAT(IsTrue(Bag.Add(Seeds, 7)));
+
+			ASSERT_THAT(IsTrue(Bag.MoveStack(0, 3)));
+
+			ASSERT_THAT(IsTrue(Bag.GetSlots()[0].IsEmpty()));
+			ASSERT_THAT(IsTrue(Bag.GetSlots()[3].Item == &Seeds));
+			ASSERT_THAT(IsTrue(Bag.GetSlots()[3].Count == 7));
+		}
+
+		TEST_METHOD(TwoDifferentItemsSwap)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			const UVestigeItemData& Stone = MakeItem(TEXT("Base.Stone"), 10);
+			FVestigeInventory Bag;
+			Bag.Reset(3);
+			ASSERT_THAT(IsTrue(Bag.Add(Seeds, 4)));
+			ASSERT_THAT(IsTrue(Bag.Add(Stone, 2)));
+
+			ASSERT_THAT(IsTrue(Bag.MoveStack(0, 1)));
+
+			ASSERT_THAT(IsTrue(Bag.GetSlots()[0].Item == &Stone));
+			ASSERT_THAT(IsTrue(Bag.GetSlots()[0].Count == 2));
+			ASSERT_THAT(IsTrue(Bag.GetSlots()[1].Item == &Seeds));
+			ASSERT_THAT(IsTrue(Bag.GetSlots()[1].Count == 4));
+		}
+
+		TEST_METHOD(TheSameItemTopsUpAndTheRestStaysWhereItWas)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(4, {&Seeds});
+			Component.RestoreFromSaveData(MakeSave({{0, Seeds.GetContentId(), 8}, {1, Seeds.GetContentId(), 5}}));
+
+			ASSERT_THAT(IsTrue(Component.MoveStack(0, 1)));
+
+			ASSERT_THAT(IsTrue(Component.GetSlots()[1].Count == 10));
+			ASSERT_THAT(IsTrue(Component.GetSlots()[0].Count == 3));
+			ASSERT_THAT(IsTrue(Component.GetItemCount(Seeds.GetPrimaryAssetId()) == 13));
+		}
+
+		TEST_METHOD(ATopUpThatFitsEmptiesTheSourceSlot)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(4, {&Seeds});
+			Component.RestoreFromSaveData(MakeSave({{0, Seeds.GetContentId(), 3}, {2, Seeds.GetContentId(), 4}}));
+
+			ASSERT_THAT(IsTrue(Component.MoveStack(0, 2)));
+
+			ASSERT_THAT(IsTrue(Component.GetSlots()[0].IsEmpty()));
+			ASSERT_THAT(IsTrue(Component.GetSlots()[2].Count == 7));
+		}
+
+		TEST_METHOD(AFullStackOfTheSameItemSwapsInsteadOfDoingNothing)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(4, {&Seeds});
+			Component.RestoreFromSaveData(MakeSave({{0, Seeds.GetContentId(), 10}, {1, Seeds.GetContentId(), 6}}));
+
+			ASSERT_THAT(IsTrue(Component.MoveStack(1, 0)));
+
+			// The target is full, so the two stacks traded places.
+			ASSERT_THAT(IsTrue(Component.GetSlots()[0].Count == 6));
+			ASSERT_THAT(IsTrue(Component.GetSlots()[1].Count == 10));
+		}
+
+		TEST_METHOD(AMovedCanKeepsItsWater)
+		{
+			const UVestigeItemData& Can = MakeItem(TEXT("Base.Can"), 1);
+			UVestigeInventoryComponent& Component = MakeComponent(4, {&Can});
+			Component.RestoreFromSaveData(MakeSave({{0, Can.GetContentId(), 1}}));
+			ASSERT_THAT(IsTrue(Component.SetSlotStat(0, StatTag(), 5)));
+
+			ASSERT_THAT(IsTrue(Component.MoveStack(0, 3)));
+
+			ASSERT_THAT(IsFalse(Component.FindSlotStat(0, StatTag()).IsSet()));
+			ASSERT_THAT(IsTrue(Component.FindSlotStat(3, StatTag()) == 5));
+		}
+
+		TEST_METHOD(TwoSwappedCansKeepTheirOwnWater)
+		{
+			const UVestigeItemData& Can = MakeItem(TEXT("Base.Can"), 1);
+			UVestigeInventoryComponent& Component = MakeComponent(4, {&Can});
+			Component.RestoreFromSaveData(MakeSave({{0, Can.GetContentId(), 1}, {1, Can.GetContentId(), 1}}));
+			ASSERT_THAT(IsTrue(Component.SetSlotStat(0, StatTag(), 5)));
+			ASSERT_THAT(IsTrue(Component.SetSlotStat(1, StatTag(), 2)));
+
+			ASSERT_THAT(IsTrue(Component.MoveStack(0, 1)));
+
+			ASSERT_THAT(IsTrue(Component.FindSlotStat(0, StatTag()) == 2));
+			ASSERT_THAT(IsTrue(Component.FindSlotStat(1, StatTag()) == 5));
+		}
+
+		TEST_METHOD(ARefusedMoveChangesAndSaysNothing)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(4, {&Seeds});
+			Component.RestoreFromSaveData(MakeSave({{0, Seeds.GetContentId(), 3}}));
+			int32 Broadcasts = 0;
+			Component.OnInventoryChanged.AddLambda([&Broadcasts]() { ++Broadcasts; });
+
+			ASSERT_THAT(IsFalse(Component.MoveStack(0, 0)));
+			ASSERT_THAT(IsFalse(Component.MoveStack(1, 2)));
+			ASSERT_THAT(IsFalse(Component.MoveStack(0, 4)));
+			ASSERT_THAT(IsFalse(Component.MoveStack(-1, 0)));
+			ASSERT_THAT(IsFalse(Component.MoveStack(0, -1)));
+
+			ASSERT_THAT(IsTrue(Broadcasts == 0));
+			ASSERT_THAT(IsTrue(Component.GetSlots()[0].Count == 3));
+		}
+
+		TEST_METHOD(AMoveBroadcastsTheChangeOnce)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(12, {&Seeds});
+			Component.RestoreFromSaveData(MakeSave({{0, Seeds.GetContentId(), 3}}));
+			int32 Broadcasts = 0;
+			int32 HandBroadcasts = 0;
+			Component.OnInventoryChanged.AddLambda([&Broadcasts]() { ++Broadcasts; });
+			Component.OnItemInHandChanged.AddLambda([&HandBroadcasts]() { ++HandBroadcasts; });
+
+			// The stack leaves the selected slot, so the hand changes too, once.
+			ASSERT_THAT(IsTrue(Component.MoveStack(0, 5)));
+
+			ASSERT_THAT(IsTrue(Broadcasts == 1));
+			ASSERT_THAT(IsTrue(HandBroadcasts == 1));
+		}
+
+		TEST_METHOD(AMoveThatLeavesTheHandAloneDoesNotTellTheHand)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(12, {&Seeds});
+			Component.RestoreFromSaveData(MakeSave({{3, Seeds.GetContentId(), 3}}));
+			ASSERT_THAT(IsTrue(Component.GetSelectedHotbarSlot() == 0));
+			int32 Broadcasts = 0;
+			int32 HandBroadcasts = 0;
+			Component.OnInventoryChanged.AddLambda([&Broadcasts]() { ++Broadcasts; });
+			Component.OnItemInHandChanged.AddLambda([&HandBroadcasts]() { ++HandBroadcasts; });
+
+			ASSERT_THAT(IsTrue(Component.MoveStack(3, 10)));
+
+			ASSERT_THAT(IsTrue(Broadcasts == 1));
+			ASSERT_THAT(IsTrue(HandBroadcasts == 0));
+		}
+
+		TEST_METHOD(AStackMovedIntoTheSelectedSlotIsInHandAndTheSelectionStays)
+		{
+			const UVestigeItemData& Hoe = MakeItem(TEXT("Base.Hoe"), 1);
+			UVestigeInventoryComponent& Component = MakeComponent(12, {&Hoe});
+			Component.RestoreFromSaveData(MakeSave({{10, Hoe.GetContentId(), 1}}));
+			ASSERT_THAT(IsTrue(Component.GetItemInHand() == nullptr));
+			int32 HandBroadcasts = 0;
+			Component.OnItemInHandChanged.AddLambda([&HandBroadcasts]() { ++HandBroadcasts; });
+
+			ASSERT_THAT(IsTrue(Component.MoveStack(10, 0)));
+
+			ASSERT_THAT(IsTrue(Component.GetSelectedHotbarSlot() == 0));
+			ASSERT_THAT(IsTrue(Component.GetItemInHand() == &Hoe));
+			ASSERT_THAT(IsTrue(HandBroadcasts == 1));
+
+			// And out again: the hand is empty, the selection still on slot 0.
+			ASSERT_THAT(IsTrue(Component.MoveStack(0, 11)));
+			ASSERT_THAT(IsTrue(Component.GetSelectedHotbarSlot() == 0));
+			ASSERT_THAT(IsTrue(Component.GetItemInHand() == nullptr));
+			ASSERT_THAT(IsTrue(HandBroadcasts == 2));
+		}
+
+		// ---- Where an add put its stacks ----
+
+		TEST_METHOD(AnAddListsTheSlotsOfItsNewStacksButNotItsTopUps)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			const UVestigeItemData& Stone = MakeItem(TEXT("Base.Stone"), 10);
+			FVestigeInventory Bag;
+			Bag.Reset(5);
+			ASSERT_THAT(IsTrue(Bag.Add(Seeds, 4)));
+			ASSERT_THAT(IsTrue(Bag.Add(Stone, 1)));
+
+			// 6 fill slot 0, 14 start slots 2 and 3.
+			TArray<int32> NewSlots;
+			ASSERT_THAT(IsTrue(Bag.Add(Seeds, 20, &NewSlots)));
+
+			ASSERT_THAT(IsTrue(NewSlots.Num() == 2));
+			ASSERT_THAT(IsTrue(NewSlots[0] == 2));
+			ASSERT_THAT(IsTrue(NewSlots[1] == 3));
+		}
+
+		TEST_METHOD(ARefusedAddListsNoSlots)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			FVestigeInventory Bag;
+			Bag.Reset(1);
+
+			TArray<int32> NewSlots;
+			ASSERT_THAT(IsFalse(Bag.Add(Seeds, 11, &NewSlots)));
+
+			ASSERT_THAT(IsTrue(NewSlots.IsEmpty()));
+		}
+
+		// ---- The bag's size and old saves ----
+
+		TEST_METHOD(ThePlayersBagHasThreeRowsOfTheHotbar)
+		{
+			UClass* PlayerStateClass = LoadClass<APlayerState>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerState.BP_PlayerState_C"));
+			ASSERT_THAT(IsNotNull(PlayerStateClass));
+			APlayerState& PlayerState = Spawner.SpawnActor<APlayerState>(FActorSpawnParameters(), PlayerStateClass);
+			PlayerState.DispatchBeginPlay();
+			const UVestigeInventoryComponent* Component = PlayerState.FindComponentByClass<UVestigeInventoryComponent>();
+			ASSERT_THAT(IsNotNull(Component));
+
+			ASSERT_THAT(IsTrue(Component->GetHotbarSlotCount() == 9));
+			ASSERT_THAT(IsTrue(Component->GetSlots().Num() == 27));
+		}
+
+		TEST_METHOD(ASaveOfTheOld24SlotBagLoadsUnchanged)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			const UVestigeItemData& Stone = MakeItem(TEXT("Base.Stone"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(27, {&Seeds, &Stone});
+
+			const int32 Skipped = Component.RestoreFromSaveData(
+				MakeSave({{0, Seeds.GetContentId(), 7}, {12, Stone.GetContentId(), 2}, {23, Seeds.GetContentId(), 10}}));
+
+			ASSERT_THAT(IsTrue(Skipped == 0));
+			ASSERT_THAT(IsTrue(Component.GetSlots()[0].Count == 7));
+			ASSERT_THAT(IsTrue(Component.GetSlots()[12].Item == &Stone));
+			ASSERT_THAT(IsTrue(Component.GetSlots()[23].Count == 10));
+			ASSERT_THAT(IsTrue(Component.GetSlots()[24].IsEmpty()));
+			ASSERT_THAT(IsTrue(Component.GetSlots()[26].IsEmpty()));
+		}
+
+		// ---- "Added to your bag" ----
+
+		/** Starts listening to the feedback this world's inventory reports, into Reports. */
+		void ListenToFeedback()
+		{
+			UVestigeFeedbackSubsystem* Feedback = Spawner.GetWorld().GetSubsystem<UVestigeFeedbackSubsystem>();
+			check(Feedback);
+			Feedback->OnFeedback.AddLambda([this](const FVestigeFeedbackReport& Report) { Reports.Add(Report); });
+		}
+
+		/** Fills the whole hotbar with Filler, which must not stack. */
+		void FillTheHotbar(UVestigeInventoryComponent& Component, const UVestigeItemData& Filler)
+		{
+			TArray<FVestigeInventorySlotSaveData> Slots;
+			for (int32 Slot = 0; Slot < Component.GetHotbarSlotCount(); ++Slot)
+			{
+				Slots.Add({Slot, Filler.GetContentId(), 1});
+			}
+			Component.RestoreFromSaveData(MakeSave(MoveTemp(Slots)));
+		}
+
+		static int32 GetIntArgument(const FVestigeFeedbackReport& Report, const TCHAR* Name)
+		{
+			const FFormatArgumentValue* Value = Report.Arguments.Find(Name);
+			return Value ? static_cast<int32>(Value->GetIntValue()) : INDEX_NONE;
+		}
+
+		TEST_METHOD(AnAddIntoTheHotbarSaysNothing)
+		{
+			const UVestigeItemData& Hoe = MakeItem(TEXT("Base.Hoe"), 1);
+			UVestigeInventoryComponent& Component = MakeComponent(27, {&Hoe});
+			ListenToFeedback();
+			bool bStartedBagStack = true;
+
+			ASSERT_THAT(IsTrue(Component.AddItem(Hoe.GetPrimaryAssetId(), 1, EVestigeAddReport::SayWhereItWent, &bStartedBagStack)));
+
+			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+			ASSERT_THAT(IsFalse(bStartedBagStack));
+		}
+
+		TEST_METHOD(AnAddThatStartsABagStackSaysWhereItWent)
+		{
+			const UVestigeItemData& Hoe = MakeItem(TEXT("Base.Hoe"), 1);
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(27, {&Hoe, &Seeds});
+			FillTheHotbar(Component, Hoe);
+			ListenToFeedback();
+
+			ASSERT_THAT(IsTrue(Component.AddItem(Seeds.GetPrimaryAssetId(), 4)));
+
+			ASSERT_THAT(IsTrue(Reports.Num() == 1));
+			ASSERT_THAT(IsTrue(Reports[0].Tag == VestigeGameplayTags::Feedback_Inventory_AddedToBag));
+			ASSERT_THAT(IsTrue(GetIntArgument(Reports[0], TEXT("Count")) == 4));
+			const FFormatArgumentValue* Item = Reports[0].Arguments.Find(TEXT("Item"));
+			ASSERT_THAT(IsNotNull(Item));
+			ASSERT_THAT(IsTrue(Item->GetTextValue().EqualTo(Seeds.GetDisplayName())));
+		}
+
+		TEST_METHOD(AnAddThatOnlyTopsUpAStackSaysNothing)
+		{
+			const UVestigeItemData& Hoe = MakeItem(TEXT("Base.Hoe"), 1);
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(27, {&Hoe, &Seeds});
+			FillTheHotbar(Component, Hoe);
+			ASSERT_THAT(IsTrue(Component.AddItem(Seeds.GetPrimaryAssetId(), 4)));
+			ListenToFeedback();
+
+			ASSERT_THAT(IsTrue(Component.AddItem(Seeds.GetPrimaryAssetId(), 5)));
+
+			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+		}
+
+		TEST_METHOD(AnAddAcrossTheHotbarAndTheBagCountsOnlyWhatWentToTheBag)
+		{
+			const UVestigeItemData& Hoe = MakeItem(TEXT("Base.Hoe"), 1);
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(27, {&Hoe, &Seeds});
+			// The last hotbar slot is the only free one there.
+			TArray<FVestigeInventorySlotSaveData> Slots;
+			for (int32 Slot = 0; Slot < Component.GetHotbarSlotCount() - 1; ++Slot)
+			{
+				Slots.Add({Slot, Hoe.GetContentId(), 1});
+			}
+			Component.RestoreFromSaveData(MakeSave(MoveTemp(Slots)));
+			ListenToFeedback();
+
+			// 10 fill hotbar slot 8, the other 5 start a stack in slot 9.
+			ASSERT_THAT(IsTrue(Component.AddItem(Seeds.GetPrimaryAssetId(), 15)));
+
+			ASSERT_THAT(IsTrue(Reports.Num() == 1));
+			ASSERT_THAT(IsTrue(GetIntArgument(Reports[0], TEXT("Count")) == 5));
+		}
+
+		TEST_METHOD(TheReportComesAfterTheChangeIsBroadcast)
+		{
+			const UVestigeItemData& Hoe = MakeItem(TEXT("Base.Hoe"), 1);
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(27, {&Hoe, &Seeds});
+			FillTheHotbar(Component, Hoe);
+			ListenToFeedback();
+			int32 ReportsWhenBroadcast = INDEX_NONE;
+			Component.OnInventoryChanged.AddLambda([this, &ReportsWhenBroadcast]() { ReportsWhenBroadcast = Reports.Num(); });
+
+			ASSERT_THAT(IsTrue(Component.AddItem(Seeds.GetPrimaryAssetId(), 2)));
+
+			ASSERT_THAT(IsTrue(ReportsWhenBroadcast == 0));
+			ASSERT_THAT(IsTrue(Reports.Num() == 1));
+		}
+
+		TEST_METHOD(ACallerThatSaysTheAddHearsWhereItWent)
+		{
+			const UVestigeItemData& Hoe = MakeItem(TEXT("Base.Hoe"), 1);
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
+			UVestigeInventoryComponent& Component = MakeComponent(27, {&Hoe, &Seeds});
+			FillTheHotbar(Component, Hoe);
+			ListenToFeedback();
+			bool bStartedBagStack = false;
+
+			ASSERT_THAT(IsTrue(Component.AddItem(Seeds.GetPrimaryAssetId(), 2, EVestigeAddReport::CallerSays, &bStartedBagStack)));
+
+			// The inventory says nothing itself, and the flag is set whatever the mode.
+			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+			ASSERT_THAT(IsTrue(bStartedBagStack));
+		}
+
+		TEST_METHOD(ARefusedAddSaysNothingAndStartsNoStack)
+		{
+			const UVestigeItemData& Hoe = MakeItem(TEXT("Base.Hoe"), 1);
+			UVestigeInventoryComponent& Component = MakeComponent(9, {&Hoe});
+			FillTheHotbar(Component, Hoe);
+			ListenToFeedback();
+			bool bStartedBagStack = true;
+
+			ASSERT_THAT(IsFalse(Component.AddItem(Hoe.GetPrimaryAssetId(), 1, EVestigeAddReport::SayWhereItWent, &bStartedBagStack)));
+
+			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+			ASSERT_THAT(IsFalse(bStartedBagStack));
 		}
 	};
 }

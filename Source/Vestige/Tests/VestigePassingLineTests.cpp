@@ -354,6 +354,22 @@ namespace VestigePassingLineTests
 			ASSERT_THAT(IsTrue(Talk->IsInConversation()));
 		}
 
+		TEST_METHOD(APassingLineIsRefusedWhileTheClockIsHeld)
+		{
+			AddPassing(TEXT("Test.Passing"), 10, TEXT("passing"));
+			// The bag screen holds the clock without a talk: the player is looking at a screen.
+			Clock->Hold(TEXT("Bag"));
+
+			ASSERT_THAT(IsFalse(Say()));
+			ASSERT_THAT(IsFalse(Talk->IsSayingPassingLine()));
+			ASSERT_THAT(IsTrue(Started == 0));
+
+			// Released, it is said at the next event (nothing else stood in its way).
+			Clock->Release(TEXT("Bag"));
+			ASSERT_THAT(IsTrue(Say()));
+			ASSERT_THAT(IsTrue(Talk->IsSayingPassingLine()));
+		}
+
 		TEST_METHOD(APassingLineIsRefusedWithinTheQuietAfterATalk)
 		{
 			AddTalk(TEXT("Test.Talk"), 10, TEXT("talk"));

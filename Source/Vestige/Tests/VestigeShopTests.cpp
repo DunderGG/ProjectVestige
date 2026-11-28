@@ -260,6 +260,39 @@ namespace VestigeShopTests
 			ASSERT_THAT(AreEqual(Purse.GetMoney(), 100));
 		}
 
+		TEST_METHOD(ABuyThatStartsABagStackTellsItsCallerAndSaysNothingItself)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Test.Seeds"));
+			const UVestigeItemData& Keepsake = MakeItem(TEXT("Test.Keepsake"), 1);
+			UVestigeInventoryComponent& Bag = MakeBag(12);
+			FVestigeInventorySaveData Full;
+			for (int32 Slot = 0; Slot < Bag.GetHotbarSlotCount(); ++Slot)
+			{
+				Full.Slots.Add({Slot, Keepsake.GetContentId(), 1});
+			}
+			verify(Bag.RestoreFromSaveData(Full) == 0);
+			UVestigeWalletComponent& Purse = MakeWallet(100);
+			bool bStartedBagStack = false;
+
+			ASSERT_THAT(IsTrue(VestigeShop::Buy(Bag, Purse, MakeOffer(Seeds, 10), 1, &bStartedBagStack) == EVestigeBuyResult::Bought));
+
+			// The dispenser says the buy in one message of its own, so the inventory's "added to your bag" stays quiet.
+			ASSERT_THAT(IsTrue(bStartedBagStack));
+			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+		}
+
+		TEST_METHOD(ABuyIntoTheHotbarDoesNotStartABagStack)
+		{
+			const UVestigeItemData& Seeds = MakeItem(TEXT("Test.Seeds"));
+			UVestigeInventoryComponent& Bag = MakeBag(12);
+			UVestigeWalletComponent& Purse = MakeWallet(100);
+			bool bStartedBagStack = true;
+
+			ASSERT_THAT(IsTrue(VestigeShop::Buy(Bag, Purse, MakeOffer(Seeds, 10), 1, &bStartedBagStack) == EVestigeBuyResult::Bought));
+
+			ASSERT_THAT(IsFalse(bStartedBagStack));
+		}
+
 		// ---- The dispenser ----
 
 		/** A BP_PlayerState in play with a controller that has it, and the Blueprint farmer it possesses. */
@@ -320,6 +353,17 @@ namespace VestigeShopTests
 			FVestigeInventorySaveData Bag;
 			Bag.Slots = MoveTemp(Slots);
 			verify(Inventory->RestoreFromSaveData(Bag) == 0);
+		}
+
+		/** Fills every hotbar slot of the player's bag with a hoe, so a buy starts its stack in the bag rows. */
+		void FillTheHotbar()
+		{
+			TArray<FVestigeInventorySlotSaveData> Slots;
+			for (int32 Slot = 0; Slot < Inventory->GetHotbarSlotCount(); ++Slot)
+			{
+				Slots.Add({Slot, TEXT("Base.Hoe"), 1});
+			}
+			SetBag(MoveTemp(Slots));
 		}
 
 		/** Fills every slot of the player's bag with a hoe, which doesn't stack. */
@@ -531,6 +575,37 @@ namespace VestigeShopTests
 				StandInFrontAt(GapY);
 				ASSERT_THAT(IsNull(Interaction.GetFocusedActor(), FString::Printf(TEXT("at the gap at Y %.0f"), GapY)));
 			}
+		}
+
+		TEST_METHOD(ABuyIntoTheBagSaysItInOneMessage)
+		{
+			SetUpPlayer();
+			AFarmShopDispenser& Dispenser = PlaceDispenser(ItemId(TEXT("Base.TurnipSeeds")));
+			FillTheHotbar();
+			SetMoney(100);
+
+			Press(Dispenser);
+
+			ASSERT_THAT(AreEqual(Inventory->GetItemCount(ItemId(TEXT("Base.TurnipSeeds"))), 1));
+			// One message: the buy's, which also says where the seeds went (no separate "added to your bag").
+			ASSERT_THAT(AreEqual(Reports.Num(), 1));
+			ASSERT_THAT(IsTrue(Reports[0].Tag == VestigeGameplayTags::Feedback_Shop_BoughtIntoBag));
+			ASSERT_THAT(IsNotNull(Reports[0].Arguments.Find(TEXT("Item"))));
+			ASSERT_THAT(AreEqual(GetIntArgument(Reports[0], TEXT("Count")), 1));
+			ASSERT_THAT(AreEqual(GetIntArgument(Reports[0], TEXT("Price")), 10));
+		}
+
+		TEST_METHOD(ABuyIntoTheHotbarSaysBought)
+		{
+			SetUpPlayer();
+			AFarmShopDispenser& Dispenser = PlaceDispenser(ItemId(TEXT("Base.TurnipSeeds")));
+			SetBag({});
+			SetMoney(100);
+
+			Press(Dispenser);
+
+			ASSERT_THAT(AreEqual(Reports.Num(), 1));
+			ASSERT_THAT(IsTrue(Reports[0].Tag == VestigeGameplayTags::Feedback_Shop_Bought));
 		}
 	};
 }

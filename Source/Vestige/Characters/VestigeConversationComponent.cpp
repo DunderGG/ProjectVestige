@@ -193,7 +193,10 @@ bool UVestigeConversationComponent::SayPassingLine(AActor& InSpeakerActor, const
 	const UWorld* World = GetWorld();
 	const UVestigeClockSubsystem* ClockSubsystem = ClockSource.Get();
 	const bool bDayOver = ClockSubsystem && !ClockSubsystem->IsRunning();
-	if (!World || IsInConversation() || bSayingPassingLine || GetPassingQuietSecondsLeft() > 0.0 || bDayOver)
+
+	// A held clock (a talk, the bag screen) means the player is looking at a screen: the line waits for the next event.
+	const bool bClockHeld = ClockSubsystem && ClockSubsystem->IsHeld();
+	if (!World || IsInConversation() || bSayingPassingLine || GetPassingQuietSecondsLeft() > 0.0 || bDayOver || bClockHeld)
 	{
 		VESTIGE_LOG(this, LogVestigeDialogue, Verbose, "{Speaker} says no line in passing now.", Speaker.GetContentId().ToString());
 		return false;

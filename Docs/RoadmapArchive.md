@@ -364,6 +364,8 @@ When working nearby:
    - Done 2026-11-07 with H6 ([Systems.md, section 8](Systems.md#8-inventory-and-items), the hotbar): the mouse wheel and the gamepad shoulders step to the next or previous hotbar slot, wrapping around and counting empty slots (`UVestigeInventoryComponent::StepHotbarSlot`). Tests `Vestige.Inventory.SteppingTheHotbarWrapsAround`, `SteppingWithoutAHotbarDoesNothing` and `SteppingTheHotbarPutsTheNextItemInHand`
 - [x] A project material for the tile highlight frame (`M_TileHighlight`, unlit), replacing the engine material it uses today
    - Done 2026-10-31, earlier than planned: in 5.8 the engine material drew as the default grey material (Architecture.md, decision log)
+- [x] The hotbar and the bag on screen, built in UMG with C++ base classes: the hotbar as a row of slots with the selected one marked (its rules are built since 2026-11-07, [4.0](Roadmap.md#40-structure-from-the-code-review), H2), and an inventory screen for moving items between slots
+   - Item icons come with it: a soft texture on `UVestigeItemData` in an `Icons` bundle of its own, which the content catalogue never loads, preloaded by the row and the screen with a handle each owns while it shows them. Design there the empty or unknown list (no handle), icons already in memory (the callback still comes a frame later) and a callback for a replaced handle ([Systems.md, section 2](Systems.md#2-content-and-the-asset-manager), the content catalogue; M5, 2026-11-08)
 
 ## 5. Milestone 3 and later
 

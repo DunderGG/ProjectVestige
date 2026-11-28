@@ -32,17 +32,19 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
-### The bed mesh, 2026-11-27
 ### The good and bad morning sounds, 2026-11-28
 
 The setup assigns the lighter CC0 bell arpeggio after sleeping and the original arpeggio after staying up all night. The editor import still needs to run. **For the milestone 2 play-test.** Look at the commit "Set morning sounds by how the night ended" if something is wrong.
 
 - [ ] **The two morning cues** (why a person: listening and feel): sleep in the bed to start a day and listen for the lighter, more welcoming cue; on another day stay up until 06:00 and listen for the original cue alongside the exhausted-waking message. Both should be distinct, gentle, and quiet enough not to intrude.
 
+### The hotbar and the bag on screen, 2026-11-28
 
-`BP_Bed` uses the new `SM_Bed` mesh instead of the engine cube. Its mesh, scale and the interaction volume containing it are automated (`Vestige.Interaction.TheBedBlueprintHasItsMesh`). **For the milestone 2 play-test.** Look at the commit "Import the bed mesh and use it on BP_Bed" if something is wrong.
+The HUD now has the hotbar row (item icons, counts, the selected slot raised, the can's water bar, the item-in-hand label above it) and the bag screen (Tab or gamepad Y) for moving items between its 27 slots. Everything that is a rule is automated (`Vestige.Hotbar.*`, `Vestige.Bag.*`, `Vestige.ItemSlot.*`, `Vestige.ItemIcons.*`, the inventory moves and the "Added to your bag" report); an agent looked at 1280x800 screenshots of the HUD with the hotbar and with the bag open (`OpenBag` cheat; the layout fits, the slots, counts, icons and key hints are there and not clipped), so the checks below cover only how it looks and feels in play. **For the milestone 2 play-test.** Look at the commit "Show the hotbar and the bag on screen" if something is wrong.
 
-- [x] **Look and walk** (why a person: first look and feel): open `/Game/Maps/L_Farm` and press Play. From the game camera the bed reads as a bed, its colours sit well on the ground in the morning light, and the farmer walks around it without snagging.
+- [ ] **Readability at 1280x800** (why a person: first look): press Play with the Play window at 1280x800 (Play dropdown > Advanced Settings > New Editor Window, or the handheld). Judge what a still image can't: the icons are recognisable at a glance in motion, the selected slot is easy to spot against the grass, the soil and the night, and the can's water bar and the counts read without squinting while you walk and work.
+- [ ] **Move and ship in about 10 seconds** (why a person: feel, input on real hardware): with a gamepad only, then with the mouse, open the bag, move a stack from the bag rows into the hotbar (gamepad: A on the stack, A on the slot; mouse: click, click, and a drag), close it and ship that item at the bin, about 10 seconds. The focus starts on the item in hand and stops at the edges; B or Esc cancels a pick and then closes. Test Esc in a standalone game, not in Play in Editor (there it stops the game).
+- [ ] **Finding the bag** (why a person: does it read to a new player): fill the hotbar's nine slots (console, with the game running: `AddItem Base.Turnip 1`, `AddItem Base.Potato 1` and so on until row 1 is full), then `AddItem Base.MutatedTurnip 1` or buy something new. "Added to your bag" or "Bought ... Added to your bag." makes you look for the bag, and the key hint "Tab Bag" is enough to find it.
 
 ### Message settings, 2026-10-30
 
@@ -87,6 +89,7 @@ About five minutes in `L_Farm`, in Play in Editor at High. Run it before pushing
 14. **Contamination:** on a new game the two field columns farthest from the bed show dense magenta cracks and the four in the middle sparse ones; facing them, the HUD reads "Heavily contaminated" or "Lightly contaminated". Turnip seeds on a heavy tile are refused ("This soil is too contaminated for these seeds to grow."), Sinkwort Seeds (fourth dispenser, 15) on a clean tile too ("These seeds only grow in contaminated soil."). A Sinkwort grown on a heavy tile and harvested says "The soil here is cleaner now." and the tile turns light.
 15. **Hob:** walk to Hob beside the field (Hob is in view from the start): "F Talk to Hob", and the first talk is the meeting with three replies; each reply is answered and the box closes at the end. The clock doesn't move during a talk. A second talk the same day gives a short line. Escape ends a talk at once.
 16. **Hob's trust:** `SetDay 3`, `AddTrust Base.Hob 3` and talk to Hob: the attentive talk plays (no number or trust message on screen), and the Output Log says "Trust with Base.Hob is now 3". `AddTrust Base.Hob 7`, `SetDay 4`, talk: "I'd like to", with a yes and a no reply. With the yes, plant a few seeds, leave them dry and sleep: at dawn the nearest dry tiles (up to four) are darker and Hob mentions it on the first talk.
+17. **Hotbar and bag:** the hotbar row sits at the bottom centre with icons and counts, the selected slot raised with a yellow frame, the can's water as a bar, and the item's name above the row. Tab (gamepad Y) opens the bag with the clock stopped; moving a stack to another slot works, Esc (B) cancels or closes, and the state comes back after saving and loading.
 
 Put the save folder back afterwards if you want your farm as it was.
 

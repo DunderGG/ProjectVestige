@@ -16,15 +16,14 @@ class UFarmField;
 class UFarmTargetingComponent;
 class UAbilitySystemComponent;
 class UCommonInputSubsystem;
-class UFarmCropData;
 enum class ECommonInputType : uint8;
 class UVestigeClockSubsystem;
+class UVestigeBagWidget;
 class UVestigeConversationComponent;
 class UVestigeDialogueWidget;
 class UVestigeFeedbackResponses;
 class UVestigeHudWidget;
 class UVestigeInteractionComponent;
-class UVestigeInventoryComponent;
 class UVestigeLayoutWidget;
 class UVestigeWalletComponent;
 struct FGameplayTag;
@@ -32,8 +31,8 @@ struct FVestigeDate;
 struct FVestigeFeedbackReport;
 
 /**
- * The farming HUD's data side for its player: the date and time from the game's UVestigeClockSubsystem, the item in hand
- * and the items from the inventory and the stamina from the ability system on the player state, the farmer's key hints,
+ * The farming HUD's data side for its player: the date and time from the game's UVestigeClockSubsystem, the stamina from
+ * the ability system on the player state, the farmer's key hints,
  * the prompt for the interactable the pawn's UVestigeInteractionComponent focuses, the contamination of the tile its
  * UFarmTargetingComponent targets (from the targeting component's and its grid's field's events), and the message FeedbackResponses gives
  * each report UVestigeFeedbackSubsystem carries, with the report's sound. It only presents: texts and sounds.
@@ -41,7 +40,8 @@ struct FVestigeFeedbackReport;
  * HudWidgetClass widget (WBP_Hud, set on BP_HUD) onto the layout's game layer, builds each text when an event says what it shows
  * has changed, and pushes it to the widget; the messages are the one thing it keeps, and only until they fade. When a talk starts
  * it pushes DialogueWidgetClass (WBP_Dialogue) onto the menu layer and has the HUD widget hide the prompt and hints until the
- * talk ends; the box runs itself. New HUD parts find their own data rather than growing this class (Systems.md, section 6).
+ * talk ends; the box runs itself. When the farmer asks for the bag it pushes BagWidgetClass (WBP_Bag) the same way. The hotbar row
+ * and the item in hand are a widget of their own that finds its data. New HUD parts find their own data rather than growing this class (Systems.md, section 6).
  */
 UCLASS()
 class AVestigeHUD : public AHUD
@@ -68,11 +68,8 @@ public:
 	/** The responses this HUD shows for feedback reports, DA_FeedbackResponses on BP_HUD. */
 	const UVestigeFeedbackResponses* GetFeedbackResponses() const { return FeedbackResponses; }
 
-	/**
-	 * The device whose keys the hints name after the player used InputType: the gamepad's after the gamepad, else the
-	 * keyboard's. The game has no touch controls, so a touch leaves the keyboard hints.
-	 */
-	static EVestigeHintDevice GetHintDevice(ECommonInputType InputType);
+	/** The bag screen class, WBP_Bag on BP_HUD. */
+	TSubclassOf<UVestigeBagWidget> GetBagWidgetClass() const { return BagWidgetClass; }
 
 	/**
 	 * The status line's date, counting up through the season: "Spring, Day 3", or "Day 31" (the day count) when SeasonName is
@@ -80,12 +77,8 @@ public:
 	 */
 	static FText FormatDate(const FVestigeDate& Date, const FText& SeasonName);
 
-	/**
-	 * The status line's item in hand: ItemName, and for a seed whose crop is Crop also its days to ripen, "Cabbage Seeds (10 days
-	 * to ripen)". The name alone when Crop is null. For a water container (Capacity is not INDEX_NONE) also its water, "Watering Can
-	 * (5/8)".
-	 */
-	static FText FormatItemInHand(const FText& ItemName, const UFarmCropData* Crop, int32 Water = INDEX_NONE, int32 Capacity = INDEX_NONE);
+	/** The status line: "{Date}   {Clock}", "Spring, Day 3   06:40". The item in hand is the hotbar row's label. */
+	static FText FormatStatusLine(const FText& Date, const FText& Clock);
 
 	/** The money line: "Coins 250", with the culture's digit grouping ("Coins 1,500"). "Coins" is the currency's working name. */
 	static FText FormatMoney(int32 Money);
@@ -121,6 +114,10 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UVestigeDialogueWidget> DialogueWidgetClass;
 
+	/** The bag screen pushed onto the menu layer when the farmer asks for the bag (WBP_Bag). Without one the HUD logs an error and the bag key does nothing. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
+	TSubclassOf<UVestigeBagWidget> BagWidgetClass;
+
 	/** The layout added to the screen, removed in EndPlay. */
 	UPROPERTY(Transient)
 	TObjectPtr<UVestigeLayoutWidget> Layout;
@@ -145,14 +142,11 @@ private:
 
 	void StopFollowingPawn();
 
-	/** Rebuilds the date, clock and item in hand line and remembers the day and minute it shows; the date only on a new day. */
+	/** Rebuilds the date and clock line and remembers the day and minute it shows; the date only on a new day. */
 	void RefreshStatusText();
 
-	/**
-	 * Rebuilds the item in hand's text and the status line. Bound to the inventory's OnItemInHandChanged. A seed's days to ripen
-	 * don't change with the date, so nothing else rebuilds it.
-	 */
-	void RefreshItemInHandText();
+	/** Pushes the bag screen onto the menu layer, unless the one it pushed is still open. Bound to the farmer's OnBagRequested. */
+	void ShowBag();
 
 	/** Bound to the interaction component's OnFocusChanged. */
 	void RefreshPromptText();
@@ -185,13 +179,12 @@ private:
 	/** Rebuilds the tile line from the target tile's contamination. Also bound to the followed field's OnTilesChanged. */
 	void RefreshTileText();
 
-	/** Follows the inventory on the player state, which outlives the pawn, so this happens once, at BeginPlay. */
-	void FollowInventory();
+	/** Binds the bag instance's activation events, once per instance, before the stack activates it. */
+	void BindBag(UVestigeBagWidget& Instance);
 
-	/** Rebuilds the bag line and the key hints, which name the hotbar's items. Bound to the inventory's OnInventoryChanged. */
-	void RefreshInventoryTexts();
-
-	void RefreshBagText();
+	/** Hide the prompt, hints and hotbar while the bag is active, and show them again. Bound to the bag's OnActivated and OnDeactivated. */
+	void HandleBagActivated();
+	void HandleBagDeactivated();
 
 	/** Follows the conversation component on the player state, which outlives the pawn, so this happens once, at BeginPlay. */
 	void FollowConversation();
@@ -207,9 +200,6 @@ private:
 
 	/** Rebuilds the money line, only when the wallet says its money changed. Bound to the wallet's OnMoneyChanged. */
 	void RefreshMoneyText();
-
-	/** The water in the can in the selected hotbar slot, or INDEX_NONE if the hand holds no can. */
-	int32 GetHandWater() const;
 
 	/** Follows the stamina on the player state's ability system, which outlives the pawn, so this happens once, at BeginPlay. */
 	void FollowAbilitySystem();
@@ -263,20 +253,20 @@ private:
 
 	/** The grid whose OnFieldReady the HUD is bound to while its field isn't ready, or none. */
 	TWeakObjectPtr<AFarmGrid> FieldReadyGrid;
-	TWeakObjectPtr<UVestigeInventoryComponent> Inventory;
+
+	/** The bag screen pushed last. The menu stack pools it, so the same instance comes back. */
+	TWeakObjectPtr<UVestigeBagWidget> Bag;
+
+	/** The bag instance whose activation events are bound. */
+	TWeakObjectPtr<UVestigeBagWidget> BoundBag;
 	TWeakObjectPtr<UVestigeWalletComponent> Wallet;
 	TWeakObjectPtr<UVestigeConversationComponent> Conversation;
 	TWeakObjectPtr<UAbilitySystemComponent> AbilitySystem;
-	TWeakObjectPtr<const AVestigePlayerCharacter> Farmer;
+	TWeakObjectPtr<AVestigePlayerCharacter> Farmer;
 	TWeakObjectPtr<UCommonInputSubsystem> InputMethod;
 
 	/** The device whose keys the hints and the prompt name. */
 	EVestigeHintDevice HintDevice = EVestigeHintDevice::KeyboardAndMouse;
-
-	FText ItemInHandText;
-
-	/** The water of the can in hand that ItemInHandText shows, or INDEX_NONE for no can, so a change of it rebuilds the text. */
-	int32 ShownHandWater = INDEX_NONE;
 
 	/** The date part of the status line, for StatusDay, so the clock's steps don't format it again. */
 	FText DateText;
