@@ -6,12 +6,15 @@
     UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpAudio.py
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-Run Art/Audio/make_water_fill_can.py first, so Art/Export/S_Water_FillCan.wav exists.
+Run Art/Audio/make_water_fill_can.py first, so Art/Export/S_Water_FillCan.wav exists. The two morning sounds are
+normalized in Art/Export from the CC0 source in Art/Audio/Sources/Bell_Arpeggio_24.wav.
 
 1. SCL_Overall and SCL_Effects (/Game/Vestige/Audio/Mix): made if missing; Effects is made a child of Overall.
-2. S_Water_FillCan (/Game/Vestige/Audio/Water): imported from the WAV if missing (or again when the
-   environment variable VESTIGE_REIMPORT_AUDIO is 1), its sound class set to SCL_Effects and its loading behaviour to Retain On Load.
-3. DA_FeedbackResponses: sets Sound on the Water.CanFilled and Water.WellRanDry rows, leaving their texts.
+2. S_Water_FillCan and the morning sound waves (/Game/Vestige/Audio/Water and /Morning): imported from their WAVs if
+   missing (or again when VESTIGE_REIMPORT_AUDIO is 1), their sound class set to SCL_Effects and loading behaviour to
+   Retain On Load.
+3. DA_FeedbackResponses: sets Sound on the two water rows, all Day.Slept rows to S_Morning_Slept and all Day.StayedUp
+   rows to S_Morning_StayedUp, leaving their texts.
 
 It changes and saves those assets and nothing else. Run it again at any time: it only writes what differs. Every line it
 prints starts with "SetUpAudio:".
@@ -23,12 +26,27 @@ import unreal
 
 MIX_FOLDER = "/Game/Vestige/Audio/Mix"
 WATER_FOLDER = "/Game/Vestige/Audio/Water"
+MORNING_FOLDER = "/Game/Vestige/Audio/Morning"
 OVERALL_NAME = "SCL_Overall"
 EFFECTS_NAME = "SCL_Effects"
 SPLASH_NAME = "S_Water_FillCan"
 SPLASH_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", "S_Water_FillCan.wav")
+SLEPT_NAME = "S_Morning_Slept"
+SLEPT_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", SLEPT_NAME + ".wav")
+STAYED_UP_NAME = "S_Morning_StayedUp"
+STAYED_UP_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", STAYED_UP_NAME + ".wav")
 FEEDBACK_RESPONSES = "/Game/Vestige/UI/DA_FeedbackResponses"
 SPLASH_TAGS = ("Vestige.Feedback.Water.CanFilled", "Vestige.Feedback.Water.WellRanDry")
+SLEPT_TAGS = (
+    "Vestige.Feedback.Day.Slept",
+    "Vestige.Feedback.Day.Slept.LastDay",
+    "Vestige.Feedback.Day.Slept.NewSeason",
+)
+STAYED_UP_TAGS = (
+    "Vestige.Feedback.Day.StayedUp",
+    "Vestige.Feedback.Day.StayedUp.LastDay",
+    "Vestige.Feedback.Day.StayedUp.NewSeason",
+)
 REIMPORT = os.environ.get("VESTIGE_REIMPORT_AUDIO") == "1"
 
 
@@ -88,17 +106,19 @@ def set_up_sound_classes():
     return effects
 
 
-def import_splash():
-    path = WATER_FOLDER + "/" + SPLASH_NAME
+def import_wave(name, destination_path, source_file):
+    path = destination_path + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path) and not REIMPORT:
         log(path + " exists")
         return load(path)
-    if not os.path.isfile(SPLASH_FILE):
-        fail("Can't find " + SPLASH_FILE + "; run Art/Audio/make_water_fill_can.py first")
+    if not os.path.isfile(source_file):
+        fail("Can't find " + source_file)
+    if not unreal.EditorAssetLibrary.does_directory_exist(destination_path):
+        unreal.EditorAssetLibrary.make_directory(destination_path)
     task = unreal.AssetImportTask()
-    task.set_editor_property("filename", SPLASH_FILE)
-    task.set_editor_property("destination_path", WATER_FOLDER)
-    task.set_editor_property("destination_name", SPLASH_NAME)
+    task.set_editor_property("filename", source_file)
+    task.set_editor_property("destination_path", destination_path)
+    task.set_editor_property("destination_name", name)
     task.set_editor_property("automated", True)
     task.set_editor_property("replace_existing", True)
     task.set_editor_property("replace_existing_settings", True)
@@ -106,13 +126,13 @@ def import_splash():
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     wave = unreal.EditorAssetLibrary.load_asset(path)
     if wave is None or not isinstance(wave, unreal.SoundWave):
-        fail("Importing " + SPLASH_FILE + " didn't give a SoundWave at " + path)
+        fail("Importing " + source_file + " didn't give a SoundWave at " + path)
     log("imported " + path)
     return wave
 
 
-def set_up_splash(effects):
-    wave = import_splash()
+def set_up_wave(name, destination_path, source_file, effects):
+    wave = import_wave(name, destination_path, source_file)
     wave.modify()
     changed = False
     if wave.get_editor_property("sound_class_object") != effects:
@@ -128,7 +148,7 @@ def set_up_splash(effects):
     if changed:
         save(wave)
     else:
-        log(SPLASH_NAME + " already has its sound class and loading behaviour")
+        log(name + " already has its sound class and loading behaviour")
     return wave
 
 
@@ -140,26 +160,27 @@ def make_tag(name):
     return tag
 
 
-def set_feedback_sounds(wave):
+def set_feedback_sounds(sounds_and_tags):
     asset = load(FEEDBACK_RESPONSES)
     responses = asset.get_editor_property("responses")
     changed = False
-    for tag_name in SPLASH_TAGS:
-        make_tag(tag_name)
-        matches = [key for key in responses.keys() if str(unreal.GameplayTagLibrary.get_tag_name(key)) == tag_name]
-        if not matches:
-            fail("DA_FeedbackResponses has no row " + tag_name + "; run SetUpWell.py first")
-        response = responses[matches[0]]
-        if response.get_editor_property("sound") == wave:
-            log("the row " + tag_name + " already plays the splash")
-            continue
-        # Sound is EditDefaultsOnly, which set_editor_property refuses on a struct; import_text sets only the named field.
-        response.import_text("(Sound={0})".format(wave.get_path_name()))
-        if response.get_editor_property("sound") != wave:
-            fail("Couldn't set the sound of the row " + tag_name)
-        responses[matches[0]] = response
-        log("set the sound of the row " + tag_name)
-        changed = True
+    for wave, tag_names in sounds_and_tags:
+        for tag_name in tag_names:
+            make_tag(tag_name)
+            matches = [key for key in responses.keys() if str(unreal.GameplayTagLibrary.get_tag_name(key)) == tag_name]
+            if not matches:
+                fail("DA_FeedbackResponses has no row " + tag_name)
+            response = responses[matches[0]]
+            if response.get_editor_property("sound") == wave:
+                log("the row " + tag_name + " already plays " + wave.get_name())
+                continue
+            # Sound is EditDefaultsOnly, which set_editor_property refuses on a struct; import_text sets only the named field.
+            response.import_text("(Sound={0})".format(wave.get_path_name()))
+            if response.get_editor_property("sound") != wave:
+                fail("Couldn't set the sound of the row " + tag_name)
+            responses[matches[0]] = response
+            log("set the sound of the row " + tag_name)
+            changed = True
     if not changed:
         return
     asset.modify()
@@ -168,6 +189,8 @@ def set_feedback_sounds(wave):
 
 
 effects_class = set_up_sound_classes()
-splash = set_up_splash(effects_class)
-set_feedback_sounds(splash)
+splash = set_up_wave(SPLASH_NAME, WATER_FOLDER, SPLASH_FILE, effects_class)
+slept = set_up_wave(SLEPT_NAME, MORNING_FOLDER, SLEPT_FILE, effects_class)
+stayed_up = set_up_wave(STAYED_UP_NAME, MORNING_FOLDER, STAYED_UP_FILE, effects_class)
+set_feedback_sounds(((splash, SPLASH_TAGS), (slept, SLEPT_TAGS), (stayed_up, STAYED_UP_TAGS)))
 log("done")
