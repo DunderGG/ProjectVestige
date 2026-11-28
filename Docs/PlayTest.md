@@ -46,6 +46,12 @@ The setup assigns the lighter CC0 bell arpeggio after sleeping and the original 
 
 - [ ] **The two morning cues** (why a person: listening and feel): sleep in the bed to start a day and listen for the lighter, more welcoming cue; on another day stay up until 06:00 and listen for the original cue alongside the exhausted-waking message. Both should be distinct, gentle, and quiet enough not to intrude.
 
+### The shop purchase cue, 2026-11-28
+
+The sound asset is imported and configured, and the two successful purchase feedback rows use it. The cue is a soft two-note confirmation, including when a buy starts a stack in the bag. **For the milestone 2 play-test.** Look at the commit "Add a shop purchase cue" if something is wrong.
+
+- [ ] **Purchase sound** (why a person: listening and feel): buy a seed from a dispenser and listen for a brief, pleasant confirmation that sits with the purchase message without overpowering it; repeat with the hotbar full so the item goes to the bag. Try a refused purchase too; it should remain silent.
+
 ### The hotbar and the bag on screen, 2026-11-28
 
 The HUD now has the hotbar row (item icons, counts, the selected slot raised, the can's water bar, the item-in-hand label above it) and the bag screen (Tab or gamepad Y) for moving items between its 27 slots. Everything that is a rule is automated (`Vestige.Hotbar.*`, `Vestige.Bag.*`, `Vestige.ItemSlot.*`, `Vestige.ItemIcons.*`, the inventory moves and the "Added to your bag" report); an agent looked at 1280x800 screenshots of the HUD with the hotbar and with the bag open (`OpenBag` cheat; the layout fits, the slots, counts, icons and key hints are there and not clipped), so the checks below cover only how it looks and feels in play. **For the milestone 2 play-test.** Look at the commit "Show the hotbar and the bag on screen" if something is wrong.
