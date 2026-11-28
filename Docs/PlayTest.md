@@ -33,6 +33,12 @@ The one place for what to check by hand in the editor.
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
 ### The bed mesh, 2026-11-27
+### The good and bad morning sounds, 2026-11-28
+
+The setup assigns the lighter CC0 bell arpeggio after sleeping and the original arpeggio after staying up all night. The editor import still needs to run. **For the milestone 2 play-test.** Look at the commit "Set morning sounds by how the night ended" if something is wrong.
+
+- [ ] **The two morning cues** (why a person: listening and feel): sleep in the bed to start a day and listen for the lighter, more welcoming cue; on another day stay up until 06:00 and listen for the original cue alongside the exhausted-waking message. Both should be distinct, gentle, and quiet enough not to intrude.
+
 
 `BP_Bed` uses the new `SM_Bed` mesh instead of the engine cube. Its mesh, scale and the interaction volume containing it are automated (`Vestige.Interaction.TheBedBlueprintHasItsMesh`). **For the milestone 2 play-test.** Look at the commit "Import the bed mesh and use it on BP_Bed" if something is wrong.
 
