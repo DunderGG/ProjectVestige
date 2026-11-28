@@ -6,9 +6,13 @@
 #include "Components/ActorTestSpawner.h"
 #include "CQTest.h"
 #include "Engine/DirectionalLight.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Time/VestigeClockSaveData.h"
 #include "UObject/CoreRedirects.h"
 #include "Time/VestigeClockSubsystem.h"
+#include "Time/VestigeSkyDomeComponent.h"
 #include "Time/VestigeSkyLighting.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
@@ -132,6 +136,79 @@ namespace VestigeSkyLightingTests
 			ASSERT_THAT(IsTrue(SunElevationAt(Sky, Sunset) < SunElevationAt(Sky, JustBeforeSunset)));
 		}
 
+		/** The expected warning of a sky dome with no Is Sky material, which every test world has. */
+		void ExpectNoSkyMaterialWarning(int32 Count = 1)
+		{
+			TestRunner->AddExpectedMessagePlain(TEXT("isn't an Is Sky material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, Count);
+		}
+
+		/** The stars' strength Sky shows at Hour on the clock, after a frame that follows the clock. */
+		float StarFadeAt(AVestigeSkyLighting& Sky, float Hour)
+		{
+			FVestigeClockSaveData Time;
+			Time.Day = Clock->GetCurrentDay();
+			Time.TimeOfDay = Hour;
+			Clock->RestoreFromSaveData(Time);
+			Sky.TickActor(0.f, LEVELTICK_All, Sky.PrimaryActorTick);
+			return Sky.GetSkyDome()->GetStarFade();
+		}
+
+		TEST_METHOD(NoStarsByDay)
+		{
+			ExpectNoSkyMaterialWarning();
+			ADirectionalLight* Sun = nullptr;
+			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+			const float Midday = (Clock->GetSunriseHour() + Clock->GetSunsetHour()) / 2.f;
+
+			ASSERT_THAT(IsTrue(0.f == StarFadeAt(Sky, Midday)));
+		}
+
+		TEST_METHOD(StarsAreOutAtMidnight)
+		{
+			ExpectNoSkyMaterialWarning();
+			ADirectionalLight* Sun = nullptr;
+			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+
+			ASSERT_THAT(IsTrue(1.f == StarFadeAt(Sky, 24.f)));
+		}
+
+		TEST_METHOD(StarsFadeInAfterSunset)
+		{
+			ExpectNoSkyMaterialWarning();
+			ADirectionalLight* Sun = nullptr;
+			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+			const float Sunset = Clock->GetSunsetHour();
+
+			const float JustAfter = StarFadeAt(Sky, Sunset + 0.1f);
+			const float Later = StarFadeAt(Sky, Sunset + 0.3f);
+			ASSERT_THAT(IsTrue(JustAfter > 0.f && JustAfter < 1.f));
+			ASSERT_THAT(IsTrue(Later > JustAfter && Later < 1.f));
+			ASSERT_THAT(IsTrue(1.f == StarFadeAt(Sky, Sunset + 1.f)));
+		}
+
+		TEST_METHOD(StarsFadeOutBeforeSunrise)
+		{
+			ExpectNoSkyMaterialWarning();
+			ADirectionalLight* Sun = nullptr;
+			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+			const float Sunrise = Clock->GetSunriseHour();
+
+			ASSERT_THAT(IsTrue(1.f == StarFadeAt(Sky, Sunrise + 22.f)));
+			const float JustBefore = StarFadeAt(Sky, Sunrise + 23.9f);
+			ASSERT_THAT(IsTrue(JustBefore > 0.f && JustBefore < 1.f));
+			ASSERT_THAT(IsTrue(0.f == StarFadeAt(Sky, Sunrise + 24.1f)));
+		}
+
+		TEST_METHOD(StarsFollowTheClockWithoutASun)
+		{
+			ExpectNoSkyMaterialWarning();
+			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
+			Sky.DispatchBeginPlay();
+
+			ASSERT_THAT(IsTrue(1.f == StarFadeAt(Sky, 24.f)));
+			ASSERT_THAT(IsTrue(0.f == StarFadeAt(Sky, (Clock->GetSunriseHour() + Clock->GetSunsetHour()) / 2.f)));
+		}
+
 		TEST_METHOD(OldClassNamesLoadAsTheSkyLighting)
 		{
 			// L_Farm places the actor under an older class name until the level is saved again (Config/DefaultEngine.ini).
@@ -142,6 +219,112 @@ namespace VestigeSkyLightingTests
 					FCoreRedirects::GetRedirectedName(ECoreRedirectFlags::Type_Class, FCoreRedirectObjectName(OldName));
 				ASSERT_THAT(AreEqual(NewName, Redirected.ToString()));
 			}
+		}
+	};
+
+	TEST_CLASS(SkyDome, "Vestige")
+	{
+		FActorTestSpawner Spawner;
+
+		static constexpr const TCHAR* NightSkyPath = TEXT("/Game/Vestige/Materials/MI_NightSky.MI_NightSky");
+
+		BEFORE_EACH()
+		{
+			Spawner.InitializeGameSubsystems();
+		}
+
+		/** A sky lighting actor, begun, whose dome has no material set. */
+		UVestigeSkyDomeComponent& SpawnDome()
+		{
+			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
+			Sky.DispatchBeginPlay();
+			UVestigeSkyDomeComponent* Dome = Sky.FindComponentByClass<UVestigeSkyDomeComponent>();
+			check(Dome);
+			return *Dome;
+		}
+
+		TEST_METHOD(StaysHiddenWithoutASkyMaterial)
+		{
+			TestRunner->AddExpectedMessagePlain(TEXT("isn't an Is Sky material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			UVestigeSkyDomeComponent& Dome = SpawnDome();
+
+			ASSERT_THAT(IsFalse(Dome.IsDrawingSky()));
+			ASSERT_THAT(IsFalse(Dome.IsVisible()));
+
+			// A material that isn't an Is Sky one, as the engine sphere's own, gives the same.
+			Dome.SetMaterial(0, UMaterial::GetDefaultMaterial(MD_Surface));
+			Dome.ReregisterComponent();
+			ASSERT_THAT(IsFalse(Dome.IsDrawingSky()));
+			ASSERT_THAT(IsFalse(Dome.IsVisible()));
+		}
+
+		TEST_METHOD(TheStarFadeIsClamped)
+		{
+			TestRunner->AddExpectedMessagePlain(TEXT("isn't an Is Sky material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			UVestigeSkyDomeComponent& Dome = SpawnDome();
+			ASSERT_THAT(IsTrue(0.f == Dome.GetStarFade()));
+
+			Dome.SetStarFade(2.f);
+			ASSERT_THAT(IsTrue(1.f == Dome.GetStarFade()));
+			Dome.SetStarFade(-1.f);
+			ASSERT_THAT(IsTrue(0.f == Dome.GetStarFade()));
+			Dome.SetStarFade(0.25f);
+			ASSERT_THAT(IsTrue(0.25f == Dome.GetStarFade()));
+		}
+
+		TEST_METHOD(TheNightSkyMaterialDrawsTheSky)
+		{
+			TestRunner->AddExpectedMessagePlain(TEXT("isn't an Is Sky material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			UMaterialInterface* NightSky = LoadObject<UMaterialInterface>(nullptr, NightSkyPath);
+			ASSERT_THAT(IsNotNull(NightSky));
+			const UMaterial* Base = NightSky->GetMaterial();
+			ASSERT_THAT(IsNotNull(Base));
+			ASSERT_THAT(IsTrue(Base->bIsSky));
+			ASSERT_THAT(IsTrue(Base->GetShadingModels().IsUnlit()));
+			ASSERT_THAT(IsTrue(Base->GetBlendMode() == BLEND_Opaque));
+			ASSERT_THAT(IsTrue(Base->IsTwoSided()));
+
+			float Fade = -1.f;
+			ASSERT_THAT(IsTrue(NightSky->GetScalarParameterValue(FHashedMaterialParameterInfo(VestigeSkyDome::StarFadeParameter), Fade)));
+			ASSERT_THAT(IsTrue(0.f == Fade));
+
+			UVestigeSkyDomeComponent& Dome = SpawnDome();
+			Dome.SetMaterial(0, NightSky);
+			Dome.ReregisterComponent();
+			ASSERT_THAT(IsTrue(Dome.IsDrawingSky()));
+			ASSERT_THAT(IsTrue(Dome.IsVisible()));
+			ASSERT_THAT(IsTrue(Dome.bVisibleInRealTimeSkyCaptures));
+			ASSERT_THAT(IsTrue(Dome.bVisibleInReflectionCaptures));
+			ASSERT_THAT(IsFalse(Dome.CastShadow));
+			ASSERT_THAT(IsTrue(Dome.GetCollisionEnabled() == ECollisionEnabled::NoCollision));
+		}
+
+		TEST_METHOD(TheStarFadeReachesTheDynamicMaterial)
+		{
+			UMaterialInterface* NightSky = LoadObject<UMaterialInterface>(nullptr, NightSkyPath);
+			ASSERT_THAT(IsNotNull(NightSky));
+			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
+			UVestigeSkyDomeComponent* Dome = Sky.FindComponentByClass<UVestigeSkyDomeComponent>();
+			ASSERT_THAT(IsNotNull(Dome));
+			Dome->SetMaterial(0, NightSky);
+			Dome->SetStarFade(0.5f);
+
+			Sky.DispatchBeginPlay();
+
+			// The sky lighting sets its own fade at BeginPlay (0 at the start of the day); the instance must hold what the dome keeps.
+			const float Kept = Dome->GetStarFade();
+
+			// BeginPlay swapped slot 0 for a dynamic instance.
+			UMaterialInstanceDynamic* Instance = Cast<UMaterialInstanceDynamic>(Dome->GetMaterial(0));
+			ASSERT_THAT(IsNotNull(Instance));
+			float Fade = -1.f;
+			ASSERT_THAT(IsTrue(Instance->GetScalarParameterValue(FHashedMaterialParameterInfo(VestigeSkyDome::StarFadeParameter), Fade)));
+			ASSERT_THAT(IsTrue(Fade == Kept));
+
+			Dome->SetStarFade(0.8f);
+			ASSERT_THAT(IsTrue(Instance->GetScalarParameterValue(FHashedMaterialParameterInfo(VestigeSkyDome::StarFadeParameter), Fade)));
+			ASSERT_THAT(IsTrue(Fade == 0.8f));
+			ASSERT_THAT(IsTrue(Dome->IsDrawingSky()));
 		}
 	};
 }
