@@ -50,7 +50,13 @@ The setup assigns the lighter CC0 bell arpeggio after sleeping and the original 
 
 The sound asset is imported and configured, and the two successful purchase feedback rows use it. The cue is a soft two-note confirmation, including when a buy starts a stack in the bag. **For the milestone 2 play-test.** Look at the commit "Add a shop purchase cue" if something is wrong.
 
-- [ ] **Purchase sound** (why a person: listening and feel): buy a seed from a dispenser and listen for a brief, pleasant confirmation that sits with the purchase message without overpowering it; repeat with the hotbar full so the item goes to the bag. Try a refused purchase too; it should remain silent.
+- [ ] **Purchase sound** (why a person: listening and feel): buy a seed from a dispenser and listen for a brief, pleasant confirmation that sits with the purchase message without overpowering it; repeat with the hotbar full so the item goes to the bag. A full-bag refusal should remain silent; an insufficient-funds refusal uses the separate cue below.
+
+### The insufficient-funds cue, 2026-11-28
+
+The shop setup assigns a softer, lower cue to `Vestige.Feedback.Shop.NotEnoughMoney`. **For the milestone 2 play-test.** Look at the commit "Add an insufficient-funds cue" if something is wrong.
+
+- [ ] **Insufficient-funds sound** (why a person: listening and feel): attempt a seed purchase without enough coins. The cue should acknowledge the refusal clearly but gently, contrast with the rising purchase chime, and avoid sounding harsh, scolding or urgent. A full-bag refusal should stay silent.
 
 ### The hotbar and the bag on screen, 2026-11-28
 
