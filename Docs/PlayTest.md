@@ -42,7 +42,7 @@ The stars are an additive, unlit dome over the atmosphere's sky (the atmosphere 
 
 ### The good and bad morning sounds, 2026-11-28
 
-The setup assigns the lighter CC0 bell arpeggio after sleeping and the original arpeggio after staying up all night. The editor import still needs to run. **For the milestone 2 play-test.** Look at the commit "Set morning sounds by how the night ended" if something is wrong.
+The setup assigns the lighter CC0 bell arpeggio after sleeping and the original arpeggio after staying up all night. Both are imported and assigned to their six morning rows (the first commit missed the import). **For the milestone 2 play-test.** Look at the commit "Set morning sounds by how the night ended" if something is wrong.
 
 - [ ] **The two morning cues** (why a person: listening and feel): sleep in the bed to start a day and listen for the lighter, more welcoming cue; on another day stay up until 06:00 and listen for the original cue alongside the exhausted-waking message. Both should be distinct, gentle, and quiet enough not to intrude.
 
