@@ -11,6 +11,7 @@ class ADirectionalLight;
 class ASkyLight;
 class UPostProcessComponent;
 class UVestigeClockSubsystem;
+class UVestigeSkyDomeComponent;
 
 /**
  * The lighting of a level whose sky follows the time of day: turns the sun (the moon at night), dims the sky light and
@@ -34,6 +35,9 @@ public:
 
 	/** Smallest turn of the sun, in degrees. */
 	float GetSunStepDegrees() const { return SunStepDegrees; }
+
+	/** The sky dome that shows the stars at the strength this sets in UpdateLighting. */
+	const UVestigeSkyDomeComponent* GetSkyDome() const { return SkyDome; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -89,6 +93,10 @@ private:
 	/** Covers the whole level and darkens the exposure at night. */
 	UPROPERTY(VisibleAnywhere, Category = "Lighting")
 	TObjectPtr<UPostProcessComponent> NightPostProcess;
+
+	/** Draws the sky, with the stars. Its material is set on the placed actor (slot 0). */
+	UPROPERTY(VisibleAnywhere, Category = "Lighting")
+	TObjectPtr<UVestigeSkyDomeComponent> SkyDome;
 
 	/** The clock the lighting follows, found at BeginPlay. */
 	TWeakObjectPtr<const UVestigeClockSubsystem> Clock;

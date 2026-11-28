@@ -12,6 +12,7 @@
 #include "EngineUtils.h"
 #include "Time/VestigeClockSettings.h"
 #include "Time/VestigeClockSubsystem.h"
+#include "Time/VestigeSkyDomeComponent.h"
 
 namespace VestigeSkyLightingMath
 {
@@ -27,6 +28,9 @@ namespace VestigeSkyLightingMath
 	constexpr float DaylightFadeRate = 3.f;
 	constexpr float WarmColorFadeRate = 2.f;
 	constexpr float NightExposureFadeRate = 6.f;
+
+	/** Stars reach full at a quarter of the moon's arc: about 48 game minutes after sunset, once the night has darkened. */
+	constexpr float StarFadeRate = 4.f;
 
 	/** 0 at the horizon (Arc 0), rising to 1 once Arc reaches 1 / Rate. */
 	float FadeIn(float Arc, float Rate)
@@ -82,6 +86,12 @@ AVestigeSkyLighting::AVestigeSkyLighting()
 	NightPostProcess->bUnbound = true;
 	NightPostProcess->Settings.bOverride_AutoExposureBias = true;
 	NightPostProcess->Settings.AutoExposureBias = 0.f;
+
+	SkyDome = CreateDefaultSubobject<UVestigeSkyDomeComponent>(TEXT("SkyDome"));
+	SkyDome->SetupAttachment(RootComponent);
+
+	// The dome is 2,000 km across; it must not stretch the level's bounds or the editor's focus.
+	bRelevantForLevelBounds = false;
 }
 
 void AVestigeSkyLighting::BeginPlay()
@@ -132,17 +142,21 @@ void AVestigeSkyLighting::FindLights()
 
 void AVestigeSkyLighting::UpdateLighting()
 {
+	using namespace VestigeSkyLightingMath;
+
+	const FSkyPosition Sky = GetSkyPosition(Clock.Get());
+
+	// The stars follow the clock even in a level without a sun.
+	SkyDome->SetStarFade(Sky.bDaytime ? 0.f : FadeIn(Sky.Arc, StarFadeRate));
+
 	if (!Sun)
 	{
 		return;
 	}
 
-	using namespace VestigeSkyLightingMath;
-
 	TurnSunInSteps();
 
 	// Light fades in after sunrise and out before sunset, warm near the horizon.
-	const FSkyPosition Sky = GetSkyPosition(Clock.Get());
 	const float Daylight = Sky.bDaytime ? FadeIn(Sky.Arc, DaylightFadeRate) : 0.f;
 	const float Brightness = FMath::Lerp(NightLightFraction, 1.f, Daylight);
 	ULightComponent* SunLight = Sun->GetLightComponent();
