@@ -19,7 +19,10 @@
 #include "Farming/FarmGrid.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "Farming/FarmTileState.h"
+#include "Engine/LocalPlayer.h"
+#include "Framework/Application/NavigationConfig.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
@@ -36,6 +39,7 @@
 #include "UI/VestigeHudSettings.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeNavigationConfig.h"
 
 #define LOCTEXT_NAMESPACE "VestigeHUD"
 
@@ -129,6 +133,16 @@ void AVestigeHUD::BeginPlay()
 		return;
 	}
 	Layout->AddToPlayerScreen();
+	// A focused button takes Tab as "focus next" before the screens' actions see it (Systems/06-UserInterface.md).
+	if (FSlateApplication::IsInitialized())
+	{
+		if (const TSharedPtr<FSlateUser> SlateUser = PlayerOwner->GetLocalPlayer()->GetSlateUser())
+		{
+			NavigationConfig = VestigeUI::MakeNavigationConfig();
+			NavigationUser = SlateUser;
+			SlateUser->SetUserNavigationConfig(NavigationConfig);
+		}
+	}
 #if WITH_EDITOR
 	// As Lyra's UGameUIPolicy does in the editor: so a gamepad works in Play in Editor without a click in the viewport first.
 	if (GIsEditor)
@@ -204,6 +218,16 @@ void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		CurrentInputMethod->OnInputMethodChangedNative.RemoveAll(this);
 	}
+
+	if (const TSharedPtr<FSlateUser> SlateUser = NavigationUser.Pin())
+	{
+		if (SlateUser->GetUserNavigationConfig() == NavigationConfig)
+		{
+			SlateUser->SetUserNavigationConfig(nullptr);
+		}
+	}
+	NavigationUser.Reset();
+	NavigationConfig.Reset();
 
 	// The widgets' outer is the game instance, which outlives this map, so they are let go here. The layout takes the HUD and the
 	// screens on its stacks with it.
