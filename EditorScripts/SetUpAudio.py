@@ -13,9 +13,11 @@ normalized in Art/Export from the CC0 source in Art/Audio/Sources/Bell_Arpeggio_
 2. S_Water_FillCan and the morning sound waves (/Game/Vestige/Audio/Water and /Morning): imported from their WAVs if
    missing (or again when VESTIGE_REIMPORT_AUDIO is 1), their sound class set to SCL_Effects and loading behaviour to
    Retain On Load.
-3. S_Shop_Purchase (/Game/Vestige/Audio/Shop): imported from its WAV with the same sound settings.
+3. S_Shop_Purchase and S_Shop_InsufficientFunds (/Game/Vestige/Audio/Shop): imported from their WAVs with the same
+   sound settings.
 4. DA_FeedbackResponses: sets Sound on the two water rows, all Day.Slept rows to S_Morning_Slept, all Day.StayedUp
-   rows to S_Morning_StayedUp, and both Shop.Bought rows to S_Shop_Purchase, leaving their texts.
+   rows to S_Morning_StayedUp, both Shop.Bought rows to S_Shop_Purchase, and Shop.NotEnoughMoney to
+   S_Shop_InsufficientFunds, leaving their texts.
 
 It changes and saves those assets and nothing else. Run it again at any time: it only writes what differs. Every line it
 prints starts with "SetUpAudio:".
@@ -39,6 +41,8 @@ STAYED_UP_NAME = "S_Morning_StayedUp"
 STAYED_UP_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", STAYED_UP_NAME + ".wav")
 SHOP_PURCHASE_NAME = "S_Shop_Purchase"
 SHOP_PURCHASE_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", SHOP_PURCHASE_NAME + ".wav")
+SHOP_FUNDS_NAME = "S_Shop_InsufficientFunds"
+SHOP_FUNDS_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", SHOP_FUNDS_NAME + ".wav")
 FEEDBACK_RESPONSES = "/Game/Vestige/UI/DA_FeedbackResponses"
 SPLASH_TAGS = ("Vestige.Feedback.Water.CanFilled", "Vestige.Feedback.Water.WellRanDry")
 SLEPT_TAGS = (
@@ -55,6 +59,7 @@ SHOP_PURCHASE_TAGS = (
     "Vestige.Feedback.Shop.Bought",
     "Vestige.Feedback.Shop.BoughtIntoBag",
 )
+SHOP_FUNDS_TAGS = ("Vestige.Feedback.Shop.NotEnoughMoney",)
 REIMPORT = os.environ.get("VESTIGE_REIMPORT_AUDIO") == "1"
 
 
@@ -201,6 +206,7 @@ splash = set_up_wave(SPLASH_NAME, WATER_FOLDER, SPLASH_FILE, effects_class)
 slept = set_up_wave(SLEPT_NAME, MORNING_FOLDER, SLEPT_FILE, effects_class)
 stayed_up = set_up_wave(STAYED_UP_NAME, MORNING_FOLDER, STAYED_UP_FILE, effects_class)
 shop_purchase = set_up_wave(SHOP_PURCHASE_NAME, SHOP_FOLDER, SHOP_PURCHASE_FILE, effects_class)
+shop_funds = set_up_wave(SHOP_FUNDS_NAME, SHOP_FOLDER, SHOP_FUNDS_FILE, effects_class)
 set_feedback_sounds(((splash, SPLASH_TAGS), (slept, SLEPT_TAGS), (stayed_up, STAYED_UP_TAGS),
-                     (shop_purchase, SHOP_PURCHASE_TAGS)))
+                     (shop_purchase, SHOP_PURCHASE_TAGS), (shop_funds, SHOP_FUNDS_TAGS)))
 log("done")

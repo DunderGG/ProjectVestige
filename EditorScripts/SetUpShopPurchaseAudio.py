@@ -1,7 +1,7 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Import and configure the shop purchase cue and its two successful feedback rows.
+"""Import and configure only the insufficient-funds cue and its one feedback row.
 
 From the project folder in PowerShell, with Unreal Editor closed:
 
@@ -10,10 +10,10 @@ From the project folder in PowerShell, with Unreal Editor closed:
     & "<UE 5.8>/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" $Project -run=pythonscript "-script=`"$Script`"" `
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-Run Art/Audio/make_shop_purchase.py first, and close the Unreal Editor. This entrypoint changes and saves only
-S_Shop_Purchase under /Game/Vestige/Audio/Shop and DA_FeedbackResponses. It assigns the sound to the two successful
-purchase rows and leaves their texts and every other response unchanged. Set VESTIGE_REIMPORT_SHOP_PURCHASE=1 to
-replace an existing import.
+Run Art/Audio/make_shop_insufficient_funds.py first, and close the Unreal Editor. This entrypoint changes and saves
+only S_Shop_InsufficientFunds under /Game/Vestige/Audio/Shop and the Shop.NotEnoughMoney row in DA_FeedbackResponses.
+It leaves the success cue's package and rows and every other response unchanged. Set
+VESTIGE_REIMPORT_SHOP_FUNDS=1 to replace an existing import.
 Every line it prints starts with "SetUpShopPurchaseAudio:".
 """
 
@@ -22,16 +22,13 @@ import os
 import unreal
 
 
-SOUND_NAME = "S_Shop_Purchase"
+SOUND_NAME = "S_Shop_InsufficientFunds"
 SOUND_SOURCE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", SOUND_NAME + ".wav")
 SOUND_FOLDER = "/Game/Vestige/Audio/Shop"
 SOUND_CLASS_PATH = "/Game/Vestige/Audio/Mix/SCL_Effects"
 FEEDBACK_RESPONSES = "/Game/Vestige/UI/DA_FeedbackResponses"
-SHOP_PURCHASE_TAGS = (
-    "Vestige.Feedback.Shop.Bought",
-    "Vestige.Feedback.Shop.BoughtIntoBag",
-)
-REIMPORT = os.environ.get("VESTIGE_REIMPORT_SHOP_PURCHASE") == "1"
+FEEDBACK_TAG = "Vestige.Feedback.Shop.NotEnoughMoney"
+REIMPORT = os.environ.get("VESTIGE_REIMPORT_SHOP_FUNDS") == "1"
 
 
 def log(message):
@@ -61,25 +58,20 @@ def make_tag(name):
 def set_feedback_sound(sound):
     asset = load(FEEDBACK_RESPONSES)
     responses = asset.get_editor_property("responses")
-    changed = False
-    for tag_name in SHOP_PURCHASE_TAGS:
-        make_tag(tag_name)
-        matches = [key for key in responses.keys() if str(unreal.GameplayTagLibrary.get_tag_name(key)) == tag_name]
-        if not matches:
-            fail("DA_FeedbackResponses has no row " + tag_name)
-        response = responses[matches[0]]
-        if response.get_editor_property("sound") == sound:
-            log("the row " + tag_name + " already plays " + sound.get_name())
-            continue
-        # Sound is EditDefaultsOnly, which set_editor_property refuses on a struct; import_text sets only this field.
-        response.import_text("(Sound={0})".format(sound.get_path_name()))
-        if response.get_editor_property("sound") != sound:
-            fail("Couldn't set the sound of the row " + tag_name)
-        responses[matches[0]] = response
-        log("set the sound of the row " + tag_name)
-        changed = True
-    if not changed:
+    make_tag(FEEDBACK_TAG)
+    matches = [key for key in responses.keys() if str(unreal.GameplayTagLibrary.get_tag_name(key)) == FEEDBACK_TAG]
+    if not matches:
+        fail("DA_FeedbackResponses has no row " + FEEDBACK_TAG)
+    response = responses[matches[0]]
+    if response.get_editor_property("sound") == sound:
+        log("the row " + FEEDBACK_TAG + " already plays " + sound.get_name())
         return
+    # Sound is EditDefaultsOnly, which set_editor_property refuses on a struct; import_text sets only this field.
+    response.import_text("(Sound={0})".format(sound.get_path_name()))
+    if response.get_editor_property("sound") != sound:
+        fail("Couldn't set the sound of the row " + FEEDBACK_TAG)
+    responses[matches[0]] = response
+    log("set the sound of the row " + FEEDBACK_TAG)
     asset.modify()
     asset.set_editor_property("responses", responses)
     if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
@@ -143,4 +135,4 @@ log("result class={0}, channels={1}, duration={2:.3f}s, looping={3}, sound_class
     sound.get_editor_property("sound_class_object").get_name(), sound.get_editor_property("loading_behavior"),
     sound.get_editor_property("attenuation_settings")))
 set_feedback_sound(sound)
-log("done; only the shop sound and its two response rows were changed")
+log("done; only the new shop sound and its one response row are in scope")

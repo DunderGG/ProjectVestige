@@ -67,6 +67,8 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 | `Vestige.Feedback.Shop.NotEnoughMoney` | the dispenser | `Price` | Not enough coins. These seeds cost {Price}. |
 | `Vestige.Feedback.Inventory.Full` (existing) | the harvest, and now the dispenser | | No room in your bag. |
 
+Both successful purchase rows use `S_Shop_Purchase` as a soft 2D feedback cue; the insufficient-funds row uses `S_Shop_InsufficientFunds`; full-bag refusals remain silent ([section 14](14-Audio.md)). These assignments are in `DA_FeedbackResponses`.
+
 The native tag comment of `Inventory.Full` changes from "so the harvest stays" to "so nothing is added". "These seeds" and "coins" are the slice's words: a non-seed offer (the sprinkler) or the writer's currency name changes the row's text, not the rule.
 
 **The mesh until the art comes.** `SM_ShopDispenser` (the artist's, with hull `UCX_SM_ShopDispenser_00` and a window per seed) comes later ([Roadmap.md, 4.5](../Roadmap.md#45-automation-and-selling)). Until it is imported into `Content/Vestige/Meshes`, `BP_ShopDispenser`'s `DispenserMesh` is the stand-in `/Engine/BasicShapes/Cube` (engine content, no licensing record; a plain placeholder as the [home farm plan](../Levels/HomeFarm/README.md) asks) at relative scale (0.9, 0.9, 1.5) and location Z 75, because the cube is 100 cm with its pivot at its centre: so it fills the floor-pivot cabinet the box is sized for. When the real mesh is set, the scale goes back to 1 and the location to 0 (the bed's lesson). The C++ stays meshless; no `ConstructorHelpers`.
@@ -74,7 +76,7 @@ The native tag comment of `Inventory.Full` changes from "so the harvest stays" t
 **Editor steps** (after the C++ is built and the editor reopened). `EditorScripts/SetUpSeedShop.py`, written like `SetUpShippingBin.py` (idempotent, logs each fact, headless with the editor closed, [section 23](23-EditorScripting.md)), does all of them, and is run again when the real mesh is imported:
 
 1. **`DA_Shop_Farm`** in `Content/Vestige/Shops`: ContentId `Base.FarmShop`, display name "Farm Shop" (set from the script, so not yet gathered for localization; set it as localizable text when a shop screen first shows it), the three offers above.
-2. **Feedback rows** in `DA_FeedbackResponses`: the two new tags with their texts and no sound.
+2. **Feedback rows** in `DA_FeedbackResponses`: the Shop rows and their texts. `Shop.Bought` and `Shop.BoughtIntoBag` play `S_Shop_Purchase`; `Shop.NotEnoughMoney` plays `S_Shop_InsufficientFunds`; the full-bag row stays silent.
 3. **`BP_ShopDispenser`** (`ShopId`, and the mesh: `SM_ShopDispenser` at scale 1 and location 0 when it exists, otherwise the stand-in cube at the scale and offset above, logged as a stand-in) and its three children (`ItemId`).
 4. **`L_Farm`:** places the three children at their places if the map has none of them, and saves the map.
 
