@@ -136,10 +136,10 @@ namespace VestigeSkyLightingTests
 			ASSERT_THAT(IsTrue(SunElevationAt(Sky, Sunset) < SunElevationAt(Sky, JustBeforeSunset)));
 		}
 
-		/** The expected warning of a sky dome with no Is Sky material, which every test world has. */
+		/** The expected warning of a sky dome with no additive star material, which every test world has. */
 		void ExpectNoSkyMaterialWarning(int32 Count = 1)
 		{
-			TestRunner->AddExpectedMessagePlain(TEXT("isn't an Is Sky material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, Count);
+			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, Count);
 		}
 
 		/** The stars' strength Sky shows at Hour on the clock, after a frame that follows the clock. */
@@ -243,24 +243,26 @@ namespace VestigeSkyLightingTests
 			return *Dome;
 		}
 
-		TEST_METHOD(StaysHiddenWithoutASkyMaterial)
+		TEST_METHOD(StaysHiddenWithoutAStarMaterial)
 		{
-			TestRunner->AddExpectedMessagePlain(TEXT("isn't an Is Sky material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			UVestigeSkyDomeComponent& Dome = SpawnDome();
+			Dome.SetStarFade(1.f);
 
-			ASSERT_THAT(IsFalse(Dome.IsDrawingSky()));
+			ASSERT_THAT(IsFalse(Dome.HasStarMaterial()));
 			ASSERT_THAT(IsFalse(Dome.IsVisible()));
 
-			// A material that isn't an Is Sky one, as the engine sphere's own, gives the same.
+			// A material that isn't additive, as the engine's default surface material (opaque), gives the same.
 			Dome.SetMaterial(0, UMaterial::GetDefaultMaterial(MD_Surface));
 			Dome.ReregisterComponent();
-			ASSERT_THAT(IsFalse(Dome.IsDrawingSky()));
+			Dome.SetStarFade(1.f);
+			ASSERT_THAT(IsFalse(Dome.HasStarMaterial()));
 			ASSERT_THAT(IsFalse(Dome.IsVisible()));
 		}
 
 		TEST_METHOD(TheStarFadeIsClamped)
 		{
-			TestRunner->AddExpectedMessagePlain(TEXT("isn't an Is Sky material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			UVestigeSkyDomeComponent& Dome = SpawnDome();
 			ASSERT_THAT(IsTrue(0.f == Dome.GetStarFade()));
 
@@ -272,17 +274,22 @@ namespace VestigeSkyLightingTests
 			ASSERT_THAT(IsTrue(0.25f == Dome.GetStarFade()));
 		}
 
-		TEST_METHOD(TheNightSkyMaterialDrawsTheSky)
+		TEST_METHOD(TheNightSkyMaterialAddsStarsBehindTheClouds)
 		{
-			TestRunner->AddExpectedMessagePlain(TEXT("isn't an Is Sky material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			UMaterialInterface* NightSky = LoadObject<UMaterialInterface>(nullptr, NightSkyPath);
 			ASSERT_THAT(IsNotNull(NightSky));
 			const UMaterial* Base = NightSky->GetMaterial();
 			ASSERT_THAT(IsNotNull(Base));
-			ASSERT_THAT(IsTrue(Base->bIsSky));
+			ASSERT_THAT(IsFalse(Base->bIsSky));
 			ASSERT_THAT(IsTrue(Base->GetShadingModels().IsUnlit()));
-			ASSERT_THAT(IsTrue(Base->GetBlendMode() == BLEND_Opaque));
+			ASSERT_THAT(IsTrue(Base->GetBlendMode() == BLEND_Additive));
 			ASSERT_THAT(IsTrue(Base->IsTwoSided()));
+			ASSERT_THAT(IsTrue(Base->bUseTranslucencyVertexFog));
+			ASSERT_THAT(IsTrue(Base->bComputeFogPerPixel));
+			ASSERT_THAT(IsTrue(Base->bApplyCloudFogging));
+			ASSERT_THAT(IsFalse(Base->bDisableDepthTest));
+			ASSERT_THAT(IsTrue(Base->TranslucencyPass == MTP_BeforeDOF));
 
 			float Fade = -1.f;
 			ASSERT_THAT(IsTrue(NightSky->GetScalarParameterValue(FHashedMaterialParameterInfo(VestigeSkyDome::StarFadeParameter), Fade)));
@@ -290,13 +297,30 @@ namespace VestigeSkyLightingTests
 
 			UVestigeSkyDomeComponent& Dome = SpawnDome();
 			Dome.SetMaterial(0, NightSky);
-			Dome.ReregisterComponent();
-			ASSERT_THAT(IsTrue(Dome.IsDrawingSky()));
-			ASSERT_THAT(IsTrue(Dome.IsVisible()));
-			ASSERT_THAT(IsTrue(Dome.bVisibleInRealTimeSkyCaptures));
-			ASSERT_THAT(IsTrue(Dome.bVisibleInReflectionCaptures));
+			Dome.SetStarFade(1.f);
+			ASSERT_THAT(IsTrue(Dome.HasStarMaterial()));
+			ASSERT_THAT(IsFalse(Dome.bVisibleInRealTimeSkyCaptures));
+			ASSERT_THAT(IsFalse(Dome.bVisibleInReflectionCaptures));
 			ASSERT_THAT(IsFalse(Dome.CastShadow));
 			ASSERT_THAT(IsTrue(Dome.GetCollisionEnabled() == ECollisionEnabled::NoCollision));
+			ASSERT_THAT(IsTrue(Dome.TranslucencySortPriority == VestigeSkyDome::TranslucencySortPriority));
+		}
+
+		TEST_METHOD(ShowsOnlyWhileTheStarsAreOut)
+		{
+			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			UMaterialInterface* NightSky = LoadObject<UMaterialInterface>(nullptr, NightSkyPath);
+			ASSERT_THAT(IsNotNull(NightSky));
+			UVestigeSkyDomeComponent& Dome = SpawnDome();
+			Dome.SetMaterial(0, NightSky);
+			Dome.ReregisterComponent();
+			ASSERT_THAT(IsTrue(Dome.HasStarMaterial()));
+			ASSERT_THAT(IsFalse(Dome.IsVisible()));
+
+			Dome.SetStarFade(0.5f);
+			ASSERT_THAT(IsTrue(Dome.IsVisible()));
+			Dome.SetStarFade(0.f);
+			ASSERT_THAT(IsFalse(Dome.IsVisible()));
 		}
 
 		TEST_METHOD(TheStarFadeReachesTheDynamicMaterial)
@@ -324,7 +348,7 @@ namespace VestigeSkyLightingTests
 			Dome->SetStarFade(0.8f);
 			ASSERT_THAT(IsTrue(Instance->GetScalarParameterValue(FHashedMaterialParameterInfo(VestigeSkyDome::StarFadeParameter), Fade)));
 			ASSERT_THAT(IsTrue(Fade == 0.8f));
-			ASSERT_THAT(IsTrue(Dome->IsDrawingSky()));
+			ASSERT_THAT(IsTrue(Dome->HasStarMaterial()));
 		}
 	};
 }

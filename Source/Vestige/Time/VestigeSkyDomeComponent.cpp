@@ -4,7 +4,6 @@
 #include "Time/VestigeSkyDomeComponent.h"
 
 #include "Engine/StaticMesh.h"
-#include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Time/VestigeTimeLog.h"
@@ -37,10 +36,12 @@ UVestigeSkyDomeComponent::UVestigeSkyDomeComponent()
 	bAffectDynamicIndirectLighting = false;
 	bVisibleInRayTracing = false;
 
-	// The dome stays visible in real-time sky captures and reflection captures: with an Is Sky mesh in view the capture
-	// renders only that mesh, so hiding it would leave the sky light with no sky. The material keeps the stars out itself.
-	bVisibleInRealTimeSkyCaptures = true;
-	bVisibleInReflectionCaptures = true;
+	// The stars stay out of the captures: the sky light and the reflections are lit by the atmosphere alone, and an additive
+	// dome in a capture would add a second sky. A translucent sphere also has nothing to receive decals.
+	bVisibleInRealTimeSkyCaptures = false;
+	bVisibleInReflectionCaptures = false;
+	bReceivesDecals = false;
+	SetTranslucentSortPriority(VestigeSkyDome::TranslucencySortPriority);
 
 	// Not Nanite: one draw that casts no shadow, so it buys nothing (an exception to the content rule for static meshes).
 }
@@ -49,18 +50,17 @@ void UVestigeSkyDomeComponent::OnRegister()
 {
 	Super::OnRegister();
 
-	// Without an Is Sky material the sphere would hide the atmosphere's own sky, so it stays hidden then.
-	SetVisibility(IsDrawingSky());
+	UpdateVisibility();
 }
 
 void UVestigeSkyDomeComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (!IsDrawingSky())
+	if (!HasStarMaterial())
 	{
 		const UMaterialInterface* Material = GetMaterial(0);
-		VESTIGE_LOG(this, LogVestigeTime, Warning, "The material in the sky dome's slot 0 ({Material}) isn't an Is Sky material, so the sky has no stars.",
+		VESTIGE_LOG(this, LogVestigeTime, Warning, "The material in the sky dome's slot 0 ({Material}) isn't an additive star material, so the sky has no stars.",
 			Material ? Material->GetName() : FString(TEXT("none")));
 		return;
 	}
@@ -85,11 +85,16 @@ void UVestigeSkyDomeComponent::SetStarFade(float Fade)
 	{
 		SkyMaterialInstance->SetScalarParameterValue(VestigeSkyDome::StarFadeParameter, StarFade);
 	}
+	UpdateVisibility();
 }
 
-bool UVestigeSkyDomeComponent::IsDrawingSky() const
+bool UVestigeSkyDomeComponent::HasStarMaterial() const
 {
 	const UMaterialInterface* Material = GetMaterial(0);
-	const UMaterial* BaseMaterial = Material ? Material->GetMaterial() : nullptr;
-	return BaseMaterial && BaseMaterial->bIsSky;
+	return Material && Material->GetBlendMode() == BLEND_Additive;
+}
+
+void UVestigeSkyDomeComponent::UpdateVisibility()
+{
+	SetVisibility(HasStarMaterial() && StarFade > 0.f);
 }
