@@ -11,6 +11,7 @@
 #include "Farming/FarmField.h"
 #include "Farming/FarmFieldMeshesComponent.h"
 #include "Farming/FarmGrid.h"
+#include "Farming/FarmFieldSaveData.h"
 #include "Farming/FarmTileLooks.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionMaterialFunctionCall.h"
@@ -306,7 +307,7 @@ namespace FarmFieldMeshesTests
 			const FIntPoint Tile(1, 2);
 			Field->Till(Tile);
 			const int32 SoilBefore = PlaceholderCount(Looks().PlaceholderSoilMesh);
-			ASSERT_THAT(IsTrue(Meshes->GetSoilCustomData(Tile).Num() == 5));
+			ASSERT_THAT(IsTrue(Meshes->GetSoilCustomData(Tile).Num() == FarmTileLooks::NumCustomDataFloats));
 			ASSERT_THAT(IsTrue(Meshes->GetSoilCustomData(Tile)[FarmTileLooks::ContaminationCustomDataIndex] == 0.f));
 
 			Field->SetContamination(Tile, 1);
@@ -378,6 +379,125 @@ namespace FarmFieldMeshesTests
 #if WITH_EDITORONLY_DATA
 				ASSERT_THAT(IsTrue(ReadsCustomData(BaseMaterial->GetExpressions(), FarmTileLooks::ContaminationCustomDataIndex),
 					*BaseMaterial->GetName()));
+#endif
+			}
+		}
+
+		// The ripe crop glow (Systems/15-EffectsAndFeedback.md, "The ripe crop glow").
+
+		/** Plants Crop at Coordinates and waters it each night until it is ripe, ending after the night that ripened it. */
+		void GrowToRipe(const FIntPoint& Coordinates, const UFarmCropData& Crop)
+		{
+			Field->Till(Coordinates);
+			Field->Plant(Coordinates, &Crop);
+			for (int32 Day = 0; Day < Crop.GetDaysToMature(); ++Day)
+			{
+				Field->Water(Coordinates);
+				Field->AdvanceDay(Day + 1, 0);
+			}
+		}
+
+		static float RipeGlowOf(const TArray<float>& CustomData)
+		{
+			return CustomData.IsValidIndex(FarmTileLooks::RipeGlowCustomDataIndex) ? CustomData[FarmTileLooks::RipeGlowCustomDataIndex]
+																				   : -1.f;
+		}
+
+		TEST_METHOD(EverySetHasTheLayoutsCustomDataFloats)
+		{
+			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+			PlantAndWater(FIntPoint(4, 4), Crop);
+
+			ASSERT_THAT(IsTrue(Meshes->GetSoilCustomData(FIntPoint(0, 0)).Num() == FarmTileLooks::NumCustomDataFloats));
+			ASSERT_THAT(IsTrue(Meshes->GetCropCustomData(FIntPoint(4, 4)).Num() == FarmTileLooks::NumCustomDataFloats));
+			ASSERT_THAT(IsTrue(FarmTileLooks::NumCustomDataFloats == FarmTileLooks::RipeGlowCustomDataIndex + 1));
+		}
+
+		TEST_METHOD(ATileWithoutACropHasNoCropCustomData)
+		{
+			ASSERT_THAT(IsTrue(Meshes->GetCropCustomData(FIntPoint(1, 1)).IsEmpty()));
+			ASSERT_THAT(IsTrue(Meshes->GetCropCustomData(FIntPoint(-1, 0)).IsEmpty()));
+			ASSERT_THAT(IsTrue(Meshes->GetCropCustomData(FIntPoint(8, 0)).IsEmpty()));
+		}
+
+		TEST_METHOD(TheNightThatRipensACropStartsItsGlow)
+		{
+			const FPrimaryAssetId TurnipId(UFarmCropData::AssetType, TEXT("Base.Turnip"));
+			const UFarmCropData* Turnip = UVestigeContentCatalog::Get(&Spawner.GetWorld())->Find<UFarmCropData>(TurnipId);
+			ASSERT_THAT(IsNotNull(Turnip));
+			const FIntPoint Tile(2, 3);
+			const FIntPoint Neighbour(3, 3);
+			PlantAndWater(Neighbour, *Turnip);
+			Field->Till(Tile);
+			Field->Plant(Tile, Turnip);
+			ASSERT_THAT(IsTrue(RipeGlowOf(Meshes->GetCropCustomData(Tile)) == 0.f));
+
+			for (int32 Day = 0; Day < Turnip->GetDaysToMature(); ++Day)
+			{
+				ASSERT_THAT(IsTrue(RipeGlowOf(Meshes->GetCropCustomData(Tile)) == 0.f));
+				Field->Water(Tile);
+				Field->AdvanceDay(Day + 1, 0);
+			}
+
+			ASSERT_THAT(IsTrue(Field->GetTile(Tile)->IsRipe()));
+			ASSERT_THAT(IsTrue(RipeGlowOf(Meshes->GetCropCustomData(Tile)) == 1.f));
+			ASSERT_THAT(IsTrue(RipeGlowOf(Meshes->GetCropCustomData(Neighbour)) == 0.f));
+			ASSERT_THAT(IsTrue(RipeGlowOf(Meshes->GetSoilCustomData(Tile)) == 0.f));
+
+			ASSERT_THAT(IsTrue(Field->Harvest(Tile)));
+			ASSERT_THAT(IsTrue(Meshes->GetCropCustomData(Tile).IsEmpty()));
+		}
+
+		TEST_METHOD(APlaceholderCropGlowsWhenRipe)
+		{
+			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+			const FIntPoint Tile(4, 4);
+
+			GrowToRipe(Tile, Crop);
+
+			ASSERT_THAT(IsTrue(PlaceholderCount(Looks().PlaceholderCropMesh) == 1));
+			ASSERT_THAT(IsTrue(RipeGlowOf(Meshes->GetCropCustomData(Tile)) == 1.f));
+		}
+
+		TEST_METHOD(ARestoredRipeCropGlowsAndARestoredGrowingOneDoesnt)
+		{
+			const FPrimaryAssetId TurnipId(UFarmCropData::AssetType, TEXT("Base.Turnip"));
+			const UFarmCropData* Turnip = UVestigeContentCatalog::Get(&Spawner.GetWorld())->Find<UFarmCropData>(TurnipId);
+			ASSERT_THAT(IsNotNull(Turnip));
+			FFarmTileSaveData Ripe;
+			Ripe.Coordinates = FIntPoint(1, 1);
+			Ripe.State = EFarmTileState::Planted;
+			Ripe.GrowthDays = Turnip->GetDaysToMature();
+			Ripe.CropId = TEXT("Base.Turnip");
+			FFarmTileSaveData Growing = Ripe;
+			Growing.Coordinates = FIntPoint(2, 1);
+			Growing.GrowthDays = 0;
+
+			const int32 Skipped = Field->RestoreTilesFromSaveData({Ripe, Growing}, {{TEXT("Base.Turnip"), Turnip}});
+
+			ASSERT_THAT(IsTrue(Skipped == 0));
+			ASSERT_THAT(IsTrue(RipeGlowOf(Meshes->GetCropCustomData(FIntPoint(1, 1))) == 1.f));
+			ASSERT_THAT(IsTrue(RipeGlowOf(Meshes->GetCropCustomData(FIntPoint(2, 1))) == 0.f));
+		}
+
+		/** M_Crop and the placeholder material read custom data 5, and keep the instanced usage saved. */
+		TEST_METHOD(TheCropAndPlaceholderMaterialsReadTheRipeGlow)
+		{
+			const AFarmGrid* BlueprintGrid = SpawnBlueprintGrid();
+			ASSERT_THAT(IsNotNull(BlueprintGrid));
+			const FFarmTileLookSettings& BlueprintLooks = BlueprintGrid->GetMeshes()->GetLookSettings();
+			ASSERT_THAT(IsNotNull(BlueprintLooks.WitheredCropMaterial.Get()));
+			ASSERT_THAT(IsNotNull(BlueprintLooks.PlaceholderMaterial.Get()));
+
+			for (UMaterialInterface* Material : {BlueprintLooks.WitheredCropMaterial.Get(), BlueprintLooks.PlaceholderMaterial.Get()})
+			{
+				UMaterial* BaseMaterial = Material->GetMaterial();
+				ASSERT_THAT(IsNotNull(BaseMaterial));
+				ASSERT_THAT(IsTrue(Material->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes), *BaseMaterial->GetName()));
+				ASSERT_THAT(IsFalse(BaseMaterial->IsUsageFlagDirty(MATUSAGE_InstancedStaticMeshes), *BaseMaterial->GetName()));
+#if WITH_EDITORONLY_DATA
+				ASSERT_THAT(IsTrue(
+					ReadsCustomData(BaseMaterial->GetExpressions(), FarmTileLooks::RipeGlowCustomDataIndex), *BaseMaterial->GetName()));
 #endif
 			}
 		}

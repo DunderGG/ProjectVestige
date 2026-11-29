@@ -9,9 +9,17 @@
 
 class ADirectionalLight;
 class ASkyLight;
+class UMaterialParameterCollection;
+class UMaterialParameterCollectionInstance;
 class UPostProcessComponent;
 class UVestigeClockSubsystem;
 class UVestigeSkyDomeComponent;
+
+namespace VestigeSkyLighting
+{
+	/** The scalar parameter of MPC_World that is 0 in daylight and 1 at night. Only the sky lighting writes it. */
+	inline const FName NightFadeParameter(TEXT("NightFade"));
+}
 
 /**
  * The lighting of a level whose sky follows the time of day: turns the sun (the moon at night), dims the sky light and
@@ -39,12 +47,21 @@ public:
 	/** The sky dome that shows the stars at the strength this sets in UpdateLighting. */
 	const UVestigeSkyDomeComponent* GetSkyDome() const { return SkyDome; }
 
+	/** The material parameter collection (MPC_World) that gets NightFade, or nullptr if none is set. */
+	const UMaterialParameterCollection* GetWorldParameters() const { return WorldParameters; }
+
+	/** Sets the collection for a test, which has no placed actor to set it on. Call before the actor begins play. */
+	void SetWorldParametersForTests(UMaterialParameterCollection* InWorldParameters) { WorldParameters = InWorldParameters; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
 	void FindLights();
+
+	/** Finds the world's instance of WorldParameters and warns when the collection is unset or has no NightFade scalar. */
+	void FindWorldParameters();
 	void UpdateLighting();
 
 	/** Turns the sun to GetSunRotation once it is at least SunStepDegrees away from it. */
@@ -90,6 +107,13 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Lighting", meta = (AllowPrivateAccess = "true"))
 	FLinearColor MoonColor = FLinearColor(0.5f, 0.6f, 1.f);
 
+	/**
+	 * MPC_World: gets NightFade (0 by day to 1 at night) for materials that need to know the night, such as the ripe crop glow.
+	 * Left empty, no material learns the night.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Lighting", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UMaterialParameterCollection> WorldParameters;
+
 	/** Covers the whole level and darkens the exposure at night. */
 	UPROPERTY(VisibleAnywhere, Category = "Lighting")
 	TObjectPtr<UPostProcessComponent> NightPostProcess;
@@ -100,6 +124,9 @@ private:
 
 	/** The clock the lighting follows, found at BeginPlay. */
 	TWeakObjectPtr<const UVestigeClockSubsystem> Clock;
+
+	/** The world's instance of WorldParameters, found at BeginPlay before the first UpdateLighting. */
+	TWeakObjectPtr<UMaterialParameterCollectionInstance> WorldParameterInstance;
 
 	// The lights' settings as placed in the level, used as the daytime values.
 	float SunYaw = 0.f;

@@ -470,6 +470,89 @@ namespace FarmTileLooksTests
 			ASSERT_THAT(IsTrue(Mutated.Crop->Color != ::FarmTileLooks::RipeColor && Mutated.Crop->Color != ::FarmTileLooks::WitheredColor));
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Mutated.Crop->Transform.GetScale3D().Z, Ripe.Crop->Transform.GetScale3D().Z)));
 		}
+
+		// The ripe crop glow (Systems/15-EffectsAndFeedback.md).
+		TEST_METHOD(ARipeCropGlows)
+		{
+			AddSoilArt();
+			UStaticMesh* RipeMesh = nullptr;
+			const UFarmCropData& Crop = MeshedCrop(4, RipeMesh);
+
+			const FFarmTileLook Look = ::FarmTileLooks::GetLook(PlantedTile(Crop, 4), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Look.Crop->RipeGlow == 1.f));
+		}
+
+		TEST_METHOD(AGrowingCropDoesntGlow)
+		{
+			AddSoilArt();
+			UStaticMesh* RipeMesh = nullptr;
+			const UFarmCropData& Crop = MeshedCrop(4, RipeMesh);
+
+			for (int32 Days = 0; Days < 4; ++Days)
+			{
+				const FFarmTileLook Look = ::FarmTileLooks::GetLook(PlantedTile(Crop, Days), Settings, MaxWater, MaxContamination);
+				ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
+				ASSERT_THAT(IsTrue(Look.Crop->RipeGlow == 0.f));
+			}
+		}
+
+		TEST_METHOD(AWitheredCropDoesntGlow)
+		{
+			AddSoilArt();
+			UStaticMesh* RipeMesh = nullptr;
+			const UFarmCropData& Crop = MeshedCrop(4, RipeMesh);
+
+			const FFarmTileLook Look = ::FarmTileLooks::GetLook(WitheredTile(Crop, 4, 1), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Look.Crop->RipeGlow == 0.f));
+		}
+
+		TEST_METHOD(AMutatedCropDoesntGlow)
+		{
+			AddSoilArt();
+			UStaticMesh* RipeMesh = nullptr;
+			UFarmCropData& Crop = MeshedCrop(4, RipeMesh);
+			Crop.SetMutationForTests(MutatedItemId(), TSoftObjectPtr<UStaticMesh>());
+			const FFarmTileState Tile = MutatedTile(Crop);
+			ASSERT_THAT(IsTrue(Tile.IsRipe() && Tile.IsMutated()));
+
+			const FFarmTileLook Look = ::FarmTileLooks::GetLook(Tile, Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Look.Crop->RipeGlow == 0.f));
+		}
+
+		TEST_METHOD(ARipePlaceholderCropGlowsAndAGrowingOneDoesntGlow)
+		{
+			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+
+			const FFarmTileLook Growing = ::FarmTileLooks::GetLook(PlantedTile(Crop, 0), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Ripe =
+				::FarmTileLooks::GetLook(PlantedTile(Crop, Crop.GetDaysToMature()), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Growing.Crop.IsSet() && Ripe.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Ripe.Crop->Mesh == Settings.PlaceholderCropMesh));
+			ASSERT_THAT(IsTrue(Ripe.Crop->RipeGlow == 1.f));
+			ASSERT_THAT(IsTrue(Growing.Crop->RipeGlow == 0.f));
+		}
+
+		TEST_METHOD(TheSoilNeverGlows)
+		{
+			AddSoilArt();
+			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+
+			const FFarmTileLook Grass = ::FarmTileLooks::GetLook(FFarmTileState(), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Tilled = ::FarmTileLooks::GetLook(TilledTile(), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Ripe =
+				::FarmTileLooks::GetLook(PlantedTile(Crop, Crop.GetDaysToMature()), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Grass.Soil.RipeGlow == 0.f));
+			ASSERT_THAT(IsTrue(Tilled.Soil.RipeGlow == 0.f));
+			ASSERT_THAT(IsTrue(Ripe.Soil.RipeGlow == 0.f));
+		}
 	};
 }
 

@@ -88,6 +88,12 @@ struct FFarmTilePartLook
 	 * the placeholder's material. Set on the soil only; 0 on the crop, which shares the placeholder material.
 	 */
 	float Contamination = 0.f;
+
+	/**
+	 * 1 while the crop is ripe, not withered and not mutated, else 0: per-instance custom data 5, read by the crop's and the
+	 * placeholder's material for the ripe glow. Set on the crop only; 0 on the soil.
+	 */
+	float RipeGlow = 0.f;
 };
 
 /** How a whole tile is drawn. */
@@ -104,15 +110,18 @@ namespace FarmTileLooks
 {
 	/**
 	 * How many floats of per-instance custom data each tile instance has: the color's red, green and blue, then the water, then
-	 * the contamination.
+	 * the contamination, then the ripe glow.
 	 */
-	constexpr int32 NumCustomDataFloats = 5;
+	constexpr int32 NumCustomDataFloats = 6;
 
 	/** The index of the water fraction in the custom data. */
 	constexpr int32 WaterCustomDataIndex = 3;
 
 	/** The index of the contamination fraction in the custom data. */
 	constexpr int32 ContaminationCustomDataIndex = 4;
+
+	/** The index of the ripe glow switch (0 or 1) in the custom data. */
+	constexpr int32 RipeGlowCustomDataIndex = 5;
 
 	// Placeholder colors until there is art for everything.
 	inline const FLinearColor GrassColor(0.15f, 0.45f, 0.10f);
@@ -130,7 +139,7 @@ namespace FarmTileLooks
 	 * for its growth days (UFarmCropData::GetGrowthLook), standing on the soil surface; a withered crop with the withered material
 	 * and a lower scale; a mutated ripe crop with its mutated mesh and the mutated material. The water of the soil and the crop is
 	 * the tile's level as a fraction of MaxWaterLevel, the field's cap; the soil's contamination is the tile's level as a fraction
-	 * of MaxContaminationLevel.
+	 * of MaxContaminationLevel. A ripe crop that is neither withered nor mutated has its ripe glow on.
 	 */
 	FFarmTileLook GetLook(
 		const FFarmTileState& Tile, const FFarmTileLookSettings& Settings, int32 MaxWaterLevel, int32 MaxContaminationLevel);

@@ -15,12 +15,12 @@
 namespace FarmFieldMeshes
 {
 	/**
-	 * A part's color, water and contamination as the per-instance custom data its material reads: the color, then the water at
-	 * WaterCustomDataIndex and the contamination at ContaminationCustomDataIndex.
+	 * A part's color, water, contamination and ripe glow as the per-instance custom data its material reads: the color, then the
+	 * water at WaterCustomDataIndex, the contamination at ContaminationCustomDataIndex and the glow at RipeGlowCustomDataIndex.
 	 */
 	TArray<float, TFixedAllocator<FarmTileLooks::NumCustomDataFloats>> ToCustomData(const FFarmTilePartLook& Look)
 	{
-		return {Look.Color.R, Look.Color.G, Look.Color.B, Look.Water, Look.Contamination};
+		return {Look.Color.R, Look.Color.G, Look.Color.B, Look.Water, Look.Contamination, Look.RipeGlow};
 	}
 }
 
@@ -250,14 +250,24 @@ int32 UFarmFieldMeshesComponent::GetTotalInstanceCount() const
 
 TArray<float> UFarmFieldMeshesComponent::GetSoilCustomData(const FIntPoint& Coordinates) const
 {
+	return GetCustomData(SoilInstances, Coordinates);
+}
+
+TArray<float> UFarmFieldMeshesComponent::GetCropCustomData(const FIntPoint& Coordinates) const
+{
+	return GetCustomData(CropInstances, Coordinates);
+}
+
+TArray<float> UFarmFieldMeshesComponent::GetCustomData(const TArray<FTileInstance>& Instances, const FIntPoint& Coordinates) const
+{
 	const int32 Index = Coordinates.Y * FieldWidth + Coordinates.X;
-	const bool bInField = Coordinates.X >= 0 && Coordinates.X < FieldWidth && SoilInstances.IsValidIndex(Index);
-	if (!bInField || !Sets.IsValidIndex(SoilInstances[Index].SetIndex))
+	const bool bInField = Coordinates.X >= 0 && Coordinates.X < FieldWidth && Instances.IsValidIndex(Index);
+	if (!bInField || !Sets.IsValidIndex(Instances[Index].SetIndex))
 	{
 		return {};
 	}
 
-	const FTileInstance& Instance = SoilInstances[Index];
+	const FTileInstance& Instance = Instances[Index];
 	const UInstancedStaticMeshComponent* Set = Sets[Instance.SetIndex];
 	const int32 InstanceIndex = Set->GetInstanceIndexForId(Instance.Id);
 	const int32 First = InstanceIndex * Set->NumCustomDataFloats;

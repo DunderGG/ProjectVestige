@@ -42,6 +42,9 @@ public:
 	/** The custom data of the soil instance of the tile at Coordinates, or an empty array if it has none. */
 	TArray<float> GetSoilCustomData(const FIntPoint& Coordinates) const;
 
+	/** The custom data of the crop instance of the tile at Coordinates, or an empty array if it has none. */
+	TArray<float> GetCropCustomData(const FIntPoint& Coordinates) const;
+
 	const FFarmTileLookSettings& GetLookSettings() const { return Looks; }
 
 protected:
@@ -62,6 +65,9 @@ private:
 		TArray<float> CustomData;
 		TArray<FTileInstance*> Instances;
 	};
+
+	/** The custom data of the instance of the tile at Coordinates in Instances (a tile-ordered array), or an empty array. */
+	TArray<float> GetCustomData(const TArray<FTileInstance>& Instances, const FIntPoint& Coordinates) const;
 
 	/** Draws the tile at Coordinates again. Bound to the field's OnTileChanged. */
 	void RedrawTile(const FIntPoint& Coordinates);

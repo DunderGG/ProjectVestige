@@ -12,6 +12,8 @@
 #include "Farming/FarmGrid.h"
 #include "Farming/VestigeBed.h"
 #include "GameFramework/PlayerStart.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Time/VestigeSkyLighting.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeLevelTests
@@ -73,6 +75,22 @@ namespace VestigeLevelTests
 			// On average the clean tiles are nearest the bed and the heavy ones farthest.
 			ASSERT_THAT(IsTrue(Distances[0] / Counts[0] < Distances[1] / Counts[1]));
 			ASSERT_THAT(IsTrue(Distances[1] / Counts[1] < Distances[2] / Counts[2]));
+		}
+
+		/** The ripe crop glow needs the night: the placed sky lighting writes it to MPC_World (Systems/15-EffectsAndFeedback.md). */
+		TEST_METHOD(TheSkyLightingWritesTheWorldParameters)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+			const AVestigeSkyLighting* Sky = FindPlaced<AVestigeSkyLighting>(*Map->PersistentLevel);
+			ASSERT_THAT(IsNotNull(Sky));
+
+			const UMaterialParameterCollection* Collection = Sky->GetWorldParameters();
+			ASSERT_THAT(IsNotNull(Collection));
+			ASSERT_THAT(IsTrue(Collection->GetName() == TEXT("MPC_World")));
+			const FCollectionScalarParameter* NightFade = Collection->GetScalarParameterByName(VestigeSkyLighting::NightFadeParameter);
+			ASSERT_THAT(IsNotNull(NightFade));
+			ASSERT_THAT(IsTrue(NightFade->DefaultValue == 0.f));
 		}
 
 		/**

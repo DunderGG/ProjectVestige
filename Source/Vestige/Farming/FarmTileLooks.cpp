@@ -100,9 +100,10 @@ namespace FarmTileLooks
 			FFarmTilePartLook Crop;
 			Crop.Water = WaterFraction;
 			const bool bWithered = Tile.IsWithered();
+			const bool bMutated = Tile.IsMutated();
+			Crop.RipeGlow = (Tile.IsRipe() && !bMutated && !bWithered) ? 1.f : 0.f;
 			const float WitheredHeight = FMath::Clamp(Settings.WitheredCropHeightScale, 0.1f, 1.f);
 			const float SurfaceZ = Settings.TilledSoilMesh ? Settings.SoilSurfaceHeight : SoilTop;
-			const bool bMutated = Tile.IsMutated();
 			const UFarmCropData* CropData = Tile.GetCrop();
 			FFarmCropGrowthLook GrowthLook = CropData ? CropData->GetGrowthLook(Tile.GetGrowthDays()) : FFarmCropGrowthLook();
 			if (bMutated && CropData)
