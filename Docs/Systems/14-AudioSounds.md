@@ -2,7 +2,7 @@
 
 The sounds the game has and the ones planned for it, with what plays each one, how it should feel and whether it is in. How sounds are played, named, made and imported is in the audio guide, [14-Audio.md](14-Audio.md); this file is only the list.
 
-**How to read it:** a planning list for the game's current and near-term systems, not a promise to give every state change a sound. Prefer a few clear, quiet cues with some variation, and keep repeated HUD refreshes and background bookkeeping silent. *Done* means the sound is imported and assigned in `Content/Vestige/Audio/`; a done sound can still have a listening check open in [PlayTest.md](../PlayTest.md) or a replacement planned (the notes say so). *Todo* means it isn't made yet. Triggers name the feedback rows by their tag after `Vestige.Feedback.`. The farming actions share a related material character but stay easy to tell apart. The batch names the [Roadmap.md](../Roadmap.md) item that makes it; *later* means it waits for a feature that isn't in the current slice.
+**How to read it:** a planning list for the game's current and near-term systems, not a promise to give every state change a sound. Prefer a few clear, quiet cues with some variation, and keep repeated HUD refreshes and background bookkeeping silent. *Done* means the sound is imported and assigned in `Content/Vestige/Audio/`; a done sound can still have a listening check open in [PlayTest.md](../PlayTest.md) or a replacement planned (the notes say so). *Todo* means it isn't imported and assigned yet; source creation may already be complete, as noted in the row. Triggers name the feedback rows by their tag after `Vestige.Feedback.`. The farming actions share a related material character but stay easy to tell apart. The batch names the [Roadmap.md](../Roadmap.md) item that makes it; *later* means it waits for a feature that isn't in the current slice.
 
 When a sound goes in, the commit that imports it sets its row to done and names the asset; a new planned sound gets a row here, not an item of its own in the roadmap.
 
@@ -19,29 +19,29 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 
 ## Todo
 
-| Sound | Trigger | Mood | Batch |
-| --- | --- | --- | --- |
-| Till | The hoe breaks a tile | Earthy, short | Core action sounds |
-| Plant | A seed goes into a tilled tile | Small and soft | Core action sounds |
-| Water | The can waters a tile | A light pour | Core action sounds |
-| Harvest | A ripe crop is picked | A satisfying pull, a little rewarding | Core action sounds |
-| Clear | A dead or empty crop is cleared | Dry, a little dull | Farming and interaction cues |
-| Refused action | A player-visible failure the text alone makes easy to miss | Restrained; never on every held-key retry | Farming and interaction cues |
-| Well splash, replaced | As `S_Water_FillCan` | Water into a tin can, without the metallic cling | Water and equipment |
-| Drawing water | Drawing from the well, and from the dirty-water source once it exists, if it sounds different | Wet, mechanical | Water and equipment |
-| Sprinkler | Start, stop and a soft repeating spray or tick | Quiet; shared concurrency so many sprinklers don't build a wall of sound | Water and equipment |
-| Footsteps | Walking on field soil, grass and the farmhouse floor | Quiet and varied; surfaces only where the map has them; under the actions in level | Footsteps and movement |
-| Jump and land | Jumping and landing | Subtle; only if they stay useful | Footsteps and movement |
-| Day ambience | Daytime on the farm | A low bed: soft wind, sparse birds and insects as one-shots, not a busy loop | World ambience |
-| Night ambience | Night on the farm | Calmer and darker than the day, not louder | World ambience |
-| Night wind-down | Going to bed | Gentle; only if the sleep sequence feels abrupt without it | World ambience |
-| Interact | Using something, and an invalid target, where the prompt or message isn't enough | Soft confirmation | Farming and interaction cues |
-| Shipping bin | An item goes into the bin | A light thunk | Farming and interaction cues |
-| Contamination | Cleaning contamination, or a mutation | A very light accent, only if it helps players notice | Farming and interaction cues |
-| Dialogue with Hob | Talk start, optional page or response advance, close | Quiet; text-led, no beep on every line and nothing that sounds like a voice | Farming and interaction cues |
-| Hob moving and idle | Hob's movement and idling | Restrained, as Hob's character direction asks | Farming and interaction cues |
-| Menus | Navigate, confirm, back and error on the title, settings and pause screens | Interface sounds in a UI class of their own | Later |
-| Doors and props | Doors and props with an audible action, as the farmhouse and town are built | Only sounds tied to an action, never decorative props | Later |
-| Crop ripening | A crop ripens near the player | Only if heard from nearby and not noisy | Later |
-| Weather, wildlife, robots, building | Weather impacts, wildlife, more robots and characters, placing and dismantling, once those systems exist | To plan with each system | Later |
-| Music | Across the game | A sustained score, planned separately from the one-shots | Later |
+| Sound | Trigger | Mood | Batch | Notes |
+| --- | --- | --- | --- | --- |
+| Till | The hoe breaks a tile | Earthy, short | Core action sounds | Four CC0 shovel-dirt clips prepared; MetaSound and cue assets await import/assignment |
+| Plant | A seed goes into a tilled tile | Small and soft | Core action sounds | |
+| Water | The can waters a tile | A light pour, soft across repeated use | Core action sounds | Five short rotating clips prepared from CC0 watering recording at -12 dBFS; awaiting listening check, import and gameplay cue |
+| Harvest | A ripe crop is picked | A satisfying pull, a little rewarding | Core action sounds | Short CC0 Pull Plant recording prepared; awaiting listening check, import and gameplay cue |
+| Clear | A dead or empty crop is cleared | Dry, a little dull | Farming and interaction cues | |
+| Refused action | A player-visible failure the text alone makes easy to miss | Restrained; never on every held-key retry | Farming and interaction cues | |
+| Well splash, replaced | As `S_Water_FillCan` | Water into a tin can, without the metallic cling | Water and equipment | |
+| Drawing water | Drawing from the well, and from the dirty-water source once it exists, if it sounds different | Wet, mechanical | Water and equipment | |
+| Sprinkler | Start, stop and a soft repeating spray or tick | Quiet; shared concurrency so many sprinklers don't build a wall of sound | Water and equipment | |
+| Footsteps | Walking on field soil, grass and the farmhouse floor | Quiet and varied; surfaces only where the map has them; under the actions in level | Footsteps and movement | |
+| Jump and land | Jumping and landing | Subtle; only if they stay useful | Footsteps and movement | |
+| Day ambience | Daytime on the farm | A low bed: soft wind, sparse birds and insects as one-shots, not a busy loop | World ambience | |
+| Night ambience | Night on the farm | Calmer and darker than the day, not louder | World ambience | |
+| Night wind-down | Going to bed | Gentle; only if the sleep sequence feels abrupt without it | World ambience | |
+| Interact | Using something, and an invalid target, where the prompt or message isn't enough | Soft confirmation | Farming and interaction cues | |
+| Shipping bin | An item goes into the bin | A light thunk | Farming and interaction cues | |
+| Contamination | Cleaning contamination, or a mutation | A very light accent, only if it helps players notice | Farming and interaction cues | |
+| Dialogue with Hob | Talk start, optional page or response advance, close | Quiet; text-led, no beep on every line and nothing that sounds like a voice | Farming and interaction cues | |
+| Hob moving and idle | Hob's movement and idling | Restrained, as Hob's character direction asks | Farming and interaction cues | |
+| Menus | Navigate, confirm, back and error on the title, settings and pause screens | Interface sounds in a UI class of their own | Later | |
+| Doors and props | Doors and props with an audible action, as the farmhouse and town are built | Only sounds tied to an action, never decorative props | Later | |
+| Crop ripening | A crop ripens near the player | Only if heard from nearby and not noisy | Later | |
+| Weather, wildlife, robots, building | Weather impacts, wildlife, more robots and characters, placing and dismantling, once those systems exist | To plan with each system | Later | |
+| Music | Across the game | A sustained score, planned separately from the one-shots | Later | |

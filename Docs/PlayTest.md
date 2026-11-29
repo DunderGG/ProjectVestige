@@ -32,6 +32,12 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### Recorded farm action clips, 2026-11-29
+
+The prepared source clips for hoeing, watering and ripe harvest. Unreal sound assets and gameplay cue dispatch remain separate work. **For the milestone 2 play-test.** Look at the commit "Add recorded farm action clips" if something is wrong.
+
+- [ ] **The recordings fit the actions** (why a person: hearing): listen to all four hoe clips, five watering clips and the Pull Plant harvest clip; the hoe hits feel like soil being worked, the watering takes blend into repeated field work without getting irritating, and the harvest feels like a short plant pull. Check that the fades don't click and the level differences work together.
+
 ### The coin count on the morning payout, 2026-11-29
 
 When the shipping bin pays in the morning, the HUD's Coins line counts up from the old total to the new one (half a second after the morning message, 1.2 s whatever the amount, easing out, one soft tick per change) instead of jumping. Purchases, a new game and a load still jump. The rules are automated (`Vestige.MoneyCount.*`, `Vestige.MoneyLine.*`, `Vestige.Wallet.*Change*`, `Vestige.Shipping.TheSalePaysAsAPayout`). An off-screen run (60 turnips shipped, `SkipDay`) showed the line mid-count ("Coins 775" on the way from 100 to 1,600) and ending on "Coins 1,600"; stills in `Saved/AgentWork/ticking-payout/` (not committed). The tick is a placeholder: @DunderGG replaces `S_Money_CountTick` with his own sound. **For the milestone 2 play-test.** Look at the commit "Count the coins up when the bin pays" if something is wrong.
