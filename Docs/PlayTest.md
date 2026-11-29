@@ -32,18 +32,11 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
-### The farm action sounds in play, 2026-11-29
+### A duller pull when a withered crop is cleared, 2026-11-29
 
-Hoeing a tile, watering a tile and harvesting a ripe crop now play their recordings where the tile is: hoeing and watering pick one of their takes (four and five) without playing the same take twice in a row, harvest has one take, at most two of these sounds overlap, and each is at full volume within 5 m of the camera and fades out linearly to silence at 15 m. Refused uses, clearing a withered crop and having no target stay silent. The assets and their settings are checked automatically (`Vestige.Audio.FarmActionCueAssetsAreReady`); how they sound can only be heard. **For the milestone 2 play-test.** Look at the commit "Import the farm action sounds and wire their cue notifies" if something is wrong.
+Clearing a withered crop with the bare hand now plays a variant of the harvest recording: pitched down four semitones and low-passed at 2 kHz, so it is lower, drier and a little longer (0.50 s against 0.40 s). It plays only when the clear succeeds, through the same mix as the other farm sounds. The tag, dispatch and assets are checked automatically (`Vestige.Farming.ClearingWitheredDispatchesCue`, `Vestige.Audio.FarmActionCueAssetsAreReady`); how it sounds can only be heard. **For the milestone 2 play-test.** Look at the commit "Play a duller pull when a withered crop is cleared" if something is wrong.
 
-- [ ] **The three actions sound right together** (why a person: hearing): in Play in Editor (not the MetaSound editor's preview, where the no-repeat doesn't apply), hoe and water a row of six or more tiles each and harvest a few ripe crops: each sound starts with the tool's hit on screen, none sounds like the same take twice in a row, watering stays quieter than hoeing without getting lost, harvest isn't louder than hoeing, and a quick run of uses doesn't pile up or cut off harshly.
-- [ ] **The sounds sit in the field** (why a person: hearing): face left, right and toward the camera while you use the tools: each sound comes from the tile's side of the screen and is at full volume at the camera's usual distance (inside the 5 m where nothing fades). Every action is next to the farmer, so the fade beyond 5 m can't be heard yet; say so if a sound seems faint, muffled or stuck in one ear.
-
-### Recorded farm action clips, 2026-11-29
-
-The prepared source clips for hoeing, watering and ripe harvest. Unreal sound assets and gameplay cue dispatch remain separate work. **For the milestone 2 play-test.** Look at the commit "Add recorded farm action clips" if something is wrong.
-
-- [ ] **The recordings fit the actions** (why a person: hearing): listen to all four hoe clips, five watering clips and the Pull Plant harvest clip; the hoe hits feel like soil being worked, the watering takes blend into repeated field work without getting irritating, and the harvest feels like a short plant pull. Check that the fades don't click and the level differences work together.
+- [ ] **The clear sounds like removing, not rewarding** (why a person: hearing): in Play in Editor, clear a few withered crops and harvest a few ripe ones in turn: the clear is clearly duller and lower than the harvest but the same family, it isn't muddy or lost on small speakers (try laptop speakers if you can), and its slightly longer tail doesn't feel like a reward.
 
 ### The coin count on the morning payout, 2026-11-29
 

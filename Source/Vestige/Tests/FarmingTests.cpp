@@ -1783,15 +1783,18 @@ namespace FarmingTests
 			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
 		}
 
-		TEST_METHOD(ClearingAWitheredCropDispatchesNoCue)
+		TEST_METHOD(ClearingWitheredDispatchesCue)
 		{
 			WitherTargetCrop();
 			Hold(TEXT("Base.Hand"), 0);
+			ExecutedCueTags.Reset();
+			ExecutedCueLocations.Reset();
 
 			HarvestAndFinish();
 
 			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
-			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_ClearWithered)));
+			ASSERT_THAT(IsFalse(ExecutedCueTags.Contains(VestigeGameplayTags::GameplayCue_Farm_Harvest)));
 		}
 
 		TEST_METHOD(TheGridsInteractionVolumeCoversTheFieldAndOneTileAround)

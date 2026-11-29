@@ -227,6 +227,9 @@ namespace VestigeAudioTests
 					TEXT("/Game/Vestige/Audio/Farming/MSS_Farm_Water.MSS_Farm_Water")},
 				{TEXT("/Game/Vestige/Abilities/GCN_Farm_Harvest.GCN_Farm_Harvest_C"), VestigeGameplayTags::GameplayCue_Farm_Harvest,
 					TEXT("/Game/Vestige/Audio/Farming/S_Farm_Harvest.S_Farm_Harvest")},
+				{TEXT("/Game/Vestige/Abilities/GCN_Farm_ClearWithered.GCN_Farm_ClearWithered_C"),
+					VestigeGameplayTags::GameplayCue_Farm_ClearWithered,
+					TEXT("/Game/Vestige/Audio/Farming/MSS_Farm_ClearWithered.MSS_Farm_ClearWithered")},
 			};
 			const FStructProperty* EffectsProperty =
 				FindFProperty<FStructProperty>(UGameplayCueNotify_Burst::StaticClass(), TEXT("BurstEffects"));
