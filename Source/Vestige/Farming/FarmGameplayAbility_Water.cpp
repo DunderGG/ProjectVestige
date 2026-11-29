@@ -49,6 +49,8 @@ bool UFarmGameplayAbility_Water::UseOn(const FIntPoint& Tile)
 	}
 	TilesWateredThisPress.Add(Tile);
 
+	ExecuteCueAtTile(VestigeGameplayTags::GameplayCue_Farm_Water, Tile);
+
 	// Nothing runs between CanUseToolNow and here that should change the bag, so a failed pour is a bug; the watering stands.
 	UVestigeInventoryComponent* Inventory = GetInventory();
 	if (!Inventory || !FarmWateringCan::Pour(*Inventory, Inventory->GetSelectedHotbarSlot()))

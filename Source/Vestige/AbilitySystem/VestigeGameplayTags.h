@@ -23,6 +23,13 @@ namespace VestigeGameplayTags
 	/** The set-by-caller magnitude code sets on the stamina refill effect (GE_StaminaRefill): the stamina it sets, before the set's clamp. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_StaminaRefill);
 
+	/** Cosmetic cue for a successfully tilled farm tile. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Farm_Till);
+	/** Cosmetic cue for a successfully watered farm tile. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Farm_Water);
+	/** Cosmetic cue for harvesting a ripe crop. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Farm_Harvest);
+
 	/** Granted by the exhausted effect (GE_Exhausted) while the player is exhausted from a late night. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Exhausted);
 

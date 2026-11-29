@@ -115,6 +115,12 @@ protected:
 	/** The inventory on the ability system's owner, the player state, or nullptr if it has none. */
 	UVestigeInventoryComponent* GetInventory() const;
 
+	/**
+	 * For UseOn, after a use that changed the farm: executes CueTag on the owner's ability system at the centre of Tile, the
+	 * avatar as instigator and the tool as source object. Does nothing without a grid.
+	 */
+	void ExecuteCueAtTile(const FGameplayTag& CueTag, const FIntPoint& Tile) const;
+
 private:
 	/** What the ability is doing, so an event that arrives at the wrong moment is ignored. */
 	enum class EUseStep : uint8

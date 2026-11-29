@@ -310,6 +310,23 @@ UVestigeInventoryComponent* UVestigeGameplayAbility_UseTool::GetInventory() cons
 	return Owner ? Owner->FindComponentByClass<UVestigeInventoryComponent>() : nullptr;
 }
 
+void UVestigeGameplayAbility_UseTool::ExecuteCueAtTile(const FGameplayTag& CueTag, const FIntPoint& Tile) const
+{
+	UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo();
+	const UFarmTargetingComponent* TargetingComponent = Targeting.Get();
+	const AFarmGrid* Grid = TargetingComponent ? TargetingComponent->GetGrid() : nullptr;
+	if (!AbilitySystem || !Grid)
+	{
+		return;
+	}
+
+	FGameplayCueParameters CueParameters;
+	CueParameters.Location = Grid->GetTileTransform(Tile).GetLocation();
+	CueParameters.Instigator = GetAvatarActorFromActorInfo();
+	CueParameters.SourceObject = GetTool();
+	AbilitySystem->ExecuteGameplayCue(CueTag, CueParameters);
+}
+
 bool UVestigeGameplayAbility_UseTool::FailBecause(
 	FVestigeFeedbackReport* OutFailure, const FGameplayTag& Reason, FFormatNamedArguments Arguments)
 {
