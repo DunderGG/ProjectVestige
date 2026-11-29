@@ -33,6 +33,9 @@ namespace VestigeCheats
 	/** The largest benchmark field side, so a typo can't spawn a million tiles. */
 	constexpr int32 MaxBenchmarkFieldSize = 100;
 
+	/** The columns after the growth days in a showcase row: ripe, ripe and mutated, withered. */
+	constexpr int32 ShowcaseStateColumns = 3;
+
 	constexpr int32 HoursPerDay = 24;
 
 	/** A clock time typed as digits: up to two are the hour (19), three or four the hour and minutes (930, 1930). */
@@ -165,6 +168,79 @@ void UVestigeCheatManager::BenchmarkField(int32 FieldSize, FName CropId)
 	TMap<FName, const UFarmCropData*> Crops;
 	Crops.Add(CropId, Crop);
 	Grid->GetField()->RestoreTilesFromSaveData(RipeTiles, Crops);
+}
+
+void UVestigeCheatManager::CropShowcase()
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeCheatManager::CropShowcase);
+
+	AFarmGrid* Grid = AFarmGrid::Find(GetWorld());
+	if (!Grid || !Grid->GetField())
+	{
+		VESTIGE_LOG(this, LogVestige, Warning, "There is no farm grid with a field to fill.");
+		return;
+	}
+
+	const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(GetWorld());
+	TArray<const UVestigeContentData*> Content;
+	if (Catalog)
+	{
+		Catalog->FindAll(UFarmCropData::AssetType, Content);
+	}
+
+	// One row per crop with a grass row between, so a tall crop doesn't hide the next. The widest crop sets the width.
+	TArray<const UFarmCropData*> CropList;
+	TMap<FName, const UFarmCropData*> Crops;
+	int32 Width = 0;
+	for (const UVestigeContentData* Data : Content)
+	{
+		const UFarmCropData* Crop = Cast<UFarmCropData>(Data);
+		if (Crop)
+		{
+			CropList.Add(Crop);
+			Crops.Add(Crop->GetContentId(), Crop);
+			Width = FMath::Max(Width, Crop->GetDaysToMature() + VestigeCheats::ShowcaseStateColumns);
+		}
+	}
+	if (CropList.IsEmpty())
+	{
+		VESTIGE_LOG(this, LogVestige, Warning, "There are no crops to show.");
+		return;
+	}
+	const int32 Height = CropList.Num() * 2 - 1;
+
+	// Every tile of the new size is written, grass included, because resizing keeps the old tiles where the sizes overlap.
+	TArray<FFarmTileSaveData> Tiles;
+	Tiles.Reserve(Width * Height);
+	for (int32 Y = 0; Y < Height; ++Y)
+	{
+		for (int32 X = 0; X < Width; ++X)
+		{
+			Tiles.AddDefaulted_GetRef().Coordinates = FIntPoint(X, Y);
+		}
+	}
+
+	int32 Row = 0;
+	const int32 WaterLevel = Grid->GetField()->GetWaterRules().MaxLevel;
+	for (const UFarmCropData* Crop : CropList)
+	{
+		const int32 Mature = Crop->GetDaysToMature();
+		const int32 MutatedColumn = Mature + 1;
+		const int32 WitheredColumn = Mature + 2;
+		for (int32 Column = 0; Column < Mature + VestigeCheats::ShowcaseStateColumns; ++Column)
+		{
+			FFarmTileSaveData& Tile = Tiles[Row * Width + Column];
+			Tile.State = Column == WitheredColumn ? EFarmTileState::Withered : EFarmTileState::Planted;
+			Tile.WaterLevel = WaterLevel;
+			Tile.GrowthDays = FMath::Min(Column, Mature);
+			Tile.CropId = Crop->GetContentId();
+			Tile.bMutated = Column == MutatedColumn;
+		}
+		Row += 2;
+	}
+
+	Grid->Resize(FIntPoint(Width, Height));
+	Grid->GetField()->RestoreTilesFromSaveData(Tiles, Crops);
 }
 
 void UVestigeCheatManager::SetDay(int32 Day)

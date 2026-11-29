@@ -44,6 +44,15 @@ public:
 	void BenchmarkField(int32 FieldSize, FName CropId);
 
 	/**
+	 * Console: CropShowcase. Fills the farm field with one row per crop in the catalogue, in ID order with a grass row between, to
+	 * compare their sizes, colours and glow: each growth stage from day 0, then ripe, ripe and mutated (a crop that can't mutate
+	 * shows a plain ripe one), then withered, all watered. The field is resized to fit. Run NewGame first, as the next save keeps
+	 * the field. With no grid, field or crops it logs why and changes nothing.
+	 */
+	UFUNCTION(Exec)
+	void CropShowcase();
+
+	/**
 	 * Console: SetDay <Day>, the day count from 1, for example SetDay 25. The clock jumps to that day and keeps the time, as
 	 * the clock's JumpToDay does: the days between don't happen, so no crop grows and no season starts, and nothing is saved
 	 * until the next new day. To see a season begin, set its last day and sleep.
