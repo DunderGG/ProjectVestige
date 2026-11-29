@@ -337,6 +337,41 @@ namespace VestigeMoneyLineTests
 			ASSERT_THAT(IsFalse(Sound->IsLooping()));
 		}
 
+		// The line the player hears is the copy WBP_Hud holds, not WBP_Money's class defaults: a sound set only on the defaults
+		// leaves the HUD's copy empty and the count silent (2026-11-29).
+		TEST_METHOD(TheMoneyLineInTheHudHasATickSound)
+		{
+			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, HudWidgetPath);
+			ASSERT_THAT(IsNotNull(HudClass));
+			UVestigeHudWidget* Hud = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
+			ASSERT_THAT(IsNotNull(Hud));
+			ASSERT_THAT(IsNotNull(Hud->WidgetTree.Get()));
+			TArray<UWidget*> Widgets;
+			Hud->WidgetTree->GetAllWidgets(Widgets);
+			const UVestigeMoneyWidget* HudLine = nullptr;
+			for (const UWidget* InTree : Widgets)
+			{
+				HudLine = Cast<UVestigeMoneyWidget>(InTree);
+				if (HudLine)
+				{
+					break;
+				}
+			}
+			ASSERT_THAT(IsNotNull(HudLine));
+			const UClass* MoneyClass = LoadClass<UVestigeMoneyWidget>(nullptr, MoneyWidgetPath);
+			ASSERT_THAT(IsNotNull(MoneyClass));
+			const FObjectProperty* SoundProperty = FindFProperty<FObjectProperty>(UVestigeMoneyWidget::StaticClass(), TEXT("CountTickSound"));
+			ASSERT_THAT(IsNotNull(SoundProperty));
+
+			const USoundBase* Sound = Cast<USoundBase>(SoundProperty->GetObjectPropertyValue_InContainer(HudLine));
+			const USoundBase* DefaultSound = Cast<USoundBase>(SoundProperty->GetObjectPropertyValue_InContainer(MoneyClass->GetDefaultObject()));
+
+			ASSERT_THAT(IsNotNull(Sound));
+			ASSERT_THAT(IsFalse(Sound->IsLooping()));
+			// The copy follows WBP_Money: an older sound of its own would pass the checks above while the old tick plays.
+			ASSERT_THAT(IsTrue(Sound == DefaultSound));
+		}
+
 		TEST_METHOD(TheMoneyLineDoesNotTick)
 		{
 			const UWidgetBlueprintGeneratedClass* MoneyClass = Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, MoneyWidgetPath));
