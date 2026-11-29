@@ -28,6 +28,15 @@ instead of the editor suite, for the test classes that need a game viewport, a l
 ones, such as Vestige.BagInput). -Filter must name the area: CQTest's default flags include ClientContext, so an unfiltered run
 would run every editor-suite test in the live game. The summary line starts with "Game tests".
 
+.PARAMETER GameTarget
+Also build the Vestige game target, the one a packaged game is built from, after the editor. It has no WITH_EDITOR, so it catches
+editor-only code (IsDataValid, editor-only data) used outside the guard, which the editor build and the suite can't see. Run it on
+every commit that changes C++ (@DunderGG, 2026-11-29); it adds about a minute.
+
+.PARAMETER GameConfiguration
+The game target's configuration with -GameTarget: Development (the default) or Shipping, which also leaves out the automation
+tests and is built before each milestone play-test.
+
 .PARAMETER EngineRoot
 The Unreal Engine install folder (the one that contains Engine). When omitted, the script tries the
 UE_ROOT environment variable, then the Epic launcher's install list, then the registry (the engine list, then the install entry), then
@@ -38,6 +47,9 @@ Stops the test run after this many minutes and counts it as a failure.
 
 .EXAMPLE
 .\Tools\Verify-Vestige.ps1 -Task crops-stage-days
+
+.EXAMPLE
+.\Tools\Verify-Vestige.ps1 -GameTarget
 #>
 [CmdletBinding()]
 param(
@@ -50,6 +62,11 @@ param(
 	[switch]$BuildOnly,
 
 	[switch]$Game,
+
+	[switch]$GameTarget,
+
+	[ValidateSet('Development', 'Shipping')]
+	[string]$GameConfiguration = 'Development',
 
 	[string]$EngineRoot,
 
@@ -156,6 +173,10 @@ if ($Game -and $Filter -eq 'Vestige')
 {
 	Stop-Verify '-Game needs -Filter Vestige.<Area> (for example Vestige.BagInput): an unfiltered game run would run every editor-suite test in the live game.'
 }
+if ($PSBoundParameters.ContainsKey('GameConfiguration') -and -not $GameTarget)
+{
+	Stop-Verify '-GameConfiguration needs -GameTarget.'
+}
 
 foreach ($RequiredPath in @($Uproject, $BuildBat, $EditorCmd, $EditorExe))
 {
@@ -173,29 +194,41 @@ if ($RunningEditors.Count -gt 0)
 
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
-# Build. Output goes to a file; the summary below is all the caller sees.
-& $BuildBat VestigeEditor Win64 Development "-Project=$Uproject" -WaitMutex 2>&1 | Out-File -FilePath $BuildLog -Encoding utf8
-$BuildExitCode = $LASTEXITCODE
-
-$ResultMatch = Select-String -Path $BuildLog -Pattern '^\s*Result:\s*(\w+)' | Select-Object -Last 1
-$BuildResult = if ($ResultMatch) { $ResultMatch.Matches[0].Groups[1].Value } else { 'Unknown' }
-$BuildErrors = @(Select-String -Path $BuildLog -Pattern '(: (fatal )?error\b|^\s*error:)' | ForEach-Object { $_.Line } | Sort-Object -Unique)
-$OwnWarnings = @(Select-String -Path $BuildLog -Pattern ': warning\b' | Where-Object { $_.Line -match 'Source[\\/]Vestige[\\/]' } | ForEach-Object { $_.Line } | Sort-Object -Unique)
-$BuildSucceeded = ($BuildResult -eq 'Succeeded') -and ($BuildExitCode -eq 0)
-
-Write-Output "Build: $BuildResult (exit code $BuildExitCode), $($OwnWarnings.Count) warning(s) in Source\Vestige"
-Write-Lines 'Build errors' $BuildErrors
-Write-Lines 'Warnings in our code' $OwnWarnings
-
-if (-not $BuildSucceeded)
+# Builds one target and prints its summary line, errors and our warnings. Output goes to a file; the summary is all the caller sees.
+# Stops the script when the build did not succeed.
+function Invoke-TargetBuild([string]$Label, [string]$Target, [string]$Configuration, [string]$Log)
 {
-	Write-Output "VERIFY: FAILED, the build did not succeed. Logs: $LogDir"
-	exit 1
+	& $BuildBat $Target Win64 $Configuration "-Project=$Uproject" -WaitMutex 2>&1 | Out-File -FilePath $Log -Encoding utf8
+	$ExitCode = $LASTEXITCODE
+
+	$ResultMatch = Select-String -Path $Log -Pattern '^\s*Result:\s*(\w+)' | Select-Object -Last 1
+	$Result = if ($ResultMatch) { $ResultMatch.Matches[0].Groups[1].Value } else { 'Unknown' }
+	$Errors = @(Select-String -Path $Log -Pattern '(: (fatal )?error\b|^\s*error:)' | ForEach-Object { $_.Line } | Sort-Object -Unique)
+	$OwnWarnings = @(Select-String -Path $Log -Pattern ': warning\b' | Where-Object { $_.Line -match 'Source[\\/]Vestige[\\/]' } | ForEach-Object { $_.Line } | Sort-Object -Unique)
+
+	Write-Output "${Label}: $Result (exit code $ExitCode), $($OwnWarnings.Count) warning(s) in Source\Vestige"
+	Write-Lines "$Label errors" $Errors
+	Write-Lines 'Warnings in our code' $OwnWarnings
+
+	if (($Result -ne 'Succeeded') -or ($ExitCode -ne 0))
+	{
+		Write-Output "VERIFY: FAILED, the $Target $Configuration build did not succeed. Logs: $LogDir"
+		exit 1
+	}
 }
 
+$GameTargetNote = if ($GameTarget) { " (with game target $GameConfiguration)" } else { '' }
+
+Invoke-TargetBuild 'Build' 'VestigeEditor' 'Development' $BuildLog
+
+# The packaged game's target: it has no WITH_EDITOR, so editor-only code outside the guard fails here and not in the editor build.
+if ($GameTarget)
+{
+	Invoke-TargetBuild "Game target ($GameConfiguration)" 'Vestige' $GameConfiguration (Join-Path $LogDir "game-target-$GameConfiguration.log")
+}
 if ($BuildOnly)
 {
-	Write-Output "VERIFY: OK, build succeeded, tests not run (-BuildOnly). Logs: $LogDir"
+	Write-Output "VERIFY: OK, build succeeded$GameTargetNote, tests not run (-BuildOnly). Logs: $LogDir"
 	exit 0
 }
 
@@ -272,5 +305,5 @@ if (($LoggedExitCode -ne 0) -or ($EditorExitCode -ne 0))
 	exit 1
 }
 
-Write-Output "VERIFY: OK, build succeeded and $Passed test(s) passed. Logs: $LogDir"
+Write-Output "VERIFY: OK, build succeeded$GameTargetNote and $Passed test(s) passed. Logs: $LogDir"
 exit 0
