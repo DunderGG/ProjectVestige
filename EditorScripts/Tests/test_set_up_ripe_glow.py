@@ -67,7 +67,8 @@ class TuningTests(unittest.TestCase):
     def test_the_parameters_are_the_guides(self):
         self.assertEqual(
             sorted(self.script.SCALARS),
-            ["RipeGlowDayStrength", "RipeGlowMin", "RipeGlowNightScale", "RipeGlowPeriod", "RipeGlowRimExponent"],
+            ["MutatedGlowDayStrength", "MutatedGlowMin", "MutatedGlowPeriod", "RipeGlowDayStrength", "RipeGlowMin",
+             "RipeGlowNightScale", "RipeGlowPeriod", "RipeGlowRimExponent"],
         )
 
     def test_the_glow_is_dimmer_at_night_and_the_pulse_never_goes_dark(self):
@@ -78,6 +79,75 @@ class TuningTests(unittest.TestCase):
 
     def test_the_custom_data_index_is_the_cplusplus_one(self):
         self.assertEqual(self.script.RIPE_GLOW_CUSTOM_DATA_INDEX, 5)
+
+    def test_the_mutated_custom_data_index_is_the_cplusplus_one(self):
+        self.assertEqual(self.script.MUTATED_GLOW_CUSTOM_DATA_INDEX, 6)
+
+    def test_the_mutated_defaults_are_the_designs(self):
+        scalars = self.script.SCALARS
+        self.assertEqual(scalars["MutatedGlowDayStrength"], 4.5)
+        self.assertEqual(scalars["MutatedGlowMin"], 0.25)
+        self.assertEqual(scalars["MutatedGlowPeriod"], 3.6)
+        self.assertEqual(self.script.MUTATED_GLOW_COLOR_HEX, "D63A9C")
+
+    def test_the_mutated_pulse_is_slower_and_deeper_than_the_ripe_one(self):
+        scalars = self.script.SCALARS
+        self.assertGreater(scalars["MutatedGlowPeriod"], scalars["RipeGlowPeriod"])
+        self.assertLess(scalars["MutatedGlowMin"], scalars["RipeGlowMin"])
+
+    def test_the_mutated_colour_is_magenta_in_linear_space(self):
+        red, green, blue = self.script.srgb_to_linear(self.script.MUTATED_GLOW_COLOR_HEX)
+        self.assertAlmostEqual(red, 0.67, places=2)
+        self.assertAlmostEqual(green, 0.04, places=2)
+        self.assertAlmostEqual(blue, 0.33, places=2)
+
+
+class IsFunctionCurrentTests(unittest.TestCase):
+    def setUp(self):
+        self.script = load_script()
+
+    def fake_function(self, mutated_period=None):
+        defaults = {name: value for name, value in self.script.SCALARS.items()}
+        if mutated_period is not None:
+            defaults["MutatedGlowPeriod"] = mutated_period
+        defaults[self.script.COLOR_PARAMETER] = self.script.srgb_to_linear(self.script.RIPE_GLOW_COLOR_HEX)
+        defaults[self.script.MUTATED_COLOR_PARAMETER] = self.script.srgb_to_linear(self.script.MUTATED_GLOW_COLOR_HEX)
+        function = mock.MagicMock()
+        function.get_editor_property.return_value = self.script.DESCRIPTION
+        return function, defaults
+
+    def test_current_when_every_default_matches(self):
+        function, defaults = self.fake_function()
+        with mock.patch.object(self.script, "function_defaults", return_value=defaults):
+            self.assertTrue(self.script.is_function_current(function))
+
+    def test_not_current_when_a_mutated_default_differs(self):
+        function, defaults = self.fake_function(mutated_period=2.4)
+        with mock.patch.object(self.script, "function_defaults", return_value=defaults):
+            self.assertFalse(self.script.is_function_current(function))
+
+    def test_not_current_when_the_mutated_colour_is_missing(self):
+        function, defaults = self.fake_function()
+        del defaults[self.script.MUTATED_COLOR_PARAMETER]
+        with mock.patch.object(self.script, "function_defaults", return_value=defaults):
+            self.assertFalse(self.script.is_function_current(function))
+
+
+class ClearOverridesTests(unittest.TestCase):
+    def setUp(self):
+        self.script = load_script()
+
+    def entry(self, name):
+        info = mock.MagicMock()
+        info.get_editor_property.return_value = name
+        item = mock.MagicMock()
+        item.get_editor_property.return_value = info
+        return item
+
+    def test_drops_only_the_named_parameters(self):
+        glow, other = self.entry("RipeGlowColor"), self.entry("BaseColor")
+        kept = self.script.without_parameters([glow, other], {"RipeGlowColor"})
+        self.assertEqual(kept, [other])
 
 
 if __name__ == "__main__":

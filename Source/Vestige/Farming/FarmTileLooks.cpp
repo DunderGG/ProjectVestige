@@ -102,6 +102,7 @@ namespace FarmTileLooks
 			const bool bWithered = Tile.IsWithered();
 			const bool bMutated = Tile.IsMutated();
 			Crop.RipeGlow = (Tile.IsRipe() && !bMutated && !bWithered) ? 1.f : 0.f;
+			Crop.MutatedGlow = (Tile.IsRipe() && bMutated && !bWithered) ? 1.f : 0.f;
 			const float WitheredHeight = FMath::Clamp(Settings.WitheredCropHeightScale, 0.1f, 1.f);
 			const float SurfaceZ = Settings.TilledSoilMesh ? Settings.SoilSurfaceHeight : SoilTop;
 			const UFarmCropData* CropData = Tile.GetCrop();

@@ -16,11 +16,13 @@ namespace FarmFieldMeshes
 {
 	/**
 	 * A part's color, water, contamination and ripe glow as the per-instance custom data its material reads: the color, then the
-	 * water at WaterCustomDataIndex, the contamination at ContaminationCustomDataIndex and the glow at RipeGlowCustomDataIndex.
+	 * water at WaterCustomDataIndex, the contamination at ContaminationCustomDataIndex, the glow at RipeGlowCustomDataIndex and the
+	 * mutated glow at MutatedGlowCustomDataIndex.
 	 */
 	TArray<float, TFixedAllocator<FarmTileLooks::NumCustomDataFloats>> ToCustomData(const FFarmTilePartLook& Look)
 	{
-		return {Look.Color.R, Look.Color.G, Look.Color.B, Look.Water, Look.Contamination, Look.RipeGlow};
+		return {Look.Color.R, Look.Color.G, Look.Color.B, Look.Water, Look.Contamination, Look.RipeGlow,
+		        Look.MutatedGlow};
 	}
 }
 
