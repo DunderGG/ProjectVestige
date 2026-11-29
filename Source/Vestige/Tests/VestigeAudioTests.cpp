@@ -8,9 +8,14 @@
 #include "CQTest.h"
 #include "Engine/EngineTypes.h"
 #include "GameFramework/GameModeBase.h"
+#include "GameplayCueNotify_Burst.h"
+#include "GameplayCueNotifyTypes.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Sound/AudioSettings.h"
+#include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundClass.h"
+#include "Sound/SoundConcurrency.h"
 #include "Sound/SoundWave.h"
 #include "UI/VestigeFeedbackResponses.h"
 #include "UI/VestigeHUD.h"
@@ -33,6 +38,20 @@ namespace VestigeAudioTests
 	// Bounds of a morning one-shot, in seconds (the waves are about 2.4 and 2.55 s).
 	constexpr float MinMorningSeconds = 1.5f;
 	constexpr float MaxMorningSeconds = 4.0f;
+
+	const TCHAR* const EffectsClassPath = TEXT("/Game/Vestige/Audio/Mix/SCL_Effects.SCL_Effects");
+	const TCHAR* const FarmConcurrencyPath = TEXT("/Game/Vestige/Audio/Mix/SCON_FarmActions.SCON_FarmActions");
+	const TCHAR* const FarmAttenuationPath = TEXT("/Game/Vestige/Audio/Mix/ATT_FarmActions.ATT_FarmActions");
+	const TCHAR* const FarmAudioFolder = TEXT("/Game/Vestige/Audio/Farming");
+	const TCHAR* const FarmWaveNames[] = {TEXT("S_Farm_Till_01"), TEXT("S_Farm_Till_02"), TEXT("S_Farm_Till_03"), TEXT("S_Farm_Till_04"),
+		TEXT("S_Farm_Water_01"), TEXT("S_Farm_Water_02"), TEXT("S_Farm_Water_03"), TEXT("S_Farm_Water_04"), TEXT("S_Farm_Water_05"),
+		TEXT("S_Farm_Harvest")};
+
+	// The farm actions' mix: voices at once, full volume radius and falloff length in cm
+	// (the inner radius is a double, the falloff a float).
+	constexpr int32 FarmMaxConcurrent = 2;
+	constexpr double FarmInnerRadiusCm = 500.0;
+	constexpr float FarmFalloffCm = 1000.0f;
 
 	TEST_CLASS(Audio, "Vestige")
 	{
@@ -161,6 +180,112 @@ namespace VestigeAudioTests
 			const UAudioSettings* Settings = GetDefault<UAudioSettings>();
 			ASSERT_THAT(IsNotNull(Settings));
 			ASSERT_THAT(AreEqual(Settings->DefaultSoundClassName.ToString(), FString(OverallClassPath)));
+		}
+
+		TEST_METHOD(FarmActionCueAssetsAreReady)
+		{
+			const USoundClass* Effects = LoadObject<USoundClass>(nullptr, EffectsClassPath);
+			ASSERT_THAT(IsNotNull(Effects));
+
+			// The ten recordings: mono one-shots in the effects class, kept in memory.
+			for (const TCHAR* Name : FarmWaveNames)
+			{
+				const FString Path = FString::Printf(TEXT("%s/%s.%s"), FarmAudioFolder, Name, Name);
+				const USoundWave* Wave = LoadObject<USoundWave>(nullptr, *Path);
+				ASSERT_THAT(IsNotNull(Wave, *FString::Printf(TEXT("%s is not imported"), *Path)));
+				ASSERT_THAT(AreEqual(Wave->NumChannels, MonoChannels));
+				ASSERT_THAT(IsFalse(Wave->bLooping));
+				ASSERT_THAT(IsTrue(Wave->SoundClassObject == Effects, *FString::Printf(TEXT("%s is not in SCL_Effects"), Name)));
+				ASSERT_THAT(IsTrue(Wave->LoadingBehavior == ESoundWaveLoadingBehavior::RetainOnLoad));
+			}
+
+			// The mix: at most two farm sounds at once, the oldest stopped; heard within 500 cm, gone at 1,500.
+			const USoundConcurrency* Concurrency = LoadObject<USoundConcurrency>(nullptr, FarmConcurrencyPath);
+			ASSERT_THAT(IsNotNull(Concurrency));
+			ASSERT_THAT(AreEqual(Concurrency->Concurrency.MaxCount, FarmMaxConcurrent));
+			ASSERT_THAT(IsTrue(Concurrency->Concurrency.ResolutionRule == EMaxConcurrentResolutionRule::StopOldest));
+
+			const USoundAttenuation* Attenuation = LoadObject<USoundAttenuation>(nullptr, FarmAttenuationPath);
+			ASSERT_THAT(IsNotNull(Attenuation));
+			ASSERT_THAT(IsTrue(Attenuation->Attenuation.bAttenuate));
+			ASSERT_THAT(IsTrue(Attenuation->Attenuation.AttenuationShape == EAttenuationShape::Sphere));
+			ASSERT_THAT(IsTrue(Attenuation->Attenuation.DistanceAlgorithm == EAttenuationDistanceModel::Linear));
+			ASSERT_THAT(IsNear(FarmInnerRadiusCm, Attenuation->Attenuation.AttenuationShapeExtents.X, UE_DOUBLE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(FarmFalloffCm, Attenuation->Attenuation.FalloffDistance, UE_KINDA_SMALL_NUMBER));
+
+			// Each cue notify names its tag and plays its sound, and the sound carries the mix.
+			struct FCueCase
+			{
+				const TCHAR* NotifyPath;
+				FGameplayTag Tag;
+				const TCHAR* SoundPath;
+			};
+			const FCueCase Cases[] = {
+				{TEXT("/Game/Vestige/Abilities/GCN_Farm_Till.GCN_Farm_Till_C"), VestigeGameplayTags::GameplayCue_Farm_Till,
+					TEXT("/Game/Vestige/Audio/Farming/MSS_Farm_Till.MSS_Farm_Till")},
+				{TEXT("/Game/Vestige/Abilities/GCN_Farm_Water.GCN_Farm_Water_C"), VestigeGameplayTags::GameplayCue_Farm_Water,
+					TEXT("/Game/Vestige/Audio/Farming/MSS_Farm_Water.MSS_Farm_Water")},
+				{TEXT("/Game/Vestige/Abilities/GCN_Farm_Harvest.GCN_Farm_Harvest_C"), VestigeGameplayTags::GameplayCue_Farm_Harvest,
+					TEXT("/Game/Vestige/Audio/Farming/S_Farm_Harvest.S_Farm_Harvest")},
+			};
+			const FStructProperty* EffectsProperty =
+				FindFProperty<FStructProperty>(UGameplayCueNotify_Burst::StaticClass(), TEXT("BurstEffects"));
+			ASSERT_THAT(IsNotNull(EffectsProperty));
+			// The defaults are protected too.
+			const FStructProperty* SpawnProperty =
+				FindFProperty<FStructProperty>(UGameplayCueNotify_Burst::StaticClass(), TEXT("DefaultSpawnCondition"));
+			const FStructProperty* PlacementProperty =
+				FindFProperty<FStructProperty>(UGameplayCueNotify_Burst::StaticClass(), TEXT("DefaultPlacementInfo"));
+			ASSERT_THAT(IsNotNull(SpawnProperty));
+			ASSERT_THAT(IsNotNull(PlacementProperty));
+			for (const FCueCase& Case : Cases)
+			{
+				const UClass* NotifyClass = LoadClass<UGameplayCueNotify_Burst>(nullptr, Case.NotifyPath);
+				ASSERT_THAT(IsNotNull(NotifyClass, *FString::Printf(TEXT("%s is missing"), Case.NotifyPath)));
+				const UGameplayCueNotify_Burst* Notify = NotifyClass->GetDefaultObject<UGameplayCueNotify_Burst>();
+				ASSERT_THAT(IsTrue(Notify->GameplayCueTag == Case.Tag, *FString::Printf(TEXT("%s has the wrong tag"), Case.NotifyPath)));
+
+				const USoundBase* Sound = LoadObject<USoundBase>(nullptr, Case.SoundPath);
+				ASSERT_THAT(IsNotNull(Sound, *FString::Printf(TEXT("%s is missing"), Case.SoundPath)));
+				// BurstEffects and its BurstSounds are protected, so both are read by reflection.
+				const void* BurstEffects = EffectsProperty->ContainerPtrToValuePtr<void>(Notify);
+				const FArrayProperty* SoundsProperty = FindFProperty<FArrayProperty>(EffectsProperty->Struct, TEXT("BurstSounds"));
+				ASSERT_THAT(IsNotNull(SoundsProperty));
+				const FStructProperty* InnerProperty = CastField<FStructProperty>(SoundsProperty->Inner);
+				ASSERT_THAT(IsTrue(InnerProperty && InnerProperty->Struct == FGameplayCueNotify_SoundInfo::StaticStruct()));
+				FScriptArrayHelper Sounds(SoundsProperty, SoundsProperty->ContainerPtrToValuePtr<void>(BurstEffects));
+				ASSERT_THAT(AreEqual(Sounds.Num(), 1));
+				const FGameplayCueNotify_SoundInfo* SoundInfo = reinterpret_cast<const FGameplayCueNotify_SoundInfo*>(Sounds.GetRawPtr(0));
+				ASSERT_THAT(IsTrue(SoundInfo->Sound == Sound, *FString::Printf(TEXT("%s plays the wrong sound"), Case.NotifyPath)));
+
+				// The defaults play it: no override, always at chance 1, not attached, and a one-shot so it is not a looping component.
+				ASSERT_THAT(IsFalse(SoundInfo->bOverrideSpawnCondition));
+				ASSERT_THAT(IsFalse(SoundInfo->bOverridePlacementInfo));
+				ASSERT_THAT(IsFalse(Sound->IsLooping()));
+				const FGameplayCueNotify_SpawnCondition* Spawn =
+					SpawnProperty->ContainerPtrToValuePtr<FGameplayCueNotify_SpawnCondition>(Notify);
+				ASSERT_THAT(IsTrue(Spawn->LocallyControlledPolicy == EGameplayCueNotify_LocallyControlledPolicy::Always));
+				ASSERT_THAT(IsNear(1.0f, Spawn->ChanceToPlay, UE_KINDA_SMALL_NUMBER));
+				const FGameplayCueNotify_PlacementInfo* Placement =
+					PlacementProperty->ContainerPtrToValuePtr<FGameplayCueNotify_PlacementInfo>(Notify);
+				ASSERT_THAT(IsTrue(Placement->AttachPolicy == EGameplayCueNotify_AttachPolicy::DoNotAttach));
+
+				ASSERT_THAT(IsTrue(Sound->SoundClassObject == Effects, *FString::Printf(TEXT("%s is not in SCL_Effects"), Case.SoundPath)));
+				ASSERT_THAT(AreEqual(Sound->ConcurrencySet.Num(), 1));
+				ASSERT_THAT(IsTrue(Sound->ConcurrencySet.Contains(Concurrency)));
+				ASSERT_THAT(IsFalse(Sound->bOverrideConcurrency));
+				ASSERT_THAT(IsTrue(Sound->AttenuationSettings == Attenuation));
+			}
+
+			// The notifies are only cooked with the game because the project says so.
+			TArray<FString> CookDirectories;
+			GConfig->GetArray(
+				TEXT("/Script/UnrealEd.ProjectPackagingSettings"), TEXT("DirectoriesToAlwaysCook"), CookDirectories, GGameIni);
+			ASSERT_THAT(IsTrue(CookDirectories.ContainsByPredicate(
+				[](const FString& Entry)
+				{
+					return Entry.Contains(TEXT("/Game/Vestige/Abilities"));
+				})));
 		}
 	};
 }
