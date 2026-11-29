@@ -14,7 +14,8 @@ normalized in Art/Export from the CC0 source in Art/Audio/Sources/Bell_Arpeggio_
    missing (or again when VESTIGE_REIMPORT_AUDIO is 1), their sound class set to SCL_Effects and loading behaviour to
    Retain On Load.
 3. S_Shop_Purchase and S_Shop_InsufficientFunds (/Game/Vestige/Audio/Shop): imported from their WAVs with the same
-   sound settings.
+   sound settings, and S_Money_CountTick (/Game/Vestige/Audio/Money), the payout count's tick, which WBP_Money
+   plays rather than a feedback row.
 4. DA_FeedbackResponses: sets Sound on the two water rows, all Day.Slept rows to S_Morning_Slept, all Day.StayedUp
    rows to S_Morning_StayedUp, both Shop.Bought rows to S_Shop_Purchase, and Shop.NotEnoughMoney to
    S_Shop_InsufficientFunds, leaving their texts.
@@ -31,6 +32,7 @@ MIX_FOLDER = "/Game/Vestige/Audio/Mix"
 WATER_FOLDER = "/Game/Vestige/Audio/Water"
 MORNING_FOLDER = "/Game/Vestige/Audio/Morning"
 SHOP_FOLDER = "/Game/Vestige/Audio/Shop"
+MONEY_FOLDER = "/Game/Vestige/Audio/Money"
 OVERALL_NAME = "SCL_Overall"
 EFFECTS_NAME = "SCL_Effects"
 SPLASH_NAME = "S_Water_FillCan"
@@ -43,6 +45,8 @@ SHOP_PURCHASE_NAME = "S_Shop_Purchase"
 SHOP_PURCHASE_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", SHOP_PURCHASE_NAME + ".wav")
 SHOP_FUNDS_NAME = "S_Shop_InsufficientFunds"
 SHOP_FUNDS_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", SHOP_FUNDS_NAME + ".wav")
+COUNT_TICK_NAME = "S_Money_CountTick"
+COUNT_TICK_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", COUNT_TICK_NAME + ".wav")
 FEEDBACK_RESPONSES = "/Game/Vestige/UI/DA_FeedbackResponses"
 SPLASH_TAGS = ("Vestige.Feedback.Water.CanFilled", "Vestige.Feedback.Water.WellRanDry")
 SLEPT_TAGS = (
@@ -207,6 +211,7 @@ slept = set_up_wave(SLEPT_NAME, MORNING_FOLDER, SLEPT_FILE, effects_class)
 stayed_up = set_up_wave(STAYED_UP_NAME, MORNING_FOLDER, STAYED_UP_FILE, effects_class)
 shop_purchase = set_up_wave(SHOP_PURCHASE_NAME, SHOP_FOLDER, SHOP_PURCHASE_FILE, effects_class)
 shop_funds = set_up_wave(SHOP_FUNDS_NAME, SHOP_FOLDER, SHOP_FUNDS_FILE, effects_class)
+set_up_wave(COUNT_TICK_NAME, MONEY_FOLDER, COUNT_TICK_FILE, effects_class)
 set_feedback_sounds(((splash, SPLASH_TAGS), (slept, SLEPT_TAGS), (stayed_up, STAYED_UP_TAGS),
                      (shop_purchase, SHOP_PURCHASE_TAGS), (shop_funds, SHOP_FUNDS_TAGS)))
 log("done")

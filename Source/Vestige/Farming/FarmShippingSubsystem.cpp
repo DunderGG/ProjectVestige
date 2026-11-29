@@ -115,7 +115,7 @@ int32 UFarmShippingSubsystem::SellShipment(UVestigeWalletComponent& Wallet)
 	const int32 Total = static_cast<int32>(FMath::Min<int64>(Sum, VestigeWallet::MaxMoney));
 	if (Total > 0)
 	{
-		Wallet.AddMoney(Total);
+		Wallet.AddMoney(Total, VestigeGameplayTags::Money_Payout_Shipping);
 		if (Milestones)
 		{
 			Milestones->Reach(VestigeGameplayTags::Milestone_Farm_Sold);

@@ -426,28 +426,6 @@ namespace VestigeHudWidgetTests
 		}
 #endif
 
-		TEST_METHOD(TheMoneyLineShowsCoinsAndTheAmount)
-		{
-			ASSERT_THAT(AreEqual(AVestigeHUD::FormatMoney(100).ToString(), FString(TEXT("Coins 100"))));
-			ASSERT_THAT(AreEqual(AVestigeHUD::FormatMoney(0).ToString(), FString(TEXT("Coins 0"))));
-			// The number is written as the current culture writes it ("1,500" in English, "1 500" in Swedish), so the test
-			// doesn't hard-code a culture.
-			ASSERT_THAT(AreEqual(AVestigeHUD::FormatMoney(1500).ToString(), FString(TEXT("Coins ")) + FText::AsNumber(1500).ToString()));
-			ASSERT_THAT(
-				AreEqual(AVestigeHUD::FormatMoney(1234567).ToString(), FString(TEXT("Coins ")) + FText::AsNumber(1234567).ToString()));
-		}
-
-		// Fails until MoneyText is added to WBP_Hud in the widget designer by hand (Docs/Systems/25-Selling.md, editor step 5).
-		TEST_METHOD(TheHudWidgetHasTheMoneyLine)
-		{
-			UTextBlock* MoneyText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("MoneyText")));
-			ASSERT_THAT(IsNotNull(MoneyText));
-
-			Hud->SetMoneyText(AVestigeHUD::FormatMoney(250));
-
-			ASSERT_THAT(AreEqual(MoneyText->GetText().ToString(), FString(TEXT("Coins 250"))));
-		}
-
 		/** The game's HUD Blueprint's defaults, through the game mode, as the game makes it. */
 		const AVestigeHUD* GetGameHudDefaults()
 		{

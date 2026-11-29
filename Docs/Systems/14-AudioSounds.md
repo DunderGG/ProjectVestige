@@ -15,6 +15,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | `S_Morning_StayedUp` | A morning after staying up all night (`Day.StayedUp` and its `LastDay` and `NewSeason` rows) | The same bells, plainer and heavier | The original CC0 bell arpeggio |
 | `S_Shop_Purchase` | A purchase succeeds (`Shop.Bought`, `Shop.BoughtIntoBag`) | Soft, rising, quietly pleased | Script-made. Listening check passed 2026-11-28 |
 | `S_Shop_InsufficientFunds` | A purchase refused for money (`Shop.NotEnoughMoney`) | Quieter and lower, settling down; no alarm or buzz | Script-made. Listening check passed 2026-11-28 |
+| `S_Money_CountTick` | One tick per change of the Coins line's number as it counts the bin's payout up (at most one every 60 ms, the last always), played by `WBP_Money` (`CountTickSound`), never by a feedback row | A soft single coin click, warm, not a jackpot; under the morning bell | A placeholder, script-made. @DunderGG replaces it with his own sound by a reimport over the asset or another asset on `WBP_Money`. Listening check pending |
 
 ## Todo
 
@@ -24,7 +25,6 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Plant | A seed goes into a tilled tile | Small and soft | Core action sounds |
 | Water | The can waters a tile | A light pour | Core action sounds |
 | Harvest | A ripe crop is picked | A satisfying pull, a little rewarding | Core action sounds |
-| Morning payout | The coin count ticks up after the bin pays | Coins, warm, not a jackpot | Core action sounds |
 | Clear | A dead or empty crop is cleared | Dry, a little dull | Farming and interaction cues |
 | Refused action | A player-visible failure the text alone makes easy to miss | Restrained; never on every held-key retry | Farming and interaction cues |
 | Well splash, replaced | As `S_Water_FillCan` | Water into a tin can, without the metallic cling | Water and equipment |

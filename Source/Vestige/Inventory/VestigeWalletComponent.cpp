@@ -50,13 +50,14 @@ int32 UVestigeWalletComponent::GetStartingMoney() const
 	return FMath::Clamp(StartingMoney, 0, VestigeWallet::MaxMoney);
 }
 
-bool UVestigeWalletComponent::AddMoney(int32 Amount)
+bool UVestigeWalletComponent::AddMoney(int32 Amount, FGameplayTag Source)
 {
 	if (Amount <= 0)
 	{
 		return false;
 	}
 
+	const int32 OldMoney = Money;
 	const int64 Sum = static_cast<int64>(Money) + Amount;
 	if (Sum > VestigeWallet::MaxMoney)
 	{
@@ -65,7 +66,7 @@ bool UVestigeWalletComponent::AddMoney(int32 Amount)
 	}
 	Money = static_cast<int32>(FMath::Min<int64>(Sum, VestigeWallet::MaxMoney));
 	VESTIGE_LOG(this, LogVestigeInventory, Verbose, "Added {Amount}, so the wallet holds {Money}.", Amount, Money);
-	OnMoneyChanged.Broadcast();
+	OnMoneyChanged.Broadcast({OldMoney, Money, Source});
 	return true;
 }
 
@@ -76,16 +77,18 @@ bool UVestigeWalletComponent::SpendMoney(int32 Amount)
 		return false;
 	}
 
+	const int32 OldMoney = Money;
 	Money -= Amount;
 	VESTIGE_LOG(this, LogVestigeInventory, Verbose, "Spent {Amount}, so the wallet holds {Money}.", Amount, Money);
-	OnMoneyChanged.Broadcast();
+	OnMoneyChanged.Broadcast({OldMoney, Money, FGameplayTag()});
 	return true;
 }
 
 void UVestigeWalletComponent::StartNewGame()
 {
+	const int32 OldMoney = Money;
 	Money = GetStartingMoney();
-	OnMoneyChanged.Broadcast();
+	OnMoneyChanged.Broadcast({OldMoney, Money, FGameplayTag()});
 }
 
 FName UVestigeWalletComponent::GetSaveKey() const
@@ -121,7 +124,8 @@ bool UVestigeWalletComponent::ReadSaveRecord(const FVestigeSaveRecord& Record, i
 		VESTIGE_LOG(this, LogVestigeInventory, Warning, "The saved amount {Saved} is outside 0 to {Max}, so {Restored} is used.", Data.Money,
 			VestigeWallet::MaxMoney, Restored);
 	}
+	const int32 OldMoney = Money;
 	Money = Restored;
-	OnMoneyChanged.Broadcast();
+	OnMoneyChanged.Broadcast({OldMoney, Money, FGameplayTag()});
 	return true;
 }

@@ -350,12 +350,33 @@ namespace FarmShippingTests
 			ASSERT_THAT(IsTrue(Shipment->GetShippedStacks().IsEmpty()));
 		}
 
+		TEST_METHOD(TheSalePaysAsAPayout)
+		{
+			Ship(MakeItem(TEXT("Test.Turnip"), 25), 4);
+			UVestigeWalletComponent& Purse = MakeWallet();
+			ASSERT_THAT(IsTrue(Purse.AddMoney(30)));
+			TArray<FVestigeMoneyChange> Changes;
+			Purse.OnMoneyChanged.AddLambda(
+				[&Changes](const FVestigeMoneyChange& Change)
+				{
+					Changes.Add(Change);
+				});
+
+			ASSERT_THAT(AreEqual(Shipment->SellShipment(Purse), 100));
+
+			// One change from the old total to the new, with the shipping payout as its source: the money line counts it up.
+			ASSERT_THAT(AreEqual(Changes.Num(), 1));
+			ASSERT_THAT(AreEqual(Changes[0].OldMoney, 30));
+			ASSERT_THAT(AreEqual(Changes[0].NewMoney, 130));
+			ASSERT_THAT(IsTrue(Changes[0].Source == VestigeGameplayTags::Money_Payout_Shipping));
+		}
+
 		TEST_METHOD(AnEmptyBinPaysNothingAndChangesNothing)
 		{
 			UVestigeWalletComponent& Purse = MakeWallet();
 			int32 Broadcasts = 0;
 			Purse.OnMoneyChanged.AddLambda(
-				[&Broadcasts]()
+				[&Broadcasts](const FVestigeMoneyChange&)
 				{
 					++Broadcasts;
 				});
