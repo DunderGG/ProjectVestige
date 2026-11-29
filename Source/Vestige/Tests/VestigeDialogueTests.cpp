@@ -34,13 +34,16 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "Internationalization/Text.h"
-#include "Misc/DataValidation.h"
 #include "Player/VestigeCharacterMovementComponent.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
 #include "Tests/VestigeTestDialogueOutcome.h"
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
+
+#if WITH_EDITOR
+#include "Misc/DataValidation.h"
+#endif
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeDialogueTests
@@ -747,6 +750,8 @@ namespace VestigeDialogueTests
 			ASSERT_THAT(IsTrue(Replies[2].ToString() == TEXT("C")));
 		}
 
+		// IsDataValid exists only in editor builds, so the validation tests are left out of a packaged game.
+#if WITH_EDITOR
 		/** A dialogue of Hob that is not in the catalogue, for the validation tests. */
 		UVestigeDialogueData& MakeDialogueToValidate(TArray<FVestigeDialogueLine> Lines)
 		{
@@ -788,6 +793,7 @@ namespace VestigeDialogueTests
 
 			ASSERT_THAT(IsTrue(Result != EDataValidationResult::Invalid && Context.GetNumErrors() == 0));
 		}
+#endif // WITH_EDITOR
 
 		// ---- Trust conditions and outcomes ----
 
@@ -970,6 +976,7 @@ namespace VestigeDialogueTests
 			ASSERT_THAT(IsTrue(LineIs(TEXT("needs"))));
 		}
 
+#if WITH_EDITOR
 		TEST_METHOD(ABadFlagMilestoneDateOrAmountFailsValidation)
 		{
 			const auto IsInvalid = [](const UObject& Object)
@@ -1029,6 +1036,7 @@ namespace VestigeDialogueTests
 
 			ASSERT_THAT(IsTrue(Dialogue.IsDataValid(Context) == EDataValidationResult::Invalid && Context.GetNumErrors() >= 1));
 		}
+#endif // WITH_EDITOR
 
 		// ---- Trust ----
 
@@ -1358,6 +1366,7 @@ namespace VestigeDialogueTests
 			}
 		}
 
+#if WITH_EDITOR
 		TEST_METHOD(EveryDialogueIsValid)
 		{
 			TArray<FPrimaryAssetId> Ids;
@@ -1374,6 +1383,7 @@ namespace VestigeDialogueTests
 					*Id.ToString()));
 			}
 		}
+#endif // WITH_EDITOR
 
 		TEST_METHOD(EveryLineFitsTheBoxAndIsFromTheStringTable)
 		{

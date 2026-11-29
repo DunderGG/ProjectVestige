@@ -26,12 +26,15 @@
 #include "GameplayTagContainer.h"
 #include "Interaction/VestigeInteractable.h"
 #include "Internationalization/Text.h"
-#include "Misc/DataValidation.h"
 #include "Player/VestigePlayerState.h"
 #include "Tests/VestigeTestDialogueOutcome.h"
 #include "TimerManager.h"
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
+
+#if WITH_EDITOR
+#include "Misc/DataValidation.h"
+#endif
 
 // Lines a character says in passing (Systems/11-Dialogue.md, "Passing lines"): the choosing, the refusals, the end of a line and the
 // passing line component's events, on made-up conversations and on BP_Hob's component. Hob's own lines are in VestigeHobPassingTests.cpp.
@@ -513,6 +516,8 @@ namespace VestigePassingLineTests
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Settings.GetPassingLineMinSeconds(), 3.f)));
 		}
 
+		// IsDataValid exists only in editor builds, so these tests are left out of a packaged game.
+#if WITH_EDITOR
 		// ---- Validation ----
 
 		/** A conversation of Hob, a speaker that exists, that is not in the catalogue, for the validation tests. */
@@ -566,6 +571,7 @@ namespace VestigePassingLineTests
 
 			ASSERT_THAT(IsFalse(IsInvalid(MakeToValidate(EVestigeDialogueDelivery::Talk, {Pool, MakeLine(TEXT("Two"), TEXT("two"))}))));
 		}
+#endif // WITH_EDITOR
 
 		// ---- The component on BP_Hob's body, with the farmer near or far ----
 
