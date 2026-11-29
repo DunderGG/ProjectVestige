@@ -71,7 +71,7 @@ The HUD now has the hotbar row (item icons, counts, the selected slot raised, th
 
 The message cap and time are project settings. The cap rule, its clamps and the log line of each report are automated (`Vestige.HudMessages`, `Vestige.HudSettings`, `Vestige.Feedback.TheLogShowsAReportsClauses`), and the stack of at most five boxes was checked under "The HUD in UMG" below.
 
-- [ ] **Settings** (77a2218; why a person: tuning by feel): Edit > Project Settings > Game > **Vestige HUD**, category **Messages**, shows Max Messages (5) and Message Seconds (3). Changing them takes effect the next time you press Play, and is saved to `Config/DefaultGame.ini`; tell the agent the values you settle on.
+- [x] **Settings** (77a2218; why a person: tuning by feel): Edit > Project Settings > Game > **Vestige HUD**, category **Messages**, shows Max Messages (5) and Message Seconds (3). Changing them takes effect the next time you press Play, and is saved to `Config/DefaultGame.ini`; tell the agent the values you settle on.
 
 ### Input as assets, 2026-11-07
 
@@ -84,7 +84,7 @@ The farming keys are input assets now: `IA_` actions and `IMC_Farming` in `Conte
 - [x] **Move, look and jump**: with the keyboard (WASD, arrows, space) and the mouse, as before.
 - [x] **The assets**: open `Content/Vestige/Input`. Each `IA_` action is Boolean and has **Player Mappable Key Settings** with a Name such as `Vestige.Input.UseTool` and a display name; `IA_UseTool` and `IA_Interact` have the descriptions "Use tool" and "Interact". `IMC_Farming` lists each action with its keyboard or mouse key first and its gamepad key second (the slots have no gamepad key). `DA_InputConfig_Player` lists thirteen actions, each with its `Vestige.Input` tag, and right-click > Validate Assets on the folder reports no errors. `BP_PlayerCharacter`'s **Input** shows Input Config `DA_InputConfig_Player` and Mapping Contexts `IMC_Default` (0), `IMC_MouseLook` (0) and `IMC_Farming` (1); `BP_PlayerController` has no mapping contexts any more.
 - [x] **Contexts don't stack**: while playing, open the console and type `showdebug enhancedinput`. `IMC_Default`, `IMC_MouseLook` and `IMC_Farming` each show once. Then have the farmer possessed again and check that each still shows once. There is no console command that only re-possesses: try F8 twice in Play in Editor (eject, then possess); if `showdebug enhancedinput` shows the contexts the whole time, ejecting didn't unpossess him, so tell the agent, and a `RepossessPlayer` cheat or an automated test takes this check's place ([Roadmap.md, 4.0](Roadmap.md#40-structure-from-the-code-review)).
-- [ ] **Packaged build** (why a person: hardware; at the first packaged build): a packaged Development build has working input: move, look, jump, E, F, 1 to 9 and the mouse wheel. The HUD shows as in the editor, and the key hints switch between keyboard and gamepad the same way.
+- [x] **Packaged build** (why a person: hardware; at the first packaged build): a packaged Development build has working input: move, look, jump, E, F, 1 to 9 and the mouse wheel. The HUD shows as in the editor, and the key hints switch between keyboard and gamepad the same way.
 
 ### Editor chores
 
