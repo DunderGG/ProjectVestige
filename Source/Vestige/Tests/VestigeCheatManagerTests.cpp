@@ -13,6 +13,7 @@
 #include "Farming/FarmGrid.h"
 #include "Core/VestigeMilestoneSubsystem.h"
 #include "Content/VestigeCharacterData.h"
+#include "Content/VestigeContentCatalog.h"
 #include "Farming/VestigeRestComponent.h"
 #include "Game/VestigeGameMode.h"
 #include "Content/VestigeItemData.h"
@@ -100,6 +101,157 @@ namespace VestigeCheatManagerTests
 			SpawnCheats()->BenchmarkField(3, TEXT("Base.NoSuchCrop"));
 
 			ASSERT_THAT(IsTrue(Grid.GetField()->GetSize() == Size));
+		}
+
+		/** Columns after a crop's growth days: ripe, ripe and mutated, withered. */
+		static constexpr int32 ShowcaseStateColumns = 3;
+
+		/** Every crop in the catalogue, in the ID order the showcase lays them out in. */
+		TArray<const UFarmCropData*> FindCatalogCrops()
+		{
+			TArray<const UFarmCropData*> Crops;
+			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			if (!Catalog)
+			{
+				return Crops;
+			}
+			TArray<const UVestigeContentData*> Content;
+			Catalog->FindAll(UFarmCropData::AssetType, Content);
+			for (const UVestigeContentData* Data : Content)
+			{
+				if (const UFarmCropData* Crop = Cast<UFarmCropData>(Data))
+				{
+					Crops.Add(Crop);
+				}
+			}
+			return Crops;
+		}
+
+		TEST_METHOD(CropShowcaseSizesTheFieldToTheWidestCropAndOneRowPerCropWithGrassBetween)
+		{
+			AFarmGrid& Grid = Spawner.SpawnActor<AFarmGrid>();
+			Grid.DispatchBeginPlay();
+			const TArray<const UFarmCropData*> Crops = FindCatalogCrops();
+			ASSERT_THAT(IsTrue(Crops.Num() >= 2));
+			int32 Width = 1;
+			for (const UFarmCropData* Crop : Crops)
+			{
+				Width = FMath::Max(Width, Crop->GetDaysToMature() + ShowcaseStateColumns);
+			}
+
+			SpawnCheats()->CropShowcase();
+
+			ASSERT_THAT(IsTrue(Grid.GetField()->GetSize() == FIntPoint(Width, Crops.Num() * 2 - 1)));
+			for (int32 Row = 0; Row < Crops.Num(); ++Row)
+			{
+				const FFarmTileState* First = Grid.GetTile(FIntPoint(0, Row * 2));
+				ASSERT_THAT(IsTrue(First && First->GetCrop() == Crops[Row]));
+				if (Row + 1 < Crops.Num())
+				{
+					for (int32 X = 0; X < Width; ++X)
+					{
+						const FFarmTileState* Gap = Grid.GetTile(FIntPoint(X, Row * 2 + 1));
+						ASSERT_THAT(IsTrue(Gap && Gap->GetState() == EFarmTileState::Grass));
+					}
+				}
+			}
+		}
+
+		TEST_METHOD(CropShowcaseShowsEveryStageThenRipeMutatedAndWithered)
+		{
+			AFarmGrid& Grid = Spawner.SpawnActor<AFarmGrid>();
+			Grid.DispatchBeginPlay();
+			const TArray<const UFarmCropData*> Crops = FindCatalogCrops();
+			ASSERT_THAT(IsTrue(!Crops.IsEmpty()));
+
+			SpawnCheats()->CropShowcase();
+
+			const int32 Width = Grid.GetField()->GetSize().X;
+			for (int32 Row = 0; Row < Crops.Num(); ++Row)
+			{
+				const UFarmCropData* Crop = Crops[Row];
+				const int32 Mature = Crop->GetDaysToMature();
+				for (int32 X = 0; X < Width; ++X)
+				{
+					const FFarmTileState* Tile = Grid.GetTile(FIntPoint(X, Row * 2));
+					ASSERT_THAT(IsNotNull(Tile));
+					if (X >= Mature + ShowcaseStateColumns)
+					{
+						// Past this crop's own columns, in a row shared with a wider crop.
+						ASSERT_THAT(IsTrue(Tile->GetState() == EFarmTileState::Grass));
+						continue;
+					}
+					ASSERT_THAT(IsTrue(Tile->GetCrop() == Crop));
+					if (X < Mature)
+					{
+						ASSERT_THAT(IsTrue(Tile->GetState() == EFarmTileState::Planted && Tile->GetGrowthDays() == X && !Tile->IsRipe()));
+					}
+					else if (X == Mature)
+					{
+						ASSERT_THAT(IsTrue(Tile->IsRipe() && !Tile->IsMutated()));
+					}
+					else if (X == Mature + 1)
+					{
+						ASSERT_THAT(IsTrue(Tile->IsRipe()));
+						ASSERT_THAT(IsTrue(Tile->IsMutated() == Crop->CanMutate()));
+					}
+					else
+					{
+						ASSERT_THAT(IsTrue(Tile->IsWithered()));
+					}
+				}
+			}
+		}
+
+		TEST_METHOD(CropShowcaseWatersEveryPlantedTile)
+		{
+			AFarmGrid& Grid = Spawner.SpawnActor<AFarmGrid>();
+			Grid.DispatchBeginPlay();
+			const TArray<const UFarmCropData*> Crops = FindCatalogCrops();
+			ASSERT_THAT(IsTrue(!Crops.IsEmpty()));
+
+			SpawnCheats()->CropShowcase();
+
+			for (int32 Row = 0; Row < Crops.Num(); ++Row)
+			{
+				for (int32 X = 0; X < Crops[Row]->GetDaysToMature() + ShowcaseStateColumns; ++X)
+				{
+					const FFarmTileState* Tile = Grid.GetTile(FIntPoint(X, Row * 2));
+					ASSERT_THAT(IsTrue(Tile && Tile->IsWatered()));
+				}
+			}
+		}
+
+		TEST_METHOD(CropShowcaseOverwritesTheTilesOfABiggerField)
+		{
+			AFarmGrid& Grid = Spawner.SpawnActor<AFarmGrid>();
+			Grid.DispatchBeginPlay();
+			UVestigeCheatManager* Cheats = SpawnCheats();
+			Cheats->BenchmarkField(30, TEXT("Base.Turnip"));
+
+			Cheats->CropShowcase();
+
+			const TArray<const UFarmCropData*> Crops = FindCatalogCrops();
+			const FIntPoint Size = Grid.GetField()->GetSize();
+			ASSERT_THAT(IsTrue(Size.X < 30 && Size.Y < 30));
+			for (int32 Y = 0; Y < Size.Y; ++Y)
+			{
+				// A gap row holds no crop; a crop row holds one only in its own columns. A leftover ripe turnip elsewhere is a bug.
+				const bool bGapRow = Y % 2 == 1;
+				const int32 OwnColumns = bGapRow ? 0 : Crops[Y / 2]->GetDaysToMature() + ShowcaseStateColumns;
+				for (int32 X = OwnColumns; X < Size.X; ++X)
+				{
+					const FFarmTileState* Tile = Grid.GetTile(FIntPoint(X, Y));
+					ASSERT_THAT(IsTrue(Tile && Tile->GetState() == EFarmTileState::Grass && !Tile->GetCrop()));
+				}
+			}
+		}
+
+		TEST_METHOD(CropShowcaseWithoutAFarmGridSaysSo)
+		{
+			TestRunner->AddExpectedMessagePlain(TEXT("There is no farm grid"), ELogVerbosity::Warning);
+
+			SpawnCheats()->CropShowcase();
 		}
 
 		/** The test game instance's clock, which SkipToTime runs forward. */
