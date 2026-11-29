@@ -20,10 +20,15 @@ Art/Export/S_Farm_*.wav files exist.
    WaveAsset array graph input "Sounds" holding the takes, a Random Get (WaveAsset:Array) node (No Repeats 1, Seed -1,
    Enable Shared State on, the default Shared State Behavior) triggered by On Play, and a mono Wave Player that plays the
    pick once and finishes the source. A graph that differs from that is rebuilt over the asset.
-4. MSS_Farm_Till, MSS_Farm_Water and S_Farm_Harvest: sound class SCL_Effects, concurrency SCON_FarmActions, attenuation
-   ATT_FarmActions.
-5. GCN_Farm_Till, GCN_Farm_Water and GCN_Farm_Harvest in /Game/Vestige/Abilities: Blueprints of the engine's
-   GameplayCueNotify_Burst, each with its GameplayCue.Farm.* tag and one Burst Sound, its action's sound, with the
+4. MSS_Farm_ClearWithered, a MetaSound source in the same folder: a WaveAsset graph input "Sound" holding
+   S_Farm_Harvest, a mono Wave Player (Pitch Shift -4 semitones) triggered by On Play, and a One-Pole Low Pass Filter
+   (Cutoff Frequency 2,000 Hz) between the player and the output; the player's On Finished finishes the source. The
+   harvest, duller and slower, with no second layer: none of the CC0 sources in Art/Audio/Sources is a dry rustle. A
+   graph that differs from that is rebuilt over the asset.
+5. MSS_Farm_Till, MSS_Farm_Water, S_Farm_Harvest and MSS_Farm_ClearWithered: sound class SCL_Effects, concurrency
+   SCON_FarmActions, attenuation ATT_FarmActions.
+6. GCN_Farm_Till, GCN_Farm_Water, GCN_Farm_Harvest and GCN_Farm_ClearWithered in /Game/Vestige/Abilities: Blueprints
+   of the engine's GameplayCueNotify_Burst, each with its GameplayCue.Farm.* tag and one Burst Sound, its action's sound, with the
    default spawn condition and placement (always, at the cue's location, not attached).
 
 It changes and saves those assets and nothing else. Run it again at any time: it only writes what differs. Every line it
@@ -57,10 +62,21 @@ RANDOM_GET_CLASS = ("Array", "Random Get", WAVE_ARRAY_TYPE)
 WAVE_PLAYER_CLASS = ("UE", "Wave Player", "Mono")
 RANDOM_NO_REPEATS = 1
 RANDOM_SEED = -1
+CLEAR_METASOUND = "MSS_Farm_ClearWithered"
+SOUND_INPUT = "Sound"
+WAVE_TYPE = "WaveAsset"
+LOW_PASS_CLASS = ("UE", "One-Pole Low Pass Filter", "Audio")
+# The harvest take, duller and slower: 4 semitones down (about 0.50 s instead of 0.40 s) and one 6 dB per octave pole
+# at 2 kHz. An offline copy of that put the spectral centroid at about 1.1 kHz instead of 2.3 kHz and the RMS about
+# 2 dB under the harvest; a second pole or a lower cutoff left most of the energy under 500 Hz, which small speakers
+# play poorly.
+CLEAR_PITCH_SHIFT_SEMITONES = -4.0
+CLEAR_CUTOFF_HZ = 2000.0
 NOTIFIES = (
     ("GCN_Farm_Till", "GameplayCue.Farm.Till", FARMING_FOLDER + "/" + TILL_METASOUND),
     ("GCN_Farm_Water", "GameplayCue.Farm.Water", FARMING_FOLDER + "/" + WATER_METASOUND),
     ("GCN_Farm_Harvest", "GameplayCue.Farm.Harvest", FARMING_FOLDER + "/" + HARVEST_WAVE),
+    ("GCN_Farm_ClearWithered", "GameplayCue.Farm.ClearWithered", FARMING_FOLDER + "/" + CLEAR_METASOUND),
 )
 REIMPORT = os.environ.get("VESTIGE_REIMPORT_AUDIO") == "1"
 
@@ -285,12 +301,21 @@ def describe_graph(metasound):
     text = document_text(metasound)
     facts["random_get"] = 'Name="Random Get",Variant="{0}"'.format(WAVE_ARRAY_TYPE) in text
     facts["wave_player"] = 'Name="Wave Player",Variant="Mono"' in text
-    # The graph's Random Get node is the one with InputLiterals; the dependency list repeats only its class interface.
-    node = text[text.find("Nodes=("):]
-    node = node[node.find('Name="Random Get"'):]
-    literals = node[node.find("InputLiterals=("):node.find(",Style=")]
-    facts["random_get_literals"] = sorted(re.findall(r"Value=\((Type=\w+,As\w+=\([^()]*\))\)", literals))
+    facts["random_get_literals"] = node_literals(text, "Random Get")
     return facts
+
+
+def node_literals(text, node_name):
+    """Returns the input literals of the graph's node of that name, read from the document's text. The graph's node is
+    the one with InputLiterals; the dependency list repeats only its class interface."""
+    node = text[text.find("Nodes=("):]
+    node = node[node.find('Name="{0}"'.format(node_name)):]
+    literals = node[node.find("InputLiterals=("):node.find(",Style=")]
+    return sorted(re.findall(r"Value=\((Type=\w+,As\w+=\([^()]*\))\)", literals))
+
+
+def float_literals(literals):
+    return [float(value) for value in re.findall(r"Type=Float,AsFloat=\(([^()]*)\)", " ".join(literals))]
 
 
 def graph_is_current(metasound, waves):
@@ -302,19 +327,92 @@ def graph_is_current(metasound, waves):
         facts["random_get_literals"] == expected_literals
 
 
+def build_clear_withered(name, wave):
+    """Returns a source builder holding the clear withered graph: the wave pitched down and low-passed."""
+    subsystem = unreal.get_engine_subsystem(unreal.MetaSoundBuilderSubsystem)
+    builder, on_play, on_finished, audio_outs, result = subsystem.create_source_builder(
+        name + "_Builder", unreal.MetaSoundOutputAudioFormat.MONO, True)
+    check_result(result, "create a source builder")
+    if len(audio_outs) != 1:
+        fail("A mono source builder gave {0} audio outputs".format(len(audio_outs)))
+
+    literals = unreal.MetasoundFrontendLiteralBlueprintAccess
+    sound, result = builder.add_graph_input_node(SOUND_INPUT, WAVE_TYPE,
+                                                 literals.create_object_meta_sound_literal(wave))
+    check_result(result, "add the Sound input")
+    player, result = builder.add_node_by_class_name(class_name(WAVE_PLAYER_CLASS))
+    check_result(result, "add the Wave Player node")
+    low_pass, result = builder.add_node_by_class_name(class_name(LOW_PASS_CLASS))
+    check_result(result, "add the One-Pole Low Pass Filter node")
+
+    check_result(builder.set_node_input_default(find_input(builder, player, "Pitch Shift"),
+                                                literals.create_float_meta_sound_literal(CLEAR_PITCH_SHIFT_SEMITONES)),
+                 "set Pitch Shift")
+    check_result(builder.set_node_input_default(find_input(builder, low_pass, "Cutoff Frequency"),
+                                                literals.create_float_meta_sound_literal(CLEAR_CUTOFF_HZ)),
+                 "set Cutoff Frequency")
+
+    connect(builder, on_play, find_input(builder, player, "Play"), "On Play to Play")
+    connect(builder, sound, find_input(builder, player, "Wave Asset"), "Sound to Wave Asset")
+    connect(builder, find_output(builder, player, "Out Mono"), find_input(builder, low_pass, "In"),
+            "Out Mono to the filter's In")
+    connect(builder, find_output(builder, low_pass, "Out"), audio_outs[0], "the filter's Out to the output")
+    connect(builder, find_output(builder, player, "On Finished"), on_finished, "On Finished to the source's On Finished")
+    return builder
+
+
+def describe_clear_graph(metasound):
+    """Returns the facts about the clear withered graph that SetUpFarmActionAudio promises."""
+    builder, result = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem).find_or_begin_building(metasound)
+    check_result(result, "open a builder on " + metasound.get_name())
+    facts = {"sound": None}
+    default, result = builder.get_graph_input_default(SOUND_INPUT)
+    if result == unreal.MetaSoundBuilderResult.SUCCEEDED:
+        wave = unreal.MetasoundFrontendLiteralBlueprintAccess.get_object_value_from_literal(default)[0]
+        facts["sound"] = wave.get_path_name() if wave else None
+    text = document_text(metasound)
+    facts["wave_player"] = 'Name="Wave Player",Variant="Mono"' in text
+    facts["low_pass"] = 'Name="One-Pole Low Pass Filter",Variant="Audio"' in text
+    facts["pitch_shift"] = float_literals(node_literals(text, "Wave Player"))
+    facts["cutoff"] = float_literals(node_literals(text, "One-Pole Low Pass Filter"))
+    return facts
+
+
+def clear_graph_is_current(metasound, wave):
+    facts = describe_clear_graph(metasound)
+    return facts["sound"] == wave.get_path_name() and facts["wave_player"] and facts["low_pass"] and \
+        facts["pitch_shift"] == [CLEAR_PITCH_SHIFT_SEMITONES] and facts["cutoff"] == [CLEAR_CUTOFF_HZ]
+
+
 def set_up_metasound(name, waves):
+    return set_up_graph(name, lambda: build_randomizer(name, waves),
+                        lambda metasound: graph_is_current(metasound, waves))
+
+
+def set_up_clear_withered(wave):
+    metasound = set_up_graph(CLEAR_METASOUND, lambda: build_clear_withered(CLEAR_METASOUND, wave),
+                             lambda asset: clear_graph_is_current(asset, wave))
+    facts = describe_clear_graph(metasound)
+    log("fact: {0} sound {1}, wave player {2}, low pass {3}, pitch shift {4} st, cutoff {5} Hz".format(
+        CLEAR_METASOUND, facts["sound"], facts["wave_player"], facts["low_pass"], facts["pitch_shift"],
+        facts["cutoff"]))
+    return metasound
+
+
+def set_up_graph(name, build, is_current):
+    """Makes or rebuilds the MetaSound source of that name; build returns its builder, is_current checks the asset."""
     path = FARMING_FOLDER + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         metasound = load(path)
-        if graph_is_current(metasound, waves):
+        if is_current(metasound):
             log(name + " already has its graph")
             return metasound
-        builder = build_randomizer(name, waves)
+        builder = build()
         builder.build_and_overwrite_meta_sound(metasound)
         log("rebuilt the graph of " + path)
         save(metasound)
         return metasound
-    builder = build_randomizer(name, waves)
+    builder = build()
     made, result = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem).build_to_asset(
         builder, METASOUND_AUTHOR, name, FARMING_FOLDER)
     check_result(result, "build " + path)
@@ -408,7 +506,8 @@ def main():
     harvest = set_up_wave(HARVEST_WAVE, effects)
     till = set_up_metasound(TILL_METASOUND, till_waves)
     water = set_up_metasound(WATER_METASOUND, water_waves)
-    for sound in (till, water, harvest):
+    clear_withered = set_up_clear_withered(harvest)
+    for sound in (till, water, harvest, clear_withered):
         set_mix(sound, effects, concurrency, attenuation)
     for name, tag_name, sound_path in NOTIFIES:
         set_up_notify(name, tag_name, sound_path)

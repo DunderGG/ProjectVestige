@@ -41,7 +41,12 @@ bool UFarmGameplayAbility_Harvest::UseOn(const FIntPoint& Tile)
 	// A withered crop is cleared, yields nothing and needs no room in the bag.
 	if (State && State->CanClearWithered())
 	{
-		return Field->ClearWithered(Tile);
+		if (!Field->ClearWithered(Tile))
+		{
+			return false;
+		}
+		ExecuteCueAtTile(VestigeGameplayTags::GameplayCue_Farm_ClearWithered, Tile);
+		return true;
 	}
 
 	if (!Crop || !State->IsRipe())

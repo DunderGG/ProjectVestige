@@ -18,6 +18,8 @@ namespace VestigeGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		GameplayCue_Farm_Harvest, "GameplayCue.Farm.Harvest", "Cosmetic sound and effects for harvesting a ripe crop.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		GameplayCue_Farm_ClearWithered, "GameplayCue.Farm.ClearWithered", "Cosmetic sound and effects for clearing a withered crop.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		State_Exhausted, "Vestige.State.Exhausted", "Exhausted from a late night: the day started with less stamina.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		State_UsingTool, "Vestige.State.UsingTool", "A tool ability is active: no other tool ability can start.");
