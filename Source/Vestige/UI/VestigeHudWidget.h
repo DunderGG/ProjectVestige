@@ -19,7 +19,8 @@ struct FVestigeHudMessage;
  * section 6). AVestigeHUD builds every text and pushes it here when its event fires; this widget never reads the game
  * or the HUD, so it has no bindings and no tick. Each setter sets its parts first and then fires its event, so a
  * Blueprint can restyle from the event (a stamina bar from the numbers) without C++, and needs no graph to work.
- * Each feedback message shows in a box of its own (UVestigeHudMessageWidget), made once and reused.
+ * Each feedback message shows in a box of its own (UVestigeHudMessageWidget), made once and reused. The money line is a widget of its
+ * own (UVestigeMoneyWidget, WBP_Money) that finds its wallet itself, so this one holds none of it.
  * It is the game layer's activatable widget (Systems.md, section 6, Common UI): while it is the active screen, input goes to the
  * game, so closing the last screen on the menu layer hands the input back. It never takes the mouse or the focus.
  */
@@ -39,9 +40,6 @@ public:
 	 * stamina. Fires OnStaminaChanged.
 	 */
 	void SetStamina(const FText& Text, int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted);
-
-	/** "Coins 250", under the stamina. Does nothing while the widget has no MoneyText. */
-	void SetMoneyText(const FText& Text);
 
 	/** "F Sleep" while an interactable is focused; empty collapses the prompt box. Fires OnPromptChanged. */
 	void SetPromptText(const FText& Text);
@@ -115,26 +113,19 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StaminaText;
 
-	/**
-	 * The money line under the stamina. Optional, as TileText is: it was added to the C++ after WBP_Hud's layout, so the widget
-	 * compiles before a person adds it in the designer. Without it the HUD shows no money line.
-	 */
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> MoneyText;
-
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> PromptText;
 
 	/**
-	 * The faced tile's contamination line, under the prompt for now. Optional for the same reason as MoneyText: a person adds
-	 * it to WBP_Hud in the designer. Without it the HUD shows no tile line.
+	 * The faced tile's contamination line, under the prompt for now. Optional: it was added after WBP_Hud's layout, so a person
+	 * adds it to WBP_Hud in the designer. Without it the HUD shows no tile line.
 	 */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TileText;
 
 	/**
 	 * The hotbar row and the item-in-hand label (WBP_Hotbar), which finds its own data: this widget only collapses it. Optional, as
-	 * MoneyText is: it was added after WBP_Hud's layout, so a person adds it in the designer.
+	 * TileText is: it was added after WBP_Hud's layout, so a person adds it in the designer.
 	 */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVestigeHotbarWidget> Hotbar;

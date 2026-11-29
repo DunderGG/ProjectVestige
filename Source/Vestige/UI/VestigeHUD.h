@@ -27,7 +27,6 @@ class UVestigeFeedbackResponses;
 class UVestigeHudWidget;
 class UVestigeInteractionComponent;
 class UVestigeLayoutWidget;
-class UVestigeWalletComponent;
 struct FGameplayTag;
 struct FVestigeDate;
 struct FVestigeFeedbackReport;
@@ -81,9 +80,6 @@ public:
 
 	/** The status line: "{Date}   {Clock}", "Spring, Day 3   06:40". The item in hand is the hotbar row's label. */
 	static FText FormatStatusLine(const FText& Date, const FText& Clock);
-
-	/** The money line: "Coins 250", with the culture's digit grouping ("Coins 1,500"). "Coins" is the currency's working name. */
-	static FText FormatMoney(int32 Money);
 
 	/**
 	 * The tile line for a faced tile at contamination Level: its entry in ContaminationLevelNames, the last one past the end.
@@ -201,12 +197,6 @@ private:
 	/** Shows the prompt and hints again. Bound to OnConversationEnded; the box closes itself. */
 	void HideDialogue();
 
-	/** Follows the wallet on the player state, which outlives the pawn, so this happens once, at BeginPlay. */
-	void FollowWallet();
-
-	/** Rebuilds the money line, only when the wallet says its money changed. Bound to the wallet's OnMoneyChanged. */
-	void RefreshMoneyText();
-
 	/** Follows the stamina on the player state's ability system, which outlives the pawn, so this happens once, at BeginPlay. */
 	void FollowAbilitySystem();
 
@@ -265,7 +255,6 @@ private:
 
 	/** The bag instance whose activation events are bound. */
 	TWeakObjectPtr<UVestigeBagWidget> BoundBag;
-	TWeakObjectPtr<UVestigeWalletComponent> Wallet;
 	TWeakObjectPtr<UVestigeConversationComponent> Conversation;
 	TWeakObjectPtr<UAbilitySystemComponent> AbilitySystem;
 	TWeakObjectPtr<AVestigePlayerCharacter> Farmer;

@@ -69,6 +69,10 @@ namespace VestigeGameplayTags
 		"Feedback: a purchase went through and started a stack in the bag rows. Values: Item, Count, Price.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Shop_NotEnoughMoney, "Vestige.Feedback.Shop.NotEnoughMoney",
 		"Feedback: the purse holds less than the cost, so nothing is bought. Value: Price.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Money_Payout, "Vestige.Money.Payout",
+		"The parent of every money payout tag: money the player is paid, which the money line counts up.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		Money_Payout_Shipping, "Vestige.Money.Payout.Shipping", "The shipping bin's payout, the sale of the night's shipment.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		ItemStat_Water_Clean, "Vestige.ItemStat.Water.Clean", "Item stat: clean water in a container, in waterings. Saved by name.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Stamina_Empty, "Vestige.Feedback.Stamina.Empty", "Feedback: stamina has just run out.");

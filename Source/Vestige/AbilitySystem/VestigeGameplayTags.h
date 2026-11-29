@@ -143,6 +143,12 @@ namespace VestigeGameplayTags
 	/** A seed dispenser: the purse holds less than the cost, so nothing is bought. Value Price (the cost). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Shop_NotEnoughMoney);
 
+	/** The parent of every money payout tag: a payout is money the player is paid, which the money line counts up. A mod's payout is a child. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Money_Payout);
+
+	/** The shipping bin's payout, the sale of the night's shipment. Under Money_Payout. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Money_Payout_Shipping);
+
 	/**
 	 * The stat of an item slot that holds clean water: the watering can's water, in waterings. A stat tag, not a feedback tag:
 	 * its name is written into saves (Systems.md, section 8, slot stats, and section 24), so it is never renamed.

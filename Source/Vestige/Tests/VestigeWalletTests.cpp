@@ -3,6 +3,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AbilitySystem/VestigeGameplayTags.h"
 #include "Components/ActorTestSpawner.h"
 #include "Core/VestigeSaveRecord.h"
 #include "Core/VestigeSaveRegistry.h"
@@ -137,7 +138,7 @@ namespace VestigeWalletTests
 			int32 Broadcasts = 0;
 			int32 MoneyAtBroadcast = INDEX_NONE;
 			Wallet->OnMoneyChanged.AddLambda(
-				[&]()
+				[&](const FVestigeMoneyChange&)
 				{
 					++Broadcasts;
 					MoneyAtBroadcast = Wallet->GetMoney();
@@ -157,7 +158,7 @@ namespace VestigeWalletTests
 			const int32 Before = Wallet->GetMoney();
 			int32 Broadcasts = 0;
 			Wallet->OnMoneyChanged.AddLambda(
-				[&Broadcasts]()
+				[&Broadcasts](const FVestigeMoneyChange&)
 				{
 					++Broadcasts;
 				});
@@ -191,7 +192,7 @@ namespace VestigeWalletTests
 			ASSERT_THAT(IsTrue(Wallet->AddMoney(500)));
 			int32 Broadcasts = 0;
 			Wallet->OnMoneyChanged.AddLambda(
-				[&Broadcasts]()
+				[&Broadcasts](const FVestigeMoneyChange&)
 				{
 					++Broadcasts;
 				});
@@ -227,6 +228,104 @@ namespace VestigeWalletTests
 			ASSERT_THAT(IsNull(UVestigeWalletComponent::FindForFirstPlayer(nullptr)));
 		}
 
+		// ---- What a change says ----
+
+		TEST_METHOD(TheChangeSaysTheOldAndNewTotals)
+		{
+			UVestigeWalletComponent* Wallet = SpawnPlayerState().GetWallet();
+			ASSERT_THAT(IsNotNull(Wallet));
+			const int32 Before = Wallet->GetMoney();
+			TArray<FVestigeMoneyChange> Changes;
+			Wallet->OnMoneyChanged.AddLambda(
+				[&Changes](const FVestigeMoneyChange& Change)
+				{
+					Changes.Add(Change);
+				});
+
+			ASSERT_THAT(IsTrue(Wallet->AddMoney(30)));
+			ASSERT_THAT(IsTrue(Wallet->SpendMoney(10)));
+
+			ASSERT_THAT(AreEqual(Changes.Num(), 2));
+			ASSERT_THAT(AreEqual(Changes[0].OldMoney, Before));
+			ASSERT_THAT(AreEqual(Changes[0].NewMoney, Before + 30));
+			ASSERT_THAT(AreEqual(Changes[1].OldMoney, Before + 30));
+			ASSERT_THAT(AreEqual(Changes[1].NewMoney, Before + 20));
+		}
+
+		TEST_METHOD(AnAddAtTheLimitSaysNoRise)
+		{
+			UVestigeWalletComponent* Wallet = SpawnPlayerState().GetWallet();
+			ASSERT_THAT(IsNotNull(Wallet));
+			TestRunner->AddExpectedMessagePlain(TEXT("passes the limit"), ELogVerbosity::Warning);
+			ASSERT_THAT(IsTrue(Wallet->AddMoney(VestigeWallet::MaxMoney)));
+			TArray<FVestigeMoneyChange> Changes;
+			Wallet->OnMoneyChanged.AddLambda(
+				[&Changes](const FVestigeMoneyChange& Change)
+				{
+					Changes.Add(Change);
+				});
+
+			TestRunner->AddExpectedMessagePlain(TEXT("passes the limit"), ELogVerbosity::Warning);
+			ASSERT_THAT(IsTrue(Wallet->AddMoney(5, VestigeGameplayTags::Money_Payout_Shipping)));
+
+			// It still broadcasts, with nothing added, so a line that follows the wallet shows the total.
+			ASSERT_THAT(AreEqual(Changes.Num(), 1));
+			ASSERT_THAT(AreEqual(Changes[0].OldMoney, VestigeWallet::MaxMoney));
+			ASSERT_THAT(AreEqual(Changes[0].NewMoney, VestigeWallet::MaxMoney));
+		}
+
+		TEST_METHOD(TheChangeSaysItsSource)
+		{
+			UVestigeWalletComponent* Wallet = SpawnPlayerState().GetWallet();
+			ASSERT_THAT(IsNotNull(Wallet));
+			TArray<FVestigeMoneyChange> Changes;
+			Wallet->OnMoneyChanged.AddLambda(
+				[&Changes](const FVestigeMoneyChange& Change)
+				{
+					Changes.Add(Change);
+				});
+			int32 LeftOut = 0;
+
+			ASSERT_THAT(IsTrue(Wallet->AddMoney(40, VestigeGameplayTags::Money_Payout_Shipping)));
+			ASSERT_THAT(IsTrue(Wallet->AddMoney(40)));
+			ASSERT_THAT(IsTrue(Wallet->SpendMoney(10)));
+			Wallet->StartNewGame();
+			ASSERT_THAT(IsTrue(Wallet->ReadSaveRecord(MakeRecord(250), LeftOut)));
+
+			ASSERT_THAT(AreEqual(Changes.Num(), 5));
+			ASSERT_THAT(IsTrue(Changes[0].Source == VestigeGameplayTags::Money_Payout_Shipping));
+			ASSERT_THAT(IsTrue(Changes[0].Source.MatchesTag(VestigeGameplayTags::Money_Payout)));
+			// Anything else says no source: only a payout counts up.
+			for (int32 Index = 1; Index < Changes.Num(); ++Index)
+			{
+				ASSERT_THAT(IsFalse(Changes[Index].Source.IsValid()));
+			}
+		}
+
+		TEST_METHOD(ANewGameAndARestoreSayTheOldTotal)
+		{
+			UVestigeWalletComponent* Wallet = SpawnPlayerState().GetWallet();
+			ASSERT_THAT(IsNotNull(Wallet));
+			ASSERT_THAT(IsTrue(Wallet->AddMoney(400)));
+			const int32 Rich = Wallet->GetMoney();
+			TArray<FVestigeMoneyChange> Changes;
+			Wallet->OnMoneyChanged.AddLambda(
+				[&Changes](const FVestigeMoneyChange& Change)
+				{
+					Changes.Add(Change);
+				});
+			int32 LeftOut = 0;
+
+			Wallet->StartNewGame();
+			ASSERT_THAT(IsTrue(Wallet->ReadSaveRecord(MakeRecord(250), LeftOut)));
+
+			ASSERT_THAT(AreEqual(Changes.Num(), 2));
+			ASSERT_THAT(AreEqual(Changes[0].OldMoney, Rich));
+			ASSERT_THAT(AreEqual(Changes[0].NewMoney, Wallet->GetStartingMoney()));
+			ASSERT_THAT(AreEqual(Changes[1].OldMoney, Wallet->GetStartingMoney()));
+			ASSERT_THAT(AreEqual(Changes[1].NewMoney, 250));
+		}
+
 		// ---- Spending ----
 
 		TEST_METHOD(SpendingTakesTheAmountAndBroadcasts)
@@ -238,7 +337,7 @@ namespace VestigeWalletTests
 			int32 Broadcasts = 0;
 			int32 MoneyAtBroadcast = INDEX_NONE;
 			Wallet->OnMoneyChanged.AddLambda(
-				[&]()
+				[&](const FVestigeMoneyChange&)
 				{
 					++Broadcasts;
 					MoneyAtBroadcast = Wallet->GetMoney();
@@ -258,7 +357,7 @@ namespace VestigeWalletTests
 			const int32 Before = Wallet->GetMoney();
 			int32 Broadcasts = 0;
 			Wallet->OnMoneyChanged.AddLambda(
-				[&Broadcasts]()
+				[&Broadcasts](const FVestigeMoneyChange&)
 				{
 					++Broadcasts;
 				});
@@ -278,7 +377,7 @@ namespace VestigeWalletTests
 			const int32 Before = Wallet->GetMoney();
 			int32 Broadcasts = 0;
 			Wallet->OnMoneyChanged.AddLambda(
-				[&Broadcasts]()
+				[&Broadcasts](const FVestigeMoneyChange&)
 				{
 					++Broadcasts;
 				});

@@ -112,7 +112,7 @@ namespace VestigeShopTests
 		static void CountBroadcasts(UVestigeWalletComponent& Purse, int32& Broadcasts)
 		{
 			Purse.OnMoneyChanged.AddLambda(
-				[&Broadcasts]()
+				[&Broadcasts](const FVestigeMoneyChange&)
 				{
 					++Broadcasts;
 				});

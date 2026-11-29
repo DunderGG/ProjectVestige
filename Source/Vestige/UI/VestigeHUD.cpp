@@ -28,7 +28,6 @@
 #include "GameFramework/PlayerState.h"
 #include "GameplayTagContainer.h"
 #include "Interaction/VestigeInteractionComponent.h"
-#include "Inventory/VestigeWalletComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Time/VestigeClockSubsystem.h"
@@ -166,7 +165,6 @@ void AVestigeHUD::BeginPlay()
 	SetActorTickEnabled(Clock.IsValid());
 	PlayerOwner->OnPossessedPawnChanged.AddDynamic(this, &AVestigeHUD::FollowPawn);
 	FollowPawn(nullptr, PlayerOwner->GetPawn());
-	FollowWallet();
 	FollowConversation();
 	FollowAbilitySystem();
 	if (!FeedbackResponses)
@@ -194,10 +192,6 @@ void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	BoundBag.Reset();
 	Bag.Reset();
-	if (UVestigeWalletComponent* CurrentWallet = Wallet.Get())
-	{
-		CurrentWallet->OnMoneyChanged.RemoveAll(this);
-	}
 	if (UVestigeConversationComponent* CurrentConversation = Conversation.Get())
 	{
 		CurrentConversation->OnConversationStarted.RemoveAll(this);
@@ -564,33 +558,6 @@ void AVestigeHUD::HandleBagDeactivated()
 	{
 		HudWidget->SetBagOpen(false);
 	}
-}
-
-FText AVestigeHUD::FormatMoney(int32 Money)
-{
-	return FText::FormatNamed(LOCTEXT("Money", "Coins {Money}"), TEXT("Money"), FText::AsNumber(Money));
-}
-
-void AVestigeHUD::FollowWallet()
-{
-	const APlayerState* PlayerState = PlayerOwner ? PlayerOwner->PlayerState.Get() : nullptr;
-	Wallet = PlayerState ? PlayerState->FindComponentByClass<UVestigeWalletComponent>() : nullptr;
-	if (UVestigeWalletComponent* CurrentWallet = Wallet.Get())
-	{
-		CurrentWallet->OnMoneyChanged.AddUObject(this, &AVestigeHUD::RefreshMoneyText);
-	}
-	RefreshMoneyText();
-}
-
-void AVestigeHUD::RefreshMoneyText()
-{
-	if (!HudWidget)
-	{
-		return;
-	}
-
-	const UVestigeWalletComponent* CurrentWallet = Wallet.Get();
-	HudWidget->SetMoneyText(CurrentWallet ? FormatMoney(CurrentWallet->GetMoney()) : FText::GetEmpty());
 }
 
 void AVestigeHUD::FollowAbilitySystem()

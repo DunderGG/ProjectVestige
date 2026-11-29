@@ -6,9 +6,23 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Core/VestigeSaveable.h"
+#include "GameplayTagContainer.h"
 #include "VestigeWalletComponent.generated.h"
 
-DECLARE_MULTICAST_DELEGATE(FOnVestigeMoneyChanged);
+/** One change of the wallet's money, as OnMoneyChanged carries it. */
+struct FVestigeMoneyChange
+{
+	/** The money before the change. */
+	int32 OldMoney = 0;
+
+	/** The money after the change. Equals OldMoney when a payout at the limit added nothing. */
+	int32 NewMoney = 0;
+
+	/** Where the money came from, under Vestige.Money (a payout is under Vestige.Money.Payout); empty for a spend, a new game and a restore. */
+	FGameplayTag Source;
+};
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnVestigeMoneyChanged, const FVestigeMoneyChange&);
 
 namespace VestigeWallet
 {
@@ -44,9 +58,10 @@ public:
 
 	/**
 	 * Adds Amount and broadcasts OnMoneyChanged. Returns false, changing nothing, for 0 or less. What would take the
-	 * wallet above MaxMoney is lost, with a warning.
+	 * wallet above MaxMoney is lost, with a warning. Source says where the money came from, which the broadcast carries: the
+	 * shipping bin's payout is Vestige.Money.Payout.Shipping, and the money line counts a payout up instead of jumping.
 	 */
-	bool AddMoney(int32 Amount);
+	bool AddMoney(int32 Amount, FGameplayTag Source = FGameplayTag());
 
 	/**
 	 * Takes Amount and broadcasts OnMoneyChanged. Returns false, changing nothing, for 0 or less or more than the wallet holds:
@@ -62,7 +77,7 @@ public:
 	virtual FVestigeSaveRecord WriteSaveRecord() const override;
 	virtual bool ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount) override;
 
-	/** Broadcast after every change, including a new game and a restore. It carries no value: listeners read GetMoney. */
+	/** Broadcast after every change, including a new game and a restore, with the old and new money and the change's source. */
 	FOnVestigeMoneyChanged OnMoneyChanged;
 
 protected:
