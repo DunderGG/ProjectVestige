@@ -529,6 +529,8 @@ Our assets live under `Content/Vestige/`, split by type. Leave the template's fo
 | `SCON_` / `ATT_` | Sound concurrency / sound attenuation | `SCON_Footsteps` |
 | `CB_` / `CBM_` / `PP_` | Control bus / control bus mix / parameter patch | `CB_Volume_Effects` |
 | `NS_` | Niagara system | `NS_WaterSplash` |
+| `GA_` / `GE_` | Gameplay ability / gameplay effect Blueprint | `GE_StaminaCost` |
+| `GCN_` / `GCNL_` | Gameplay cue notify, static or burst / looping actor notify | `GCN_Farm_Till` |
 
 Variants go after the base name with underscores: `SM_Crop_Turnip_Stage0`, `SM_Crop_Turnip_Stage1`.
 
