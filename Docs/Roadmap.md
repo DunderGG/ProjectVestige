@@ -85,6 +85,7 @@ Work outside the milestones' features: the tools, the tests and the rules.
    - Let a system be prototyped and played before its `Systems.md` guide; keep guide approval for adopting engine frameworks (rule 3)
    - Build what is right for the game even when it needs an editor asset; @DunderGG makes the asset or the agent writes the steps (rule 6)
    - One class prefix, `Vestige`, for new types, and no more renames of existing `Farm` classes ([L1](CodeReview.md#low))
+- [ ] Catch editor-only code in the packaged game before a package fails (the packaging failure of 2026-11-29: two test files called `IsDataValid` outside `WITH_EDITOR`, which the editor build and the suite can't see). Proposed, for @DunderGG's yes since it changes the commit step in `AGENTS.md`: a `-GameTarget` switch to `Tools/Verify-Vestige.ps1` that compiles the `Vestige` game target, Win64 Development (about a minute), run on every commit that changes source or tests (the reviewer recommends yes); and before each milestone play-test a Shipping compile (Shipping turns off `WITH_DEV_AUTOMATION_TESTS` and can fail differently) and a full BuildCookRun package
 - [ ] There are a lot of tests. Investigate whether they are acually all needed.
 
 ## 4. Milestone 2: vertical slice
