@@ -16,9 +16,14 @@ editor closed and VestigeEditor built:
        Phase  = frac(sin(dot(ObjectPositionWS.xy / 100, (12.9898, 78.233))) * 43758.5453)
        Pulse  = lerp(RipeGlowMin, 1, 0.5 + 0.5 * sin(2 pi (Time / RipeGlowPeriod + Phase)))
        Night  = lerp(1, RipeGlowNightScale, MPC_World.NightFade)
-       out    = Ripe * RipeGlowDayStrength * Pulse * Night
-   Pixel stage: Fresnel(RipeGlowRimExponent, base reflect 0) * RipeGlowColor * strength * EyeAdaptationInverse.
-   The parameters' defaults below are the tuning (group RipeGlow; no MI_Crop_* overrides them). Tune them here and run the
+       out.x  = Ripe * RipeGlowDayStrength * Pulse * Night
+       Mutated = PerInstanceCustomData(6, default 0); same Phase and Night, its own Pulse (MutatedGlowPeriod, MutatedGlowMin)
+       out.y  = Mutated * MutatedGlowDayStrength * MutatedPulse * Night
+   The interpolator carries (out.x, out.y) as a float2.
+   Pixel stage: Fresnel(RipeGlowRimExponent, base reflect 0) * (RipeGlowColor * out.x + MutatedGlowColor * out.y)
+   * EyeAdaptationInverse.
+   The parameters' defaults below are the tuning (groups RipeGlow and MutatedGlow; no MI_Crop_* overrides them, MI_Crop_Mutated
+   included: this script clears any override of them it finds). Tune them here and run the
    script again: the graph is rebuilt only when its version or a default differs, and the output node is kept, so the
    materials' links to it hold.
 3. M_Crop and M_FarmPlaceholder: a call to MF_RipeGlow feeds Emissive Color (both use the legacy pins, which Substrate
@@ -35,16 +40,18 @@ MATERIAL_FOLDER = "/Game/Vestige/Materials"
 COLLECTION_NAME = "MPC_World"
 FUNCTION_NAME = "MF_RipeGlow"
 MATERIALS = ("/Game/Vestige/Materials/M_Crop", "/Game/Vestige/Materials/M_FarmPlaceholder")
+MUTATED_INSTANCE = "/Game/Vestige/Materials/MI_Crop_Mutated"
 MAP_PATH = "/Game/Maps/L_Farm"
 SKY_LIGHTING_CLASS = "VestigeSkyLighting"
 
 NIGHT_FADE = "NightFade"  # VestigeSkyLighting::NightFadeParameter
 RIPE_GLOW_CUSTOM_DATA_INDEX = 5  # FarmTileLooks::RipeGlowCustomDataIndex
+MUTATED_GLOW_CUSTOM_DATA_INDEX = 6  # FarmTileLooks::MutatedGlowCustomDataIndex
 OUTPUT_NAME = "RipeGlow"
 PARAMETER_GROUP = "RipeGlow"
 
 # Bump when the graph's shape changes, so a rerun rebuilds it.
-GRAPH_VERSION = 1
+GRAPH_VERSION = 2
 DESCRIPTION = ("The ripe crop glow (Docs/Systems/15-EffectsAndFeedback.md): add the output to Emissive Color. "
                "Built by EditorScripts/SetUpRipeGlow.py, graph version %d." % GRAPH_VERSION)
 
@@ -56,8 +63,14 @@ SCALARS = {
     "RipeGlowMin": 0.45,  # the pulse's low point, as a fraction of the peak
     "RipeGlowPeriod": 2.4,  # seconds per pulse
     "RipeGlowRimExponent": 2.0,  # the fresnel's exponent: higher keeps the glow nearer the silhouette
+    "MutatedGlowDayStrength": 4.5,  # the ripe mutated glow, GameDesign.md section 12
+    "MutatedGlowMin": 0.25,  # its pulse's low point
+    "MutatedGlowPeriod": 3.6,  # seconds per pulse: slower than the ripe glow, so the two read apart
 }
 COLOR_PARAMETER = "RipeGlowColor"
+MUTATED_GLOW_COLOR_HEX = "D63A9C"  # the contamination colour, as sRGB
+MUTATED_COLOR_PARAMETER = "MutatedGlowColor"
+MUTATED_GROUP = "MutatedGlow"
 
 LIB = unreal.MaterialEditingLibrary
 ASSETS = unreal.EditorAssetLibrary
@@ -179,9 +192,9 @@ class FunctionGraph:
         self.connect(alpha, expression, "Alpha")
         return expression
 
-    def scalar(self, name, x, y, comment=None):
+    def scalar(self, name, x, y, comment=None, group=PARAMETER_GROUP):
         return self.node(unreal.MaterialExpressionScalarParameter, x, y, comment, parameter_name=name,
-                         default_value=SCALARS[name], group=PARAMETER_GROUP)
+                         default_value=SCALARS[name], group=group)
 
 
 def build_function_graph(function, collection, output):
@@ -229,30 +242,60 @@ def build_function_graph(function, collection, output):
 
     # 5. Strength = Ripe x RipeGlowDayStrength x Pulse x Night, passed to the pixel stage by one interpolator.
     day_strength = g.scalar("RipeGlowDayStrength", -500, -300,
-                            "5. Strength = Ripe x RipeGlowDayStrength x Pulse x Night, to the pixel stage through "
-                            "one VertexInterpolator")
+                            "5. Strength = Ripe x RipeGlowDayStrength x Pulse x Night (x), and the same for the "
+                            "mutated glow (y), to the pixel stage through one float2 VertexInterpolator")
     ripe_strength = g.op(unreal.MaterialExpressionMultiply, -300, -300, ripe, day_strength)
     pulsed = g.op(unreal.MaterialExpressionMultiply, -300, 150, ripe_strength, pulse)
     strength = g.op(unreal.MaterialExpressionMultiply, -150, 300, pulsed, night)
-    interpolator = g.node(unreal.MaterialExpressionVertexInterpolator, 0, 300)
-    g.connect(strength, interpolator, "VS")
+
+    # 5b. Mutated: custom data 6, its own slower, deeper pulse from the same phase, the same night factor.
+    mutated = g.node(unreal.MaterialExpressionPerInstanceCustomData, -2400, 800,
+                     "5b. Mutated = per-instance custom data 6 (FarmTileLooks::MutatedGlowCustomDataIndex), 0 outside "
+                     "the field; Pulse from MutatedGlowPeriod and MutatedGlowMin, the same phase and night",
+                     data_index=MUTATED_GLOW_CUSTOM_DATA_INDEX, const_default_value=0.0)
+    mutated_period = g.scalar("MutatedGlowPeriod", -1600, 900, group=MUTATED_GROUP)
+    mutated_cycles = g.op(unreal.MaterialExpressionDivide, -1400, 850, time, mutated_period)
+    mutated_shifted = g.op(unreal.MaterialExpressionAdd, -1150, 850, mutated_cycles, phase)
+    mutated_wave = g.single(unreal.MaterialExpressionSine, -1000, 850, mutated_shifted, period=1.0)
+    mutated_half = g.op(unreal.MaterialExpressionMultiply, -850, 850, mutated_wave, const_b=0.5)
+    mutated_unit = g.op(unreal.MaterialExpressionAdd, -700, 850, mutated_half, const_b=0.5)
+    mutated_min = g.scalar("MutatedGlowMin", -700, 980, group=MUTATED_GROUP)
+    mutated_pulse = g.lerp(-500, 850, mutated_min, None, mutated_unit, const_b=1.0)
+    mutated_day = g.scalar("MutatedGlowDayStrength", -500, 700, group=MUTATED_GROUP)
+    mutated_base = g.op(unreal.MaterialExpressionMultiply, -300, 750, mutated, mutated_day)
+    mutated_pulsed = g.op(unreal.MaterialExpressionMultiply, -300, 850, mutated_base, mutated_pulse)
+    mutated_strength = g.op(unreal.MaterialExpressionMultiply, -150, 700, mutated_pulsed, night)
+
+    strengths = g.op(unreal.MaterialExpressionAppendVector, -50, 500, strength, mutated_strength)
+    interpolator = g.node(unreal.MaterialExpressionVertexInterpolator, 100, 500)
+    g.connect(strengths, interpolator, "VS")
 
     # 6. Pixel stage: the rim, in the glow's colour, held at display strength whatever the exposure.
     fresnel = g.node(unreal.MaterialExpressionFresnel, 0, -100,
-                     "6. Glow = Fresnel(RipeGlowRimExponent) x RipeGlowColor x Strength x EyeAdaptationInverse",
+                     "6. Glow = Fresnel(RipeGlowRimExponent) x (RipeGlowColor x Strength.x + MutatedGlowColor x "
+                     "Strength.y) x EyeAdaptationInverse",
                      base_reflect_fraction=0.0, exponent=SCALARS["RipeGlowRimExponent"])
     rim_exponent = g.scalar("RipeGlowRimExponent", -200, -150)
     g.connect(rim_exponent, fresnel, "ExponentIn")
     color = g.node(unreal.MaterialExpressionVectorParameter, 0, 50, parameter_name=COLOR_PARAMETER,
                    default_value=unreal.LinearColor(*srgb_to_linear(RIPE_GLOW_COLOR_HEX), 1.0), group=PARAMETER_GROUP)
-    tinted = g.node(unreal.MaterialExpressionMultiply, 250, -50)
-    g.connect(fresnel, tinted, "A")
-    g.connect(color, tinted, "B", "RGB")
-    lit = g.node(unreal.MaterialExpressionMultiply, 450, 100)
-    g.connect(tinted, lit, "A")
-    g.connect(interpolator, lit, "B")
-    exposure = g.node(unreal.MaterialExpressionEyeAdaptationInverse, 450, 300)  # LightValue 1, Alpha 1 by default
-    glow = g.op(unreal.MaterialExpressionMultiply, 650, 100, lit, exposure)
+    mutated_color = g.node(unreal.MaterialExpressionVectorParameter, 0, 150, parameter_name=MUTATED_COLOR_PARAMETER,
+                           default_value=unreal.LinearColor(*srgb_to_linear(MUTATED_GLOW_COLOR_HEX), 1.0),
+                           group=MUTATED_GROUP)
+    ripe_mask = g.single(unreal.MaterialExpressionComponentMask, 250, 450, interpolator, r=True, g=False, b=False,
+                         a=False)
+    mutated_mask = g.single(unreal.MaterialExpressionComponentMask, 250, 600, interpolator, r=False, g=True, b=False,
+                            a=False)
+    ripe_tint = g.node(unreal.MaterialExpressionMultiply, 450, 0)
+    g.connect(color, ripe_tint, "A", "RGB")
+    g.connect(ripe_mask, ripe_tint, "B")
+    mutated_tint = g.node(unreal.MaterialExpressionMultiply, 450, 150)
+    g.connect(mutated_color, mutated_tint, "A", "RGB")
+    g.connect(mutated_mask, mutated_tint, "B")
+    colours = g.op(unreal.MaterialExpressionAdd, 650, 50, ripe_tint, mutated_tint)
+    tinted = g.op(unreal.MaterialExpressionMultiply, 850, -50, fresnel, colours)
+    exposure = g.node(unreal.MaterialExpressionEyeAdaptationInverse, 850, 300)  # LightValue 1, Alpha 1 by default
+    glow = g.op(unreal.MaterialExpressionMultiply, 1050, 100, tinted, exposure)
     g.connect(glow, output)
 
 
@@ -275,6 +318,7 @@ def is_function_current(function):
     defaults = function_defaults(function)
     wanted = dict(SCALARS)
     wanted[COLOR_PARAMETER] = srgb_to_linear(RIPE_GLOW_COLOR_HEX)
+    wanted[MUTATED_COLOR_PARAMETER] = srgb_to_linear(MUTATED_GLOW_COLOR_HEX)
     if set(defaults) != set(wanted):
         return False
     for name, value in wanted.items():
@@ -373,6 +417,41 @@ def recompile_unchanged(materials):
             fail(material.get_path_name() + " doesn't compile: " + "; ".join(str(e) for e in errors))
 
 
+def parameter_name_of(entry):
+    return str(entry.get_editor_property("parameter_info").get_editor_property("name"))
+
+
+def without_parameters(entries, parameter_names):
+    """The override entries whose parameter isn't one of parameter_names."""
+    return [e for e in entries if parameter_name_of(e) not in parameter_names]
+
+
+def clear_glow_overrides(instance_path, parameter_names):
+    """Removes any override of the glow's parameters from a material instance: the tuning lives in the function."""
+    instance = load(instance_path)
+    scalars = list(instance.get_editor_property("scalar_parameter_values"))
+    vectors = list(instance.get_editor_property("vector_parameter_values"))
+    kept_scalars = without_parameters(scalars, parameter_names)
+    kept_vectors = without_parameters(vectors, parameter_names)
+    if len(kept_scalars) == len(scalars) and len(kept_vectors) == len(vectors):
+        log(instance_path + " overrides none of the glow's parameters")
+        return
+    instance.modify()
+    instance.set_editor_property("scalar_parameter_values", kept_scalars)
+    instance.set_editor_property("vector_parameter_values", kept_vectors)
+    LIB.update_material_instance(instance)
+    log(instance_path + ": cleared %d glow overrides" % (len(scalars) - len(kept_scalars) + len(vectors) - len(kept_vectors)))
+    save(instance)
+
+
+def save_dirty(materials):
+    """Saves the materials the wiring or the recompile left dirty, so the editor doesn't ask for them later."""
+    dirty = unreal.EditorLoadingAndSavingUtils.get_dirty_content_packages()
+    for material in materials:
+        if material.get_outermost() in dirty:
+            save(material)
+
+
 # 4. L_Farm
 
 def set_up_map(collection):
@@ -447,6 +526,8 @@ def main():
             unchanged.append(material)
     if rebuilt:
         recompile_unchanged(unchanged)
+    save_dirty(materials)
+    clear_glow_overrides(MUTATED_INSTANCE, set(SCALARS) | {COLOR_PARAMETER, MUTATED_COLOR_PARAMETER})
     sky = set_up_map(collection)
     report(collection, function, materials, sky)
     log("done")

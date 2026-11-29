@@ -17,6 +17,7 @@
 #include "Materials/MaterialExpressionMaterialFunctionCall.h"
 #include "Materials/MaterialExpressionPerInstanceCustomData.h"
 #include "Materials/MaterialFunctionInterface.h"
+#include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UObject/UObjectIterator.h"
@@ -410,7 +411,7 @@ namespace FarmFieldMeshesTests
 
 			ASSERT_THAT(IsTrue(Meshes->GetSoilCustomData(FIntPoint(0, 0)).Num() == FarmTileLooks::NumCustomDataFloats));
 			ASSERT_THAT(IsTrue(Meshes->GetCropCustomData(FIntPoint(4, 4)).Num() == FarmTileLooks::NumCustomDataFloats));
-			ASSERT_THAT(IsTrue(FarmTileLooks::NumCustomDataFloats == FarmTileLooks::RipeGlowCustomDataIndex + 1));
+			ASSERT_THAT(IsTrue(FarmTileLooks::NumCustomDataFloats == FarmTileLooks::MutatedGlowCustomDataIndex + 1));
 		}
 
 		TEST_METHOD(ATileWithoutACropHasNoCropCustomData)
@@ -480,7 +481,58 @@ namespace FarmFieldMeshesTests
 			ASSERT_THAT(IsTrue(RipeGlowOf(Meshes->GetCropCustomData(FIntPoint(2, 1))) == 0.f));
 		}
 
-		/** M_Crop and the placeholder material read custom data 5, and keep the instanced usage saved. */
+		static float MutatedGlowOf(const TArray<float>& CustomData)
+		{
+			return CustomData.IsValidIndex(FarmTileLooks::MutatedGlowCustomDataIndex) ? CustomData[FarmTileLooks::MutatedGlowCustomDataIndex]
+																					  : -1.f;
+		}
+
+		/** Restores a ripe, mutated crop of the test crop at Coordinates, as a save would. */
+		void RestoreRipeMutated(const FIntPoint& Coordinates, const UFarmCropData& Crop)
+		{
+			FFarmTileSaveData Saved;
+			Saved.Coordinates = Coordinates;
+			Saved.State = EFarmTileState::Planted;
+			Saved.GrowthDays = Crop.GetDaysToMature();
+			Saved.CropId = TEXT("Test.Mutable");
+			Saved.Contamination = 1;
+			Saved.bMutated = true;
+			ASSERT_THAT(IsTrue(Field->RestoreTilesFromSaveData({Saved}, {{TEXT("Test.Mutable"), &Crop}}) == 0));
+		}
+
+		UFarmCropData& MakeMutableCrop()
+		{
+			UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+			Crop.SetContentIdForTests(TEXT("Test.Mutable"));
+			Crop.SetDaysToMatureForTests(2);
+			Crop.SetMutationForTests(FPrimaryAssetId(TEXT("VestigeItem"), TEXT("Test.Mutated")), TSoftObjectPtr<UStaticMesh>());
+			return Crop;
+		}
+
+		TEST_METHOD(ARestoredMutatedCropGlowsMagentaAndNotCream)
+		{
+			const UFarmCropData& Crop = MakeMutableCrop();
+
+			RestoreRipeMutated(FIntPoint(3, 2), Crop);
+
+			const TArray<float> CustomData = Meshes->GetCropCustomData(FIntPoint(3, 2));
+			ASSERT_THAT(IsTrue(MutatedGlowOf(CustomData) == 1.f));
+			ASSERT_THAT(IsTrue(RipeGlowOf(CustomData) == 0.f));
+			ASSERT_THAT(IsTrue(MutatedGlowOf(Meshes->GetSoilCustomData(FIntPoint(3, 2))) == 0.f));
+		}
+
+		TEST_METHOD(ARipeCropThatDidntMutateKeepsTheCreamGlowOnly)
+		{
+			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+			GrowToRipe(FIntPoint(4, 4), Crop);
+
+			const TArray<float> CustomData = Meshes->GetCropCustomData(FIntPoint(4, 4));
+
+			ASSERT_THAT(IsTrue(RipeGlowOf(CustomData) == 1.f));
+			ASSERT_THAT(IsTrue(MutatedGlowOf(CustomData) == 0.f));
+		}
+
+		/** M_Crop and the placeholder material read custom data 5 and 6, and keep the instanced usage saved. */
 		TEST_METHOD(TheCropAndPlaceholderMaterialsReadTheRipeGlow)
 		{
 			const AFarmGrid* BlueprintGrid = SpawnBlueprintGrid();
@@ -498,7 +550,29 @@ namespace FarmFieldMeshesTests
 #if WITH_EDITORONLY_DATA
 				ASSERT_THAT(IsTrue(
 					ReadsCustomData(BaseMaterial->GetExpressions(), FarmTileLooks::RipeGlowCustomDataIndex), *BaseMaterial->GetName()));
+				ASSERT_THAT(IsTrue(
+					ReadsCustomData(BaseMaterial->GetExpressions(), FarmTileLooks::MutatedGlowCustomDataIndex), *BaseMaterial->GetName()));
 #endif
+			}
+		}
+
+		/** The glow is per instance data, so the mutated material doesn't carry its own colour override (it would stop following MF_RipeGlow). */
+		TEST_METHOD(TheMutatedMaterialDoesntOverrideTheGlow)
+		{
+			UClass* GridClass = LoadClass<AFarmGrid>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_FarmGrid.BP_FarmGrid_C"));
+			ASSERT_THAT(IsNotNull(GridClass));
+			const UMaterialInstance* Mutated = Cast<UMaterialInstance>(GetDefault<AFarmGrid>(GridClass)->GetMeshes()->GetLookSettings().MutatedCropMaterial);
+			if (!Mutated)
+			{
+				return; // No mutated material yet; the test below reports that.
+			}
+			for (const FVectorParameterValue& Parameter : Mutated->VectorParameterValues)
+			{
+				ASSERT_THAT(IsFalse(Parameter.ParameterInfo.Name.ToString().Contains(TEXT("Glow")), *Parameter.ParameterInfo.Name.ToString()));
+			}
+			for (const FScalarParameterValue& Parameter : Mutated->ScalarParameterValues)
+			{
+				ASSERT_THAT(IsFalse(Parameter.ParameterInfo.Name.ToString().Contains(TEXT("Glow")), *Parameter.ParameterInfo.Name.ToString()));
 			}
 		}
 

@@ -482,6 +482,7 @@ namespace FarmTileLooksTests
 
 			ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
 			ASSERT_THAT(IsTrue(Look.Crop->RipeGlow == 1.f));
+			ASSERT_THAT(IsTrue(Look.Crop->MutatedGlow == 0.f));
 		}
 
 		TEST_METHOD(AGrowingCropDoesntGlow)
@@ -508,21 +509,70 @@ namespace FarmTileLooksTests
 
 			ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
 			ASSERT_THAT(IsTrue(Look.Crop->RipeGlow == 0.f));
+			ASSERT_THAT(IsTrue(Look.Crop->MutatedGlow == 0.f));
 		}
 
-		TEST_METHOD(AMutatedCropDoesntGlow)
+		TEST_METHOD(AMutatedCropGlowsMagentaNotCream)
 		{
 			AddSoilArt();
 			UStaticMesh* RipeMesh = nullptr;
 			UFarmCropData& Crop = MeshedCrop(4, RipeMesh);
-			Crop.SetMutationForTests(MutatedItemId(), TSoftObjectPtr<UStaticMesh>());
+			UStaticMesh& MutatedMesh = Spawner.SpawnObject<UStaticMesh>();
+			Crop.SetMutationForTests(MutatedItemId(), TSoftObjectPtr<UStaticMesh>(&MutatedMesh));
+			Settings.MutatedCropMaterial = &Spawner.SpawnObject<UMaterial>();
 			const FFarmTileState Tile = MutatedTile(Crop);
 			ASSERT_THAT(IsTrue(Tile.IsRipe() && Tile.IsMutated()));
 
 			const FFarmTileLook Look = ::FarmTileLooks::GetLook(Tile, Settings, MaxWater, MaxContamination);
 
 			ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Look.Crop->MutatedGlow == 1.f));
 			ASSERT_THAT(IsTrue(Look.Crop->RipeGlow == 0.f));
+		}
+
+		/** The glow follows the tile, not the mesh or the material, so a mutated crop with neither still glows magenta. */
+		TEST_METHOD(AMutatedCropGlowsMagentaWithoutTheMutatedMaterial)
+		{
+			AddSoilArt();
+			UStaticMesh* RipeMesh = nullptr;
+			UFarmCropData& Crop = MeshedCrop(4, RipeMesh);
+			Crop.SetMutationForTests(MutatedItemId(), TSoftObjectPtr<UStaticMesh>());
+			ASSERT_THAT(IsNull(Settings.MutatedCropMaterial.Get()));
+
+			const FFarmTileLook Look = ::FarmTileLooks::GetLook(MutatedTile(Crop), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Look.Crop->MutatedGlow == 1.f));
+			ASSERT_THAT(IsTrue(Look.Crop->RipeGlow == 0.f));
+		}
+
+		TEST_METHOD(AMutatedPlaceholderCropGlowsMagenta)
+		{
+			UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+			Crop.SetMutationForTests(MutatedItemId(), TSoftObjectPtr<UStaticMesh>());
+
+			const FFarmTileLook Look = ::FarmTileLooks::GetLook(MutatedTile(Crop), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Look.Crop->Mesh == Settings.PlaceholderCropMesh));
+			ASSERT_THAT(IsTrue(Look.Crop->MutatedGlow == 1.f));
+			ASSERT_THAT(IsTrue(Look.Crop->RipeGlow == 0.f));
+		}
+
+		TEST_METHOD(AGrowingOrWitheredMutableCropDoesntGlowMagenta)
+		{
+			AddSoilArt();
+			UStaticMesh* RipeMesh = nullptr;
+			UFarmCropData& Crop = MeshedCrop(4, RipeMesh);
+			Crop.SetMutationForTests(MutatedItemId(), TSoftObjectPtr<UStaticMesh>());
+
+			for (int32 Days = 0; Days < 4; ++Days)
+			{
+				const FFarmTileLook Growing = ::FarmTileLooks::GetLook(PlantedTile(Crop, Days), Settings, MaxWater, MaxContamination);
+				ASSERT_THAT(IsTrue(Growing.Crop.IsSet() && Growing.Crop->MutatedGlow == 0.f));
+			}
+			const FFarmTileLook Withered = ::FarmTileLooks::GetLook(WitheredTile(Crop, 4, 1), Settings, MaxWater, MaxContamination);
+			ASSERT_THAT(IsTrue(Withered.Crop.IsSet() && Withered.Crop->MutatedGlow == 0.f));
 		}
 
 		TEST_METHOD(ARipePlaceholderCropGlowsAndAGrowingOneDoesntGlow)
@@ -548,10 +598,15 @@ namespace FarmTileLooksTests
 			const FFarmTileLook Tilled = ::FarmTileLooks::GetLook(TilledTile(), Settings, MaxWater, MaxContamination);
 			const FFarmTileLook Ripe =
 				::FarmTileLooks::GetLook(PlantedTile(Crop, Crop.GetDaysToMature()), Settings, MaxWater, MaxContamination);
+			UFarmCropData& MutableCrop = Spawner.SpawnObject<UFarmCropData>();
+			MutableCrop.SetMutationForTests(MutatedItemId(), TSoftObjectPtr<UStaticMesh>());
+			const FFarmTileLook Mutated = ::FarmTileLooks::GetLook(MutatedTile(MutableCrop), Settings, MaxWater, MaxContamination);
 
+			ASSERT_THAT(IsTrue(Mutated.Soil.RipeGlow == 0.f && Mutated.Soil.MutatedGlow == 0.f));
 			ASSERT_THAT(IsTrue(Grass.Soil.RipeGlow == 0.f));
 			ASSERT_THAT(IsTrue(Tilled.Soil.RipeGlow == 0.f));
 			ASSERT_THAT(IsTrue(Ripe.Soil.RipeGlow == 0.f));
+			ASSERT_THAT(IsTrue(Grass.Soil.MutatedGlow == 0.f && Tilled.Soil.MutatedGlow == 0.f && Ripe.Soil.MutatedGlow == 0.f));
 		}
 	};
 }

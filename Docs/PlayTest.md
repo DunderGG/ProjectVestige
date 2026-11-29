@@ -32,12 +32,11 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
-### The ripe crop glow, 2026-11-29
+### The mutated crop glow, 2026-11-29
 
-A ripe, unwithered, unmutated crop gets a soft warm-cream rim that swells and fades (2.4 s, out of step crop to crop), fainter at night, drawn by the crop's own material from custom data 5 and the new `MPC_World.NightFade`. The rules are automated (`Vestige.FarmTileLooks.*Glow*`, `Vestige.FarmFieldMeshes.*Glow*`, `Vestige.SkyLighting.NightFade*`, `Vestige.Level.TheSkyLightingWritesTheWorldParameters`). An off-screen run of L_Farm with `BenchmarkField 8 Base.Turnip` at 12:00 and 00:00, 1920x1080, with the glow on and off, showed the shaders compile with no log errors, the rims pulse out of step between neighbours, the night rim is fainter than the tile frame and the soil is unchanged; stills are in `Saved/AgentWork/ripe-crop-glow/shots/` (not committed). The tuning is `RipeGlowDayStrength` 3.0 and `RipeGlowNightScale` 0.15 in `EditorScripts/SetUpRipeGlow.py`. **For the milestone 2 play-test.** Look at the commit "Make ripe crops glow softly so they read as ready to harvest" if something is wrong.
+A ripe mutated crop's rim glows in the contamination magenta (`D63A9C`) instead of cream, breathing slower and deeper (3.6 s, down to 25%) than the cream glow, from custom data 6. The rules are automated (`Vestige.FarmTileLooks.*Glow*`, `Vestige.FarmFieldMeshes.*Glow*`). An off-screen `NewGame` + `CropShowcase` run at noon and 23:30 showed the magenta rim not washed to white, a faint magenta edge at night and no shader errors; stills in `Saved/AgentWork/mutated-glow/user/Saved/Screenshots/WindowsEditor/` (not committed). The tuning is `MutatedGlow*` in `EditorScripts/SetUpRipeGlow.py`. **For the milestone 2 play-test.** Look at the commit "Make ripe mutated crops glow in their own colour" if something is wrong.
 
-- [x] **Ready from across the field, by day** (why a person: first look): in `L_Farm` run `BenchmarkField 8 Base.Turnip` and look at the field from the game camera by day (`SkipToTime 12`), at 1920x1080 and in a 1280x800 window: the ripe turnips read as ready from across the field with a soft shimmer that is out of step from plant to plant, and nothing reads as the yellow tile frame or as the magenta contamination. If it is too faint or too strong, tell the agent: it is a few numbers in `EditorScripts/SetUpRipeGlow.py`. If the ripe plants look bleached rather than rimmed, try `RipeGlowDayStrength` at about 2.0 first.
-- [x] **A faint warm edge at night** (why a person: first look, lore read): at `SkipToTime 2400` the same field shows a faint warm edge on each crop that finds them without lighting the soil or making the night less dark, dimmer than the tile frame, and reads as a warm shimmer, not a self-lit radioactive glow.
+- [ ] **Magenta and slower, not an alarm** (why a person: feel and first look): in `L_Farm` run `NewGame`, `CropShowcase`, then `SkipToTime 12` and `SkipToTime 2400` and look at the ripe mutated column (pink) beside the ripe one (cream). By day a mutated crop reads magenta and different from the cream ones by its slower, deeper breath, not as an alarm (the slower breath is best judged at dusk or at night; by day the pulse is faint); at night it is a faint edge that doesn't light the soil. A crop with no mesh of its own (the placeholder cylinder) has no visual check here: the tests cover it.
 
 ### The night sky, 2026-11-28
 
@@ -46,52 +45,6 @@ The stars are an additive, unlit dome over the atmosphere's sky (the atmosphere 
 - [ ] **The night sky looks right** (why a person: first look): in `L_Farm` at 23:00 (`SkipToTime 2300`) look up from the farm: the stars are soft and many, with a faint Milky Way band, the moon disk is there, no star reads as azure or magenta, the night is as dark as before, and stars show faintly through thin cloud but are hidden by thick cloud.
 - [ ] **Steady stars in motion** (why a person: feel, hardware): at night turn the camera slowly near the zenith and across the sky, at 1920x1080 and in a 1280x800 window: the stars stay steady (no sparkle or crawling), round at the zenith, with no seam line.
 - [ ] **Dusk and dawn** (why a person: feel): watch a dusk and a dawn (or `SkipToTime` 1930 and 0450): the stars come out and fade at a moment that feels right, and thick cloud hides them.
-
-### The good and bad morning sounds, 2026-11-28
-
-The setup assigns the lighter CC0 bell arpeggio after sleeping and the original arpeggio after staying up all night. Both are imported and assigned to their six morning rows (the first commit missed the import). **For the milestone 2 play-test.** Look at the commit "Set morning sounds by how the night ended" if something is wrong.
-
-- [x] **The two morning cues** (why a person: listening and feel): sleep in the bed to start a day and listen for the lighter, more welcoming cue; on another day stay up until 06:00 and listen for the original cue alongside the exhausted-waking message. Both should be distinct, gentle, and quiet enough not to intrude.
-
-### The shop purchase cue, 2026-11-28
-
-The sound asset is imported and configured, and the two successful purchase feedback rows use it. The cue is a soft two-note confirmation, including when a buy starts a stack in the bag. **For the milestone 2 play-test.** Look at the commit "Add a shop purchase cue" if something is wrong.
-
-- [x] **Purchase sound** (why a person: listening and feel): buy a seed from a dispenser and listen for a brief, pleasant confirmation that sits with the purchase message without overpowering it; repeat with the hotbar full so the item goes to the bag. A full-bag refusal should remain silent; an insufficient-funds refusal uses the separate cue below.
-
-### The insufficient-funds cue, 2026-11-28
-
-The shop setup assigns a softer, lower cue to `Vestige.Feedback.Shop.NotEnoughMoney`. **For the milestone 2 play-test.** Look at the commit "Add an insufficient-funds cue" if something is wrong.
-
-- [x] **Insufficient-funds sound** (why a person: listening and feel): attempt a seed purchase without enough coins. The cue should acknowledge the refusal clearly but gently, contrast with the rising purchase chime, and avoid sounding harsh, scolding or urgent. A full-bag refusal should stay silent.
-
-### The hotbar and the bag on screen, 2026-11-28
-
-The HUD now has the hotbar row (item icons, counts, the selected slot raised, the can's water bar, the item-in-hand label above it) and the bag screen (Tab or gamepad Y) for moving items between its 27 slots. Everything that is a rule is automated (`Vestige.Hotbar.*`, `Vestige.Bag.*`, `Vestige.ItemSlot.*`, `Vestige.ItemIcons.*`, the inventory moves and the "Added to your bag" report); an agent looked at 1280x800 screenshots of the HUD with the hotbar and with the bag open (`OpenBag` cheat; the layout fits, the slots, counts, icons and key hints are there and not clipped), so the checks below cover only how it looks and feels in play. **For the milestone 2 play-test.** Look at the commit "Show the hotbar and the bag on screen" if something is wrong.
-
-- [x] **Readability at 1280x800** (why a person: first look): press Play with the Play window at 1280x800 (Play dropdown > Advanced Settings > New Editor Window, or the handheld). Judge what a still image can't: the icons are recognisable at a glance in motion, the selected slot is easy to spot against the grass, the soil and the night, and the can's water bar and the counts read without squinting while you walk and work.
-- [x] **Move and ship in about 10 seconds** (why a person: feel, input on real hardware): with a gamepad only, then with the mouse, open the bag, move a stack from the bag rows into the hotbar (gamepad: A on the stack, A on the slot; mouse: click, click, and a drag), close it and ship that item at the bin, about 10 seconds. The focus starts on the item in hand and stops at the edges; B or Esc cancels a pick and then closes. Test Esc in a standalone game, not in Play in Editor (there it stops the game).
-- [x] **Finding the bag** (why a person: does it read to a new player): fill the hotbar's nine slots (console, with the game running: `AddItem Base.Turnip 1`, `AddItem Base.Potato 1` and so on until row 1 is full), then `AddItem Base.MutatedTurnip 1` or buy something new. "Added to your bag" or "Bought ... Added to your bag." makes you look for the bag, and the key hint "Tab Bag" is enough to find it.
-- [x] **Bag keys on real hardware** (why a person: input on a real keyboard and gamepad; added 2026-11-28 with the commit "Close the bag with Tab while a slot has focus", after Tab moved the focus instead of closing the bag): in Play in Editor open the bag with Tab, move the focus with the arrows or the D-pad, and close it with Tab; then open it and close it with Y, then with B. The bag closes each time and the arrows still move the focus. Escape is covered by the automated `Vestige.BagInput` tests (in Play in Editor it stops the game).
-
-### Message settings, 2026-10-30
-
-The message cap and time are project settings. The cap rule, its clamps and the log line of each report are automated (`Vestige.HudMessages`, `Vestige.HudSettings`, `Vestige.Feedback.TheLogShowsAReportsClauses`), and the stack of at most five boxes was checked under "The HUD in UMG" below.
-
-- [x] **Settings** (77a2218; why a person: tuning by feel): Edit > Project Settings > Game > **Vestige HUD**, category **Messages**, shows Max Messages (5) and Message Seconds (3). Changing them takes effect the next time you press Play, and is saved to `Config/DefaultGame.ini`; tell the agent the values you settle on.
-
-### Input as assets, 2026-11-07
-
-The farming keys are input assets now: `IA_` actions and `IMC_Farming` in `Content/Vestige/Input`, with `DA_InputConfig_Player` naming the action for each input tag. `BP_PlayerCharacter` adds the moving, looking and farming contexts while it is possessed, instead of the player controller. New: the mouse wheel and the gamepad shoulders step through the hotbar, gamepad X uses the item in hand and B interacts ([Systems.md, section 5](Systems.md#5-input)). Look at the commit "Move the farming input to assets bound by tag" if something is wrong.
-
-- [x] **Keys as before**: E uses the item in hand (holding it repeats and slows the walk), F interacts and harvests, and 1 to 9 select hotbar slots, all as before.
-- [x] **Mouse wheel**: one notch down selects the next hotbar slot and one notch up the previous one, wrapping from the last slot to the first and back; empty slots count. One notch is one step. Scrolling fast may skip fewer slots than notches, which is acceptable.
-- [x] **Gamepad** (why a person: input on real hardware; when a gamepad is at hand), if you have one: the right shoulder (RB) steps to the next slot and the left (LB) to the previous one, one press one step; X uses the item in hand (holding it repeats); B interacts; A still jumps; the left stick moves and the right stick looks.
-- [x] **Key hints unchanged**: the bottom line still names the hotbar keys with their items ("1 Hoe   2 Turnip Seeds ...") and "E Use tool", and the prompt reads "F Harvest" or "F Sleep". No gamepad key shows in any hint.
-- [x] **Move, look and jump**: with the keyboard (WASD, arrows, space) and the mouse, as before.
-- [x] **The assets**: open `Content/Vestige/Input`. Each `IA_` action is Boolean and has **Player Mappable Key Settings** with a Name such as `Vestige.Input.UseTool` and a display name; `IA_UseTool` and `IA_Interact` have the descriptions "Use tool" and "Interact". `IMC_Farming` lists each action with its keyboard or mouse key first and its gamepad key second (the slots have no gamepad key). `DA_InputConfig_Player` lists thirteen actions, each with its `Vestige.Input` tag, and right-click > Validate Assets on the folder reports no errors. `BP_PlayerCharacter`'s **Input** shows Input Config `DA_InputConfig_Player` and Mapping Contexts `IMC_Default` (0), `IMC_MouseLook` (0) and `IMC_Farming` (1); `BP_PlayerController` has no mapping contexts any more.
-- [x] **Contexts don't stack**: while playing, open the console and type `showdebug enhancedinput`. `IMC_Default`, `IMC_MouseLook` and `IMC_Farming` each show once. Then have the farmer possessed again and check that each still shows once. There is no console command that only re-possesses: try F8 twice in Play in Editor (eject, then possess); if `showdebug enhancedinput` shows the contexts the whole time, ejecting didn't unpossess him, so tell the agent, and a `RepossessPlayer` cheat or an automated test takes this check's place ([Roadmap.md, 4.0](Roadmap.md#40-structure-from-the-code-review)).
-- [x] **Packaged build** (why a person: hardware; at the first packaged build): a packaged Development build has working input: move, look, jump, E, F, 1 to 9 and the mouse wheel. The HUD shows as in the editor, and the key hints switch between keyboard and gamepad the same way.
 
 ### Editor chores
 
