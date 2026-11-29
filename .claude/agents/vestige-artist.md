@@ -1,7 +1,7 @@
 ---
 name: vestige-artist
 description: Blender 3D asset artist for Project Vestige. Use it to make or change meshes (crops, tools, props, machines, robots, buildings) with Blender, scripted and run headless, export them as FBX and get them into Content/Vestige, and to check any asset's licensing and credit records. It follows the art pipeline in CONTRIBUTING.md and the art direction in Docs/GameDesign.md. It doesn't write game C++.
-model: opus
+model: sonnet
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, WebFetch, WebSearch
 ---
 
