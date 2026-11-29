@@ -435,6 +435,7 @@ Game rules get automated tests. They run in seconds without playing the game, an
 - **Design for testability**: keep rules in code that doesn't need a running level. When rule code is tangled with visuals or actor setup, that's a sign to separate them (see [Architecture.md, Known gaps](Architecture.md#17-known-gaps)).
 - Run the tests before committing a change to game rules. A bug fix gets a test that would have caught it.
 - **Pitfalls** found in this project's tests (add each new one here):
+  - `AreEqual` refuses floats by design (a compile-time check that points to `IsNear`). `IsNear(expected, actual, epsilon)` has only all-`float` and all-`double` overloads, so mixing them (a `double` `FVector` component with a `float` epsilon) is ambiguous and doesn't compile: keep all three of one type.
   - The C++ `AVestigePlayerState` has no ability sets; a test that needs stamina or abilities spawns `BP_PlayerState`.
   - A CQTest world's timer manager can't be ticked more than once a frame, so a test ends a tool use with `CancelAllAbilities()` instead of waiting for its timer.
   - To run a timer in a test, `++GFrameCounter; Timers.Tick(0.f); ++GFrameCounter; Timers.Tick(Seconds);` (as `TickTimers` in `VestigePassingLineTests.cpp`): a timer set since the manager's last tick only starts at its next tick, and a tick in a frame that was already ticked does nothing, so one tick never fires a timer set before it. A timer set for the next tick (`SetTimerForNextTick`) fires at the first one.
