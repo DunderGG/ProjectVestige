@@ -25,5 +25,10 @@ bool UFarmGameplayAbility_Till::CanUseOn(const FIntPoint& Tile, FVestigeFeedback
 bool UFarmGameplayAbility_Till::UseOn(const FIntPoint& Tile)
 {
 	UFarmField* Field = GetField();
-	return Field && Field->Till(Tile);
+	if (!Field || !Field->Till(Tile))
+	{
+		return false;
+	}
+	ExecuteCueAtTile(VestigeGameplayTags::GameplayCue_Farm_Till, Tile);
+	return true;
 }

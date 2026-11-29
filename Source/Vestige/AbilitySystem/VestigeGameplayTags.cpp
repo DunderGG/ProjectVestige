@@ -12,6 +12,12 @@ namespace VestigeGameplayTags
 		Data_StaminaDrain, "Vestige.Data.StaminaDrain", "The stamina each application of a drain takes, set by the caller.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_StaminaRefill, "Vestige.Data.StaminaRefill", "The stamina a refill sets, set by the caller.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		GameplayCue_Farm_Till, "GameplayCue.Farm.Till", "Cosmetic sound and effects for a successful till.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		GameplayCue_Farm_Water, "GameplayCue.Farm.Water", "Cosmetic sound and effects for a successful watering.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		GameplayCue_Farm_Harvest, "GameplayCue.Farm.Harvest", "Cosmetic sound and effects for harvesting a ripe crop.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		State_Exhausted, "Vestige.State.Exhausted", "Exhausted from a late night: the day started with less stamina.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		State_UsingTool, "Vestige.State.UsingTool", "A tool ability is active: no other tool ability can start.");

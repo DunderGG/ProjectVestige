@@ -6,6 +6,8 @@
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "AbilitySystem/VestigeStaminaSet.h"
 #include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "GameplayCueManager.h"
 #include "Components/ActorTestSpawner.h"
 #include "Content/FarmCropData.h"
 #include "Content/FarmSeedFragment.h"
@@ -68,6 +70,20 @@ namespace FarmingTests
 		 */
 		BEFORE_EACH()
 		{
+			// The cue manager is global and outlives the test world, so AFTER_EACH removes this listener again.
+			UGameplayCueManager* CueManager = UAbilitySystemGlobals::Get().GetGameplayCueManager();
+			ASSERT_THAT(IsNotNull(CueManager));
+			CueRoutedHandle = CueManager->OnGameplayCueRouted().AddLambda(
+				[this](AActor*, FGameplayTag Tag, EGameplayCueEvent::Type Event, const FGameplayCueParameters& Parameters,
+					EGameplayCueExecutionOptions)
+				{
+					if (Event == EGameplayCueEvent::Executed)
+					{
+						ExecutedCueTags.Add(Tag);
+						ExecutedCueLocations.Add(Parameters.Location);
+					}
+				});
+
 			// The stamina cost is a GE_ asset named by the game data, which the asset manager loaded at startup.
 			ASSERT_THAT(IsNotNull(UVestigeGameData::Get().GetStaminaCostEffect().Get()));
 			// The grid's field and the clock live in the game instance.
@@ -95,6 +111,27 @@ namespace FarmingTests
 			Farmer->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 			FarmingComponent = Farmer->FindComponentByClass<UFarmingComponent>();
 			ASSERT_THAT(IsNotNull(FarmingComponent));
+		}
+
+		AFTER_EACH()
+		{
+			if (UGameplayCueManager* CueManager = UAbilitySystemGlobals::Get().GetGameplayCueManager())
+			{
+				CueManager->OnGameplayCueRouted().Remove(CueRoutedHandle);
+			}
+		}
+
+		FDelegateHandle CueRoutedHandle;
+
+		/** The tag and location of every gameplay cue executed since BEFORE_EACH, in order. */
+		TArray<FGameplayTag> ExecutedCueTags;
+		TArray<FVector> ExecutedCueLocations;
+
+		/** Whether exactly one cue was executed, with this tag, at the centre of the target tile. */
+		bool ExecutedOnlyAtTargetTile(const FGameplayTag& Tag) const
+		{
+			return ExecutedCueTags.Num() == 1 && ExecutedCueTags[0] == Tag
+				&& ExecutedCueLocations[0].Equals(Grid->GetTileTransform(TargetCoordinates).GetLocation());
 		}
 
 		APlayerController* Controller = nullptr;
@@ -1668,6 +1705,93 @@ namespace FarmingTests
 
 			ASSERT_THAT(IsTrue(TargetTile()->GetWaterLevel() == WaterBefore + 1));
 			ASSERT_THAT(IsTrue(TargetTile()->IsWithered()));
+		}
+
+		TEST_METHOD(SuccessfulTillDispatchesCue)
+		{
+			Hold(TEXT("Base.Hoe"), 0);
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Till)));
+		}
+
+		TEST_METHOD(ARefusedTillDispatchesNoCue)
+		{
+			Grid->GetField()->Till(TargetCoordinates);
+			Hold(TEXT("Base.Hoe"), 0);
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+		}
+
+		TEST_METHOD(SuccessfulWaterDispatchesCue)
+		{
+			Grid->GetField()->Till(TargetCoordinates);
+			Hold(TEXT("Base.WateringCan"), 0);
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetWaterLevel() == 1));
+			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Water)));
+		}
+
+		TEST_METHOD(ARefusedWaterDispatchesNoCue)
+		{
+			Hold(TEXT("Base.WateringCan"), 0);
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Grass));
+			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+		}
+
+		TEST_METHOD(SuccessfulHarvestDispatchesCue)
+		{
+			const UFarmCropData* Crop = GrowRipeCrop();
+			ASSERT_THAT(IsNotNull(Crop));
+			Hold(TEXT("Base.Hand"), 0);
+			ExecutedCueTags.Reset();
+			ExecutedCueLocations.Reset();
+
+			HarvestAndFinish();
+
+			ASSERT_THAT(IsTrue(Inventory->GetItemCount(Crop->GetHarvestItemId()) == Crop->GetYield()));
+			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Harvest)));
+		}
+
+		TEST_METHOD(AFullBagDispatchesNoHarvestCue)
+		{
+			const UFarmCropData* Crop = GrowRipeCrop();
+			ASSERT_THAT(IsNotNull(Crop));
+			Hold(TEXT("Base.Hand"), 0);
+			const UVestigeItemData* Seed = GetBaseItem(TurnipSeedsId().PrimaryAssetName);
+			ASSERT_THAT(IsNotNull(Seed));
+			TArray<FVestigeInventorySlotSaveData> FullBag;
+			for (int32 Slot = 0; Slot < Inventory->GetSlots().Num(); ++Slot)
+			{
+				FullBag.Add({Slot, Seed->GetContentId(), Seed->GetMaxStackSize()});
+			}
+			SetBag(MoveTemp(FullBag));
+			ExecutedCueTags.Reset();
+
+			HarvestAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->IsRipe()));
+			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+		}
+
+		TEST_METHOD(ClearingAWitheredCropDispatchesNoCue)
+		{
+			WitherTargetCrop();
+			Hold(TEXT("Base.Hand"), 0);
+
+			HarvestAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
 		}
 
 		TEST_METHOD(TheGridsInteractionVolumeCoversTheFieldAndOneTileAround)

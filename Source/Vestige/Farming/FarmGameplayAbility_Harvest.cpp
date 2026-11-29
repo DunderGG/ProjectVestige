@@ -60,6 +60,9 @@ bool UFarmGameplayAbility_Harvest::UseOn(const FIntPoint& Tile)
 		return false;
 	}
 	GetInventory()->AddItem(HarvestItemId, Crop->GetYield());
+
+	ExecuteCueAtTile(VestigeGameplayTags::GameplayCue_Farm_Harvest, Tile);
+
 	ReportCleaning(LevelBefore, State->GetContamination());
 	if (bWasMutated)
 	{
