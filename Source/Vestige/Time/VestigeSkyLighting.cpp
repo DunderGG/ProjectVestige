@@ -10,9 +10,12 @@
 #include "Engine/SkyLight.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "Time/VestigeClockSettings.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "Time/VestigeSkyDomeComponent.h"
+#include "Time/VestigeTimeLog.h"
 
 namespace VestigeSkyLightingMath
 {
@@ -100,6 +103,7 @@ void AVestigeSkyLighting::BeginPlay()
 
 	Clock = UVestigeClockSubsystem::Get(GetWorld());
 	FindLights();
+	FindWorldParameters();
 	UpdateLighting();
 }
 
@@ -140,6 +144,18 @@ void AVestigeSkyLighting::FindLights()
 	}
 }
 
+void AVestigeSkyLighting::FindWorldParameters()
+{
+	if (!WorldParameters || !WorldParameters->GetScalarParameterByName(VestigeSkyLighting::NightFadeParameter))
+	{
+		VESTIGE_LOG(this, LogVestigeTime, Warning,
+			"The world parameters ({Collection}) are unset or have no scalar {Parameter}, so materials can't learn the night.",
+			GetNameSafe(WorldParameters), VestigeSkyLighting::NightFadeParameter.ToString());
+		return;
+	}
+	WorldParameterInstance = GetWorld()->GetParameterCollectionInstance(WorldParameters);
+}
+
 void AVestigeSkyLighting::UpdateLighting()
 {
 	using namespace VestigeSkyLightingMath;
@@ -149,6 +165,15 @@ void AVestigeSkyLighting::UpdateLighting()
 	// The stars follow the clock even in a level without a sun.
 	SkyDome->SetStarFade(Sky.bDaytime ? 0.f : FadeIn(Sky.Arc, StarFadeRate));
 
+	// Light fades in after sunrise and out before sunset, warm near the horizon.
+	const float Daylight = Sky.bDaytime ? FadeIn(Sky.Arc, DaylightFadeRate) : 0.f;
+
+	// Materials learn the night from the same curve, even in a level without a sun.
+	if (UMaterialParameterCollectionInstance* WorldInstance = WorldParameterInstance.Get())
+	{
+		WorldInstance->SetScalarParameterValue(VestigeSkyLighting::NightFadeParameter, 1.f - Daylight);
+	}
+
 	if (!Sun)
 	{
 		return;
@@ -156,8 +181,6 @@ void AVestigeSkyLighting::UpdateLighting()
 
 	TurnSunInSteps();
 
-	// Light fades in after sunrise and out before sunset, warm near the horizon.
-	const float Daylight = Sky.bDaytime ? FadeIn(Sky.Arc, DaylightFadeRate) : 0.f;
 	const float Brightness = FMath::Lerp(NightLightFraction, 1.f, Daylight);
 	ULightComponent* SunLight = Sun->GetLightComponent();
 	SunLight->SetIntensity(DaySunIntensity * Brightness);
