@@ -25,6 +25,8 @@ namespace VestigeGameplayTags
 
 	/** Cosmetic cue for a successfully tilled farm tile. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Farm_Till);
+	/** Cosmetic cue for planting a seed. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Farm_Plant);
 	/** Cosmetic cue for a successfully watered farm tile. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Farm_Water);
 	/** Cosmetic cue for harvesting a ripe crop. */

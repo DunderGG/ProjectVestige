@@ -13,6 +13,7 @@ namespace VestigeGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_StaminaRefill, "Vestige.Data.StaminaRefill", "The stamina a refill sets, set by the caller.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		GameplayCue_Farm_Till, "GameplayCue.Farm.Till", "Cosmetic sound and effects for a successful till.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(GameplayCue_Farm_Plant, "GameplayCue.Farm.Plant", "Cosmetic sound and effects for planting a seed.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		GameplayCue_Farm_Water, "GameplayCue.Farm.Water", "Cosmetic sound and effects for a successful watering.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(

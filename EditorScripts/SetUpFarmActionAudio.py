@@ -9,12 +9,12 @@ VestigeEditor built. From the project folder in PowerShell:
     & "<UE 5.8>/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" $Project -run=pythonscript "-script=`"$Script`"" `
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-Run EditorScripts/SetUpAudio.py first (it makes SCL_Effects) and Art/Audio/prepare_farm_recordings.py, so the ten
+Run EditorScripts/SetUpAudio.py first (it makes SCL_Effects) and Art/Audio/prepare_farm_recordings.py, so the eleven
 Art/Export/S_Farm_*.wav files exist.
 
 1. SCON_FarmActions (Max Count 2, stop oldest) and ATT_FarmActions (sphere, linear, 500 cm inner radius, 1,000 cm
    falloff) in /Game/Vestige/Audio/Mix: made if missing, their values set.
-2. The ten farm action waves in /Game/Vestige/Audio/Farming: imported if missing (or again when
+2. The eleven farm action waves in /Game/Vestige/Audio/Farming: imported if missing (or again when
    VESTIGE_REIMPORT_AUDIO is 1), sound class SCL_Effects, Retain On Load, not looping.
 3. MSS_Farm_Till and MSS_Farm_Water, MetaSound sources in the same folder, built with the MetaSound builder: a
    WaveAsset array graph input "Sounds" holding the takes, a Random Get (WaveAsset:Array) node (No Repeats 1, Seed -1,
@@ -25,9 +25,9 @@ Art/Export/S_Farm_*.wav files exist.
    (Cutoff Frequency 2,000 Hz) between the player and the output; the player's On Finished finishes the source. The
    harvest, duller and slower, with no second layer: none of the CC0 sources in Art/Audio/Sources is a dry rustle. A
    graph that differs from that is rebuilt over the asset.
-5. MSS_Farm_Till, MSS_Farm_Water, S_Farm_Harvest and MSS_Farm_ClearWithered: sound class SCL_Effects, concurrency
+5. MSS_Farm_Till, S_Farm_Plant, MSS_Farm_Water, S_Farm_Harvest and MSS_Farm_ClearWithered: sound class SCL_Effects, concurrency
    SCON_FarmActions, attenuation ATT_FarmActions.
-6. GCN_Farm_Till, GCN_Farm_Water, GCN_Farm_Harvest and GCN_Farm_ClearWithered in /Game/Vestige/Abilities: Blueprints
+6. GCN_Farm_Till, GCN_Farm_Plant, GCN_Farm_Water, GCN_Farm_Harvest and GCN_Farm_ClearWithered in /Game/Vestige/Abilities: Blueprints
    of the engine's GameplayCueNotify_Burst, each with its GameplayCue.Farm.* tag and one Burst Sound, its action's sound, with the
    default spawn condition and placement (always, at the cue's location, not attached).
 
@@ -52,6 +52,7 @@ ATTENUATION_FALLOFF_DISTANCE = 1000.0
 EXPORT_FOLDER = os.path.join(unreal.Paths.project_dir(), "Art", "Export")
 TILL_TAKES = ["S_Farm_Till_0{0}".format(take) for take in range(1, 5)]
 WATER_TAKES = ["S_Farm_Water_0{0}".format(take) for take in range(1, 6)]
+PLANT_WAVE = "S_Farm_Plant"
 HARVEST_WAVE = "S_Farm_Harvest"
 TILL_METASOUND = "MSS_Farm_Till"
 WATER_METASOUND = "MSS_Farm_Water"
@@ -74,6 +75,7 @@ CLEAR_PITCH_SHIFT_SEMITONES = -4.0
 CLEAR_CUTOFF_HZ = 2000.0
 NOTIFIES = (
     ("GCN_Farm_Till", "GameplayCue.Farm.Till", FARMING_FOLDER + "/" + TILL_METASOUND),
+    ("GCN_Farm_Plant", "GameplayCue.Farm.Plant", FARMING_FOLDER + "/" + PLANT_WAVE),
     ("GCN_Farm_Water", "GameplayCue.Farm.Water", FARMING_FOLDER + "/" + WATER_METASOUND),
     ("GCN_Farm_Harvest", "GameplayCue.Farm.Harvest", FARMING_FOLDER + "/" + HARVEST_WAVE),
     ("GCN_Farm_ClearWithered", "GameplayCue.Farm.ClearWithered", FARMING_FOLDER + "/" + CLEAR_METASOUND),
@@ -503,11 +505,12 @@ def main():
     attenuation = set_up_attenuation()
     till_waves = [set_up_wave(name, effects) for name in TILL_TAKES]
     water_waves = [set_up_wave(name, effects) for name in WATER_TAKES]
+    plant = set_up_wave(PLANT_WAVE, effects)
     harvest = set_up_wave(HARVEST_WAVE, effects)
     till = set_up_metasound(TILL_METASOUND, till_waves)
     water = set_up_metasound(WATER_METASOUND, water_waves)
     clear_withered = set_up_clear_withered(harvest)
-    for sound in (till, water, harvest, clear_withered):
+    for sound in (till, plant, water, harvest, clear_withered):
         set_mix(sound, effects, concurrency, attenuation)
     for name, tag_name, sound_path in NOTIFIES:
         set_up_notify(name, tag_name, sound_path)
