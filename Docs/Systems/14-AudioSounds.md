@@ -11,21 +11,21 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Sound | Trigger | Mood | Notes |
 | --- | --- | --- | --- |
 | `S_Water_FillCan` | The can fills at the well (`Water.CanFilled`, `Water.WellRanDry`) | A short slosh with small bubbles | Script-made. Play-tested 2026-11-21: right level and timing, but it sounds artificial, with a metallic cling at the start. A replacement is todo below |
-| `S_Morning_Slept` | Waking after sleeping (`Day.Slept` and its `LastDay` and `NewSeason` rows) | Light, gentle bell arpeggio | CC0 bell arpeggio, raised a semitone and brightened |
-| `S_Morning_StayedUp` | A morning after staying up all night (`Day.StayedUp` and its `LastDay` and `NewSeason` rows) | The same bells, plainer and heavier | The original CC0 bell arpeggio |
+| `MSS_Farm_Till` | The hoe tills a tile (`GameplayCue.Farm.Till`) | Earthy, short | Four shovel-dirt takes. Listening check passed |
+| `MSS_Farm_Water` | The can waters a tile (`GameplayCue.Farm.Water`) | A light pour, soft across repeated use | Five watering takes. Listening check passed |
+| `S_Farm_Harvest` | A ripe crop goes into the bag (`GameplayCue.Farm.Harvest`) | A short, satisfying pull | CC0 Pull Plant recording. Listening check passed |
+| `MSS_Farm_ClearWithered` | The bare hand clears a withered crop (`GameplayCue.Farm.ClearWithered`) | A dry, dull pull | A lower, filtered version of the harvest take. Listening check passed |
+| `S_Morning_Slept` | Waking after sleeping (`Day.Slept` and its `LastDay` and `NewSeason` rows) | Light, gentle bell arpeggio | CC0 bell arpeggio, raised a semitone and brightened. Listening check passed |
+| `S_Morning_StayedUp` | A morning after staying up all night (`Day.StayedUp` and its `LastDay` and `NewSeason` rows) | The same bells, plainer and heavier | The original CC0 bell arpeggio. Listening check passed |
 | `S_Shop_Purchase` | A purchase succeeds (`Shop.Bought`, `Shop.BoughtIntoBag`) | Soft, rising, quietly pleased | Script-made. Listening check passed 2026-11-28 |
 | `S_Shop_InsufficientFunds` | A purchase refused for money (`Shop.NotEnoughMoney`) | Quieter and lower, settling down; no alarm or buzz | Script-made. Listening check passed 2026-11-28 |
-| `MSS_Money_CountTick` | One tick per change of the Coins line's number as it counts the bin's payout up (at most one every 60 ms, the last always), played by `WBP_Money` (`CountTickSound`), never by a feedback row | A short, light coin clink, a little different each time; not a jackpot; heard through the morning bell but under it | Four takes of a real coin clink with its ring (265 to 400 ms, ringing out into silence, up to eight overlapping at the fastest ticks), from syncopika's CC0 recording, picked without repeats at a random pitch. Listening check pending |
+| `MSS_Money_CountTick` | One tick per change of the Coins line's number as it counts the bin's payout up (at most one every 60 ms, the last always), played by `WBP_Money` (`CountTickSound`), never by a feedback row | A short, light coin clink, a little different each time; not a jackpot; heard through the morning bell but under it | Four takes of a real coin clink with its ring (265 to 400 ms, ringing out into silence, up to eight overlapping at the fastest ticks), from syncopika's CC0 recording, picked without repeats at a random pitch. Listening check passed |
 
 ## Todo
 
 | Sound | Trigger | Mood | Batch | Notes |
 | --- | --- | --- | --- | --- |
-| Till | The hoe breaks a tile | Earthy, short | Core action sounds | Four CC0 shovel-dirt clips prepared; MetaSound and cue assets await import/assignment |
 | Plant | A seed goes into a tilled tile | Small and soft | Core action sounds | |
-| Water | The can waters a tile | A light pour, soft across repeated use | Core action sounds | Five short rotating clips prepared from CC0 watering recording at -12 dBFS; awaiting listening check, import and gameplay cue |
-| Harvest | A ripe crop is picked | A satisfying pull, a little rewarding | Core action sounds | Short CC0 Pull Plant recording prepared; awaiting listening check, import and gameplay cue |
-| Clear | A dead or empty crop is cleared | Dry, a little dull | Farming and interaction cues | |
 | Refused action | A player-visible failure the text alone makes easy to miss | Restrained; never on every held-key retry | Farming and interaction cues | |
 | Well splash, replaced | As `S_Water_FillCan` | Water into a tin can, without the metallic cling | Water and equipment | |
 | Drawing water | Drawing from the well, and from the dirty-water source once it exists, if it sounds different | Wet, mechanical | Water and equipment | |
