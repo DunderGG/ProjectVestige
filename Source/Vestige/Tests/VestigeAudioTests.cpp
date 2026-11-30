@@ -53,8 +53,27 @@ namespace VestigeAudioTests
 	constexpr double FarmInnerRadiusCm = 500.0;
 	constexpr float FarmFalloffCm = 1000.0f;
 
+	const TCHAR* const MoneyAudioFolder = TEXT("/Game/Vestige/Audio/Money");
+	const TCHAR* const MoneyTickTakeNames[] = {
+		TEXT("S_Money_CountTick_01"), TEXT("S_Money_CountTick_02"), TEXT("S_Money_CountTick_03"), TEXT("S_Money_CountTick_04")};
+
 	TEST_CLASS(Audio, "Vestige")
 	{
+		// The coin takes ring quietly at 9 to 15 kHz, which the project's perceptual codec (Bink Audio) rebuilt with an error
+		// only 3 to 10 dB under the ring, heard as short, synthetic coins (2026-11-30): they are imported uncompressed.
+		TEST_METHOD(ThePayoutTickTakesAreUncompressed)
+		{
+			for (const TCHAR* Name : MoneyTickTakeNames)
+			{
+				const FString Path = FString::Printf(TEXT("%s/%s.%s"), MoneyAudioFolder, Name, Name);
+				const USoundWave* Wave = LoadObject<USoundWave>(nullptr, *Path);
+				ASSERT_THAT(IsNotNull(Wave));
+
+				// The wave's own setting, not the project default it would resolve to.
+				ASSERT_THAT(IsTrue(Wave->GetSoundAssetCompressionTypeEnum() == ESoundAssetCompressionType::PCM, Path));
+			}
+		}
+
 		TEST_METHOD(TheFilledCanSplashes)
 		{
 			const UClass* GameModeClass = LoadClass<AGameModeBase>(nullptr, GameModePath);
