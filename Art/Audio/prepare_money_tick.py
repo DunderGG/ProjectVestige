@@ -9,14 +9,15 @@
 Uses only Python's standard library. The source, Art/Audio/Sources/coinsounds011015.wav ("coin sounds" by syncopika,
 OpenGameArt, CC0), is twenty seconds of real coins clinking, recorded by its author. Four single clinks are cut from
 it with their ring: each is one that the recording lets ring out before the next coin sounds, quiet before its onset,
-and its take ends once the ring has fallen about 30 to 40 dB, 150 to 180 ms after the onset, with a 40 ms fade over
-what is left. A take is at most 200 ms, 212 ms at the MetaSound's lowest pitch (-1 semitone), so at the payout's 60 ms
-minimum interval at most four takes sound at once (five for a moment when the count's last tick follows the one before
-it closely); the newest is always the loudest, since the older ones are already in their ring, so overlapping ticks
-pile up rather than wash together. Each take is high-passed at 400 Hz (the recording's handling rumble; the clink's
-energy is at 5 to 15 kHz), resampled from 44.1 to 48 kHz with a windowed sinc (linear interpolation would fold images
-of the 9 kHz ring back under 24 kHz), faded and set to the same RMS over its first 20 ms (the clinks' peaks differ more
-than their loudness does), with a ceiling on the peak. Outputs are mono 48 kHz, 16-bit PCM. Edit the
+and its take runs until the ring has fallen into the recording's noise floor, 43 to 46 dB under the onset, and on into
+that floor, 265 to 400 ms after the onset, with a 150 ms fade over the end. A take is at most 420 ms, 445 ms at the
+MetaSound's lowest pitch (-1 semitone), so at the payout's 60 ms minimum interval up to eight takes sound at once; the
+newest is always the loudest, since the older ones are already in their ring or their quiet tail, so overlapping ticks
+pile up into a shower of coins rather than a wash. Each take is high-passed at 400 Hz (the recording's handling
+rumble; the clink's energy is at 5 to 15 kHz), resampled from 44.1 to 48 kHz with a windowed sinc (linear
+interpolation would fold images of the 9 kHz ring back under 24 kHz), faded and set to the same RMS over its first
+20 ms (the clinks' peaks differ more than their loudness does), with a ceiling on the peak. Outputs are mono 48 kHz,
+16-bit PCM. Edit the
 regions or processing here, then rerun.
 """
 
@@ -30,18 +31,20 @@ import wave
 SAMPLE_RATE = 48000
 SOURCE = "coinsounds011015.wav"
 # Each take: (output name, onset in the source in seconds, length after the onset in seconds). The onsets are the
-# clinks' first transients; each length ends the take once its ring has fallen 30 to 40 dB, before the next coin of
-# the recording sounds (the fourth one before a coin 155 ms after it). The rings: near 9.3 and 10.1 kHz in the first,
-# 9.3 kHz in the second, 9.3 and 15.4 kHz in the third, 11.5 kHz in the fourth.
+# clinks' first transients; each ring falls into the noise floor 150 to 250 ms after its onset, and each length ends the
+# take before the next coin of the recording that is louder than a faint tap: the first one 25 ms before a coin, the
+# fourth one past a tap 25 dB under its onset, 157 ms after it. (The recording holds a near copy of the second clink at
+# 10.157 s, which is not used, so no two takes are the same.) The rings: near 9.3 and 10.1 kHz in the first, 9.5 kHz in
+# the second, 9.3 and 15.4 kHz in the third, 11.5 kHz in the fourth.
 TAKES = (
-	("S_Money_CountTick_01.wav", 0.9015, 0.170),
-	("S_Money_CountTick_02.wav", 2.2797, 0.150),
-	("S_Money_CountTick_03.wav", 2.7177, 0.180),
-	("S_Money_CountTick_04.wav", 18.6816, 0.150),
+	("S_Money_CountTick_01.wav", 0.9015, 0.265),
+	("S_Money_CountTick_02.wav", 8.8677, 0.390),
+	("S_Money_CountTick_03.wav", 2.7177, 0.400),
+	("S_Money_CountTick_04.wav", 18.6816, 0.400),
 )
 PRE_ROLL_SECONDS = 0.0015
 FADE_IN_SECONDS = 0.0008
-FADE_OUT_SECONDS = 0.040
+FADE_OUT_SECONDS = 0.150
 HIGH_PASS_HZ = 400.0
 # Each take's RMS over its first 20 ms, and the most its peak may reach. The morning bell it plays with
 # (S_Morning_Slept, through the same class) peaks at -4.5 dBFS with an RMS of -18.8 dBFS, so the ticks stay under it:
@@ -51,9 +54,9 @@ TARGET_RMS_DBFS = -28.0
 RMS_SECONDS = 0.020
 RMS_TOLERANCE_DB = 0.15
 MAX_PEAK_DBFS = -8.0
-# At most 200 ms: four 60 ms tick intervals hold a take even at -1 semitone, so no more than four sound at once.
-MIN_SECONDS = 0.140
-MAX_SECONDS = 0.200
+# At most 420 ms: eight 60 ms tick intervals hold a take even at -1 semitone, so no more than eight sound at once.
+MIN_SECONDS = 0.250
+MAX_SECONDS = 0.420
 MAX_DC_OFFSET = 0.002
 MAX_EDGE_SAMPLE = 0.002
 SINC_HALF_WIDTH = 32
