@@ -12,7 +12,9 @@ UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/Se
    the asset's package.
 2. Imports the four coin takes S_Money_CountTick_01 to _04 (/Game/Vestige/Audio/Money) from Art/Export (run
    Art/Audio/prepare_money_tick.py first) if missing, or again when VESTIGE_REIMPORT_AUDIO is 1: sound class SCL_Effects
-   (run EditorScripts/SetUpAudio.py first), Retain On Load, not looping. Then builds MSS_Money_CountTick in the same
+   (run EditorScripts/SetUpAudio.py first), Retain On Load, not looping, and uncompressed (PCM): the project's perceptual
+   codec rebuilt their quiet 9 to 15 kHz ring with an error 3 to 10 dB under it, heard as short, synthetic coins
+   (Docs/Systems/14-Audio.md, the payout tick). Then builds MSS_Money_CountTick in the same
    folder, the payout count's tick, with the MetaSound builder: a one-shot mono source whose WaveAsset array graph input
    "Sounds" holds the takes, picked by a Random Get (WaveAsset:Array) node (No Repeats 1, Seed -1, Enable Shared State
    on, as in MSS_Farm_Till) on On Play and played once by a mono Wave Player whose Pitch Shift is a Random (Float)
@@ -314,7 +316,8 @@ def import_take(name, effects):
         raise RuntimeError(path + ' is not a SoundWave')
     changed = False
     for property_name, value in (('sound_class_object', effects), ('looping', False),
-                                 ('loading_behavior', unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD)):
+                                 ('loading_behavior', unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD),
+                                 ('sound_asset_compression_type', unreal.SoundAssetCompressionType.PCM)):
         if wave.get_editor_property(property_name) != value:
             wave.set_editor_property(property_name, value)
             changed = True
@@ -324,7 +327,7 @@ def import_take(name, effects):
     log('fact:', name, wave.get_class().get_name(), ',', wave.get_editor_property('num_channels'),
         'channel(s), %.3f s, looping' % wave.get_editor_property('duration'), wave.get_editor_property('looping'),
         ', class', wave.get_editor_property('sound_class_object').get_name(), ', loading',
-        wave.get_editor_property('loading_behavior'))
+        wave.get_editor_property('loading_behavior'), ', compression', wave.get_editor_property('sound_asset_compression_type'))
     return wave
 
 
