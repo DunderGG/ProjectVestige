@@ -32,14 +32,6 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
-### A sun and a moon, 2026-11-30
-
-One light was both sun and moon, so at 20:00 and 06:00 it jumped across the sky (your note on the old "Dusk and dawn" check). Now the sun sets below the horizon and rises from it, the moon is its own light opposite the sun, and the stars and the evening glow follow how far down the sun is. The rules are automated (`Vestige.SkyLighting.*`, `Vestige.Level.TheFarmSkyLetsTheSunSet`). Off-screen runs of L_Farm showed no step in the sky's colour from 19:50 to 21:20 and 04:40 to 05:58 (stills in `Saved/AgentWork/sun-and-moon/shots/`, not committed). What is left is how it looks and feels. **For the milestone 2 play-test.** Look at the commit "Give the sky a sun and a moon that set below the horizon" if something is wrong.
-
-- [ ] **Dusk** (why a person: feel): `SkipToTime 1930`, then watch to about 21:30 facing the sunset: the sun sinks into the horizon, the sky reddens and darkens with no step, the stars come out and the moon rises opposite and shows as a clear, round, softly glowing disk (look up at it at 21:00 and again at 23:00). The hand-over of the shadows at about 20:08 shouldn't draw the eye.
-- [ ] **Dawn** (why a person: feel): `SkipToTime 0430` and watch to the end of the night: the reverse, with the sun coming up out of the horizon, and the sky never jumping.
-- [ ] **Evening light and the night** (why a person: looks): late afternoon (16:00 to 20:00) isn't washed out now that the sun no longer fades before sunset, and 23:00 is still properly dark.
-
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).
