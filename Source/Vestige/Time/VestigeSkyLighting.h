@@ -9,6 +9,7 @@
 
 class ADirectionalLight;
 class ASkyLight;
+class UDirectionalLightComponent;
 class UMaterialParameterCollection;
 class UMaterialParameterCollectionInstance;
 class UPostProcessComponent;
@@ -19,13 +20,24 @@ namespace VestigeSkyLighting
 {
 	/** The scalar parameter of MPC_World that is 0 in daylight and 1 at night. Only the sky lighting writes it. */
 	inline const FName NightFadeParameter(TEXT("NightFade"));
+
+	/** How far below the horizon the sun is, in degrees, when the shadows pass from the sun to the moon (and back at dawn). */
+	inline constexpr float ShadowHandoverDepthDegrees = 2.f;
+
+	/** The sky atmosphere's lights: the sun is the first, the moon the second. */
+	inline constexpr int32 SunAtmosphereLightIndex = 0;
+	inline constexpr int32 MoonAtmosphereLightIndex = 1;
+
+	/** The moon's forward shading priority; the sun keeps the engine's 0. The light that casts shadows has the higher one. */
+	inline constexpr int32 MoonForwardShadingPriority = 1;
 }
 
 /**
- * The lighting of a level whose sky follows the time of day: turns the sun (the moon at night), dims the sky light and
- * darkens the exposure at night, to match the game's clock (UVestigeClockSubsystem) and its hours of sunrise and sunset. Presentation only: it reads the clock
- * and never changes it. Place one in each such level; a level without one (an interior) keeps its lights as placed. The sky
- * atmosphere and clouds are ordinary placed actors that follow the sun on their own.
+ * The lighting of a level whose sky follows the time of day: turns the sun, which sets below the horizon, and the moon
+ * opposite it, dims the sky light and darkens the exposure at night, to match the game's clock (UVestigeClockSubsystem)
+ * and its hours of sunrise and sunset. Presentation only: it reads the clock and never changes it. Place one in each such
+ * level; a level without one (an interior) keeps its lights as placed. The sky atmosphere and clouds are ordinary placed
+ * actors that follow the sun on their own.
  */
 UCLASS()
 class AVestigeSkyLighting : public AActor
@@ -35,11 +47,14 @@ class AVestigeSkyLighting : public AActor
 public:
 	AVestigeSkyLighting();
 
-	/**
-	 * Where the clock puts the sun now, or the moon at night. The sun itself turns to it in steps of SunStepDegrees, so
-	 * it can be up to a step behind.
-	 */
+	/** Where the clock puts the sun now. The sun itself turns to it in steps of SunStepDegrees, so it can be up to a step behind. */
 	FRotator GetSunRotation() const;
+
+	/** Where the clock puts the moon now: the sun's direction reversed. The moon turns to it in steps too. */
+	FRotator GetMoonRotation() const;
+
+	/** The moon, a light of this actor. */
+	const UDirectionalLightComponent* GetMoonLight() const { return MoonLight; }
 
 	/** Smallest turn of the sun, in degrees. */
 	float GetSunStepDegrees() const { return SunStepDegrees; }
@@ -64,8 +79,17 @@ private:
 	void FindWorldParameters();
 	void UpdateLighting();
 
-	/** Turns the sun to GetSunRotation once it is at least SunStepDegrees away from it. */
-	void TurnSunInSteps();
+	/** Logs a warning and sets bSunSetsInAtmosphere false when the sun isn't atmosphere light 0 or the level has no sky atmosphere. */
+	void CheckSunSetsInAtmosphere();
+
+	/** Gives the moon the placed sun's light settings (the size of its disk, shadow settings and so on) and MoonColor. */
+	void CopySunSettingsToMoon();
+
+	/** Turns the sun, sets its colour, and says whether it casts shadows and shows, for the sun at Elevation degrees. */
+	void UpdateSun(float Elevation);
+
+	/** Turns the moon and sets its strength and visibility, for the sun at Elevation degrees. */
+	void UpdateMoon(float Elevation);
 
 	/** Light moved with the time of day. Left empty, the first DirectionalLight in the level is used. */
 	UPROPERTY(EditAnywhere, Category = "Lighting", meta = (AllowPrivateAccess = "true"))
@@ -88,7 +112,7 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Lighting", meta = (AllowPrivateAccess = "true", ClampMin = 0, ClampMax = 5))
 	float SunStepDegrees = 0.05f;
 
-	/** Share of the daytime light intensity left at night, for moonlight. */
+	/** The moon's strength as a share of the sun's placed intensity. */
 	UPROPERTY(EditAnywhere, Category = "Lighting", meta = (AllowPrivateAccess = "true", ClampMin = 0, ClampMax = 1))
 	float NightLightFraction = 0.03f;
 
@@ -103,7 +127,7 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Lighting", meta = (AllowPrivateAccess = "true"))
 	FLinearColor SunriseColor = FLinearColor(1.f, 0.55f, 0.3f);
 
-	/** Color of the directional light at night, when it stands in for the moon. */
+	/** Color of the moon's light. */
 	UPROPERTY(EditAnywhere, Category = "Lighting", meta = (AllowPrivateAccess = "true"))
 	FLinearColor MoonColor = FLinearColor(0.5f, 0.6f, 1.f);
 
@@ -117,6 +141,10 @@ private:
 	/** Covers the whole level and darkens the exposure at night. */
 	UPROPERTY(VisibleAnywhere, Category = "Lighting")
 	TObjectPtr<UPostProcessComponent> NightPostProcess;
+
+	/** The moon: the sky atmosphere's second light, lit only while the sun's shadows have passed to it. Set up in BeginPlay from the sun. */
+	UPROPERTY(VisibleAnywhere, Category = "Lighting")
+	TObjectPtr<UDirectionalLightComponent> MoonLight;
 
 	/** Draws the sky, with the stars. Its material is set on the placed actor (slot 0). */
 	UPROPERTY(VisibleAnywhere, Category = "Lighting")
@@ -133,4 +161,7 @@ private:
 	float DaySunIntensity = 0.f;
 	FLinearColor DaySunColor = FLinearColor::White;
 	float DaySkyIntensity = 0.f;
+
+	/** False when the sun can't set through a sky atmosphere; it is then hidden at the shadow hand-over. */
+	bool bSunSetsInAtmosphere = true;
 };

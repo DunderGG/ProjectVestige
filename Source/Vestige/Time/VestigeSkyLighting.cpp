@@ -3,8 +3,10 @@
 
 #include "Time/VestigeSkyLighting.h"
 
+#include "Components/DirectionalLightComponent.h"
 #include "Components/LightComponent.h"
 #include "Components/PostProcessComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkyLight.h"
@@ -12,6 +14,7 @@
 #include "EngineUtils.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Time/VestigeClockSettings.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "Time/VestigeSkyDomeComponent.h"
@@ -21,67 +24,89 @@ namespace VestigeSkyLightingMath
 {
 	constexpr float HoursPerDay = 24.f;
 
-	/** Sun elevation at sunrise and sunset, in degrees: a little above the horizon, for long shadows rather than darkness. */
-	constexpr float MinSunElevation = 5.f;
+	/** The sun's path is a half turn of yaw by day and another by night, in degrees. */
+	constexpr float HalfTurnYaw = 180.f;
 
-	/** How far the sun turns between sunrise and sunset, and the moon between sunset and sunrise, in degrees of yaw. */
-	constexpr float SunArcYaw = 180.f;
+	/** The deepest the sun may sink at night, in degrees, however short the day is. */
+	constexpr float MaxNightDepthDegrees = 80.f;
 
-	// How soon each effect reaches full strength as the sun or moon rises: 3 means a third of the way to its highest point.
-	constexpr float DaylightFadeRate = 3.f;
-	constexpr float WarmColorFadeRate = 2.f;
-	constexpr float NightExposureFadeRate = 6.f;
+	// Thresholds, in degrees of the sun's elevation S (negative below the horizon).
 
-	/** Stars reach full at a quarter of the moon's arc: about 48 game minutes after sunset, once the night has darkened. */
-	constexpr float StarFadeRate = 4.f;
+	/** The sun is fully its warm colour at or below the horizon and fully its placed colour from this elevation up. */
+	constexpr float WarmColorFullElevation = 35.f;
 
-	/** 0 at the horizon (Arc 0), rising to 1 once Arc reaches 1 / Rate. */
-	float FadeIn(float Arc, float Rate)
+	/** Below this depth the sun is hidden: astronomical twilight, no glow left from it in the atmosphere. */
+	constexpr float SunHiddenDepthDegrees = 18.f;
+
+	/** Stars are full, and the moon at full strength, at this depth: the end of nautical twilight. */
+	constexpr float TwilightDepthDegrees = 12.f;
+
+	/** The sky light and NightFade are at full daylight from this elevation. */
+	constexpr float DaylightFullElevation = 25.f;
+
+	/** The night exposure is full at this depth. */
+	constexpr float NightExposureFullDepthDegrees = 8.f;
+
+	/** Where the sun is on its path: its elevation above the horizon (negative below) and its yaw from the placed yaw. */
+	struct FSunPath
 	{
-		return FMath::Clamp(Arc * Rate, 0.f, 1.f);
-	}
-
-	/** Where the sun is on its path across the sky by day, or the moon by night. */
-	struct FSkyPosition
-	{
-		bool bDaytime = true;
-
-		/** 0 when it rises to 1 when it sets. */
-		float Progress = 0.f;
-
-		/** 0 at the horizon to 1 at its highest point. */
-		float Arc = 0.f;
+		float Elevation = 0.f;
+		float Yaw = 0.f;
 	};
 
-	/** The sun arcs across the sky from sunrise to sunset, and the moon takes the same path from sunset to sunrise. */
-	FSkyPosition GetSkyPosition(float TimeOfDay, float SunriseHour, float SunsetHour)
+	/**
+	 * The sun rises at SunriseHour, climbs to MaxElevation, sets at SunsetHour and goes on below the horizon, at the same
+	 * speed where it crosses it, to its deepest at the night's middle. The yaw turns half a turn by day and half by night.
+	 */
+	FSunPath GetSunPath(float TimeOfDay, float SunriseHour, float SunsetHour, float MaxElevation)
 	{
 		const float Hour = FMath::Fmod(TimeOfDay, HoursPerDay);
 		const float DayLength = SunsetHour - SunriseHour;
-		const float HoursSinceSunset = FMath::Fmod(Hour - SunsetHour + HoursPerDay, HoursPerDay);
+		const float NightLength = HoursPerDay - DayLength;
+		const bool bDaytime = Hour >= SunriseHour && Hour < SunsetHour;
 
-		FSkyPosition Position;
-		Position.bDaytime = Hour >= SunriseHour && Hour < SunsetHour;
-		Position.Progress = Position.bDaytime ? (Hour - SunriseHour) / DayLength : HoursSinceSunset / (HoursPerDay - DayLength);
-		Position.Arc = FMath::Sin(Position.Progress * PI);
-		return Position;
+		FSunPath Path;
+		if (bDaytime)
+		{
+			const float DayProgress = (Hour - SunriseHour) / DayLength;
+			Path.Elevation = MaxElevation * FMath::Sin(DayProgress * PI);
+			Path.Yaw = HalfTurnYaw * DayProgress;
+			return Path;
+		}
+
+		const float NightDepth = FMath::Min(MaxElevation * NightLength / DayLength, MaxNightDepthDegrees);
+		const float NightProgress = FMath::Fmod(Hour - SunsetHour + HoursPerDay, HoursPerDay) / NightLength;
+		Path.Elevation = -NightDepth * FMath::Sin(NightProgress * PI);
+		Path.Yaw = HalfTurnYaw + HalfTurnYaw * NightProgress;
+		return Path;
 	}
 
-	/** Where the sun or moon is at the clock's time, or at the start of the day without a clock (outside a game). */
-	FSkyPosition GetSkyPosition(const UVestigeClockSubsystem* Clock)
+	/** Where the sun is at the clock's time, or at the start of the day without a clock (outside a game). */
+	FSunPath GetSunPath(const UVestigeClockSubsystem* Clock, float MaxElevation)
 	{
 		if (!Clock)
 		{
 			const UVestigeClockSettings& Settings = UVestigeClockSettings::Get();
-			return GetSkyPosition(Settings.GetDayStartHour(), Settings.GetSunriseHour(), Settings.GetSunsetHour());
+			return GetSunPath(Settings.GetDayStartHour(), Settings.GetSunriseHour(), Settings.GetSunsetHour(), MaxElevation);
 		}
-		return GetSkyPosition(Clock->GetTimeOfDay(), Clock->GetSunriseHour(), Clock->GetSunsetHour());
+		return GetSunPath(Clock->GetTimeOfDay(), Clock->GetSunriseHour(), Clock->GetSunsetHour(), MaxElevation);
+	}
+
+	/** Turns Component to Target once it is at least StepDegrees away from it. */
+	void TurnInSteps(USceneComponent& Component, const FRotator& Target, float StepDegrees)
+	{
+		// After a jump in the clock (a new day, a loaded save) a light is usually far behind, so it follows on the next frame.
+		const double DegreesBehind = FMath::RadiansToDegrees(Component.GetComponentQuat().AngularDistance(Target.Quaternion()));
+		if (DegreesBehind >= StepDegrees)
+		{
+			Component.SetWorldRotation(Target);
+		}
 	}
 }
 
 AVestigeSkyLighting::AVestigeSkyLighting()
 {
-	// Ticks to follow the clock: brightness, colour and exposure change every frame, the sun turns in steps.
+	// Ticks to follow the clock: brightness, colour and exposure change every frame, the lights turn in steps.
 	PrimaryActorTick.bCanEverTick = true;
 
 	NightPostProcess = CreateDefaultSubobject<UPostProcessComponent>(TEXT("NightPostProcess"));
@@ -92,6 +117,18 @@ AVestigeSkyLighting::AVestigeSkyLighting()
 
 	SkyDome = CreateDefaultSubobject<UVestigeSkyDomeComponent>(TEXT("SkyDome"));
 	SkyDome->SetupAttachment(RootComponent);
+
+	// The moon is the sky atmosphere's second light, and the forward light while it casts the shadows (priority above the sun's).
+	MoonLight = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("MoonLight"));
+	MoonLight->SetupAttachment(RootComponent);
+	MoonLight->SetUsingAbsoluteRotation(true);
+	MoonLight->SetMobility(EComponentMobility::Movable);
+	MoonLight->SetAtmosphereSunLight(true);
+	MoonLight->SetAtmosphereSunLightIndex(VestigeSkyLighting::MoonAtmosphereLightIndex);
+	MoonLight->SetForwardShadingPriority(VestigeSkyLighting::MoonForwardShadingPriority);
+	MoonLight->SetIntensity(0.f);
+	MoonLight->SetCastShadows(true);
+	MoonLight->SetVisibility(false);
 
 	// The dome is 2,000 km across; it must not stretch the level's bounds or the editor's focus.
 	bRelevantForLevelBounds = false;
@@ -137,11 +174,56 @@ void AVestigeSkyLighting::FindLights()
 		SunYaw = Sun->GetActorRotation().Yaw;
 		DaySunIntensity = SunLight->Intensity;
 		DaySunColor = SunLight->GetLightColor();
+		CheckSunSetsInAtmosphere();
+		CopySunSettingsToMoon();
 	}
 	if (SkyLight)
 	{
 		DaySkyIntensity = SkyLight->GetLightComponent()->Intensity;
 	}
+}
+
+void AVestigeSkyLighting::CheckSunSetsInAtmosphere()
+{
+	const UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun->GetLightComponent());
+	const bool bIsAtmosphereSun =
+		SunLight && SunLight->bAtmosphereSunLight && SunLight->AtmosphereSunLightIndex == VestigeSkyLighting::SunAtmosphereLightIndex;
+	const bool bHasAtmosphere = bool(TActorIterator<ASkyAtmosphere>(GetWorld()));
+
+	bSunSetsInAtmosphere = bIsAtmosphereSun && bHasAtmosphere;
+	if (!bSunSetsInAtmosphere)
+	{
+		VESTIGE_LOG(this, LogVestigeTime, Warning,
+			"The sun can't set through an atmosphere (atmosphere sun light 0: {IsAtmosphereSun}, sky atmosphere in the level: {HasAtmosphere}), so it is hidden at the shadow hand-over.",
+			bIsAtmosphereSun, bHasAtmosphere);
+	}
+}
+
+void AVestigeSkyLighting::CopySunSettingsToMoon()
+{
+	const UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun->GetLightComponent());
+	if (!SunLight)
+	{
+		return;
+	}
+
+	MoonLight->SetLightColor(MoonColor);
+	MoonLight->SetLightSourceAngle(SunLight->LightSourceAngle);
+	MoonLight->SetLightSourceSoftAngle(SunLight->LightSourceSoftAngle);
+	MoonLight->SetTemperature(SunLight->Temperature);
+	MoonLight->SetUseTemperature(SunLight->bUseTemperature);
+	MoonLight->SetIndirectLightingIntensity(SunLight->IndirectLightingIntensity);
+	MoonLight->SetVolumetricScatteringIntensity(SunLight->VolumetricScatteringIntensity);
+	MoonLight->SetSpecularScale(SunLight->SpecularScale);
+	MoonLight->SetShadowBias(SunLight->ShadowBias);
+	MoonLight->SetShadowSlopeBias(SunLight->ShadowSlopeBias);
+	MoonLight->SetDynamicShadowDistanceMovableLight(SunLight->DynamicShadowDistanceMovableLight);
+	MoonLight->SetDynamicShadowCascades(SunLight->DynamicShadowCascades);
+
+	// The engine has no setter for the contact shadow.
+	MoonLight->ContactShadowLength = SunLight->ContactShadowLength;
+	MoonLight->ContactShadowLengthInWS = SunLight->ContactShadowLengthInWS;
+	MoonLight->MarkRenderStateDirty();
 }
 
 void AVestigeSkyLighting::FindWorldParameters()
@@ -158,15 +240,17 @@ void AVestigeSkyLighting::FindWorldParameters()
 
 void AVestigeSkyLighting::UpdateLighting()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(VestigeSkyLighting_UpdateLighting);
 	using namespace VestigeSkyLightingMath;
 
-	const FSkyPosition Sky = GetSkyPosition(Clock.Get());
+	// Everything follows the sun's elevation in degrees, negative below the horizon.
+	const float Elevation = GetSunPath(Clock.Get(), MaxSunElevation).Elevation;
+	const float Depth = -Elevation;
 
 	// The stars follow the clock even in a level without a sun.
-	SkyDome->SetStarFade(Sky.bDaytime ? 0.f : FadeIn(Sky.Arc, StarFadeRate));
+	SkyDome->SetStarFade(FMath::Clamp(Depth / TwilightDepthDegrees, 0.f, 1.f));
 
-	// Light fades in after sunrise and out before sunset, warm near the horizon.
-	const float Daylight = Sky.bDaytime ? FadeIn(Sky.Arc, DaylightFadeRate) : 0.f;
+	const float Daylight = FMath::Clamp((Elevation + TwilightDepthDegrees) / (DaylightFullElevation + TwilightDepthDegrees), 0.f, 1.f);
 
 	// Materials learn the night from the same curve, even in a level without a sun.
 	if (UMaterialParameterCollectionInstance* WorldInstance = WorldParameterInstance.Get())
@@ -179,40 +263,58 @@ void AVestigeSkyLighting::UpdateLighting()
 		return;
 	}
 
-	TurnSunInSteps();
-
-	const float Brightness = FMath::Lerp(NightLightFraction, 1.f, Daylight);
-	ULightComponent* SunLight = Sun->GetLightComponent();
-	SunLight->SetIntensity(DaySunIntensity * Brightness);
-	SunLight->SetLightColor(Sky.bDaytime ? FMath::Lerp(SunriseColor, DaySunColor, FadeIn(Sky.Arc, WarmColorFadeRate)) : MoonColor);
+	UpdateSun(Elevation);
+	UpdateMoon(Elevation);
 
 	if (SkyLight)
 	{
-		SkyLight->GetLightComponent()->SetIntensity(DaySkyIntensity * Brightness);
+		SkyLight->GetLightComponent()->SetIntensity(DaySkyIntensity * FMath::Lerp(NightLightFraction, 1.f, Daylight));
 	}
 
-	// Darken the exposure over the first part of the night and ease it off again toward sunrise,
-	// so daytime, mornings and evenings keep the normal exposure.
-	const float Darkness = Sky.bDaytime ? 0.f : FadeIn(Sky.Arc, NightExposureFadeRate);
-	NightPostProcess->Settings.AutoExposureBias = NightExposureBias * Darkness;
+	// Darken the exposure through dusk and ease it off again toward sunrise, so daytime keeps the normal exposure.
+	NightPostProcess->Settings.AutoExposureBias = NightExposureBias * FMath::Clamp(Depth / NightExposureFullDepthDegrees, 0.f, 1.f);
 }
 
-void AVestigeSkyLighting::TurnSunInSteps()
+void AVestigeSkyLighting::UpdateSun(float Elevation)
 {
-	// After a jump in the clock (a new day, a loaded save) the sun is usually far behind, so it follows on the next frame.
-	const FQuat Target = GetSunRotation().Quaternion();
-	const double DegreesBehind = FMath::RadiansToDegrees(Sun->GetActorQuat().AngularDistance(Target));
-	if (DegreesBehind >= SunStepDegrees)
-	{
-		Sun->SetActorRotation(Target);
-	}
+	using namespace VestigeSkyLightingMath;
+
+	TurnInSteps(*Sun->GetRootComponent(), GetSunRotation(), SunStepDegrees);
+
+	// The atmosphere dims the sun's light on the ground and makes the dusk from it, so its intensity is never faded.
+	ULightComponent* SunLight = Sun->GetLightComponent();
+	const bool bShadowing = Elevation > -VestigeSkyLighting::ShadowHandoverDepthDegrees;
+	const bool bShown = bSunSetsInAtmosphere ? Elevation > -SunHiddenDepthDegrees : bShadowing;
+	SunLight->SetCastShadows(bShadowing);
+	SunLight->SetVisibility(bShown);
+	SunLight->SetLightColor(FMath::Lerp(SunriseColor, DaySunColor, FMath::Clamp(Elevation / WarmColorFullElevation, 0.f, 1.f)));
+}
+
+void AVestigeSkyLighting::UpdateMoon(float Elevation)
+{
+	using namespace VestigeSkyLightingMath;
+
+	TurnInSteps(*MoonLight, GetMoonRotation(), SunStepDegrees);
+
+	const float HandoverDepth = VestigeSkyLighting::ShadowHandoverDepthDegrees;
+	const float Strength = FMath::Clamp((-Elevation - HandoverDepth) / (TwilightDepthDegrees - HandoverDepth), 0.f, 1.f);
+	MoonLight->SetVisibility(Elevation <= -HandoverDepth);
+	MoonLight->SetIntensity(DaySunIntensity * NightLightFraction * Strength);
 }
 
 FRotator AVestigeSkyLighting::GetSunRotation() const
 {
 	using namespace VestigeSkyLightingMath;
 
-	const FSkyPosition Sky = GetSkyPosition(Clock.Get());
-	const float Elevation = FMath::Lerp(MinSunElevation, MaxSunElevation, Sky.Arc);
-	return FRotator(-Elevation, SunYaw + Sky.Progress * SunArcYaw, 0.f);
+	const FSunPath Path = GetSunPath(Clock.Get(), MaxSunElevation);
+	return FRotator(-Path.Elevation, SunYaw + Path.Yaw, 0.f);
+}
+
+FRotator AVestigeSkyLighting::GetMoonRotation() const
+{
+	using namespace VestigeSkyLightingMath;
+
+	// The sun's direction reversed: the same elevation below the horizon as the sun's above it.
+	const FSunPath Path = GetSunPath(Clock.Get(), MaxSunElevation);
+	return FRotator(Path.Elevation, SunYaw + Path.Yaw + HalfTurnYaw, 0.f);
 }

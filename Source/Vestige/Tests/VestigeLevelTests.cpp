@@ -6,12 +6,18 @@
 #include "Characters/VestigeNpcCharacter.h"
 #include "Content/VestigeCharacterData.h"
 #include "CQTest.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/PrimitiveComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Engine/DirectionalLight.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmGrid.h"
 #include "Farming/VestigeBed.h"
 #include "GameFramework/PlayerStart.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Time/VestigeSkyLighting.h"
 
@@ -91,6 +97,57 @@ namespace VestigeLevelTests
 			const FCollectionScalarParameter* NightFade = Collection->GetScalarParameterByName(VestigeSkyLighting::NightFadeParameter);
 			ASSERT_THAT(IsNotNull(NightFade));
 			ASSERT_THAT(IsTrue(NightFade->DefaultValue == 0.f));
+		}
+
+		/** The sun sets through the atmosphere (Systems/04-Time.md, "The sun and the moon"): the map must be set up for it. */
+		TEST_METHOD(TheFarmSkyLetsTheSunSet)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+			const ADirectionalLight* Sun = FindPlaced<ADirectionalLight>(*Map->PersistentLevel);
+			ASSERT_THAT(IsNotNull(Sun));
+			const UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun->GetLightComponent());
+			ASSERT_THAT(IsNotNull(SunLight));
+			ASSERT_THAT(IsTrue(SunLight->bAtmosphereSunLight));
+			ASSERT_THAT(IsTrue(SunLight->AtmosphereSunLightIndex == VestigeSkyLighting::SunAtmosphereLightIndex));
+
+			const ASkyAtmosphere* Atmosphere = FindPlaced<ASkyAtmosphere>(*Map->PersistentLevel);
+			ASSERT_THAT(IsNotNull(Atmosphere));
+			const USkyAtmosphereComponent* Component = Atmosphere->GetComponent();
+			ASSERT_THAT(IsNotNull(Component));
+			ASSERT_THAT(IsTrue(Component->TransmittanceMinLightElevationAngle <= -VestigeSkyLighting::ShadowHandoverDepthDegrees));
+		}
+
+		/**
+		 * An Is Sky mesh makes the atmosphere skip its own sky pixels, disks included, so the moon (atmosphere light 1) draws no disk
+		 * (Systems/04-Time.md, "The sun and the moon"). The template's sky sphere was removed from the map and must not come back.
+		 */
+		TEST_METHOD(TheFarmHasNoIsSkyMesh)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+
+			int32 IsSkyMaterials = 0;
+			for (const AActor* Actor : Map->PersistentLevel->Actors)
+			{
+				if (!Actor)
+				{
+					continue;
+				}
+				TArray<UPrimitiveComponent*> Primitives;
+				Actor->GetComponents<UPrimitiveComponent>(Primitives);
+				for (const UPrimitiveComponent* Primitive : Primitives)
+				{
+					TArray<UMaterialInterface*> Materials;
+					Primitive->GetUsedMaterials(Materials);
+					for (const UMaterialInterface* Material : Materials)
+					{
+						const UMaterial* Base = Material ? Material->GetMaterial() : nullptr;
+						IsSkyMaterials += (Base && Base->bIsSky) ? 1 : 0;
+					}
+				}
+			}
+			ASSERT_THAT(AreEqual(IsSkyMaterials, 0));
 		}
 
 		/**
