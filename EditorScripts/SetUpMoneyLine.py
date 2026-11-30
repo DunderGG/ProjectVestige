@@ -19,11 +19,11 @@ UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/Se
    "Sounds" holds the takes, picked by a Random Get (WaveAsset:Array) node (No Repeats 1, Seed -1, Enable Shared State
    on, as in MSS_Farm_Till) on On Play and played once by a mono Wave Player whose Pitch Shift is a Random (Float)
    drawn on the same On Play (Pitch Min to Pitch Max semitones, Seed -1); the player's On Finished finishes the source.
-   A take lasts 150 to 180 ms with the coin's ring, so at the 60 ms minimum interval up to four overlap, the newest
-   loudest; no concurrency asset is needed (Docs/Systems/14-Audio.md, the payout tick). The takes and the pitch range are
-   graph inputs, set in place when they differ; a graph whose nodes or connections differ stops the script, since the
-   builder can't rebuild a saved MetaSound over itself: delete the asset (only WBP_Money and WBP_Hud name it, and this
-   script sets them again) and run the script again.
+   A take lasts 265 to 400 ms, the coin's ring and the quiet tail it falls into, so at the 60 ms minimum interval up to
+   eight overlap, the newest loudest; no concurrency asset is needed (Docs/Systems/14-Audio.md, the payout tick).
+   The takes and the pitch range are graph inputs, set in place when they differ; a graph whose nodes or
+   connections differ stops the script, since the builder can't rebuild a saved MetaSound over itself: delete the asset
+   (only WBP_Money and WBP_Hud name it, and this script sets them again) and run the script again.
 3. Sets WBP_Money's Count Tick Sound to MSS_Money_CountTick.
 4. In WBP_Hud, replaces the old MoneyText text block of the status panel (StatusLines) with a WBP_Money named MoneyLine, in the
    same place with the same slot padding.
