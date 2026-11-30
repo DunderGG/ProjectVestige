@@ -10,16 +10,17 @@ UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/Se
    the MoneyText text block (Python can't construct a widget or make one a variable, so the one that is both is reused), now
    alone in the root Overlay with the font, colour and shadow of the old money line; the rest of the layout is moved out of
    the asset's package.
-2. Builds MSS_Money_CountTick (/Game/Vestige/Audio/Money), the payout count's tick, with the MetaSound builder: a
-   one-shot mono source whose graph makes the click itself, with no wave. On Play draws a pitch factor (Random (Float),
-   0.944 to 1.059, about a semitone either way, a new seed each play) that scales two sines (2,250 and 3,560 Hz, an uneven
-   ratio of 1.58, so it reads as a small metal disc rather than a tone); pink noise through a band pass at 4.5 kHz
-   gives the contact. Each layer has its own AD envelope (0.8 ms attack; 30, 16 and 5 ms decays, curved so most of the
-   level is gone in the first third), a Mono Mixer (3) sets their levels, and the longest envelope's On Done finishes
-   the source, so a tick lasts about 31 ms and ticks at the 60 ms minimum interval never overlap. Sound class
-   SCL_Effects (run EditorScripts/SetUpAudio.py first). The tuning values are graph inputs (TICK_INPUTS), set in place
-   when they differ; a graph whose nodes or connections differ stops the script, since the builder can't rebuild a
-   saved MetaSound over itself: delete the asset in the editor and run the script again.
+2. Imports the four coin takes S_Money_CountTick_01 to _04 (/Game/Vestige/Audio/Money) from Art/Export (run
+   Art/Audio/prepare_money_tick.py first) if missing, or again when VESTIGE_REIMPORT_AUDIO is 1: sound class SCL_Effects
+   (run EditorScripts/SetUpAudio.py first), Retain On Load, not looping. Then builds MSS_Money_CountTick in the same
+   folder, the payout count's tick, with the MetaSound builder: a one-shot mono source whose WaveAsset array graph input
+   "Sounds" holds the takes, picked by a Random Get (WaveAsset:Array) node (No Repeats 1, Seed -1, Enable Shared State
+   on, as in MSS_Farm_Till) on On Play and played once by a mono Wave Player whose Pitch Shift is a Random (Float)
+   drawn on the same On Play (Pitch Min to Pitch Max semitones, Seed -1); the player's On Finished finishes the source.
+   A take lasts 37 to 42 ms, so ticks at the 60 ms minimum interval never overlap. The takes and the pitch range are
+   graph inputs, set in place when they differ; a graph whose nodes or connections differ stops the script, since the
+   builder can't rebuild a saved MetaSound over itself: delete the asset (only WBP_Money and WBP_Hud name it, and this
+   script sets them again) and run the script again.
 3. Sets WBP_Money's Count Tick Sound to MSS_Money_CountTick.
 4. In WBP_Hud, replaces the old MoneyText text block of the status panel (StatusLines) with a WBP_Money named MoneyLine, in the
    same place with the same slot padding.
@@ -56,87 +57,40 @@ METASOUND_AUTHOR = 'Project Vestige'
 LINE_NAME = 'MoneyLine'
 TRANSIENT = unreal.find_object(None, '/Engine/Transient')
 
+EXPORT_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'Art', 'Export')
+TICK_TAKES = ['S_Money_CountTick_%02d' % take for take in range(1, 5)]
+REIMPORT = os.environ.get('VESTIGE_REIMPORT_AUDIO') == '1'
+SOUNDS_INPUT = 'Sounds'
+WAVE_ARRAY_TYPE = 'WaveAsset:Array'
+
 # The tick's tuning, as graph inputs of MSS_Money_CountTick (name, MetaSound data type, default): they show by name in
-# the MetaSound editor, and a rerun sets a changed value on the saved asset in place. Levels, recorded off the game's
-# master submix during a payout: a tick peaks at -19.7 dBFS (about -30 dBFS RMS over its 31 ms) where the morning bell
-# it plays under peaks at -13.5 dBFS (RMS -21), so it stays under the bell; but the bell's energy is under 1 kHz and the
-# tick's at 2 to 4 kHz, where it is 6 to 12 dB over the bell, so it is heard through it. First gains 4 dB (partials) and
-# 8.5 dB (contact) lower put it at the edge of that band's level, too faint under the bell.
+# the MetaSound editor, and a rerun sets a changed value on the saved asset in place. The pitch is in semitones, about
+# one either way, so four takes don't repeat exactly within a payout's ten to twenty ticks. The takes' level is set by
+# Art/Audio/prepare_money_tick.py, not here.
 TICK_INPUTS = (
-    ('Pitch Min', 'Float', 0.944),  # about a semitone down
-    ('Pitch Max', 'Float', 1.059),  # about a semitone up
-    ('Low Partial Hz', 'Float', 2250.0),
-    ('High Partial Hz', 'Float', 3560.0),  # 1.58 times the low one: uneven, so it reads as metal, not as a chord
-    ('Contact Band Hz', 'Float', 4500.0),
-    ('Contact Resonance', 'Float', 0.5),
-    ('Attack', 'Time', 0.0008),
-    ('Low Decay', 'Time', 0.030),  # the longest layer: it ends the sound
-    ('High Decay', 'Time', 0.016),
-    ('Contact Decay', 'Time', 0.005),
-    ('Partial Curve', 'Float', 0.3),  # under 1: most of the level is gone in the first third of the decay
-    ('Contact Curve', 'Float', 0.5),
-    ('Low Level', 'Float', 0.41),
-    ('High Level', 'Float', 0.24),
-    ('Contact Level', 'Float', 0.40),
+    ('Pitch Min', 'Float', -1.0),
+    ('Pitch Max', 'Float', 1.0),
 )
-# The graph: (node id, (namespace, name, variant), {input: int literal}); every other value comes from TICK_INPUTS.
+# The graph: (node id, (namespace, name, variant), {input: int or bool literal}); every other value is a graph input.
 TICK_NODES = (
+    ('pick', ('Array', 'Random Get', WAVE_ARRAY_TYPE), {'No Repeats': 1, 'Seed': -1, 'Enable Shared State': True}),
     ('pitch', ('UE', 'RandomFloat', ''), {'Seed': -1}),  # -1: a new seed each play
-    ('low_frequency', ('UE', 'Multiply', 'Float'), {}),
-    ('high_frequency', ('UE', 'Multiply', 'Float'), {}),
-    ('low_sine', ('UE', 'Sine', 'Audio'), {}),
-    ('high_sine', ('UE', 'Sine', 'Audio'), {}),
-    ('noise', ('UE', 'Noise', 'Audio'), {}),
-    ('contact_band', ('UE', 'State Variable Filter', 'Audio'), {}),
-    ('low_envelope', ('AD Envelope', 'AD Envelope', 'Audio'), {}),
-    ('high_envelope', ('AD Envelope', 'AD Envelope', 'Audio'), {}),
-    ('contact_envelope', ('AD Envelope', 'AD Envelope', 'Audio'), {}),
-    ('low_layer', ('UE', 'Multiply', 'Audio'), {}),
-    ('high_layer', ('UE', 'Multiply', 'Audio'), {}),
-    ('contact_layer', ('UE', 'Multiply', 'Audio'), {}),
-    ('mixer', ('AudioMixer', 'Audio Mixer (Mono, 3)', ''), {}),
+    ('player', ('UE', 'Wave Player', 'Mono'), {}),
 )
 # (from node, its output, to node, its input); 'source' is the source's On Play, On Finished and audio output, and
-# 'input' a graph input of TICK_INPUTS.
+# 'input' a graph input (Sounds or one of TICK_INPUTS). The player reads the pitch's Value, so the graph runs the
+# Random (Float) before the player starts on the pick's On Next.
 TICK_CONNECTIONS = (
+    ('source', 'On Play', 'pick', 'Next'),
     ('source', 'On Play', 'pitch', 'Next'),
+    ('input', SOUNDS_INPUT, 'pick', 'In Array'),
     ('input', 'Pitch Min', 'pitch', 'Min'),
     ('input', 'Pitch Max', 'pitch', 'Max'),
-    ('pitch', 'Value', 'low_frequency', 'PrimaryOperand'),
-    ('input', 'Low Partial Hz', 'low_frequency', 'AdditionalOperands'),
-    ('pitch', 'Value', 'high_frequency', 'PrimaryOperand'),
-    ('input', 'High Partial Hz', 'high_frequency', 'AdditionalOperands'),
-    ('low_frequency', 'Out', 'low_sine', 'Frequency'),
-    ('high_frequency', 'Out', 'high_sine', 'Frequency'),
-    ('noise', 'Audio', 'contact_band', 'In'),
-    ('input', 'Contact Band Hz', 'contact_band', 'Cutoff Frequency'),
-    ('input', 'Contact Resonance', 'contact_band', 'Resonance'),
-    ('pitch', 'On Next', 'low_envelope', 'Trigger'),
-    ('pitch', 'On Next', 'high_envelope', 'Trigger'),
-    ('pitch', 'On Next', 'contact_envelope', 'Trigger'),
-    ('input', 'Attack', 'low_envelope', 'Attack Time'),
-    ('input', 'Attack', 'high_envelope', 'Attack Time'),
-    ('input', 'Attack', 'contact_envelope', 'Attack Time'),
-    ('input', 'Low Decay', 'low_envelope', 'Decay Time'),
-    ('input', 'High Decay', 'high_envelope', 'Decay Time'),
-    ('input', 'Contact Decay', 'contact_envelope', 'Decay Time'),
-    ('input', 'Partial Curve', 'low_envelope', 'Decay Curve'),
-    ('input', 'Partial Curve', 'high_envelope', 'Decay Curve'),
-    ('input', 'Contact Curve', 'contact_envelope', 'Decay Curve'),
-    ('low_sine', 'Audio', 'low_layer', 'PrimaryOperand'),
-    ('low_envelope', 'Out Envelope', 'low_layer', 'AdditionalOperands'),
-    ('high_sine', 'Audio', 'high_layer', 'PrimaryOperand'),
-    ('high_envelope', 'Out Envelope', 'high_layer', 'AdditionalOperands'),
-    ('contact_band', 'Band Pass', 'contact_layer', 'PrimaryOperand'),
-    ('contact_envelope', 'Out Envelope', 'contact_layer', 'AdditionalOperands'),
-    ('low_layer', 'Out', 'mixer', 'In 0'),
-    ('input', 'Low Level', 'mixer', 'Gain 0'),
-    ('high_layer', 'Out', 'mixer', 'In 1'),
-    ('input', 'High Level', 'mixer', 'Gain 1'),
-    ('contact_layer', 'Out', 'mixer', 'In 2'),
-    ('input', 'Contact Level', 'mixer', 'Gain 2'),
-    ('mixer', 'Out', 'source', 'Out Mono'),
-    ('low_envelope', 'On Done', 'source', 'On Finished'),
+    ('pick', 'On Next', 'player', 'Play'),
+    ('pick', 'Value', 'player', 'Wave Asset'),
+    ('pitch', 'Value', 'player', 'Pitch Shift'),
+    ('player', 'Out Mono', 'source', 'Out Mono'),
+    ('player', 'On Finished', 'source', 'On Finished'),
 )
 
 
@@ -229,8 +183,14 @@ def check_result(result, what):
 LITERALS = unreal.MetasoundFrontendLiteralBlueprintAccess
 
 
-def build_tick():
-    """Returns a source builder holding the tick's graph (TICK_INPUTS, TICK_NODES and TICK_CONNECTIONS)."""
+def node_literal(value):
+    if isinstance(value, bool):
+        return LITERALS.create_bool_meta_sound_literal(value)
+    return LITERALS.create_int_meta_sound_literal(value)
+
+
+def build_tick(waves):
+    """Returns a source builder holding the tick's graph (the takes, TICK_INPUTS, TICK_NODES and TICK_CONNECTIONS)."""
     subsystem = unreal.get_engine_subsystem(unreal.MetaSoundBuilderSubsystem)
     builder, on_play, on_finished, audio_outs, result = subsystem.create_source_builder(
         TICK_NAME + '_Builder', unreal.MetaSoundOutputAudioFormat.MONO, True)
@@ -239,6 +199,9 @@ def build_tick():
         raise RuntimeError('a mono source builder gave %d audio outputs' % len(audio_outs))
 
     inputs = {}
+    inputs[SOUNDS_INPUT], result = builder.add_graph_input_node(
+        SOUNDS_INPUT, WAVE_ARRAY_TYPE, LITERALS.create_object_array_meta_sound_literal(waves))
+    check_result(result, 'add the graph input ' + SOUNDS_INPUT)
     for name, data_type, value in TICK_INPUTS:
         literal = LITERALS.create_float_meta_sound_literal(value)
         inputs[name], result = builder.add_graph_input_node(name, data_type, literal)
@@ -252,7 +215,7 @@ def build_tick():
         for input_name, value in literals.items():
             handle, result = builder.find_node_input_by_name(node, input_name)
             check_result(result, 'find the input %s of %s' % (input_name, node_id))
-            check_result(builder.set_node_input_default(handle, LITERALS.create_int_meta_sound_literal(value)),
+            check_result(builder.set_node_input_default(handle, node_literal(value)),
                          'set %s of %s' % (input_name, node_id))
 
     source_outputs = {'On Play': on_play}
@@ -275,11 +238,11 @@ def build_tick():
     return builder
 
 
-def node_int_literals(text):
-    """The int input literals of the graph's nodes, read from the document's text (the nodes' InputLiterals)."""
+def node_literals(text):
+    """The int and bool input literals of the graph's nodes as text, read from the document (the nodes' InputLiterals)."""
     nodes = text[text.find('Nodes=('):]
-    return sorted(int(value) for block in re.findall(r'InputLiterals=\((.*?)\),Style=', nodes)
-                  for value in re.findall(r'Type=Integer,AsInteger=\(([^()]*)\)', block))
+    return sorted(value for block in re.findall(r'InputLiterals=\((.*?)\),Style=', nodes)
+                  for value in re.findall(r'Type=(?:Integer|Boolean),As(?:Integer|Boolean)=\(([^()]*)\)', block))
 
 
 def tick_structure_is_current(metasound, builder):
@@ -292,17 +255,29 @@ def tick_structure_is_current(metasound, builder):
     edges = text.count('FromNodeID=')
     expected_edges = len(TICK_CONNECTIONS) + len(set((from_id, output) for from_id, output, _, _ in TICK_CONNECTIONS
                                                      if from_id in ('input', 'source')))
-    literals = node_int_literals(text) == sorted(value for _, _, items in TICK_NODES for value in items.values())
+    literals = node_literals(text) == sorted(str(value) for _, _, items in TICK_NODES for value in items.values())
     has_inputs = all(builder.get_graph_input_default(name)[1] == unreal.MetaSoundBuilderResult.SUCCEEDED
-                     for name, _, _ in TICK_INPUTS)
+                     for name in [SOUNDS_INPUT] + [name for name, _, _ in TICK_INPUTS])
     log(TICK_NAME, 'graph: classes present', classes, ', edges', edges, 'of', expected_edges, ', node literals match',
         literals, ', graph inputs present', has_inputs)
     return classes and edges == expected_edges and literals and has_inputs
 
 
-def set_tick_inputs(builder):
-    """Sets each graph input that differs from TICK_INPUTS; returns whether any did."""
+def tick_sounds(builder):
+    """The paths of the takes in the graph input Sounds."""
+    default, result = builder.get_graph_input_default(SOUNDS_INPUT)
+    check_result(result, 'read the graph input ' + SOUNDS_INPUT)
+    return [wave.get_path_name() for wave in LITERALS.get_object_array_value_from_literal(default)[0]]
+
+
+def set_tick_inputs(builder, waves):
+    """Sets the takes and each graph input that differs from TICK_INPUTS; returns whether any did."""
     changed = False
+    if tick_sounds(builder) != [wave.get_path_name() for wave in waves]:
+        check_result(builder.set_graph_input_default(SOUNDS_INPUT, LITERALS.create_object_array_meta_sound_literal(waves)),
+                     'set the graph input ' + SOUNDS_INPUT)
+        log(TICK_NAME, 'sets', SOUNDS_INPUT, 'to', ', '.join(wave.get_name() for wave in waves))
+        changed = True
     for name, _, value in TICK_INPUTS:
         default, result = builder.get_graph_input_default(name)
         check_result(result, 'read the graph input ' + name)
@@ -316,12 +291,53 @@ def set_tick_inputs(builder):
     return changed
 
 
+def import_take(name, effects):
+    """Imports one coin take if missing (or again with VESTIGE_REIMPORT_AUDIO=1), sets its class and loading; returns it."""
+    path = TICK_FOLDER + '/' + name
+    if REIMPORT or not unreal.EditorAssetLibrary.does_asset_exist(path):
+        source_file = os.path.join(EXPORT_FOLDER, name + '.wav')
+        if not os.path.isfile(source_file):
+            raise RuntimeError("can't find %s; run Art/Audio/prepare_money_tick.py first" % source_file)
+        task = unreal.AssetImportTask()
+        task.set_editor_property('filename', source_file)
+        task.set_editor_property('destination_path', TICK_FOLDER)
+        task.set_editor_property('destination_name', name)
+        task.set_editor_property('automated', True)
+        task.set_editor_property('replace_existing', True)
+        task.set_editor_property('replace_existing_settings', True)
+        task.set_editor_property('save', True)
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        log('imported', path)
+    wave = unreal.load_asset(path)
+    if not isinstance(wave, unreal.SoundWave):
+        raise RuntimeError(path + ' is not a SoundWave')
+    changed = False
+    for property_name, value in (('sound_class_object', effects), ('looping', False),
+                                 ('loading_behavior', unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD)):
+        if wave.get_editor_property(property_name) != value:
+            wave.set_editor_property(property_name, value)
+            changed = True
+    if changed:
+        wave.modify()
+        save(wave)
+    log('fact:', name, wave.get_class().get_name(), ',', wave.get_editor_property('num_channels'),
+        'channel(s), %.3f s, looping' % wave.get_editor_property('duration'), wave.get_editor_property('looping'),
+        ', class', wave.get_editor_property('sound_class_object').get_name(), ', loading',
+        wave.get_editor_property('loading_behavior'))
+    return wave
+
+
 def set_up_tick_sound():
-    """Makes MSS_Money_CountTick, or sets its tuning in place, and its sound class; returns it."""
+    """Imports the takes and makes MSS_Money_CountTick, or sets its takes and tuning in place, and its sound class;
+    returns it."""
+    effects = unreal.load_asset(EFFECTS_CLASS)
+    if not effects:
+        raise RuntimeError('SCL_Effects is missing; run EditorScripts/SetUpAudio.py first')
+    waves = [import_take(name, effects) for name in TICK_TAKES]
     editor = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem)
     made = not unreal.EditorAssetLibrary.does_asset_exist(TICK)
     if made:
-        _, result = editor.build_to_asset(build_tick(), METASOUND_AUTHOR, TICK_NAME, TICK_FOLDER)
+        _, result = editor.build_to_asset(build_tick(waves), METASOUND_AUTHOR, TICK_NAME, TICK_FOLDER)
         check_result(result, 'build ' + TICK)
         log('built', TICK)
     metasound = unreal.load_asset(TICK)
@@ -334,10 +350,7 @@ def set_up_tick_sound():
         # asset deletion headless doesn't free the name, so a changed graph is made again by hand.
         raise RuntimeError(TICK + "'s nodes or connections differ from this script's: delete it in the editor (only "
                            'WBP_Money and WBP_Hud name it, and this script sets them again) and run this again')
-    changed = set_tick_inputs(builder)
-    effects = unreal.load_asset(EFFECTS_CLASS)
-    if not effects:
-        raise RuntimeError('SCL_Effects is missing; run EditorScripts/SetUpAudio.py first')
+    changed = set_tick_inputs(builder, waves)
     if metasound.get_editor_property('sound_class_object') != effects:
         metasound.set_editor_property('sound_class_object', effects)
         changed = True
@@ -345,11 +358,12 @@ def set_up_tick_sound():
         metasound.modify()
         save(metasound)
     else:
-        log(TICK_NAME, 'already has its graph, tuning and sound class')
+        log(TICK_NAME, 'already has its graph, takes, tuning and sound class')
     one_shot = 'UE.Source.OneShot' in metasound.get_editor_property('root_metasound_document').export_text()
     log('fact:', TICK_NAME, metasound.get_class().get_name(), ', class',
         metasound.get_editor_property('sound_class_object').get_name(), ', one-shot', one_shot,
-        ', attenuation', metasound.get_editor_property('attenuation_settings'), ', inputs',
+        ', attenuation', metasound.get_editor_property('attenuation_settings'), ', sounds',
+        ', '.join(path.rsplit('.', 1)[-1] for path in tick_sounds(builder)), ', inputs',
         ', '.join('%s %g' % (name, value) for name, _, value in TICK_INPUTS))
     return metasound
 
