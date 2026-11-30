@@ -45,7 +45,7 @@ namespace VestigeAudioTests
 	const TCHAR* const FarmAudioFolder = TEXT("/Game/Vestige/Audio/Farming");
 	const TCHAR* const FarmWaveNames[] = {TEXT("S_Farm_Till_01"), TEXT("S_Farm_Till_02"), TEXT("S_Farm_Till_03"), TEXT("S_Farm_Till_04"),
 		TEXT("S_Farm_Water_01"), TEXT("S_Farm_Water_02"), TEXT("S_Farm_Water_03"), TEXT("S_Farm_Water_04"), TEXT("S_Farm_Water_05"),
-		TEXT("S_Farm_Harvest"), TEXT("S_Farm_Plant")};
+		TEXT("S_Farm_Harvest")};
 
 	// The farm actions' mix: voices at once, full volume radius and falloff length in cm
 	// (the inner radius is a double, the falloff a float).
@@ -243,7 +243,7 @@ namespace VestigeAudioTests
 				{TEXT("/Game/Vestige/Abilities/GCN_Farm_Till.GCN_Farm_Till_C"), VestigeGameplayTags::GameplayCue_Farm_Till,
 					TEXT("/Game/Vestige/Audio/Farming/MSS_Farm_Till.MSS_Farm_Till")},
 				{TEXT("/Game/Vestige/Abilities/GCN_Farm_Plant.GCN_Farm_Plant_C"), VestigeGameplayTags::GameplayCue_Farm_Plant,
-					TEXT("/Game/Vestige/Audio/Farming/S_Farm_Plant.S_Farm_Plant")},
+					TEXT("/Game/Vestige/Audio/Farming/MSS_Farm_Plant.MSS_Farm_Plant")},
 				{TEXT("/Game/Vestige/Abilities/GCN_Farm_Water.GCN_Farm_Water_C"), VestigeGameplayTags::GameplayCue_Farm_Water,
 					TEXT("/Game/Vestige/Audio/Farming/MSS_Farm_Water.MSS_Farm_Water")},
 				{TEXT("/Game/Vestige/Abilities/GCN_Farm_Harvest.GCN_Farm_Harvest_C"), VestigeGameplayTags::GameplayCue_Farm_Harvest,
