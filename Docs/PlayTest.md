@@ -32,6 +32,12 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### A soft soil tick when planting seeds, 2026-11-30
+
+Planting a seed plays a short soil tick at the tile. **For the milestone 2 play-test.** Look at the commit "Play a soft soil tick when planting seeds" if something is wrong.
+
+- [ ] **Planting is audible across a row** (why a person: hearing). In Play in Editor, till several tiles, then plant a row of seeds and water it. Listen for a quiet tick when each seed goes in. It should be easy to hear between hoeing and watering, and stay gentle through a row of repeated planting.
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).

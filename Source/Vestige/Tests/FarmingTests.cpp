@@ -1727,6 +1727,28 @@ namespace FarmingTests
 			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
 		}
 
+		TEST_METHOD(PlantingTheLastSeedDispatchesCue)
+		{
+			Grid->GetField()->Till(TargetCoordinates);
+			Hold(TEXT("Base.Seeds"), 1);
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Planted));
+			ASSERT_THAT(IsTrue(GetSeeds() == 0));
+			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Plant)));
+		}
+
+		TEST_METHOD(ARefusedPlantDispatchesNoCue)
+		{
+			Hold(TEXT("Base.Seeds"), 1);
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Grass));
+			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+		}
+
 		TEST_METHOD(SuccessfulWaterDispatchesCue)
 		{
 			Grid->GetField()->Till(TargetCoordinates);

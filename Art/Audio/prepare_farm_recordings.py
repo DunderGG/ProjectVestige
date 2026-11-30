@@ -6,9 +6,9 @@
     python Art/Audio/prepare_farm_recordings.py              writes the WAVs to Art/Export
     python Art/Audio/prepare_farm_recordings.py --check-only checks the WAVs and writes nothing
 
-Uses only Python's standard library. The four till regions are deliberate cuts from the shovel recording; watering
-regions are cuts from five short moments in the watering recording; the harvest recording is level-
-adjusted without synthesis. The watering MP3 is retained alongside its decoded 48 kHz PCM WAV because Python's
+Uses only Python's standard library. The four till regions and the quieter planting transient are separate cuts
+from the shovel recording. The water takes are five short cuts from the watering recording, and the harvest
+recording is level-adjusted. The watering MP3 is retained alongside its decoded 48 kHz PCM WAV because Python's
 standard library cannot decode MP3; it was decoded with ffmpeg to 48 kHz, 16-bit PCM and retained as an input. Edit
 the source regions or processing here, then rerun. Outputs are mono
 48 kHz, 16-bit PCM.
@@ -31,6 +31,12 @@ HARVEST_SOURCE = "387083__jofae__pull-plant.wav"
 WATER_SOURCE = "371712__iamgiorgio__f1_watering_decoded.wav"
 TILL_REGIONS = ((0.12, 0.78), (3.00, 3.72), (4.70, 5.48), (6.68, 7.38))
 TILL_NAMES = tuple("S_Farm_Till_{0:02d}.wav".format(index) for index in range(1, 5))
+PLANT_NAME = "S_Farm_Plant.wav"
+PLANT_REGION = (0.800, 0.960)
+PLANT_PEAK_DBFS = -15.0
+PLANT_FILTER_LEAD_SECONDS = 0.010
+PLANT_HIGH_PASS_HZ = 180.0
+PLANT_LOW_PASS_HZ = 4200.0
 WATER_REGIONS = ((0.16, 0.88), (1.02, 1.82), (2.00, 2.72), (2.88, 3.68), (3.82, 4.58))
 WATER_NAMES = tuple("S_Farm_Water_{0:02d}.wav".format(index) for index in range(1, 6))
 HARVEST_NAME = "S_Farm_Harvest.wav"
@@ -76,6 +82,31 @@ def fade(samples, fade_in_seconds, fade_out_seconds):
 	result[0] = 0.0
 	result[-1] = 0.0
 	return result
+
+
+def low_pass(samples, cutoff_hz):
+	"""Smooth a signal with a one-pole filter."""
+	retained = math.exp(-2.0 * math.pi * cutoff_hz / SAMPLE_RATE)
+	current = 0.0
+	output = []
+	for sample in samples:
+		current = retained * current + (1.0 - retained) * sample
+		output.append(current)
+	return output
+
+
+def build_plant_clip(source):
+	# Use the softer settling sound just after the first till take. Include a short lead
+	# for the filters to settle, then remove low handling rumble and soften the transient.
+	start, end = (round(seconds * SAMPLE_RATE) for seconds in PLANT_REGION)
+	lead = round(PLANT_FILTER_LEAD_SECONDS * SAMPLE_RATE)
+	region = source[start - lead:end]
+	low = low_pass(region, PLANT_HIGH_PASS_HZ)
+	high_passed = [sample - low_sample for sample, low_sample in zip(region, low)]
+	segment = low_pass(high_passed, PLANT_LOW_PASS_HZ)[lead:]
+	mean = sum(segment) / len(segment)
+	centered = [sample - mean for sample in segment]
+	return set_peak(fade(centered, 0.004, 0.045), PLANT_PEAK_DBFS)
 
 
 def set_peak(samples, target_dbfs=TARGET_PEAK_DBFS):
@@ -128,6 +159,7 @@ def build_clips(source_folder):
 		segment = till_source[round(start * SAMPLE_RATE):round(end * SAMPLE_RATE)]
 		segment = set_peak(fade(segment, 0.006, 0.055))
 		clips.append((name, segment, 0.45, 0.85, TARGET_PEAK_DBFS))
+	clips.append((PLANT_NAME, build_plant_clip(till_source), 0.12, 0.20, PLANT_PEAK_DBFS))
 	harvest = set_peak(fade(harvest_source, 0.004, 0.035))
 	clips.append((HARVEST_NAME, harvest, 0.30, 0.60, TARGET_PEAK_DBFS))
 	for name, (start, end) in zip(WATER_NAMES, WATER_REGIONS):

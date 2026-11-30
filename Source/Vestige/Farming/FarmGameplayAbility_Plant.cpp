@@ -103,6 +103,8 @@ bool UFarmGameplayAbility_Plant::UseOn(const FIntPoint& Tile)
 	UVestigeInventoryComponent* Inventory = GetInventory();
 	Inventory->RemoveItemFromSlot(Inventory->GetSelectedHotbarSlot(), 1);
 
+	ExecuteCueAtTile(VestigeGameplayTags::GameplayCue_Farm_Plant, Tile);
+
 	if (UVestigeMilestoneSubsystem* Milestones = UVestigeMilestoneSubsystem::Get(GetWorld()))
 	{
 		Milestones->Reach(VestigeGameplayTags::Milestone_Farm_Planted);
