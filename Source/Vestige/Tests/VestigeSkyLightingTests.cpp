@@ -5,6 +5,8 @@
 
 #include "Components/ActorTestSpawner.h"
 #include "CQTest.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -42,14 +44,62 @@ namespace VestigeSkyLightingTests
 			Sky.TickActor(Seconds, LEVELTICK_All, Sky.PrimaryActorTick);
 		}
 
-		/** Sky lighting that moves a directional light placed before it, as in L_Farm. */
-		AVestigeSkyLighting& SpawnSkyLightingWithSun(ADirectionalLight*& OutSun)
+		/** A directional light set up as L_Farm's sun is: the sky atmosphere's first light. */
+		ADirectionalLight& SpawnAtmosphereSun()
 		{
-			OutSun = &Spawner.SpawnActor<ADirectionalLight>();
+			ADirectionalLight& Sun = Spawner.SpawnActor<ADirectionalLight>();
+			UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun.GetLightComponent());
+			check(SunLight);
+			SunLight->SetAtmosphereSunLight(true);
+			SunLight->SetAtmosphereSunLightIndex(VestigeSkyLighting::SunAtmosphereLightIndex);
+			return Sun;
+		}
+
+		/** Sky lighting that moves a directional light placed before it, as in L_Farm: a sky atmosphere and a sun that is its light 0. */
+		AVestigeSkyLighting& SpawnSkyLightingWithSun(ADirectionalLight*& OutSun, float PlacedIntensity = 0.f)
+		{
+			Spawner.SpawnActor<ASkyAtmosphere>();
+			OutSun = &SpawnAtmosphereSun();
+			if (PlacedIntensity > 0.f)
+			{
+				OutSun->GetLightComponent()->SetIntensity(PlacedIntensity);
+			}
 			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
 			Sky.DispatchBeginPlay();
 			return Sky;
 		}
+
+		/** Puts the clock at Hour; the game's day runs from its start hour to a day later, so the small hours are 24 and more. */
+		void SetHour(float Hour)
+		{
+			FVestigeClockSaveData Time;
+			Time.Day = Clock->GetCurrentDay();
+			Time.TimeOfDay = Hour < Clock->GetDayStartHour() ? Hour + 24.f : Hour;
+			Clock->RestoreFromSaveData(Time);
+		}
+
+		/** Puts the clock at Hour and lets Sky follow it for one frame. */
+		void GoToHour(AVestigeSkyLighting& Sky, float Hour)
+		{
+			SetHour(Hour);
+			Sky.TickActor(0.f, LEVELTICK_All, Sky.PrimaryActorTick);
+		}
+
+		/** The time of day Minutes game minutes after midnight. */
+		static float HourOfMinute(int32 Minutes) { return static_cast<float>(Minutes) / 60.f; }
+
+		/** A float property of Sky by its name, including a private one (the settings have no getters). */
+		static float SettingOf(const AVestigeSkyLighting& Sky, const TCHAR* Name)
+		{
+			const FFloatProperty* Property = CastField<FFloatProperty>(AVestigeSkyLighting::StaticClass()->FindPropertyByName(Name));
+			check(Property);
+			return *Property->ContainerPtrToValuePtr<float>(&Sky);
+		}
+
+		/** True when the light shines on the level: it shows and casts shadows. */
+		static bool CastsShadows(const ULightComponent& Light) { return Light.IsVisible() && Light.CastShadows; }
+
+		static constexpr float SampleMinutesPerDay = 24.f * 60.f;
 
 		/** Allowed error from storing a rotation on the light, in degrees: far below a step. */
 		static constexpr double RoundingDegrees = 1e-4;
@@ -111,10 +161,7 @@ namespace VestigeSkyLightingTests
 		/** Degrees above the horizon that Sky puts the sun at Hour on the clock. */
 		float SunElevationAt(const AVestigeSkyLighting& Sky, float Hour)
 		{
-			FVestigeClockSaveData Time;
-			Time.Day = Clock->GetCurrentDay();
-			Time.TimeOfDay = Hour;
-			Clock->RestoreFromSaveData(Time);
+			SetHour(Hour);
 			return -Sky.GetSunRotation().Pitch;
 		}
 
@@ -181,6 +228,7 @@ namespace VestigeSkyLightingTests
 			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
 			const float Sunset = Clock->GetSunsetHour();
 
+			ASSERT_THAT(IsTrue(StarFadeAt(Sky, Sunset) < 0.001f));
 			const float JustAfter = StarFadeAt(Sky, Sunset + 0.1f);
 			const float Later = StarFadeAt(Sky, Sunset + 0.3f);
 			ASSERT_THAT(IsTrue(JustAfter > 0.f && JustAfter < 1.f));
@@ -281,7 +329,8 @@ namespace VestigeSkyLightingTests
 			ExpectNoSkyMaterialWarning();
 			UMaterialParameterCollection& Collection = MakeWorldParameters();
 			const UMaterialParameterCollectionInstance& Instance = InstanceOf(Collection);
-			Spawner.SpawnActor<ADirectionalLight>();
+			Spawner.SpawnActor<ASkyAtmosphere>();
+			SpawnAtmosphereSun();
 			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
 			Sky.SetWorldParametersForTests(&Collection);
 			Sky.DispatchBeginPlay();
@@ -291,7 +340,11 @@ namespace VestigeSkyLightingTests
 			const float Early = NightFadeAt(Sky, Instance, Sunset - 1.f);
 			const float Late = NightFadeAt(Sky, Instance, Sunset - 0.1f);
 			ASSERT_THAT(IsTrue(Early >= 0.f && Early < Late && Late < 1.f));
-			ASSERT_THAT(IsTrue(1.f == NightFadeAt(Sky, Instance, Sunset + 0.5f)));
+
+			// The glow comes on gradually through dusk: not full at sunset, full an hour after.
+			const float AtSunset = NightFadeAt(Sky, Instance, Sunset);
+			ASSERT_THAT(IsTrue(AtSunset > Late && AtSunset < 1.f));
+			ASSERT_THAT(IsTrue(1.f == NightFadeAt(Sky, Instance, Sunset + 1.f)));
 
 			const float JustAfterSunrise = NightFadeAt(Sky, Instance, Sunrise + 0.1f);
 			const float Later = NightFadeAt(Sky, Instance, Sunrise + 1.f);
@@ -353,6 +406,320 @@ namespace VestigeSkyLightingTests
 			ASSERT_THAT(IsTrue(0.f == NightFadeOf(UnrelatedInstance)));
 			float Value = 0.f;
 			ASSERT_THAT(IsFalse(OtherInstance.GetScalarParameterValue(VestigeSkyLighting::NightFadeParameter, Value)));
+		}
+
+		// The sun and the moon (Systems/04-Time.md, "The sun and the moon").
+
+		TEST_METHOD(TheSunIsOnTheHorizonAtSunriseAndSunset)
+		{
+			ADirectionalLight* Sun = nullptr;
+			const AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+
+			ASSERT_THAT(IsTrue(FMath::Abs(SunElevationAt(Sky, Clock->GetSunriseHour())) < 0.1f));
+			ASSERT_THAT(IsTrue(FMath::Abs(SunElevationAt(Sky, Clock->GetSunsetHour())) < 0.1f));
+		}
+
+		TEST_METHOD(TheSunIsBelowTheHorizonAtNight)
+		{
+			ADirectionalLight* Sun = nullptr;
+			const AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+			const float Sunset = Clock->GetSunsetHour();
+			const float NightHours = 24.f - (Sunset - Clock->GetSunriseHour());
+
+			for (float Hours = 0.05f; Hours < NightHours - 0.05f; Hours += 0.05f)
+			{
+				ASSERT_THAT(IsTrue(SunElevationAt(Sky, FMath::Fmod(Sunset + Hours, 24.f)) < 0.f));
+			}
+
+			// Lowest at the night's middle.
+			const float Middle = FMath::Fmod(Sunset + NightHours / 2.f, 24.f);
+			const float Lowest = SunElevationAt(Sky, Middle);
+			ASSERT_THAT(IsTrue(Lowest < SunElevationAt(Sky, FMath::Fmod(Middle + 1.f, 24.f))));
+			ASSERT_THAT(IsTrue(Lowest < SunElevationAt(Sky, FMath::Fmod(Middle + 23.f, 24.f))));
+		}
+
+		TEST_METHOD(TheSunAndTheMoonNeverJump)
+		{
+			ADirectionalLight* Sun = nullptr;
+			const AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+			constexpr double MostDegreesAMinute = 0.5;
+
+			SetHour(0.f);
+			FQuat PreviousSun = Sky.GetSunRotation().Quaternion();
+			FQuat PreviousMoon = Sky.GetMoonRotation().Quaternion();
+			for (int32 Minute = 1; Minute <= static_cast<int32>(SampleMinutesPerDay); ++Minute)
+			{
+				SetHour(HourOfMinute(Minute));
+				const FQuat NowSun = Sky.GetSunRotation().Quaternion();
+				const FQuat NowMoon = Sky.GetMoonRotation().Quaternion();
+				ASSERT_THAT(IsTrue(DegreesBetween(PreviousSun, NowSun) < MostDegreesAMinute));
+				ASSERT_THAT(IsTrue(DegreesBetween(PreviousMoon, NowMoon) < MostDegreesAMinute));
+				PreviousSun = NowSun;
+				PreviousMoon = NowMoon;
+			}
+		}
+
+		TEST_METHOD(TheMoonIsOppositeTheSun)
+		{
+			ADirectionalLight* Sun = nullptr;
+			const AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+
+			for (const float Hour : {0.f, 3.f, 6.f, 9.f, 12.f, 15.f, 18.f, 20.f, 22.f})
+			{
+				SetHour(Hour);
+				const FVector Both = Sky.GetSunRotation().Vector() + Sky.GetMoonRotation().Vector();
+				ASSERT_THAT(IsTrue(Both.IsNearlyZero(1e-4)));
+			}
+		}
+
+		TEST_METHOD(TheMoonIsTheAtmospheresSecondLight)
+		{
+			ADirectionalLight* Sun = nullptr;
+			const AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+			const UDirectionalLightComponent* Moon = Cast<UDirectionalLightComponent>(Sky.GetMoonLight());
+			const UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun->GetLightComponent());
+			ASSERT_THAT(IsNotNull(Moon));
+			ASSERT_THAT(IsNotNull(SunLight));
+
+			ASSERT_THAT(IsTrue(Moon->bAtmosphereSunLight));
+			ASSERT_THAT(AreEqual(static_cast<int32>(Moon->AtmosphereSunLightIndex), VestigeSkyLighting::MoonAtmosphereLightIndex));
+			ASSERT_THAT(IsTrue(Moon->Mobility == EComponentMobility::Movable));
+			ASSERT_THAT(IsTrue(Moon->ForwardShadingPriority > SunLight->ForwardShadingPriority));
+		}
+
+		TEST_METHOD(TheMoonTakesTheSunsLightSettings)
+		{
+			Spawner.SpawnActor<ASkyAtmosphere>();
+			ADirectionalLight& Sun = SpawnAtmosphereSun();
+			UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun.GetLightComponent());
+			ASSERT_THAT(IsNotNull(SunLight));
+			SunLight->LightSourceAngle = 2.5f;
+			SunLight->LightSourceSoftAngle = 1.5f;
+			SunLight->Temperature = 4000.f;
+			SunLight->bUseTemperature = true;
+			SunLight->IndirectLightingIntensity = 0.7f;
+			SunLight->VolumetricScatteringIntensity = 0.3f;
+			SunLight->SpecularScale = 0.5f;
+			SunLight->ShadowBias = 0.9f;
+			SunLight->ShadowSlopeBias = 0.6f;
+			SunLight->DynamicShadowDistanceMovableLight = 9000.f;
+			SunLight->DynamicShadowCascades = 3;
+			SunLight->ContactShadowLength = 0.07f;
+			SunLight->ContactShadowLengthInWS = true;
+
+			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
+			Sky.DispatchBeginPlay();
+			const UDirectionalLightComponent* Moon = Cast<UDirectionalLightComponent>(Sky.GetMoonLight());
+			ASSERT_THAT(IsNotNull(Moon));
+
+			ASSERT_THAT(IsTrue(Moon->LightSourceAngle == 2.5f));
+			ASSERT_THAT(IsTrue(Moon->LightSourceSoftAngle == 1.5f));
+			ASSERT_THAT(IsTrue(Moon->Temperature == 4000.f));
+			ASSERT_THAT(IsTrue(Moon->bUseTemperature));
+			ASSERT_THAT(IsTrue(Moon->IndirectLightingIntensity == 0.7f));
+			ASSERT_THAT(IsTrue(Moon->VolumetricScatteringIntensity == 0.3f));
+			ASSERT_THAT(IsTrue(Moon->SpecularScale == 0.5f));
+			ASSERT_THAT(IsTrue(Moon->ShadowBias == 0.9f));
+			ASSERT_THAT(IsTrue(Moon->ShadowSlopeBias == 0.6f));
+			ASSERT_THAT(IsTrue(Moon->DynamicShadowDistanceMovableLight == 9000.f));
+			ASSERT_THAT(AreEqual(static_cast<int32>(Moon->DynamicShadowCascades), 3));
+			ASSERT_THAT(IsTrue(Moon->ContactShadowLength == 0.07f));
+			ASSERT_THAT(IsTrue(Moon->ContactShadowLengthInWS));
+
+			// The moon keeps its own colour: MoonColor, not the sun's.
+			const FProperty* ColorProperty = AVestigeSkyLighting::StaticClass()->FindPropertyByName(TEXT("MoonColor"));
+			ASSERT_THAT(IsNotNull(ColorProperty));
+			const FLinearColor MoonColor = *ColorProperty->ContainerPtrToValuePtr<FLinearColor>(&Sky);
+			ASSERT_THAT(IsTrue(Moon->LightColor == MoonColor.ToFColor(true)));
+		}
+
+		TEST_METHOD(TheMoonFadesInAsTheSunGoes)
+		{
+			ExpectNoSkyMaterialWarning();
+			constexpr float PlacedIntensity = 8.f;
+			ADirectionalLight* Sun = nullptr;
+			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun, PlacedIntensity);
+			const UDirectionalLightComponent* Moon = Cast<UDirectionalLightComponent>(Sky.GetMoonLight());
+			ASSERT_THAT(IsNotNull(Moon));
+			const float Full = PlacedIntensity * SettingOf(Sky, TEXT("NightLightFraction"));
+			const float Sunset = Clock->GetSunsetHour();
+
+			GoToHour(Sky, (Clock->GetSunriseHour() + Sunset) / 2.f);
+			ASSERT_THAT(IsFalse(Moon->IsVisible()));
+			ASSERT_THAT(IsTrue(Moon->Intensity == 0.f));
+			GoToHour(Sky, Sunset);
+			ASSERT_THAT(IsFalse(Moon->IsVisible()));
+
+			// It shows at the shadow hand-over, at no strength, and is stronger a quarter of an hour on, short of full.
+			int32 Minute = FMath::RoundToInt32(Sunset * 60.f);
+			while (!Moon->IsVisible() && Minute < FMath::RoundToInt32((Sunset + 1.f) * 60.f))
+			{
+				GoToHour(Sky, HourOfMinute(++Minute));
+			}
+			ASSERT_THAT(IsTrue(Moon->IsVisible()));
+			ASSERT_THAT(IsTrue(Moon->Intensity < Full * 0.1f));
+			const float AtHandover = Moon->Intensity;
+			GoToHour(Sky, HourOfMinute(Minute + 15));
+			ASSERT_THAT(IsTrue(Moon->Intensity > AtHandover && Moon->Intensity < Full));
+
+			GoToHour(Sky, 24.f);
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Moon->Intensity, Full, 1e-4f)));
+			GoToHour(Sky, Clock->GetSunriseHour() + 1.f);
+			ASSERT_THAT(IsFalse(Moon->IsVisible()));
+		}
+
+		TEST_METHOD(ExactlyOneLightCastsShadows)
+		{
+			ExpectNoSkyMaterialWarning();
+			ADirectionalLight* Sun = nullptr;
+			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+			const ULightComponent& SunLight = *Sun->GetLightComponent();
+			const ULightComponent& Moon = *Sky.GetMoonLight();
+
+			int32 Handovers = 0;
+			bool bSunCastsBefore = false;
+			for (int32 Minute = 0; Minute <= static_cast<int32>(SampleMinutesPerDay); ++Minute)
+			{
+				GoToHour(Sky, HourOfMinute(Minute));
+				const bool bSunCasts = CastsShadows(SunLight);
+				ASSERT_THAT(IsTrue(bSunCasts != CastsShadows(Moon)));
+				Handovers += (Minute > 0 && bSunCasts != bSunCastsBefore) ? 1 : 0;
+				bSunCastsBefore = bSunCasts;
+			}
+			ASSERT_THAT(AreEqual(Handovers, 2));
+
+			GoToHour(Sky, (Clock->GetSunriseHour() + Clock->GetSunsetHour()) / 2.f);
+			ASSERT_THAT(IsTrue(CastsShadows(SunLight)));
+			GoToHour(Sky, 24.f);
+			ASSERT_THAT(IsTrue(CastsShadows(Moon)));
+		}
+
+		TEST_METHOD(TheShadowingLightIsTheForwardLight)
+		{
+			ExpectNoSkyMaterialWarning();
+			ADirectionalLight* Sun = nullptr;
+			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+			const UDirectionalLightComponent* SunLight = Cast<UDirectionalLightComponent>(Sun->GetLightComponent());
+			const UDirectionalLightComponent* Moon = Cast<UDirectionalLightComponent>(Sky.GetMoonLight());
+			ASSERT_THAT(IsNotNull(SunLight));
+			ASSERT_THAT(IsNotNull(Moon));
+
+			int32 BothShowing = 0;
+			for (int32 Minute = 0; Minute <= static_cast<int32>(SampleMinutesPerDay); ++Minute)
+			{
+				GoToHour(Sky, HourOfMinute(Minute));
+				if (SunLight->IsVisible() && Moon->IsVisible())
+				{
+					++BothShowing;
+					const int32 CasterPriority = CastsShadows(*Moon) ? Moon->ForwardShadingPriority : SunLight->ForwardShadingPriority;
+					const int32 OtherPriority = CastsShadows(*Moon) ? SunLight->ForwardShadingPriority : Moon->ForwardShadingPriority;
+					ASSERT_THAT(IsTrue(CasterPriority > OtherPriority));
+				}
+			}
+			// Dusk and dawn each have a stretch with both lights showing.
+			ASSERT_THAT(IsTrue(BothShowing > 0));
+		}
+
+		TEST_METHOD(TheSunKeepsItsIntensityForTheDusk)
+		{
+			ExpectNoSkyMaterialWarning();
+			constexpr float PlacedIntensity = 8.f;
+			ADirectionalLight* Sun = nullptr;
+			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun, PlacedIntensity);
+			const ULightComponent& SunLight = *Sun->GetLightComponent();
+			const float Sunset = Clock->GetSunsetHour();
+
+			GoToHour(Sky, Sunset);
+			ASSERT_THAT(IsTrue(SunLight.Intensity == PlacedIntensity));
+			GoToHour(Sky, Sunset + 0.5f);
+			ASSERT_THAT(IsTrue(SunLight.Intensity == PlacedIntensity));
+			ASSERT_THAT(IsTrue(SunLight.IsVisible()));
+			ASSERT_THAT(IsFalse(SunLight.CastShadows));
+
+			GoToHour(Sky, 24.f);
+			ASSERT_THAT(IsFalse(SunLight.IsVisible()));
+		}
+
+		TEST_METHOD(WithoutAnAtmosphereTheSunHidesAtTheHandOver)
+		{
+			ExpectNoSkyMaterialWarning();
+			TestRunner->AddExpectedMessagePlain(TEXT("can't set through an atmosphere"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			ADirectionalLight& Sun = SpawnAtmosphereSun();
+			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
+			Sky.DispatchBeginPlay();
+			const float Sunset = Clock->GetSunsetHour();
+
+			GoToHour(Sky, Sunset - 0.5f);
+			ASSERT_THAT(IsTrue(Sun.GetLightComponent()->IsVisible()));
+			GoToHour(Sky, Sunset + 0.5f);
+			ASSERT_THAT(IsFalse(Sun.GetLightComponent()->IsVisible()));
+			ASSERT_THAT(IsTrue(Sky.GetMoonLight()->IsVisible()));
+		}
+
+		TEST_METHOD(NoMoonWithoutASun)
+		{
+			ExpectNoSkyMaterialWarning();
+			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
+			Sky.DispatchBeginPlay();
+
+			GoToHour(Sky, 24.f);
+
+			ASSERT_THAT(IsFalse(Sky.GetMoonLight()->IsVisible()));
+			ASSERT_THAT(IsTrue(Sky.GetMoonLight()->Intensity == 0.f));
+		}
+
+		TEST_METHOD(TheNightChangesWithoutAStep)
+		{
+			ExpectNoSkyMaterialWarning();
+			UMaterialParameterCollection& Collection = MakeWorldParameters();
+			const UMaterialParameterCollectionInstance& Instance = InstanceOf(Collection);
+			Spawner.SpawnActor<ASkyAtmosphere>();
+			SpawnAtmosphereSun();
+			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
+			Sky.SetWorldParametersForTests(&Collection);
+			Sky.DispatchBeginPlay();
+			constexpr float MostChangeAMinute = 0.1f;
+
+			GoToHour(Sky, 0.f);
+			float PreviousStars = Sky.GetSkyDome()->GetStarFade();
+			float PreviousNightFade = NightFadeOf(Instance);
+			for (int32 Minute = 1; Minute <= static_cast<int32>(SampleMinutesPerDay); ++Minute)
+			{
+				GoToHour(Sky, HourOfMinute(Minute));
+				const float Stars = Sky.GetSkyDome()->GetStarFade();
+				const float NightFade = NightFadeOf(Instance);
+				ASSERT_THAT(IsTrue(FMath::Abs(Stars - PreviousStars) < MostChangeAMinute));
+				ASSERT_THAT(IsTrue(FMath::Abs(NightFade - PreviousNightFade) < MostChangeAMinute));
+				PreviousStars = Stars;
+				PreviousNightFade = NightFade;
+			}
+		}
+
+		TEST_METHOD(TheMoonTurnsInSteps)
+		{
+			ExpectNoSkyMaterialWarning();
+			ADirectionalLight* Sun = nullptr;
+			AVestigeSkyLighting& Sky = SpawnSkyLightingWithSun(Sun);
+			const USceneComponent& Moon = *Sky.GetMoonLight();
+			const double Step = Sky.GetSunStepDegrees();
+			SetHour(Clock->GetSunsetHour());
+
+			// One and a half game seconds per frame, as for the sun, from sunset on.
+			constexpr int32 FramesPerGameHour = 2400;
+			int32 Turns = 0;
+			for (int32 Frame = 0; Frame < 2 * FramesPerGameHour; ++Frame)
+			{
+				const FQuat Before = Moon.GetComponentQuat();
+				PassHours(Sky, 1.f / FramesPerGameHour);
+				if (!Moon.GetComponentQuat().Equals(Before, 0.0))
+				{
+					++Turns;
+					ASSERT_THAT(IsTrue(DegreesBetween(Before, Moon.GetComponentQuat()) >= Step - RoundingDegrees || Frame == 0));
+				}
+				ASSERT_THAT(IsTrue(DegreesBetween(Moon.GetComponentQuat(), Sky.GetMoonRotation().Quaternion()) < Step));
+			}
+			ASSERT_THAT(IsTrue(Turns > 0));
+			ASSERT_THAT(IsTrue(Turns < FramesPerGameHour));
 		}
 
 		TEST_METHOD(OldClassNamesLoadAsTheSkyLighting)
