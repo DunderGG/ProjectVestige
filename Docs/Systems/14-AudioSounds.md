@@ -15,7 +15,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | `S_Morning_StayedUp` | A morning after staying up all night (`Day.StayedUp` and its `LastDay` and `NewSeason` rows) | The same bells, plainer and heavier | The original CC0 bell arpeggio |
 | `S_Shop_Purchase` | A purchase succeeds (`Shop.Bought`, `Shop.BoughtIntoBag`) | Soft, rising, quietly pleased | Script-made. Listening check passed 2026-11-28 |
 | `S_Shop_InsufficientFunds` | A purchase refused for money (`Shop.NotEnoughMoney`) | Quieter and lower, settling down; no alarm or buzz | Script-made. Listening check passed 2026-11-28 |
-| `MSS_Money_CountTick` | One tick per change of the Coins line's number as it counts the bin's payout up (at most one every 60 ms, the last always), played by `WBP_Money` (`CountTickSound`), never by a feedback row | A short, soft, slightly metallic coin click, a little different in pitch each time; not a jackpot; heard through the morning bell but under it | Synthesized in its MetaSound graph (no wave). Listening check pending |
+| `MSS_Money_CountTick` | One tick per change of the Coins line's number as it counts the bin's payout up (at most one every 60 ms, the last always), played by `WBP_Money` (`CountTickSound`), never by a feedback row | A short, light coin clink, a little different each time; not a jackpot; heard through the morning bell but under it | Four takes of a real coin clink from syncopika's CC0 recording, picked without repeats at a random pitch. Listening check pending |
 
 ## Todo
 
