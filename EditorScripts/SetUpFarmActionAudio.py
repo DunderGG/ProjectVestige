@@ -9,12 +9,12 @@ VestigeEditor built. From the project folder in PowerShell:
     & "<UE 5.8>/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" $Project -run=pythonscript "-script=`"$Script`"" `
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-Run EditorScripts/SetUpAudio.py first (it makes SCL_Effects) and Art/Audio/prepare_farm_recordings.py, so the eleven
+Run EditorScripts/SetUpAudio.py first (it makes SCL_Effects) and Art/Audio/prepare_farm_recordings.py, so the ten
 Art/Export/S_Farm_*.wav files exist.
 
 1. SCON_FarmActions (Max Count 2, stop oldest) and ATT_FarmActions (sphere, linear, 500 cm inner radius, 1,000 cm
    falloff) in /Game/Vestige/Audio/Mix: made if missing, their values set.
-2. The eleven farm action waves in /Game/Vestige/Audio/Farming: imported if missing (or again when
+2. The ten farm action waves in /Game/Vestige/Audio/Farming: imported if missing (or again when
    VESTIGE_REIMPORT_AUDIO is 1), sound class SCL_Effects, Retain On Load, not looping.
 3. MSS_Farm_Till and MSS_Farm_Water, MetaSound sources in the same folder, built with the MetaSound builder: a
    WaveAsset array graph input "Sounds" holding the takes, a Random Get (WaveAsset:Array) node (No Repeats 1, Seed -1,
@@ -25,9 +25,11 @@ Art/Export/S_Farm_*.wav files exist.
    (Cutoff Frequency 2,000 Hz) between the player and the output; the player's On Finished finishes the source. The
    harvest, duller and slower, with no second layer: none of the CC0 sources in Art/Audio/Sources is a dry rustle. A
    graph that differs from that is rebuilt over the asset.
-5. MSS_Farm_Till, S_Farm_Plant, MSS_Farm_Water, S_Farm_Harvest and MSS_Farm_ClearWithered: sound class SCL_Effects, concurrency
+5. MSS_Farm_Plant plays the filtered soil tail of S_Farm_Till_02. Start Time, Cutoff Frequency and Linear Gain
+   are graph inputs updated in place on an existing source.
+6. MSS_Farm_Till, MSS_Farm_Plant, MSS_Farm_Water, S_Farm_Harvest and MSS_Farm_ClearWithered: sound class SCL_Effects, concurrency
    SCON_FarmActions, attenuation ATT_FarmActions.
-6. GCN_Farm_Till, GCN_Farm_Plant, GCN_Farm_Water, GCN_Farm_Harvest and GCN_Farm_ClearWithered in /Game/Vestige/Abilities: Blueprints
+7. GCN_Farm_Till, GCN_Farm_Plant, GCN_Farm_Water, GCN_Farm_Harvest and GCN_Farm_ClearWithered in /Game/Vestige/Abilities: Blueprints
    of the engine's GameplayCueNotify_Burst, each with its GameplayCue.Farm.* tag and one Burst Sound, its action's sound, with the
    default spawn condition and placement (always, at the cue's location, not attached).
 
@@ -52,9 +54,10 @@ ATTENUATION_FALLOFF_DISTANCE = 1000.0
 EXPORT_FOLDER = os.path.join(unreal.Paths.project_dir(), "Art", "Export")
 TILL_TAKES = ["S_Farm_Till_0{0}".format(take) for take in range(1, 5)]
 WATER_TAKES = ["S_Farm_Water_0{0}".format(take) for take in range(1, 6)]
-PLANT_WAVE = "S_Farm_Plant"
+PLANT_TAKE = "S_Farm_Till_02"
 HARVEST_WAVE = "S_Farm_Harvest"
 TILL_METASOUND = "MSS_Farm_Till"
+PLANT_METASOUND = "MSS_Farm_Plant"
 WATER_METASOUND = "MSS_Farm_Water"
 METASOUND_AUTHOR = "Project Vestige"
 SOUNDS_INPUT = "Sounds"
@@ -67,6 +70,12 @@ CLEAR_METASOUND = "MSS_Farm_ClearWithered"
 SOUND_INPUT = "Sound"
 WAVE_TYPE = "WaveAsset"
 LOW_PASS_CLASS = ("UE", "One-Pole Low Pass Filter", "Audio")
+MULTIPLY_CLASS = ("UE", "Multiply", "Audio by Float")
+PLANT_INPUTS = (
+    ("Start Time", "Time", 0.606),
+    ("Cutoff Frequency", "Float", 2200.0),
+    ("Linear Gain", "Float", 10.0 ** (10.0 / 20.0)),
+)
 # The harvest take, duller and slower: 4 semitones down (about 0.50 s instead of 0.40 s) and one 6 dB per octave pole
 # at 2 kHz. An offline copy of that put the spectral centroid at about 1.1 kHz instead of 2.3 kHz and the RMS about
 # 2 dB under the harvest; a second pole or a lower cutoff left most of the energy under 500 Hz, which small speakers
@@ -75,7 +84,7 @@ CLEAR_PITCH_SHIFT_SEMITONES = -4.0
 CLEAR_CUTOFF_HZ = 2000.0
 NOTIFIES = (
     ("GCN_Farm_Till", "GameplayCue.Farm.Till", FARMING_FOLDER + "/" + TILL_METASOUND),
-    ("GCN_Farm_Plant", "GameplayCue.Farm.Plant", FARMING_FOLDER + "/" + PLANT_WAVE),
+    ("GCN_Farm_Plant", "GameplayCue.Farm.Plant", FARMING_FOLDER + "/" + PLANT_METASOUND),
     ("GCN_Farm_Water", "GameplayCue.Farm.Water", FARMING_FOLDER + "/" + WATER_METASOUND),
     ("GCN_Farm_Harvest", "GameplayCue.Farm.Harvest", FARMING_FOLDER + "/" + HARVEST_WAVE),
     ("GCN_Farm_ClearWithered", "GameplayCue.Farm.ClearWithered", FARMING_FOLDER + "/" + CLEAR_METASOUND),
@@ -386,6 +395,93 @@ def clear_graph_is_current(metasound, wave):
         facts["pitch_shift"] == [CLEAR_PITCH_SHIFT_SEMITONES] and facts["cutoff"] == [CLEAR_CUTOFF_HZ]
 
 
+def build_plant(wave):
+    """Build the one-shot that skips the hoe strike and plays the filtered tail."""
+    subsystem = unreal.get_engine_subsystem(unreal.MetaSoundBuilderSubsystem)
+    builder, on_play, on_finished, audio_outs, result = subsystem.create_source_builder(
+        PLANT_METASOUND + "_Builder", unreal.MetaSoundOutputAudioFormat.MONO, True)
+    check_result(result, "create a source builder")
+    if len(audio_outs) != 1:
+        fail("A mono source builder gave {0} audio outputs".format(len(audio_outs)))
+
+    literals = unreal.MetasoundFrontendLiteralBlueprintAccess
+    sound, result = builder.add_graph_input_node(SOUND_INPUT, WAVE_TYPE,
+                                                 literals.create_object_meta_sound_literal(wave))
+    check_result(result, "add the Sound input")
+    tuning = {}
+    for name, data_type, value in PLANT_INPUTS:
+        tuning[name], result = builder.add_graph_input_node(name, data_type,
+                                                            literals.create_float_meta_sound_literal(value))
+        check_result(result, "add the plant input " + name)
+
+    player, result = builder.add_node_by_class_name(class_name(WAVE_PLAYER_CLASS))
+    check_result(result, "add the Wave Player node")
+    low_pass, result = builder.add_node_by_class_name(class_name(LOW_PASS_CLASS))
+    check_result(result, "add the One-Pole Low Pass Filter node")
+    gain, result = builder.add_node_by_class_name(class_name(MULTIPLY_CLASS))
+    check_result(result, "add the audio gain node")
+
+    connect(builder, on_play, find_input(builder, player, "Play"), "On Play to Play")
+    connect(builder, sound, find_input(builder, player, "Wave Asset"), "Sound to Wave Asset")
+    connect(builder, tuning["Start Time"], find_input(builder, player, "Start Time"), "Start Time")
+    connect(builder, tuning["Cutoff Frequency"], find_input(builder, low_pass, "Cutoff Frequency"), "Cutoff Frequency")
+    connect(builder, tuning["Linear Gain"], find_input(builder, gain, "AdditionalOperands"), "Linear Gain to Multiply")
+    connect(builder, find_output(builder, player, "Out Mono"), find_input(builder, low_pass, "In"),
+            "Out Mono to the filter's In")
+    connect(builder, find_output(builder, low_pass, "Out"), find_input(builder, gain, "PrimaryOperand"),
+            "the filter's Out to Multiply")
+    connect(builder, find_output(builder, gain, "Out"), audio_outs[0], "Multiply to the output")
+    connect(builder, find_output(builder, player, "On Finished"), on_finished, "On Finished to the source's On Finished")
+    return builder
+
+
+def set_up_plant(wave):
+    path = FARMING_FOLDER + "/" + PLANT_METASOUND
+    editor = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem)
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        _, result = editor.build_to_asset(build_plant(wave), METASOUND_AUTHOR, PLANT_METASOUND, FARMING_FOLDER)
+        check_result(result, "build " + path)
+        metasound = load(path)
+        save(metasound)
+    else:
+        metasound = load(path)
+    if not isinstance(metasound, unreal.MetaSoundSource):
+        fail(path + " isn't a MetaSound source")
+
+    # The source builder cannot replace a saved graph. Update its input defaults in place.
+    builder, result = editor.find_or_begin_building(metasound)
+    check_result(result, "open a builder on " + path)
+    graph = document_text(metasound)
+    classes = (WAVE_PLAYER_CLASS, LOW_PASS_CLASS, MULTIPLY_CLASS)
+    # The nine graph connections and the five implicit template connections for On Play and the four inputs.
+    if not all('Name="{0}",Variant="{1}"'.format(name, variant) in graph for _, name, variant in classes) or \
+            "UE.Source.OneShot" not in graph or graph.count("FromNodeID=") != 14:
+        fail(path + " has a different graph. Restore its committed asset before running this script.")
+
+    literals = unreal.MetasoundFrontendLiteralBlueprintAccess
+    default, result = builder.get_graph_input_default(SOUND_INPUT)
+    check_result(result, "read the planting Sound input")
+    changed = literals.get_object_value_from_literal(default)[0] != wave
+    if changed:
+        check_result(builder.set_graph_input_default(SOUND_INPUT, literals.create_object_meta_sound_literal(wave)),
+                     "set the planting Sound input")
+    for name, _, value in PLANT_INPUTS:
+        default, result = builder.get_graph_input_default(name)
+        check_result(result, "read the planting " + name + " input")
+        saved, result = literals.get_float_value_from_literal(default)
+        if result == unreal.MetaSoundBuilderResult.SUCCEEDED and abs(saved - value) <= 1e-6 * max(1.0, abs(value)):
+            continue
+        check_result(builder.set_graph_input_default(name, literals.create_float_meta_sound_literal(value)),
+                     "set the planting " + name + " input")
+        changed = True
+    if changed:
+        metasound.modify()
+        save(metasound)
+    log("fact: {0} uses {1}, {2}".format(
+        PLANT_METASOUND, wave.get_name(), ", ".join("{0} {1:g}".format(name, value) for name, _, value in PLANT_INPUTS)))
+    return metasound
+
+
 def set_up_metasound(name, waves):
     return set_up_graph(name, lambda: build_randomizer(name, waves),
                         lambda metasound: graph_is_current(metasound, waves))
@@ -505,9 +601,9 @@ def main():
     attenuation = set_up_attenuation()
     till_waves = [set_up_wave(name, effects) for name in TILL_TAKES]
     water_waves = [set_up_wave(name, effects) for name in WATER_TAKES]
-    plant = set_up_wave(PLANT_WAVE, effects)
     harvest = set_up_wave(HARVEST_WAVE, effects)
     till = set_up_metasound(TILL_METASOUND, till_waves)
+    plant = set_up_plant(till_waves[TILL_TAKES.index(PLANT_TAKE)])
     water = set_up_metasound(WATER_METASOUND, water_waves)
     clear_withered = set_up_clear_withered(harvest)
     for sound in (till, plant, water, harvest, clear_withered):
