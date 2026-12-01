@@ -11,6 +11,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Sound | Trigger | Mood | Notes |
 | --- | --- | --- | --- |
 | `S_Water_FillCan` | The can fills at the well (`Water.CanFilled`, `Water.WellRanDry`) | A recorded pour with a gentle fade | A 2.2 s cut from JohnsonBrandEditing's CC0 "Water Pour". The preview was approved. In-game listening check pending |
+| `S_Shipping_Deposit` | A stack goes into the bin (`Shipping.Shipped`) | One quiet thud as the produce lands | Breviceps's CC0 "Wooden Thud (Mono)". In-game listening check pending |
 | `MSS_Farm_Till` | The hoe tills a tile (`GameplayCue.Farm.Till`) | Earthy, short | Four shovel-dirt takes. Listening check passed |
 | `MSS_Farm_Plant` | A seed goes into a tilled tile (`GameplayCue.Farm.Plant`) | A brief sound of soil settling | Picks from four filtered till takes without immediate repeats. Listening check pending |
 | `MSS_Farm_Water` | The can waters a tile (`GameplayCue.Farm.Water`) | A light pour, soft across repeated use | Five watering takes. Listening check passed |
@@ -35,7 +36,6 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Night ambience | Night on the farm | Calmer and darker than the day, not louder | World ambience | |
 | Night wind-down | Going to bed | Gentle; only if the sleep sequence feels abrupt without it | World ambience | |
 | Interact | Using something, and an invalid target, where the prompt or message isn't enough | Soft confirmation | Farming and interaction cues | |
-| Shipping bin | An item goes into the bin | A light thunk | Farming and interaction cues | |
 | Contamination | Cleaning contamination, or a mutation | A very light accent, only if it helps players notice | Farming and interaction cues | |
 | Dialogue with Hob | Talk start, optional page or response advance, close | Quiet; text-led, no beep on every line and nothing that sounds like a voice | Farming and interaction cues | |
 | Hob moving and idle | Hob's movement and idling | Restrained, as Hob's character direction asks | Farming and interaction cues | |

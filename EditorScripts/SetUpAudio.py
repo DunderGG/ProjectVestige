@@ -9,8 +9,8 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
         -script="%CD:\=/%/EditorScripts/SetUpAudio.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-Run Art/Audio/prepare_well_pour.py first, so Art/Export/S_Water_FillCan.wav exists. The two morning sounds are
-normalized in Art/Export from the CC0 source in Art/Audio/Sources/Bell_Arpeggio_24.wav.
+Run Art/Audio/prepare_well_pour.py and Art/Audio/prepare_shipping_deposit.py to regenerate the well-fill and shipping
+WAVs. The two morning sounds are normalized in Art/Export from Art/Audio/Sources/Bell_Arpeggio_24.wav.
 
 1. SCL_Overall and SCL_Effects (/Game/Vestige/Audio/Mix): made if missing; Effects is made a child of Overall.
 2. S_Water_FillCan and the morning sound waves (/Game/Vestige/Audio/Water and /Morning): imported from their WAVs if
@@ -19,8 +19,8 @@ normalized in Art/Export from the CC0 source in Art/Audio/Sources/Bell_Arpeggio_
 3. The shop waves (/Game/Vestige/Audio/Shop) and S_Feedback_ActionRefused (/Game/Vestige/Audio/Feedback):
    imported from their WAVs with the same sound settings. Run Art/Audio/make_action_refused.py to generate the
    refusal WAV. The payout count's tick is a MetaSound that SetUpMoneyLine.py builds.
-4. DA_FeedbackResponses: assigns the water, morning, purchase, insufficient-funds and action refusal sounds to
-   their feedback rows.
+4. S_Shipping_Deposit (/Game/Vestige/Audio/Shipping): imported with the same settings as the other feedback waves.
+5. DA_FeedbackResponses: assigns the feedback sounds to their rows, including the deposit sound to Shipping.Shipped.
 
 It changes and saves those assets and nothing else. Run it again at any time: it only writes what differs. Every line it
 prints starts with "SetUpAudio:".
@@ -35,6 +35,7 @@ WATER_FOLDER = "/Game/Vestige/Audio/Water"
 MORNING_FOLDER = "/Game/Vestige/Audio/Morning"
 SHOP_FOLDER = "/Game/Vestige/Audio/Shop"
 FEEDBACK_FOLDER = "/Game/Vestige/Audio/Feedback"
+SHIPPING_FOLDER = "/Game/Vestige/Audio/Shipping"
 OVERALL_NAME = "SCL_Overall"
 EFFECTS_NAME = "SCL_Effects"
 SPLASH_NAME = "S_Water_FillCan"
@@ -49,6 +50,8 @@ SHOP_FUNDS_NAME = "S_Shop_InsufficientFunds"
 SHOP_FUNDS_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", SHOP_FUNDS_NAME + ".wav")
 REFUSAL_NAME = "S_Feedback_ActionRefused"
 REFUSAL_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", REFUSAL_NAME + ".wav")
+DEPOSIT_NAME = "S_Shipping_Deposit"
+DEPOSIT_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", DEPOSIT_NAME + ".wav")
 FEEDBACK_RESPONSES = "/Game/Vestige/UI/DA_FeedbackResponses"
 SPLASH_TAGS = ("Vestige.Feedback.Water.CanFilled", "Vestige.Feedback.Water.WellRanDry")
 SLEPT_TAGS = (
@@ -66,6 +69,7 @@ SHOP_PURCHASE_TAGS = (
     "Vestige.Feedback.Shop.BoughtIntoBag",
 )
 SHOP_FUNDS_TAGS = ("Vestige.Feedback.Shop.NotEnoughMoney",)
+DEPOSIT_TAGS = ("Vestige.Feedback.Shipping.Shipped",)
 REFUSAL_TAGS = (
     "Vestige.Feedback.Water.CanEmpty",
     "Vestige.Feedback.Inventory.Full",
@@ -233,6 +237,9 @@ shop_purchase = set_up_wave(SHOP_PURCHASE_NAME, SHOP_FOLDER, SHOP_PURCHASE_FILE,
 shop_funds = set_up_wave(SHOP_FUNDS_NAME, SHOP_FOLDER, SHOP_FUNDS_FILE, effects_class)
 refusal = set_up_wave(REFUSAL_NAME, FEEDBACK_FOLDER, REFUSAL_FILE, effects_class)
 log_wave(refusal)
+deposit = set_up_wave(DEPOSIT_NAME, SHIPPING_FOLDER, DEPOSIT_FILE, effects_class)
+log_wave(deposit)
 set_feedback_sounds(((splash, SPLASH_TAGS), (slept, SLEPT_TAGS), (stayed_up, STAYED_UP_TAGS),
-                     (shop_purchase, SHOP_PURCHASE_TAGS), (shop_funds, SHOP_FUNDS_TAGS), (refusal, REFUSAL_TAGS)))
+                     (shop_purchase, SHOP_PURCHASE_TAGS), (shop_funds, SHOP_FUNDS_TAGS), (refusal, REFUSAL_TAGS),
+                     (deposit, DEPOSIT_TAGS)))
 log("done")
