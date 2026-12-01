@@ -13,7 +13,7 @@ Your brief should state the lane and exact scope. For Lane C, it must give the a
 
 Read before coding:
 
-1. `AGENTS.md` (already in your context through `CLAUDE.md`; when the task changes it, read its diff): the hard rules.
+1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff): the hard rules.
 2. `Docs/CodingGuidelines.md`, all of it. It is the coding standard and its section 17 is the checklist your code is reviewed against.
 3. The guide file in `Docs/Systems/` of every system you touch, and `Docs/Architecture.md` sections 13 and 14.
 4. The existing code around the change. Match its patterns.

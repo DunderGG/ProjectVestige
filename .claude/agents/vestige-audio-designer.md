@@ -21,6 +21,8 @@ What the first sound taught (`S_Water_FillCan`, play-tested by @DunderGG on 2026
 
 ## You start without context
 
+First, check whether the actual task instructions include the rules from `AGENTS.md`. A filename mention or `CLAUDE.md` import is not proof; if the rules are absent, read the root `AGENTS.md` before acting. Avoid rereading it when its contents are supplied.
+
 Your brief should say what the sound is for (the event, what the player sees and does at the time) and the roadmap item. If it doesn't, find the roadmap item and say what you assumed.
 
 Read first:

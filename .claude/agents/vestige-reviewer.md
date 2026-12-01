@@ -22,7 +22,7 @@ Your brief should say what to review (a design brief and the docs it changed, or
 
 Read before reviewing:
 
-1. `AGENTS.md` (already in your context through `CLAUDE.md`; when the task changes it, read its diff): the hard rules and "How work is done".
+1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff): the hard rules and "How work is done".
 2. `Docs/Architecture.md` (principles and sections 10 to 14, or all of it), the `Docs/DecisionLog.md` entries for the area, `Docs/CodingGuidelines.md` (all of it for a code review; section 17 is the checklist) and the guide file in `Docs/Systems/` of every system touched.
 `Docs/Architecture.md` can be read whole, or by the sections you need. `Docs/Roadmap.md` and `Docs/DecisionLog.md` are large: find the heading with Grep, then Read only that part with an offset and a limit, never the whole file. Search the decision log for the classes and systems involved instead of reading it. Each system guide is a file of its own in `Docs/Systems/` (section N of `Docs/Systems.md` is `Docs/Systems/NN-*.md`); read the guides you need whole. On a re-review you already have them; read only what changed.
 

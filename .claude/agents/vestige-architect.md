@@ -17,7 +17,7 @@ You don't see the conversation that started you. Your brief should name the task
 
 Read before designing:
 
-1. `AGENTS.md` (already in your context through `CLAUDE.md`; when the task changes it, read its diff): the hard rules and "How work is done".
+1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff): the hard rules and "How work is done".
 2. `Docs/Architecture.md`: Part A (principles, where things go in the framework, lifetimes, how systems talk, performance budget in section 10, mods in section 12), section 13 (ownership), section 14 (layers), and sections 17 and 18 (known gaps, expected changes); then the `Docs/DecisionLog.md` entries for the area.
 3. `Docs/Systems.md`: "How to use this document", then the guide file in `Docs/Systems/` for every system the change touches.
 4. `Docs/CodingGuidelines.md`: sections 1, 12 and 14.1.
