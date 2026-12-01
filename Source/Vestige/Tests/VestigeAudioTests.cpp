@@ -27,9 +27,9 @@ namespace VestigeAudioTests
 	const TCHAR* const SplashPath = TEXT("/Game/Vestige/Audio/Water/S_Water_FillCan.S_Water_FillCan");
 	const TCHAR* const OverallClassPath = TEXT("/Game/Vestige/Audio/Mix/SCL_Overall.SCL_Overall");
 
-	// Bounds of a one-shot splash, in seconds, and the mono channel count.
-	constexpr float MinSplashSeconds = 0.3f;
-	constexpr float MaxSplashSeconds = 1.5f;
+	// Duration of the approved well-fill cut, with a millisecond of tolerance for import metadata.
+	constexpr float SplashSeconds = 2.2f;
+	constexpr float SplashDurationToleranceSeconds = 0.001f;
 	constexpr int32 MonoChannels = 1;
 
 	const TCHAR* const MorningSleptPath = TEXT("/Game/Vestige/Audio/Morning/S_Morning_Slept.S_Morning_Slept");
@@ -110,7 +110,7 @@ namespace VestigeAudioTests
 
 			ASSERT_THAT(AreEqual(Splash->NumChannels, MonoChannels));
 			ASSERT_THAT(IsFalse(Splash->bLooping));
-			ASSERT_THAT(IsTrue(Splash->Duration >= MinSplashSeconds && Splash->Duration <= MaxSplashSeconds));
+			ASSERT_THAT(IsNear(SplashSeconds, Splash->Duration, SplashDurationToleranceSeconds));
 			ASSERT_THAT(IsNull(Splash->AttenuationSettings.Get()));
 			// The property, not GetLoadingBehavior(true), which asserts unless the inherited behavior was cached first.
 			ASSERT_THAT(IsTrue(Splash->LoadingBehavior == ESoundWaveLoadingBehavior::RetainOnLoad));

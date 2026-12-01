@@ -10,7 +10,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 
 | Sound | Trigger | Mood | Notes |
 | --- | --- | --- | --- |
-| `S_Water_FillCan` | The can fills at the well (`Water.CanFilled`, `Water.WellRanDry`) | A short slosh with small bubbles | Script-made. Play-tested 2026-11-21: right level and timing, but it sounds artificial, with a metallic cling at the start. A replacement is todo below |
+| `S_Water_FillCan` | The can fills at the well (`Water.CanFilled`, `Water.WellRanDry`) | A recorded pour with a gentle fade | A 2.2 s cut from JohnsonBrandEditing's CC0 "Water Pour". The preview was approved. In-game listening check pending |
 | `MSS_Farm_Till` | The hoe tills a tile (`GameplayCue.Farm.Till`) | Earthy, short | Four shovel-dirt takes. Listening check passed |
 | `MSS_Farm_Plant` | A seed goes into a tilled tile (`GameplayCue.Farm.Plant`) | A brief sound of soil settling | Picks from four filtered till takes without immediate repeats. Listening check pending |
 | `MSS_Farm_Water` | The can waters a tile (`GameplayCue.Farm.Water`) | A light pour, soft across repeated use | Five watering takes. Listening check passed |
@@ -27,7 +27,6 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 
 | Sound | Trigger | Mood | Batch | Notes |
 | --- | --- | --- | --- | --- |
-| Well splash, replaced | As `S_Water_FillCan` | Water into a tin can, without the metallic cling | Water and equipment | |
 | Drawing water | Drawing from the well, and from the dirty-water source once it exists, if it sounds different | Wet, mechanical | Water and equipment | |
 | Sprinkler | Start, stop and a soft repeating spray or tick | Quiet; shared concurrency so many sprinklers don't build a wall of sound | Water and equipment | |
 | Footsteps | Walking on field soil, grass and the farmhouse floor | Quiet and varied; surfaces only where the map has them; under the actions in level | Footsteps and movement | |

@@ -6,13 +6,13 @@
     UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpAudio.py
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-Run Art/Audio/make_water_fill_can.py first, so Art/Export/S_Water_FillCan.wav exists. The two morning sounds are
+Run Art/Audio/prepare_well_pour.py first, so Art/Export/S_Water_FillCan.wav exists. The two morning sounds are
 normalized in Art/Export from the CC0 source in Art/Audio/Sources/Bell_Arpeggio_24.wav.
 
 1. SCL_Overall and SCL_Effects (/Game/Vestige/Audio/Mix): made if missing; Effects is made a child of Overall.
 2. S_Water_FillCan and the morning sound waves (/Game/Vestige/Audio/Water and /Morning): imported from their WAVs if
    missing (or again when VESTIGE_REIMPORT_AUDIO is 1), their sound class set to SCL_Effects and loading behaviour to
-   Retain On Load.
+   Retain On Load. Set VESTIGE_REIMPORT_WELL_SPLASH=1 to reimport just the splash.
 3. The shop waves (/Game/Vestige/Audio/Shop) and S_Feedback_ActionRefused (/Game/Vestige/Audio/Feedback):
    imported from their WAVs with the same sound settings. Run Art/Audio/make_action_refused.py to generate the
    refusal WAV. The payout count's tick is a MetaSound that SetUpMoneyLine.py builds.
@@ -72,6 +72,7 @@ REFUSAL_TAGS = (
     "Vestige.Feedback.Farm.TooContaminated",
 )
 REIMPORT = os.environ.get("VESTIGE_REIMPORT_AUDIO") == "1"
+REIMPORT_WELL_SPLASH = os.environ.get("VESTIGE_REIMPORT_WELL_SPLASH") == "1"
 
 
 def log(message):
@@ -130,9 +131,9 @@ def set_up_sound_classes():
     return effects
 
 
-def import_wave(name, destination_path, source_file):
+def import_wave(name, destination_path, source_file, reimport):
     path = destination_path + "/" + name
-    if unreal.EditorAssetLibrary.does_asset_exist(path) and not REIMPORT:
+    if unreal.EditorAssetLibrary.does_asset_exist(path) and not reimport:
         log(path + " exists")
         return load(path)
     if not os.path.isfile(source_file):
@@ -149,14 +150,14 @@ def import_wave(name, destination_path, source_file):
     task.set_editor_property("save", True)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     wave = unreal.EditorAssetLibrary.load_asset(path)
-    if wave is None or not isinstance(wave, unreal.SoundWave):
+    if wave is None or not isinstance(wave, unreal.SoundWave) or wave not in task.get_objects():
         fail("Importing " + source_file + " didn't give a SoundWave at " + path)
     log("imported " + path)
     return wave
 
 
-def set_up_wave(name, destination_path, source_file, effects):
-    wave = import_wave(name, destination_path, source_file)
+def set_up_wave(name, destination_path, source_file, effects, reimport=REIMPORT):
+    wave = import_wave(name, destination_path, source_file, reimport)
     wave.modify()
     changed = False
     if wave.get_editor_property("sound_class_object") != effects:
@@ -174,6 +175,14 @@ def set_up_wave(name, destination_path, source_file, effects):
     else:
         log(name + " already has its sound class and loading behaviour")
     return wave
+
+
+def log_wave(wave):
+    log("{0}: {1}, {2} channel(s), {3:.3f} s, looping {4}, class {5}, loading {6}, attenuation {7}".format(
+        wave.get_name(), wave.get_class().get_name(), wave.get_editor_property("num_channels"),
+        wave.get_editor_property("duration"), wave.get_editor_property("looping"),
+        wave.get_editor_property("sound_class_object").get_name(), wave.get_editor_property("loading_behavior"),
+        wave.get_editor_property("attenuation_settings")))
 
 
 def make_tag(name):
@@ -213,17 +222,14 @@ def set_feedback_sounds(sounds_and_tags):
 
 
 effects_class = set_up_sound_classes()
-splash = set_up_wave(SPLASH_NAME, WATER_FOLDER, SPLASH_FILE, effects_class)
+splash = set_up_wave(SPLASH_NAME, WATER_FOLDER, SPLASH_FILE, effects_class, REIMPORT or REIMPORT_WELL_SPLASH)
+log_wave(splash)
 slept = set_up_wave(SLEPT_NAME, MORNING_FOLDER, SLEPT_FILE, effects_class)
 stayed_up = set_up_wave(STAYED_UP_NAME, MORNING_FOLDER, STAYED_UP_FILE, effects_class)
 shop_purchase = set_up_wave(SHOP_PURCHASE_NAME, SHOP_FOLDER, SHOP_PURCHASE_FILE, effects_class)
 shop_funds = set_up_wave(SHOP_FUNDS_NAME, SHOP_FOLDER, SHOP_FUNDS_FILE, effects_class)
 refusal = set_up_wave(REFUSAL_NAME, FEEDBACK_FOLDER, REFUSAL_FILE, effects_class)
-log("{0}: {1}, {2} channel(s), {3:.3f} s, looping {4}, class {5}, loading {6}, attenuation {7}".format(
-    REFUSAL_NAME, refusal.get_class().get_name(), refusal.get_editor_property("num_channels"),
-    refusal.get_editor_property("duration"), refusal.get_editor_property("looping"),
-    refusal.get_editor_property("sound_class_object").get_name(), refusal.get_editor_property("loading_behavior"),
-    refusal.get_editor_property("attenuation_settings")))
+log_wave(refusal)
 set_feedback_sounds(((splash, SPLASH_TAGS), (slept, SLEPT_TAGS), (stayed_up, STAYED_UP_TAGS),
                      (shop_purchase, SHOP_PURCHASE_TAGS), (shop_funds, SHOP_FUNDS_TAGS), (refusal, REFUSAL_TAGS)))
 log("done")
