@@ -190,6 +190,111 @@ Counting tokens by hand conflicts with @DunderGG's goal of minimal input, and ju
 
 **Recommendation: do phases 0 and 1 now.** They remove most interruptions and the largest avoidable cost, and none of them weakens a safeguard. Phase 2 is cheap once phase 1 exists.
 
+## Cross-tool review: Copilot (2026-12-01)
+
+**Scope.** Does the workflow work with AI tools other than Claude Code? Reviewed in a GitHub Copilot app session (worktree session, branch `dundergg-review-agentic-workflow`) by reading `AGENTS.md`, `CLAUDE.md`, `.claude/README.md`, `.claude/settings.json`, this audit and the frontmatter of the nine `.claude/agents/*.md` files, and by comparing them with what the Copilot session exposed. The bodies of the agent files, `Tools/` scripts and the skill were **not** read in full. Nothing outside this file was changed. Every fix below changes `AGENTS.md` or the workflow, so each needs @DunderGG's yes (`AGENTS.md`, "What still needs the maintainer's yes") and a `Docs/DecisionLog.md` entry. **Status: none applied.**
+
+**Overall.** Mostly compatible. The rules and the role flow are tool-neutral prose, `CLAUDE.md` already imports `AGENTS.md`, and Copilot picked up `AGENTS.md` and the `.claude/agents/` files as custom agents (names, descriptions and instructions intact). The gaps are in Claude-specific wording, frontmatter and permissions, plus a few facts that were not verified.
+
+**Verified in the Copilot session:** `AGENTS.md` and `CLAUDE.md` were loaded as instructions; eight of the nine agents were offered as custom agents (see Fix 11); the project skill `deliver-commits-to-pc` was listed.
+**Not verified:** how Copilot enforces or ignores `tools:` and `model:` frontmatter; whether other Copilot surfaces (cloud agent, code review, VS Code, CLI) read `.claude/agents/`; how Copilot handles `.claude/settings.json`.
+
+### Fix 10. Move the tool-neutral orchestration rules out of `CLAUDE.md` (High)
+
+**Problem.** `AGENTS.md` describes *who* does each step, but *how the main session runs the flow* is only in `CLAUDE.md`, under "Specialist subagents". That covers the brief file at `Saved/AgentWork/<slug>/brief.md`, the scratch folder, "continue an agent while it is small", "few review rounds", "review loops end", "one roadmap item per session" and the 200,000-token handoff. A tool that loads only `AGENTS.md` never sees them. Copilot loaded `CLAUDE.md` this time only because the session's instructions followed the import, which is not guaranteed on every surface.
+
+**Fix.**
+
+- Move the rules that do not depend on Claude Code into `AGENTS.md`, in a new short section "Running the flow" (the brief file, scratch folder, review rounds, loop limit, one item per session, what to pass between agents).
+- Keep in `CLAUDE.md` only Claude Code mechanics: `SendMessage` to continue an agent, "Claude Code shows each agent's token count", the nested-subagent note, and `Tools/measure_agent_tokens.py`.
+- Word the moved text with neutral terms ("send a follow-up to the same agent" rather than `SendMessage`; "the main session / coordinator").
+
+**Risk.** It changes what the hard-rules file requires, so @DunderGG must approve. `AGENTS.md` grows by about 600 to 800 tokens, and every agent reads it on every start (see "Evidence": about 5,000 tokens today), so keep the moved text short, and delete it from `CLAUDE.md` rather than duplicating it, or the two will drift.
+
+### Fix 11. Find out why `vestige-audio-designer` is not offered in Copilot (Medium)
+
+**Problem.** `.claude/agents/vestige-audio-designer.md` exists, and `AGENTS.md`, `CLAUDE.md` and the README all list it, but the Copilot session's agent list contained only eight agents: architect, art reviewer, artist, game designer, implementer, reviewer, test author, writer. The audio designer was missing. The cause is unknown. Candidates to check: a frontmatter difference from the other files (its `model`/`tools` lines are in a different order from the architect's, though the artist, implementer and test author share that order and loaded); a file-size or description-length limit; a loader cache that predates the file; or the file being untracked or newer than the session's checkout. `WORKFLOW_AUDIT.md` still says "the seven `.claude/agents/*.md` files" in several places, which suggests the audio designer and the art reviewer were added later, so also check git history for when it was added.
+
+**Fix.** Diff its frontmatter against a loaded agent, check `git log` for the file, restart the session and see whether it appears. If it still does not, report which Copilot rule excludes it. Until then, work that needs sound planning in Copilot has no audio specialist.
+
+**Also:** update "seven" to "nine" in this audit's Scope line and the "Each of the seven files" row when this document is next edited. The README table and the `CLAUDE.md` table already list nine.
+
+### Fix 12. Make agent frontmatter safe for other tools (Medium)
+
+**Problem.** Every agent file uses Claude Code frontmatter: `model: opus` or `sonnet`, and `tools: Read, Grep, Glob, Bash, Write, WebFetch, WebSearch` (the artist, implementer, test author and audio designer also list `PowerShell`). Other tools either ignore these keys or map them differently, so:
+
+- `model:` aliases (`opus`, `sonnet`) are Claude names; in Copilot the model comes from the session or a preference, not from the file. Fix 7's model choices (Opus for judgment roles, a Sonnet trial for the implementer) therefore have no effect outside Claude Code.
+- `tools:` is how the **read-only** guarantee is meant to work. The reviewer and art reviewer are described as "only reads; never edits files", but both list `Bash` and `Write`, so even in Claude Code the restriction depends on the agent's own instructions ("Bash is for reading only", "the one file you write is a report file"). In another tool, with a different tool vocabulary, nothing enforces it. The architect, game designer and writer list `Edit`/`Write` by design.
+
+**Fix.**
+
+- Say in `.claude/README.md` that `model:` and `tools:` are Claude Code settings and other tools may ignore them, and that the read-only rule for the two reviewers is then a convention only.
+- Do **not** try to make one frontmatter that serves every tool until a second tool is in regular use; check what Copilot actually does with these keys first (see "Not verified").
+- Consider making the reviewers' read-only rule mechanical in Claude Code too, for example by dropping `Write` and letting them return findings in the reply, with the main session saving them. That has a cost (the main session then re-reads findings; see Fix 5) and weakens the reviewer's independence only slightly. Measure first; this is optional.
+
+### Fix 13. Reword Claude-specific terms in the shared files (Medium)
+
+**Problem.** `AGENTS.md` is meant for every tool but contains Claude-flavoured assumptions, and `CLAUDE.md` mixes shared and Claude-only text (see Fix 10):
+
+- "Commit locally on `main` on @DunderGG's machine." Copilot (and other worktree-based tools) work on their own branch in a separate checkout, as this session did. The intent (commit locally, never push, no pull requests) is clear, but the literal text says `main`.
+- "Cloud containers have no engine" and the `deliver-commits-to-pc` skill assume a Claude cloud session; a Copilot cloud session is not described.
+- `SendMessage`, "Remote Control hand-off", "the desktop app's hand-off tool" and "Claude Code shows each agent's token count" are Claude Code features. Copilot's equivalents are different tools (a follow-up message to a running agent, a way to read an agent's result, background versus synchronous agents, forking a session), and their names should not be hard-coded in shared rules.
+- `.claude/README.md` says "The agents need Claude Code" and sends other tools to "How work is done" in `AGENTS.md`. That is accurate but, without Fix 10, those tools get the roles and not the procedure.
+
+**Fix.**
+
+- In `AGENTS.md`, "Git": add one sentence: *in a tool that works in a separate worktree or branch, commit on that branch and leave merging to @DunderGG; the rules against pushing and pull requests still apply*. Check this against how @DunderGG wants worktree sessions handled; this review does not know his preference. (Note: a Copilot app session may offer to create a pull request itself. The repository rule says agents must not open one for the maintainer, so the rule needs to be stated in a form that is true in every tool.)
+- In `AGENTS.md`, add a short "Other AI tools" paragraph: the roles in "How work is done" are the contract; if the tool has custom agents, use `.claude/agents/<name>.md` as each role's instructions; if not, run the steps yourself while keeping the independent-reviewer rule (the author does not review its own work).
+- Keep the Claude-only names in `CLAUDE.md`.
+
+### Fix 14. Add `.github/copilot-instructions.md` as a pointer (Low)
+
+**Problem.** The repository has `.github/` templates and workflows but no Copilot instructions file. This session's Copilot read `AGENTS.md` (the app imports it), but other Copilot surfaces (the cloud agent, code review on pull requests, editor chat) have their own discovery rules that were not verified here.
+
+**Fix.** Add `.github/copilot-instructions.md` of a few lines: "Read `AGENTS.md` first; it is the single source of the project's rules. Do not duplicate them here." Check Copilot's current documentation for which instruction files each surface reads (`AGENTS.md` is documented as supported by the cloud agent and CLI at the time of writing, but confirm) and drop the file if it is redundant. If kept, it must stay a pointer, so there is one copy of the rules.
+
+**Risk.** Low, but it is a new file that tells another tool what the project requires, so @DunderGG approves it. A pointer file also needs the SPDX header only if `LICENSING.md` requires it for non-source files (check; it applies to "new source files").
+
+### Fix 15. Permissions are Claude-only (Medium)
+
+**Problem.** `.claude/settings.json` holds the allow rules from Fix 3 (read-only PowerShell commands, `Verify-Vestige.ps1`, `Edit(/Saved/AgentWork/**)`). Other tools do not read it, so the same procedure (scratch folder, verify script, reading logs) prompts for approval each time in Copilot, which was the problem Fix 3 solved for Claude Code. The scratch folder inside the repository (Fix 3) and the single verify script (Fix 4) still help in any tool, because they keep commands few and inside the working directory.
+
+**Fix.**
+
+- Say in `.claude/README.md` that the allow rules apply to Claude Code only, and that in another tool the user approves `Tools/Verify-Vestige.ps1` and the scratch folder once in that tool's own settings.
+- Keep `Tools/Verify-Vestige.ps1` and `Saved/AgentWork/` as the neutral way to run builds and tests; do not add tool-specific permission files for tools nobody uses yet.
+- Do not widen any allow rule in Claude Code to compensate (see "What to keep": narrow command permissions).
+
+### Fix 16. Tool-specific helper scripts and the skill (Low)
+
+**Problem.**
+
+- `Tools/measure_agent_tokens.py` (referenced in the README) reads Claude Code's transcripts on the PC. It reports nothing for other tools, so token cost comparisons across tools are not possible. Copilot keeps its own session store with different fields; it was not examined.
+- `.claude/skills/deliver-commits-to-pc/SKILL.md` is for a Claude cloud session whose repository is a container clone: it makes patch files and applies them with `git am` on the PC. Copilot listed it as a project skill, so it may be offered to a Copilot session where it does not apply (a Copilot worktree session already has a local branch). It also tells the agent to deliver to the PC's `main` branch, which conflicts with the worktree convention in Fix 13.
+
+**Fix.** Add a one-line "Claude Code only" note to the README entry for `measure_agent_tokens.py`. In the skill's description, say "Claude cloud sessions only; not for sessions that already run on the PC or in a local worktree" (the description already says "not for sessions running on the PC itself", so check that it is not triggered wrongly before editing). Do not build a Copilot version of the token script until Copilot is used for real tasks.
+
+### Fix 17. Check that "independent reviewer" survives a single-model tool (Low, needs a decision)
+
+**Problem.** The workflow's main safeguard is an independent reviewer. In Claude Code the reviewer is a separate agent on a named model with its own context. In Copilot the same custom agent is offered, but the model is whatever the session or preference selects, so author and reviewer may run on the same model with the same blind spots, and the `AGENTS.md` instruction that @DunderGG's approval is delegated to the reviewer rests on that independence. This is not a defect in the files; it is a risk when the tool changes. It also bears on "Be skeptical of @DunderGG's suggestions", which each agent file repeats.
+
+**Fix.** Nothing to change now. When Copilot is used for a real Lane C task, choose a different model for the reviewer than for the implementer if the tool allows it, and note the result in the decision log. Treat any task done in a tool where that is impossible as needing extra care in the code review (for example the main session checks the `Docs/CodingGuidelines.md` section 17 checklist itself, which the workflow otherwise delegates to the reviewer).
+
+### Priorities for the cross-tool fixes
+
+| Priority | Fix | Why |
+|---|---|---|
+| Do first | 10 and 13 | Make the shared files tool-neutral, so any tool gets the procedure and the right git behaviour. Words only; need @DunderGG's yes |
+| Do next | 11 | An agent that is silently missing breaks the flow; it needs a small investigation |
+| Then | 12, 14, 15 | Documentation notes plus one pointer file; low effort |
+| Later | 16, 17 | Matter only once another tool is used for real tasks |
+
+**Open questions for @DunderGG** (the review cannot answer these):
+
+1. Is Copilot meant to be a full alternative to Claude Code for this project, or only an occasional second tool? Fixes 10 and 13 are worth their cost only for the first.
+2. How should worktree sessions be handled: commit on the session branch and let him merge, or something else? (Fix 13)
+3. Should the shared rule files stay the source of truth, with `CLAUDE.md` as a thin adapter? That is the recommended direction.
+
 ## Appendix: earlier findings not adopted
 
 **A. "Continuing on the recommendation can bypass the user's decision." Rejected.** The audit missed the clause in `AGENTS.md` that limits it: "the code built on the recommended option is kept cheap to change", plus the rule that an unanswered question goes into `Docs/GameDesign.md` section 15. It is also @DunderGG's own recorded decision (`Docs/DecisionLog.md`, 2026-11-13: he asked to be needed as little as possible, and "every question to @DunderGG, which stalled small tasks" is a rejected option). Pausing dependent work would increase the human input he asked to reduce. Irreversible cases (save formats, deleting without a copy, licensing) are already on the maintainer's-yes list.
