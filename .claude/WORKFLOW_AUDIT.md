@@ -202,9 +202,9 @@ Counting tokens by hand conflicts with @DunderGG's goal of minimal input, and ju
 
 **Verdict:** the role instructions are reusable, but discovery is not proof that the complete workflow works unchanged. The earlier review inspected frontmatter only and made several unsupported generalizations. This pass read all nine role bodies and the delivery skill, inspected the diagram and relevant script paths, checked official host documentation, and exercised token reporting on synthetic sessions. It did not launch a full agent chain or change any workflow settings.
 
-The current Copilot app session runs directly in `C:\Projects\ProjectVestige` on `main`, not in a worktree. It exposes eight named roles, still missing the audio designer, and the delivery skill. Repository instructions are visible in the coordinator; their inheritance by a named subagent was not exercised. Installed CLI commands reported Claude Code `2.1.332` and Copilot CLI `1.0.114`; those executable versions do not identify the serving desktop app or prove its behavior matches a standalone CLI.
+The initial Copilot app review ran directly in `C:\Projects\ProjectVestige` on `main`, not in a worktree. It exposed eight named roles (not the audio designer) and the delivery skill. Repository instructions were visible in the coordinator; that pass did not exercise inheritance by a named subagent. Installed CLI commands reported Claude Code `2.1.332` and Copilot CLI `1.0.114`; those executable versions do not identify the serving desktop app or prove its behavior matches a standalone CLI.
 
-**Status:** Fix 10 is partly implemented already. The rest are findings/proposals, not applied changes. Official documentation supports more compatibility than the earlier review claimed, but also reveals a repository-instruction inheritance gap, Fix 18. References [S1] to [S6] below were checked on 2026-12-01.
+**Status:** Fix 10 is partly implemented. Fix 11 records the audio role's discovery in a fresh chat after the YAML correction; Fix 18 records the separate instruction-inheritance check. References [S1] to [S6] below were checked on 2026-12-01.
 
 ### Fix 10. Finish the shared orchestration contract without copying it again (Medium; partly implemented)
 
@@ -216,15 +216,15 @@ The current Copilot app session runs directly in `C:\Projects\ProjectVestige` on
 
 **Acceptance.** A coordinator starting with only the common entry point can route a Lane B task, hand off its file list, resume a fix, and record a blocked verification without reading Claude-specific mechanics. Specialist startup does not gain the entire coordinator procedure. This is a portability correction, not a claim of large savings; the broad extraction proposal was previously deferred after measurement (`Docs/Roadmap.md:84`).
 
-### Fix 11. Find out why `vestige-audio-designer` is not offered in Copilot (Medium)
+### Fix 11. Restore discovery of `vestige-audio-designer` in Copilot (Medium; resolved)
 
-**Evidence.** Both Copilot app reviews exposed eight roles. The audio file is tracked; its latest file commit at review time was `8011771` (2026-11-29). It has a unique, matching name, no UTF-8 BOM, a 546-character description and an 11,833-character body. The loaded writer has a longer description and body. Both are below the 30,000-character prompt limit in [S1]. YAML field ordering does not explain the omission.
+**Defect and correction.** The original Copilot app session (1.5.0) did not offer the audio role. PyYAML rejected the role's frontmatter with `ScannerError`: the unquoted description contained a colon followed by a space in `It can't hear: it measures`. Quoting the description preserves its exact text. All nine repository profiles then parsed without a change to any role's instructions, tools or model.
 
-**Impact and next investigation.** The omission is observed; its cause is not established. Inspect this host's agent-discovery diagnostics and effective configuration, including disabled agents, name/ID overrides and reload behavior. Do not trim the file or rearrange fields on speculation. If a minimal reproduction still fails, report it with the serving app version and a sanitized discovery trace, not personal transcript contents.
+**Discovery confirmed (2026-12-01).** After the edit, @DunderGG opened a new Copilot chat and saw `vestige-audio-designer` under `/agent`. This closes the missing-picker-entry finding. It does not show that an already-open chat refreshes its list, identify which profile the picker loaded, or test invoking the named agent.
 
-**Fallback already available.** `AGENTS.md:80` allows a general-purpose subagent briefed with the audio role. Use that path explicitly and keep the independent reviewer; do not silently make the coordinator its own audio specialist/reviewer. The missing named entry is not proof that sound work cannot proceed.
+**Fallback for hosts without the role.** In a separate read-only check, a general-purpose subagent given `AGENTS.md` and the audio profile identified its scope and the requirement for a human listening check. Use that path with the task brief if the named role is unavailable, and keep `vestige-reviewer` independent; no duplicate profile is needed.
 
-**Acceptance.** All nine roles resolve to the intended repository definitions after a supported reload, or the missing role has a documented, exercised fallback and a bounded host issue. No new agents or permissions are needed merely to diagnose it.
+**Portability acceptance.** To sign off a host beyond picker visibility, verify that all nine roles resolve to their intended repository definitions, or document and exercise the fallback for any missing role. The fresh-chat check established visibility of the audio role only.
 
 ### Fix 12. Verify effective frontmatter; do not discard supported settings (Medium)
 
@@ -252,7 +252,7 @@ If a host cannot run an independent reviewer or Unreal verification, use the exi
 
 | Surface | Evidence available | What remains to prove |
 |---|---|---|
-| Current Copilot app | Coordinator sees repository instructions, eight roles and the skill | Named-subagent inheritance, effective permissions/model and missing ninth role |
+| Copilot app | Original coordinator saw repository instructions, eight roles and the skill; new chat listed the audio role under `/agent` (Fix 11) | Effective permissions/model and named audio-agent invocation; see Fix 18 for the separate inheritance check |
 | Standalone Copilot CLI | Agent instructions supported; native agent creation uses `.github/agents/`; delegated instruction inheritance is opt-in [S2, S3] | This installed CLI's discovery of these Claude-format profiles and overrides |
 | VS Code Chat/agents | `AGENTS.md` supported; current agent reference lists both `.github/agents` and `.claude/agents` [S3, S4] | Installed version, selected harness and conversion of host-specific fields |
 | Copilot cloud agent | Repository/agent instructions and custom profiles documented [S1, S3] | Discovery, Unreal availability and compatibility with the no-push/no-PR workflow |
@@ -397,10 +397,9 @@ The next tuning experiment should be the already-open per-role effort trial, not
 
 | Order | Work to approve separately | Why / boundary |
 |---|---|---|
-| 1 | Diagnose missing audio discovery (11) | Confirm the ninth role's host-specific discovery path and use a supported fallback if needed |
-| 2 | Finish only the missing shared coordinator contract and host capability matrix (10, 12-16) | Reuse the December 1 portability work; do not create nine duplicate role bodies or assume permission equivalence |
-| 3 | Repair measurement coverage (21), then exercise the existing reuse policy/effort trial (22) | The largest cost owner changes by task; collect complete outcomes before tuning |
-| 4 | Remove a proven double-load (20) and make verification evidence reusable (23) | Reduce repeated context/verification work without weakening final gates |
+| 1 | Finish only the missing shared coordinator contract and host capability matrix (10, 12-16) | Reuse the December 1 portability work; do not create nine duplicate role bodies or assume permission equivalence |
+| 2 | Repair measurement coverage (21), then exercise the existing reuse policy/effort trial (22) | The largest cost owner changes by task; collect complete outcomes before tuning |
+| 3 | Remove a proven double-load (20) and make verification evidence reusable (23) | Reduce repeated context/verification work without weakening final gates |
 | Later, optional | Trial fewer author-side handoffs on narrow A/B tasks, with one author context covering code and focused tests while a separate reviewer remains | This changes the current specialist workflow and needs an explicit decision; preserve failing-test-first for bugs and revert if review misses/rework increase |
 
 **Keep:** independent review, rule tests, failing tests before bug fixes, bounded output, final-revision verification, one writer per shared file, serial Unreal operations, explicit pending states and decisions reserved for @DunderGG. Do not add a new orchestration framework, telemetry service or another reviewer just to optimize this workflow. The least expensive safe flow is the smallest approved lane with the right context, not the maximum possible number of agents.

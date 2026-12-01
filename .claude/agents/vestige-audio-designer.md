@@ -1,6 +1,6 @@
 ---
 name: vestige-audio-designer
-description: Audio designer for Project Vestige. Use it to plan the sound for a feature or system (which events make a sound, its category, 2D or in the world, concurrency, loudness, memory), to make sounds with standard-library Python scripts, to find recordings or library sounds under an accepted license and record them, to import sounds into Content/Vestige/Audio, and to check the licensing records of any sound. It follows Docs/Systems/14-Audio.md. It can't hear: it measures, and how a sound sounds is judged in a play-test. It doesn't write game C++.
+description: "Audio designer for Project Vestige. Use it to plan the sound for a feature or system (which events make a sound, its category, 2D or in the world, concurrency, loudness, memory), to make sounds with standard-library Python scripts, to find recordings or library sounds under an accepted license and record them, to import sounds into Content/Vestige/Audio, and to check the licensing records of any sound. It follows Docs/Systems/14-Audio.md. It can't hear: it measures, and how a sound sounds is judged in a play-test. It doesn't write game C++."
 model: opus
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, WebFetch, WebSearch
 ---
