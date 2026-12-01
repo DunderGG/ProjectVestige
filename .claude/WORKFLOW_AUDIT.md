@@ -336,6 +336,8 @@ To reproduce a file's proxy without reading transcripts, from PowerShell: `(Get-
 
 **Acceptance cases.** A chosen constant change uses A with no architect; a private on-demand implementation change with no tripwire uses B; a new saved field uses C; a bug fix starts with a failing test and adds design review only if its repair crosses a tripwire. Check every case against descriptions, role bodies and diagram. Do not weaken the tripwires merely to get a lower agent count.
 
+**Status (2026-12-01).** Implemented in `Align agent roles with workflow lanes`: architect selection now requires a named Lane C tripwire; implementer intake distinguishes A/B briefs from approved C designs and returns newly discovered tripwires to the coordinator; test-author selection explicitly precedes implementation for bug fixes. The diagram now shows the failing-test-first step before lane-specific design and implementation, with Lane C design review retained when a named tripwire applies.
+
 ### Fix 20. Remove demonstrated duplicate context before redesigning the document set (Medium)
 
 **Evidence.** `CLAUDE.md:1` imports `AGENTS.md`. In this coordinator's supplied context the root rules are visible both separately and inside that expanded import. One physical copy of the two files is about 8,897 proxy tokens; the visible double-AGENTS arrangement is about 16,180. This observes duplication in the supplied context, not the provider's final token accounting or a guarantee that every host duplicates it. Claude documents that imports load their contents rather than making them free [S5].
@@ -391,7 +393,7 @@ The next tuning experiment should be the already-open per-role effort trial, not
 
 | Order | Work to approve separately | Why / boundary |
 |---|---|---|
-| 1 | Align lane-aware role descriptions and intake (19); verify named-subagent rule inheritance (18); diagnose missing audio discovery (11) | Avoid unnecessary design stages without losing common safety rules or a required specialist |
+| 1 | Verify named-subagent rule inheritance (18); diagnose missing audio discovery (11) | Confirm delegated rules are applied without unnecessary role setup, then resolve specialist discovery |
 | 2 | Finish only the missing shared coordinator contract and host capability matrix (10, 12-16) | Reuse the December 1 portability work; do not create nine duplicate role bodies or assume permission equivalence |
 | 3 | Repair measurement coverage (21), then exercise the existing reuse policy/effort trial (22) | The largest cost owner changes by task; collect complete outcomes before tuning |
 | 4 | Remove a proven double-load (20) and make verification evidence reusable (23) | Reduce repeated context/verification work without weakening final gates |
