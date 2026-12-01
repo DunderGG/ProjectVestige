@@ -8,6 +8,7 @@ Run (from the project folder; Python 3.9 or later, standard library only; the en
 Python works too):
     python Tools/measure_agent_tokens.py
     python Tools/measure_agent_tokens.py --session latest
+    python Tools/measure_agent_tokens.py --session latest-with-agents
 
 It reads the transcripts Claude Code keeps for this repository (one .jsonl file per main session,
 and one per subagent in <session-id>/subagents/) and prints token counts and an estimated cost. It
@@ -25,8 +26,8 @@ the main session continued it with SendMessage, a reviewer's runs placed by thei
 A turn is one API call (one message id; Claude Code writes one call as several lines). Fresh input,
 cache write and cache read add up to the context sent on that call. The cost is estimated at the API
 list prices in PRICES below. On a subscription it is a proxy for how fast the usage limits are used,
-not a bill. A model without a price prints a warning; its tokens are counted but cost nothing in the
-totals.
+not a bill. A model without a price prints a warning; its tokens are counted, but affected cost
+totals are marked incomplete so they cannot be mistaken for low-cost sessions.
 
 The totals are a lower bound: Claude Code does not write failed or interrupted API calls to the
 transcript (in one session, 108 api-request records against 102 replies, $7.67 here against the
@@ -46,8 +47,9 @@ run's first to last API call, not the time the agent waited; idle gaps over 10 m
 
 Options:
     --last N            how many of the newest sessions to list, by start time (default 5)
-    --session ID        a session id, a unique start of one, or "latest": the newest session (by
-                        start time) that has subagents; the session running the command counts too
+    --session ID        a session id or unique start of one, "latest" for the newest session
+                        (including main-only), or "latest-with-agents" for the newest session
+                        with subagents
     --html [PATH]       also write the HTML dashboard of the selected sessions; without a PATH,
                         Saved/TokenDashboard/token-dashboard.html under the repository root
     --project-dir DIR   the folder with the transcripts; by default the Claude Code folder for this
@@ -78,6 +80,8 @@ PRICES = {
     "sonnet-4-6": (3.0, 15.0, 0.30),
     "haiku-5-5": (0.10, 0.50, 0.01),
 }
+# Standard Claude API list prices checked 2026-12-01:
+# https://platform.claude.com/docs/en/about-claude/pricing
 # A cache write costs this many times the input price, by how long the cache lives.
 CACHE_WRITE_5M_FACTOR = 1.25
 CACHE_WRITE_1H_FACTOR = 2.0
@@ -98,13 +102,14 @@ REVIEWER_TYPE = "vestige-reviewer"
 IMPLEMENTER_TYPE = "vestige-implementer"
 ARCHITECT_TYPE = "vestige-architect"
 ROLE_ORDER = [MAIN_ROLE, "Game designer", "Architect", DESIGN_REVIEW_ROLE, "Implementer", "Test author",
-              CODE_REVIEW_ROLE, "Artist", "Art review", "Writer", OTHER_ROLE]
+              CODE_REVIEW_ROLE, "Artist", "Audio designer", "Art review", "Writer", OTHER_ROLE]
 ROLE_BY_AGENT_TYPE = {
     "vestige-game-designer": "Game designer",
     ARCHITECT_TYPE: "Architect",
     IMPLEMENTER_TYPE: "Implementer",
     "vestige-test-author": "Test author",
     "vestige-artist": "Artist",
+    "vestige-audio-designer": "Audio designer",
     "vestige-art-reviewer": "Art review",
     "vestige-writer": "Writer",
 }
@@ -131,6 +136,7 @@ class Totals:
     cache_read: int = 0
     output: int = 0
     cost: float = 0.0
+    cost_complete: bool = True
     # The cost split by kind of token; adds up to cost.
     cost_fresh: float = 0.0
     cost_cache_write: float = 0.0
@@ -144,6 +150,7 @@ class Totals:
         self.cache_read += other.cache_read
         self.output += other.output
         self.cost += other.cost
+        self.cost_complete = self.cost_complete and other.cost_complete
         self.cost_fresh += other.cost_fresh
         self.cost_cache_write += other.cost_cache_write
         self.cost_cache_read += other.cost_cache_read
@@ -225,13 +232,19 @@ def format_cost(value: float) -> str:
     return f"${value:,.2f}"
 
 
+def format_total_cost(totals: Totals) -> str:
+    return format_cost(totals.cost) if totals.cost_complete else "Incomplete"
+
+
 def format_local_time(time: Optional[datetime]) -> str:
     if time is None:
         return "?"
     return time.astimezone().strftime("%Y-%m-%d %H:%M")
 
 
-def format_share(cost: float, total_cost: float) -> str:
+def format_share(cost: float, total_cost: float, cost_complete: bool = True) -> str:
+    if not cost_complete:
+        return "Incomplete"
     if total_cost <= 0:
         return "-"
     return f"{cost * 100.0 / total_cost:.1f}%"
@@ -270,9 +283,11 @@ def file_start(path: Path) -> Optional[datetime]:
     return None
 
 
-def model_price(model: str):
+def model_price(model: str, prompt_tokens: int = 0):
     key = re.sub(r"-\d{8}$", "", re.sub(r"\[1m\]$", "", re.sub(r"^claude-", "", model)))
     if key in PRICES:
+        if key == "haiku-5-5" and prompt_tokens > 100_000:
+            return 0.50, 2.50, 0.05
         return PRICES[key]
     unknown_models.add(model)
     return None
@@ -342,7 +357,8 @@ def add_usage(totals: Totals, message: dict) -> int:
     totals.cache_read += cache_read
     totals.output += output
 
-    price = model_price(str(message.get("model")))
+    prompt_tokens = fresh + cache_write + cache_read
+    price = model_price(str(message.get("model")), prompt_tokens)
     if price:
         input_price, output_price, cache_read_price = price
         cost_fresh = fresh * input_price
@@ -355,6 +371,8 @@ def add_usage(totals: Totals, message: dict) -> int:
         totals.cost_cache_read += cost_cache_read / TOKENS_PER_MILLION
         totals.cost_output += cost_output / TOKENS_PER_MILLION
         totals.cost += (cost_fresh + cost_cache_write + cost_cache_read + cost_output) / TOKENS_PER_MILLION
+    else:
+        totals.cost_complete = False
     return fresh + cache_write + cache_read
 
 
@@ -523,7 +541,7 @@ def measure_session(main_file: Path) -> Session:
 
 
 def warning_lines() -> List[str]:
-    lines = [f"no price for model '{model}'; its tokens are counted, its cost is left out."
+    lines = [f"no price for model '{model}'; affected cost totals are incomplete and excluded from cost comparisons."
              for model in sorted(unknown_models)]
     if parse_errors:
         lines.append(f"{parse_errors} transcript line(s) could not be read and are left out.")
@@ -544,17 +562,18 @@ def print_session_list(sessions: List[Session]) -> None:
     for session in sessions:
         lines.append(row.format(format_local_time(session.start), session.session_id[:SESSION_ID_SHOWN],
                                 session.total.turns, format_count(session.total.tokens()),
-                                format_cost(session.total.cost), session.label))
+                                format_total_cost(session.total), session.label))
     print_warnings()
     print("\n".join(lines))
-    print("Turns, tokens and cost add up the main session and all its subagents. Details: --session <id or latest>.")
+    print("Turns, tokens and cost add up the main session and all its subagents. Details: --session <id, latest, "
+          "or latest-with-agents>.")
 
 
-def table_row(role: str, runs: int, totals: Totals, total_cost: float) -> str:
+def table_row(role: str, runs: int, totals: Totals, total_cost: float, total_cost_complete: bool) -> str:
     row = "{:<13}  {:>4}  {:>6}  {:>11}  {:>12}  {:>13}  {:>11}  {:>10}  {:>6}"
     return row.format(role, runs, totals.turns, format_count(totals.fresh), format_count(totals.cache_write),
-                      format_count(totals.cache_read), format_count(totals.output), format_cost(totals.cost),
-                      format_share(totals.cost, total_cost))
+                      format_count(totals.cache_read), format_count(totals.output), format_total_cost(totals),
+                      format_share(totals.cost, total_cost, totals.cost_complete and total_cost_complete))
 
 
 def print_session_table(session: Session) -> None:
@@ -564,8 +583,9 @@ def print_session_table(session: Session) -> None:
                            "Share")]
     for role in ROLE_ORDER:
         lines.append(table_row(role, session.role_runs.get(role, 0), session.role_totals.get(role, Totals()),
-                               session.total.cost))
-    lines.append(table_row("Total", sum(session.role_runs.values()), session.total, session.total.cost))
+                               session.total.cost, session.total.cost_complete))
+    lines.append(table_row("Total", sum(session.role_runs.values()), session.total, session.total.cost,
+                           session.total.cost_complete))
 
     main = session.main
     if main.first_context is not None:
@@ -578,6 +598,7 @@ def print_session_table(session: Session) -> None:
 def totals_data(totals: Totals) -> dict:
     return {"turns": totals.turns, "tokens": totals.tokens(), "fresh": totals.fresh, "cache_write": totals.cache_write,
             "cache_read": totals.cache_read, "output": totals.output, "cost": totals.cost,
+            "cost_complete": totals.cost_complete,
             "cost_fresh": totals.cost_fresh, "cost_cache_write": totals.cost_cache_write,
             "cost_cache_read": totals.cost_cache_read, "cost_output": totals.cost_output}
 
@@ -633,7 +654,8 @@ def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Shows where the agent workflow's tokens go, from the Claude Code "
                                                  "transcripts of this project. See the module docstring for details.")
     parser.add_argument("--last", type=int, default=5, help="how many of the newest sessions to list (default 5)")
-    parser.add_argument("--session", help='a session id, a unique start of one, or "latest"')
+    parser.add_argument("--session",
+                        help='a session id, a unique start of one, "latest", or "latest-with-agents"')
     parser.add_argument("--html", nargs="?", type=Path, const=default_dashboard_path(), metavar="PATH",
                         help="also write the HTML dashboard (default Saved/TokenDashboard/token-dashboard.html)")
     parser.add_argument("--project-dir", type=Path, help="the folder with the transcripts")
@@ -782,16 +804,18 @@ ul.notes { margin: 6px 0; padding-left: 20px; color: var(--muted); font-size: 0.
 "use strict";
 const DATA = JSON.parse(document.getElementById("data").textContent);
 const GROUP_OF = {"Main session": "Main", "Game designer": "Authors", "Architect": "Authors", "Implementer": "Authors",
-  "Test author": "Authors", "Artist": "Authors", "Writer": "Authors", "Design review": "Reviewers",
+  "Test author": "Authors", "Artist": "Authors", "Audio designer": "Authors", "Writer": "Authors", "Design review": "Reviewers",
   "Code review": "Reviewers", "Art review": "Reviewers", "Other": "Other"};
 const GROUPS = ["Main", "Authors", "Reviewers", "Other"];
 const KINDS = [["fresh", "Fresh input", "cost_fresh"], ["cache_write", "Cache write", "cost_cache_write"],
   ["cache_read", "Cache read", "cost_cache_read"], ["output", "Output", "cost_output"]];
-const state = { metric: "cost", by: "group", session: busiestSession() };
+const COST_COMPLETE = DATA.sessions.every(s => s.total.cost_complete);
+const state = { metric: COST_COMPLETE ? "cost" : "tokens", by: "group", session: busiestSession() };
 
 function busiestSession() {
   let best = 0;
-  DATA.sessions.forEach((s, i) => { if (s.total.cost > DATA.sessions[best].total.cost) best = i; });
+  const field = COST_COMPLETE ? "cost" : "tokens";
+  DATA.sessions.forEach((s, i) => { if (s.total[field] > DATA.sessions[best].total[field]) best = i; });
   return best;
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -799,6 +823,9 @@ const $ = id => document.getElementById(id);
 const fmtInt = n => Math.round(n).toLocaleString("en-US");
 const fmtCost = n => "$" + n.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const fmtShare = (n, total) => total > 0 ? (n * 100 / total).toFixed(1) + "%" : "-";
+const fmtCostValue = (value, complete) => complete ? fmtCost(value) : "Incomplete";
+const fmtCostTotal = totals => fmtCostValue(totals.cost, totals.cost_complete);
+const fmtCostShare = (part, total) => part.cost_complete && total.cost_complete ? fmtShare(part.cost, total.cost) : "Incomplete";
 function fmtTok(n) {
   if (n >= 1e9) return (n / 1e9).toFixed(2) + " B";
   if (n >= 1e6) return (n / 1e6).toFixed(1) + " M";
@@ -820,9 +847,13 @@ function fmtDuration(sec) {
 }
 const metricOf = t => state.metric === "cost" ? t.cost : t.tokens;
 const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
-function addTotals(a, b) { const r = {}; for (const k in b) r[k] = (a[k] || 0) + b[k]; return r; }
+function addTotals(a, b) {
+  const r = {};
+  for (const k in b) r[k] = k === "cost_complete" ? a[k] !== false && b[k] !== false : (a[k] || 0) + b[k];
+  return r;
+}
 function emptyTotals() { return {turns: 0, tokens: 0, cost: 0, fresh: 0, cache_write: 0, cache_read: 0, output: 0,
-  cost_fresh: 0, cost_cache_write: 0, cost_cache_read: 0, cost_output: 0}; }
+  cost_complete: true, cost_fresh: 0, cost_cache_write: 0, cost_cache_read: 0, cost_output: 0}; }
 function allRoles() {
   const roles = {};
   for (const role of DATA.roles_order) roles[role] = Object.assign(emptyTotals(), {runs: 0});
@@ -860,8 +891,9 @@ function renderTiles() {
   const ss = DATA.sessions;
   const total = ss.reduce((a, s) => addTotals(a, s.total), emptyTotals());
   const main = sum(ss, s => s.roles["Main session"] ? s.roles["Main session"].cost : 0);
-  const tiles = [["Estimated cost", fmtCost(total.cost)], ["Tokens", fmtTok(total.tokens)], ["API turns", fmtInt(total.turns)],
-    ["Sessions", fmtInt(ss.length)], ["Main session's share of cost", fmtShare(main, total.cost)]];
+  const tiles = [["Estimated cost", fmtCostTotal(total)], ["Tokens", fmtTok(total.tokens)], ["API turns", fmtInt(total.turns)],
+    ["Sessions", fmtInt(ss.length)], ["Main session's share of cost",
+      total.cost_complete ? fmtShare(main, total.cost) : "Incomplete"]];
   $("tiles").innerHTML = tiles.map(t => `<div class="tile"><div class="k">${esc(t[0])}</div><div class="v">${esc(t[1])}</div></div>`).join("");
   $("subtitle").textContent = `${ss.length} session(s), generated ${fmtTime(DATA.generated)}. Costs are estimated at API list prices.`;
   const warnings = DATA.warnings.map(w => `<div class="warn">${esc(w.charAt(0).toUpperCase() + w.slice(1))}</div>`).join("");
@@ -875,12 +907,12 @@ function renderRoles() {
   bars("roles", list.map(role => {
     const t = roles[role];
     return {label: role, valueText: fmtMetric(metricOf(t)) + "  " + fmtShare(metricOf(t), total),
-      segs: [{value: metricOf(t), slot: 1, tip: `${role}\n${state.metric === "cost" ? "Cost" : "Tokens"}: ${fmtMetric(metricOf(t))} (${fmtShare(metricOf(t), total)})\nCost ${fmtCost(t.cost)}, ${fmtInt(t.tokens)} tokens\n${fmtInt(t.turns)} turns in ${fmtInt(t.runs)} run(s)`}]};
+      segs: [{value: metricOf(t), slot: 1, tip: `${role}\n${state.metric === "cost" ? "Cost" : "Tokens"}: ${fmtMetric(metricOf(t))} (${fmtShare(metricOf(t), total)})\nCost ${fmtCostTotal(t)}, ${fmtInt(t.tokens)} tokens\n${fmtInt(t.turns)} turns in ${fmtInt(t.runs)} run(s)`}]};
   }));
-  const totalCost = sum(Object.values(roles), r => r.cost);
+  const totalCosts = Object.values(roles).reduce((a, r) => addTotals(a, r), emptyTotals());
   $("roles-table").innerHTML = table(["Role", "Runs", "Turns", "Fresh in", "Cache write", "Cache read", "Output", "Est. cost", "Share"],
     list.map(role => { const t = roles[role]; return [role, fmtInt(t.runs), fmtInt(t.turns), fmtInt(t.fresh), fmtInt(t.cache_write),
-      fmtInt(t.cache_read), fmtInt(t.output), fmtCost(t.cost), fmtShare(t.cost, totalCost)]; }));
+      fmtInt(t.cache_read), fmtInt(t.output), fmtCostTotal(t), fmtCostShare(t, totalCosts)]; }));
 }
 
 function renderSplit() {
@@ -895,8 +927,13 @@ function renderSplit() {
   });
   bars("split", rows);
   $("split-table").innerHTML = table(["Session", "Main cost", "Agents cost", "Main share", "Main tokens", "Agent tokens"],
-    ss.map(s => { const m = s.roles["Main session"] || emptyTotals(); return [sessionName(s), fmtCost(m.cost), fmtCost(s.total.cost - m.cost),
-      fmtShare(m.cost, s.total.cost), fmtInt(m.tokens), fmtInt(s.total.tokens - m.tokens)]; }));
+    ss.map(s => {
+      const m = s.roles["Main session"] || emptyTotals();
+      const agents = Object.entries(s.roles).filter(([role]) => role !== "Main session")
+        .reduce((a, [, totals]) => addTotals(a, totals), emptyTotals());
+      return [sessionName(s), fmtCostTotal(m), fmtCostTotal(agents), fmtCostShare(m, s.total),
+        fmtInt(m.tokens), fmtInt(agents.tokens)];
+    }));
 }
 
 function renderKinds() {
@@ -907,13 +944,16 @@ function renderKinds() {
     return {value, slot: i + 1, tip: `${k[1]}\n${label}: ${fmt(value)} (${fmtShare(value, totalValue)})`};
   })});
   // Each bar is scaled to its own total, so both show shares and are as long as the track.
-  bars("kinds", [row("Tokens", k => k[0], fmtTok, total.tokens), row("Cost", k => k[2], fmtCost, total.cost)].map(r => {
+  const costRow = total.cost_complete ? row("Cost", k => k[2], fmtCost, total.cost) :
+    {label: "Cost", valueText: "Incomplete", segs: KINDS.map((k, i) => ({value: 0, slot: i + 1, tip: "Unavailable"}))};
+  bars("kinds", [row("Tokens", k => k[0], fmtTok, total.tokens), costRow].map(r => {
     const t = sum(r.segs, s => s.value);
     r.segs.forEach(s => { s.value = t > 0 ? s.value / t : 0; });
     return r;
   }), 1);
   $("kinds-table").innerHTML = table(["Kind", "Tokens", "Token share", "Cost", "Cost share"],
-    KINDS.map(k => [k[1], fmtInt(total[k[0]]), fmtShare(total[k[0]], total.tokens), fmtCost(total[k[2]]), fmtShare(total[k[2]], total.cost)]));
+    KINDS.map(k => [k[1], fmtInt(total[k[0]]), fmtShare(total[k[0]], total.tokens),
+      fmtCostValue(total[k[2]], total.cost_complete), total.cost_complete ? fmtShare(total[k[2]], total.cost) : "Incomplete"]));
 }
 
 function renderCompare() {
@@ -933,7 +973,8 @@ function renderCompare() {
 
 function renderPicker() {
   const pick = $("pick");
-  pick.innerHTML = DATA.sessions.map((s, i) => `<option value="${i}">${esc(sessionName(s))} (${fmtCost(s.total.cost)})</option>`).join("");
+  pick.innerHTML = DATA.sessions.map((s, i) =>
+    `<option value="${i}">${esc(sessionName(s))} (${fmtCostTotal(s.total)})</option>`).join("");
   pick.value = String(state.session);
 }
 
@@ -1044,7 +1085,7 @@ function renderTimeline() {
       const tip = r.main
         ? `Main session activity\n${fmtTime(r.start)} to ${fmtClock(r.end)} (${fmtDuration(r.end - r.start)})\n${fmtInt(r.calls)} API calls`
         : `${row.label}${r.continuation ? " (continued by SendMessage)" : ""}\nRole: ${r.role}\n${fmtTime(r.start)} to ${fmtClock(r.end)} (${fmtDuration(r.end - r.start)})\n` +
-          `${fmtInt(r.totals.turns)} turns, ${fmtInt(r.totals.tokens)} tokens\nCost ${fmtCost(r.totals.cost)}`;
+          `${fmtInt(r.totals.turns)} turns, ${fmtInt(r.totals.tokens)} tokens\nCost ${fmtCostTotal(r.totals)}`;
       svg += `<rect class="tl-run" x="${x0}" y="${y + 6}" width="${w}" height="${rowH - 12}" rx="2" fill="var(--c${group})" data-tip="${esc(tip)}"/>`;
       if (!r.main) {
         svg += `<circle cx="${x0}" cy="${y + rowH / 2}" r="4" fill="${r.continuation ? "var(--text)" : "var(--panel)"}" stroke="var(--text)" stroke-width="1.5" data-tip="${esc(r.continuation ? "Hand-off: continued with SendMessage at " + fmtClock(r.start) : "Hand-off: started at " + fmtClock(r.start))}"/>`;
@@ -1055,11 +1096,14 @@ function renderTimeline() {
   const tableRows = rows.flatMap(row => row.runs.map(r => r.main
     ? [row.label, r.role, "activity", fmtTime(r.start), fmtClock(r.end), fmtDuration(r.end - r.start), fmtInt(r.calls), "-", "-"]
     : [row.label, r.role, r.continuation ? "continuation" : "start", fmtTime(r.start), fmtClock(r.end), fmtDuration(r.end - r.start),
-      fmtInt(r.totals.turns), fmtInt(r.totals.tokens), fmtCost(r.totals.cost)]));
+      fmtInt(r.totals.turns), fmtInt(r.totals.tokens), fmtCostTotal(r.totals)]));
   $("timeline-table").innerHTML = table(["Row", "Role", "Kind", "First call", "Last call", "Span", "Turns", "Tokens", "Est. cost"], tableRows);
 }
 
 function renderAll() {
+  $("m-cost").disabled = !COST_COMPLETE;
+  $("m-cost").title = COST_COMPLETE ? "" : "Cost comparisons are unavailable because some usage has no known price.";
+  if (!COST_COMPLETE) state.metric = "tokens";
   $("m-cost").setAttribute("aria-pressed", state.metric === "cost");
   $("m-tokens").setAttribute("aria-pressed", state.metric === "tokens");
   $("by-group").setAttribute("aria-pressed", state.by === "group");
@@ -1068,7 +1112,7 @@ function renderAll() {
 }
 function renderStatic() { renderTiles(); renderKinds(); renderPicker(); renderTimeline(); renderAll(); }
 
-$("m-cost").onclick = () => { state.metric = "cost"; renderAll(); };
+$("m-cost").onclick = () => { if (COST_COMPLETE) state.metric = "cost"; renderAll(); };
 $("m-tokens").onclick = () => { state.metric = "tokens"; renderAll(); };
 $("by-group").onclick = () => { state.by = "group"; renderAll(); };
 $("by-kind").onclick = () => { state.by = "kind"; renderAll(); };
@@ -1142,6 +1186,8 @@ def main() -> None:
         print_session_list(shown)
     else:
         if arguments.session == "latest":
+            chosen = [sessions[-1][1]]
+        elif arguments.session == "latest-with-agents":
             chosen = [path for _, path in sessions if subagent_files(path)][-1:]
             if not chosen:
                 stop("no session with subagents found")
