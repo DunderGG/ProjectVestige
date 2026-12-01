@@ -39,6 +39,13 @@ note left
   The code review checks the lane.
 end note
 
+if (**Bug fix?**) then (yes)
+  :**Test author**
+  Writes and demonstrates a failing test
+  before implementation; <<#DDF3EE>>
+else (no)
+endif
+
 :**Game designer** (any lane, only when how the game plays
 changes and GameDesign.md and the user's words don't settle it)
 Prepares questions with options and a recommendation; <<#FFF1D6>>
@@ -149,7 +156,7 @@ stop
 
 legend bottom left
   **Shortcuts**
-  Bug fix: the test author writes a failing test first, then the implementer fixes it, then the code review.
+  Bug fix: the test author first demonstrates a failing test; then follow the selected lane. Lane C adds architect and design review before implementation. The test author runs the post-implementation suite when required.
   Working for a contributor: nothing stands in for the maintainer's review of the pull request.
   Art: the artist and the art review run alongside the code steps of any lane that needs art.
   Sound: the audio designer and its review run the same way; a new sound class or way of playing sounds goes to the architect.

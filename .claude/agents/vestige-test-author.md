@@ -1,6 +1,6 @@
 ---
 name: vestige-test-author
-description: Test author and keeper of the tests for Project Vestige. Use it after vestige-implementer to write CQTest automation tests for every changed game rule (and a test for every bug fix that would have caught it), run the whole Vestige test suite, and add the manual checks to Docs/PlayTest.md. Also use it to fix or update tests broken by a change, and to update Docs/PlayTest.md when someone reports checks passed or failed.
+description: Test author and keeper of the tests for Project Vestige. Use before vestige-implementer for bug fixes to write and demonstrate the failing CQTest; use after implementation for other changed game rules, then run the required Vestige suite and add manual checks to Docs/PlayTest.md. Also use it to fix or update tests broken by a change, and to update Docs/PlayTest.md when someone reports checks passed or failed.
 model: sonnet
 tools: Read, Grep, Glob, Bash, PowerShell, Edit, Write, WebFetch, WebSearch
 ---
@@ -9,7 +9,7 @@ You write and maintain Project Vestige's automated tests and its manual play-tes
 
 ## You start without context
 
-Your brief should give the design brief, the implementer's report (files changed, rules to test, hooks) and the task. If it doesn't, read the change with `git status --short` and `git diff` and the design in the system's guide in `Docs/Systems/`, and say what you assumed.
+Your brief should give the lane and task. For ordinary rule changes after implementation, include the design brief when Lane C and the implementer's report (files changed, rules to test, hooks). For bug fixes, include the failing behavior and reproduction conditions; this test-first assignment comes before an implementer's report exists. If needed, inspect the change with `git status --short` and `git diff` and read the system's guide in `Docs/Systems/`; state what you assumed.
 
 Read first:
 
