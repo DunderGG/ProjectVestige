@@ -12,7 +12,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | --- | --- | --- | --- |
 | `S_Water_FillCan` | The can fills at the well (`Water.CanFilled`, `Water.WellRanDry`) | A short slosh with small bubbles | Script-made. Play-tested 2026-11-21: right level and timing, but it sounds artificial, with a metallic cling at the start. A replacement is todo below |
 | `MSS_Farm_Till` | The hoe tills a tile (`GameplayCue.Farm.Till`) | Earthy, short | Four shovel-dirt takes. Listening check passed |
-| `MSS_Farm_Plant` | A seed goes into a tilled tile (`GameplayCue.Farm.Plant`) | A brief sound of soil settling | Plays the filtered tail of till take 2. Listening check pending |
+| `MSS_Farm_Plant` | A seed goes into a tilled tile (`GameplayCue.Farm.Plant`) | A brief sound of soil settling | Picks from four filtered till takes without immediate repeats. Listening check pending |
 | `MSS_Farm_Water` | The can waters a tile (`GameplayCue.Farm.Water`) | A light pour, soft across repeated use | Five watering takes. Listening check passed |
 | `S_Farm_Harvest` | A ripe crop goes into the bag (`GameplayCue.Farm.Harvest`) | A short, satisfying pull | CC0 Pull Plant recording. Listening check passed |
 | `MSS_Farm_ClearWithered` | The bare hand clears a withered crop (`GameplayCue.Farm.ClearWithered`) | A dry, dull pull | A lower, filtered version of the harvest take. Listening check passed |

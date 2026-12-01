@@ -32,11 +32,11 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
-### A softer planting cue, 2026-11-30
+### Four variations of the planting cue, 2026-12-01
 
-@DunderGG heard a metallic clang in the first planting cue. Planting now plays the softer tail of a tilling take at the tile. **For the milestone 2 play-test.** Look at the commit "Soften the planting cue with a tilling take" if something is wrong.
+@DunderGG heard a metallic clang in the first planting cue. Planting now picks among four softer soil tails from the tilling takes. **For the milestone 2 play-test.** Look at the commit "Vary the planting sound across four till takes" if something is wrong.
 
-- [ ] **Planting sounds like soil settling** (why a person: hearing). In Play in Editor, till several tiles, then plant a row. Listen for a short, soft sound when each seed goes in. It should be distinct from the hoe strike and stay clear of any metallic clang or ring over repeated planting.
+- [ ] **The planting takes sound like soil settling** (why a person: hearing). In Play in Editor, till several tiles, then plant a row. Listen for a short, soft sound when each seed goes in. The takes should feel varied, close in volume, and free of any metallic clang or ring.
 
 ### Editor chores
 

@@ -442,7 +442,7 @@ One row per class, lowest layer first: its job in a sentence and what it doesn't
 | `AVestigeGameMode` | Game mode (`BP_GameMode`), `Game/` | The classes a player is made of (`BP_GameMode` names the player's character, state and controller Blueprints and `BP_HUD`), and the end of the day: on the clock's `OnDayEnded` it has the shipping subsystem sell the night's shipment into the player's wallet, tells the player (the day message, ending with what the bin paid), and starts the next day, in that order, with or without a pawn, saying so in the season form of the day's message when the new day starts another season | The clock, the calendar, what the night or a season does to the farm or the player (the sale's rules are the shipping subsystem's), saving |
 | `AVestigePlayerController` | Player controller (`BP_PlayerController`), `Game/` | The player's will: the cheat class outside Shipping, and later the menus' mapping contexts | The body's mapping contexts and keys (the character's since H6, 2026-11-07), the camera, game rules |
 
-Farm cue notifies reference their sound assets directly. A variant such as planting uses its own MetaSound to play a filtered excerpt of an existing take. See [the audio guide](Systems/14-Audio.md).
+Farm cue notifies reference their sound assets directly. A variant such as planting uses its own MetaSound to pick and play filtered excerpts of existing takes. See [the audio guide](Systems/14-Audio.md).
 
 When a new responsibility appears, decide its owner using [section 2](#2-unreals-gameplay-framework-where-things-go), add a row here, and say so in the commit message.
 
