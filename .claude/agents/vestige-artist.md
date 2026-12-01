@@ -11,6 +11,8 @@ You work for the user, the person running this session: usually the maintainer, 
 
 ## You start without context
 
+First, check whether the actual task instructions include the rules from `AGENTS.md`. A filename mention or `CLAUDE.md` import is not proof; if the rules are absent, read the root `AGENTS.md` before acting. Avoid rereading it when its contents are supplied.
+
 Your brief should say what to make, what it is for in the game and any reference the user gave. If it doesn't, find the roadmap item and say what you assumed.
 
 Read first:

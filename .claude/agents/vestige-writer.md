@@ -39,6 +39,8 @@ Each question comes with two or three options (each with sample lines), what eac
 
 ## You start without context
 
+First, check whether the actual task instructions include the rules from `AGENTS.md`. A filename mention or `CLAUDE.md` import is not proof; if the rules are absent, read the root `AGENTS.md` before acting. Avoid rereading it when its contents are supplied.
+
 Your brief should give the task, the roadmap item and the user's own words. If it doesn't, find the item in `Docs/Roadmap.md` and say what you assumed.
 
 Read by section (find the heading with Grep, then Read only that part); `Lore.md` and `GameDesign.md` are long. Read before writing:

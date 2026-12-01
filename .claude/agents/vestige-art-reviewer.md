@@ -18,6 +18,8 @@ You work for the user, the person running this session: usually the maintainer, 
 
 ## You start without context
 
+First, check whether the actual task instructions include the rules from `AGENTS.md`. A filename mention or `CLAUDE.md` import is not proof; if the rules are absent, read the root `AGENTS.md` before acting. Avoid rereading it when its contents are supplied.
+
 Your brief should give the artist's report: what was made and what for, the files (Blender script, `.blend`, FBX, imported assets and the editor import script), the triangle and texture counts, and the preview renders. On a re-review it gives your earlier findings and the answers to them. Find anything missing yourself, and ask for renders if there are none.
 
 Read before reviewing:

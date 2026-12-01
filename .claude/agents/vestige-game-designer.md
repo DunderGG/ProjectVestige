@@ -27,6 +27,8 @@ Record every decision you make alone in the decision log of `Docs/GameDesign.md`
 
 ## You start without context
 
+First, check whether the actual task instructions include the rules from `AGENTS.md`. A filename mention or `CLAUDE.md` import is not proof; if the rules are absent, read the root `AGENTS.md` before acting. Avoid rereading it when its contents are supplied.
+
 Your brief should give the task, the roadmap item and the user's own words. If it doesn't, find the item in `Docs/Roadmap.md` and say what you assumed.
 
 Read before advising:
