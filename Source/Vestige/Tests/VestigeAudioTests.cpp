@@ -34,6 +34,7 @@ namespace VestigeAudioTests
 
 	const TCHAR* const MorningSleptPath = TEXT("/Game/Vestige/Audio/Morning/S_Morning_Slept.S_Morning_Slept");
 	const TCHAR* const MorningStayedUpPath = TEXT("/Game/Vestige/Audio/Morning/S_Morning_StayedUp.S_Morning_StayedUp");
+	const TCHAR* const RefusalSoundPath = TEXT("/Game/Vestige/Audio/Shop/S_Shop_InsufficientFunds.S_Shop_InsufficientFunds");
 
 	// Bounds of a morning one-shot, in seconds (the waves are about 2.4 and 2.55 s).
 	constexpr float MinMorningSeconds = 1.5f;
@@ -92,8 +93,7 @@ namespace VestigeAudioTests
 			ASSERT_THAT(IsTrue(Filled->Sound == Splash));
 			ASSERT_THAT(IsTrue(RanDry->Sound == Splash));
 
-			const TArray<FGameplayTag> Silent = {VestigeGameplayTags::Feedback_Water_CanEmpty,
-				VestigeGameplayTags::Feedback_Water_CanFull, VestigeGameplayTags::Feedback_Water_WellDry};
+			const TArray<FGameplayTag> Silent = {VestigeGameplayTags::Feedback_Water_CanFull, VestigeGameplayTags::Feedback_Water_WellDry};
 			for (const FGameplayTag& Tag : Silent)
 			{
 				const FVestigeFeedbackResponse* Response = Responses->FindResponse(Tag);
@@ -159,6 +159,29 @@ namespace VestigeAudioTests
 				ASSERT_THAT(IsTrue(Wave->Duration >= MinMorningSeconds && Wave->Duration <= MaxMorningSeconds));
 				ASSERT_THAT(IsNull(Wave->AttenuationSettings.Get()));
 				ASSERT_THAT(IsTrue(Wave->LoadingBehavior == ESoundWaveLoadingBehavior::RetainOnLoad));
+			}
+		}
+
+		TEST_METHOD(SelectedRefusalsShareTheShopRefusalSound)
+		{
+			const UClass* GameModeClass = LoadClass<AGameModeBase>(nullptr, GameModePath);
+			ASSERT_THAT(IsNotNull(GameModeClass));
+			const UClass* HudActorClass = GameModeClass->GetDefaultObject<AGameModeBase>()->HUDClass;
+			ASSERT_THAT(IsTrue(HudActorClass && HudActorClass->IsChildOf<AVestigeHUD>()));
+			const UVestigeFeedbackResponses* Responses = HudActorClass->GetDefaultObject<AVestigeHUD>()->GetFeedbackResponses();
+			ASSERT_THAT(IsNotNull(Responses));
+			const USoundBase* RefusalSound = LoadObject<USoundBase>(nullptr, RefusalSoundPath);
+			ASSERT_THAT(IsNotNull(RefusalSound));
+
+			const TArray<FGameplayTag> RefusalTags = {VestigeGameplayTags::Feedback_Shop_NotEnoughMoney,
+				VestigeGameplayTags::Feedback_Water_CanEmpty, VestigeGameplayTags::Feedback_Inventory_Full,
+				VestigeGameplayTags::Feedback_Farm_OutOfSeason, VestigeGameplayTags::Feedback_Farm_NeedsContamination,
+				VestigeGameplayTags::Feedback_Farm_TooContaminated};
+			for (const FGameplayTag& Tag : RefusalTags)
+			{
+				const FVestigeFeedbackResponse* Response = Responses->FindResponse(Tag);
+				ASSERT_THAT(IsNotNull(Response, Tag.ToString()));
+				ASSERT_THAT(IsTrue(Response->Sound == RefusalSound, Tag.ToString()));
 			}
 		}
 
