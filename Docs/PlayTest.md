@@ -44,6 +44,12 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 - [ ] **The cue feels firm and quiet** (why a person: hearing). With in-season seeds, try planting on an untilled tile, then till and plant it successfully. Also try watering with an empty can. Listen for whether the low double pulse reads as a blocked action during normal play.
 
+### Recorded well-fill cue, 2026-12-01
+
+The well uses @DunderGG's approved 2.2 s pour excerpt with a gradual fade. **For the milestone 2 play-test.** Look at the commit "Replace the well splash with a recorded pour" if something is wrong.
+
+- [ ] **The pour fits the refill in play** (why a person: hearing). Fill a partly empty can at the well and listen for a prompt start, a comfortable level beside the farm sounds, and a tail that settles without an abrupt cutoff.
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).
