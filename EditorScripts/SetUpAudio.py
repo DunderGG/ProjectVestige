@@ -1,9 +1,12 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Set up the audio content (Docs/Systems/14-Audio.md), headless, with the editor closed and VestigeEditor built:
+r"""Set up the audio content (Docs/Systems/14-Audio.md), headless, with the editor closed and VestigeEditor built.
 
-    UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpAudio.py
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/SetUpAudio.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 Run Art/Audio/prepare_well_pour.py first, so Art/Export/S_Water_FillCan.wav exists. The two morning sounds are

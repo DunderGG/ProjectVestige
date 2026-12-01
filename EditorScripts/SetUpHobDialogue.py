@@ -1,10 +1,13 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Set up Hob's data and the dialogue box's assets (Docs/Systems/10-Robots.md, 11-Dialogue.md, 06-UserInterface.md), headless,
-with the editor closed and VestigeEditor built:
+r"""Set up Hob's data and the dialogue box's assets (Docs/Systems/10-Robots.md, 11-Dialogue.md, 06-UserInterface.md), headless,
+with the editor closed and VestigeEditor built.
 
-    UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpHobDialogue.py
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/SetUpHobDialogue.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 Needs /Game/Vestige/Dialogue/ST_Dialogue (the string table, keyed by the writer's line IDs) and the widget Blueprints in

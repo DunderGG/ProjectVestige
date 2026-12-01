@@ -1,7 +1,7 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Make the withered crop look and its two feedback texts (Systems.md, sections 15 and 22).
+r"""Make the withered crop look and its two feedback texts (Systems.md, sections 15 and 22).
 
 1. Saves Used with Instanced Static Meshes on M_Crop, if it isn't saved already.
 2. Makes MI_Crop_Withered, an instance of M_Crop in a dry straw-brown with a high roughness, or updates its two values.
@@ -10,12 +10,14 @@
    already there is left as it is, so a text changed by hand in the editor is never overwritten; the log says so.
 
 It changes and saves those four assets and nothing else. Run it again at any time: it only writes what differs.
-With the editor closed, from the project folder:
 
-    UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpCropWithering.py
+Close the editor before running from the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/SetUpCropWithering.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-or in the editor with Tools > Execute Python Script. Every line it prints starts with "SetUpCropWithering:".
+You can also run it from Tools > Execute Python Script in the editor. Every line it prints starts with "SetUpCropWithering:".
 """
 
 import unreal

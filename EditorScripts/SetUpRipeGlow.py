@@ -1,10 +1,13 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Set up the ripe crop glow's art (Docs/Systems/15-EffectsAndFeedback.md, "The ripe crop glow"), headless, with the
-editor closed and VestigeEditor built:
+r"""Set up the ripe crop glow's art (Docs/Systems/15-EffectsAndFeedback.md, "The ripe crop glow"), headless, with the
+editor closed and VestigeEditor built.
 
-    UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpRipeGlow.py
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/SetUpRipeGlow.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 1. MPC_World (/Game/Vestige/Materials): the world's material parameter collection, with the scalar NightFade (default 0),
