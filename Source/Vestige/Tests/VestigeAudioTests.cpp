@@ -34,7 +34,8 @@ namespace VestigeAudioTests
 
 	const TCHAR* const MorningSleptPath = TEXT("/Game/Vestige/Audio/Morning/S_Morning_Slept.S_Morning_Slept");
 	const TCHAR* const MorningStayedUpPath = TEXT("/Game/Vestige/Audio/Morning/S_Morning_StayedUp.S_Morning_StayedUp");
-	const TCHAR* const RefusalSoundPath = TEXT("/Game/Vestige/Audio/Shop/S_Shop_InsufficientFunds.S_Shop_InsufficientFunds");
+	const TCHAR* const RefusalSoundPath = TEXT("/Game/Vestige/Audio/Feedback/S_Feedback_ActionRefused.S_Feedback_ActionRefused");
+	const TCHAR* const InsufficientFundsSoundPath = TEXT("/Game/Vestige/Audio/Shop/S_Shop_InsufficientFunds.S_Shop_InsufficientFunds");
 
 	// Bounds of a morning one-shot, in seconds (the waves are about 2.4 and 2.55 s).
 	constexpr float MinMorningSeconds = 1.5f;
@@ -162,7 +163,7 @@ namespace VestigeAudioTests
 			}
 		}
 
-		TEST_METHOD(SelectedRefusalsShareTheShopRefusalSound)
+		TEST_METHOD(SelectedRefusalsUseTheirOwnCue)
 		{
 			const UClass* GameModeClass = LoadClass<AGameModeBase>(nullptr, GameModePath);
 			ASSERT_THAT(IsNotNull(GameModeClass));
@@ -170,19 +171,32 @@ namespace VestigeAudioTests
 			ASSERT_THAT(IsTrue(HudActorClass && HudActorClass->IsChildOf<AVestigeHUD>()));
 			const UVestigeFeedbackResponses* Responses = HudActorClass->GetDefaultObject<AVestigeHUD>()->GetFeedbackResponses();
 			ASSERT_THAT(IsNotNull(Responses));
-			const USoundBase* RefusalSound = LoadObject<USoundBase>(nullptr, RefusalSoundPath);
+			const USoundWave* RefusalSound = LoadObject<USoundWave>(nullptr, RefusalSoundPath);
 			ASSERT_THAT(IsNotNull(RefusalSound));
+			const USoundClass* Effects = LoadObject<USoundClass>(nullptr, EffectsClassPath);
+			ASSERT_THAT(IsNotNull(Effects));
+			ASSERT_THAT(IsTrue(RefusalSound->SoundClassObject == Effects));
+			ASSERT_THAT(AreEqual(RefusalSound->NumChannels, MonoChannels));
+			ASSERT_THAT(IsFalse(RefusalSound->bLooping));
+			ASSERT_THAT(IsNull(RefusalSound->AttenuationSettings.Get()));
+			ASSERT_THAT(IsTrue(RefusalSound->LoadingBehavior == ESoundWaveLoadingBehavior::RetainOnLoad));
 
-			const TArray<FGameplayTag> RefusalTags = {VestigeGameplayTags::Feedback_Shop_NotEnoughMoney,
-				VestigeGameplayTags::Feedback_Water_CanEmpty, VestigeGameplayTags::Feedback_Inventory_Full,
+			const TArray<FGameplayTag> RefusalTags = {VestigeGameplayTags::Feedback_Water_CanEmpty,
+				VestigeGameplayTags::Feedback_Inventory_Full, VestigeGameplayTags::Feedback_Farm_CantPlant,
 				VestigeGameplayTags::Feedback_Farm_OutOfSeason, VestigeGameplayTags::Feedback_Farm_NeedsContamination,
 				VestigeGameplayTags::Feedback_Farm_TooContaminated};
 			for (const FGameplayTag& Tag : RefusalTags)
 			{
 				const FVestigeFeedbackResponse* Response = Responses->FindResponse(Tag);
 				ASSERT_THAT(IsNotNull(Response, Tag.ToString()));
-				ASSERT_THAT(IsTrue(Response->Sound == RefusalSound, Tag.ToString()));
+				ASSERT_THAT(IsTrue(Response->Sound.Get() == RefusalSound, Tag.ToString()));
 			}
+
+			const USoundBase* InsufficientFundsSound = LoadObject<USoundBase>(nullptr, InsufficientFundsSoundPath);
+			ASSERT_THAT(IsNotNull(InsufficientFundsSound));
+			const FVestigeFeedbackResponse* ShopResponse = Responses->FindResponse(VestigeGameplayTags::Feedback_Shop_NotEnoughMoney);
+			ASSERT_THAT(IsNotNull(ShopResponse));
+			ASSERT_THAT(IsTrue(ShopResponse->Sound == InsufficientFundsSound));
 		}
 
 		TEST_METHOD(EverySoundHasAVolumeCategory)

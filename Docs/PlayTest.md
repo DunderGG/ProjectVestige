@@ -40,9 +40,9 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 ### Refused action cue, 2026-12-01
 
-Selected refusal messages share the shop's descending cue. **For the milestone 2 play-test.** Look at the commit "Play a quiet cue for blocked actions" if something is wrong.
+@DunderGG found the initial cue too light for a refusal. A lower, shorter cue now plays with selected refusal messages, including the message that seeds need empty tilled soil. **For the milestone 2 play-test.** Look at the commit "Give blocked actions a firmer cue" if something is wrong.
 
-- [ ] **The cue draws attention to a blocked action without sounding like an alarm** (why a person: hearing). Try watering a tilled tile with an empty can and planting seeds out of season. Listen for a short, quiet cue that is easy to tell apart from a successful farm action.
+- [ ] **The cue feels firm and quiet** (why a person: hearing). With in-season seeds, try planting on an untilled tile, then till and plant it successfully. Also try watering with an empty can. Listen for whether the low double pulse reads as a blocked action during normal play.
 
 ### Editor chores
 
