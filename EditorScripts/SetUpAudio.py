@@ -13,11 +13,11 @@ normalized in Art/Export from the CC0 source in Art/Audio/Sources/Bell_Arpeggio_
 2. S_Water_FillCan and the morning sound waves (/Game/Vestige/Audio/Water and /Morning): imported from their WAVs if
    missing (or again when VESTIGE_REIMPORT_AUDIO is 1), their sound class set to SCL_Effects and loading behaviour to
    Retain On Load.
-3. S_Shop_Purchase and S_Shop_InsufficientFunds (/Game/Vestige/Audio/Shop): imported from their WAVs with the same
-   sound settings. (The payout count's tick, MSS_Money_CountTick, is a MetaSound that SetUpMoneyLine.py builds.)
-4. DA_FeedbackResponses: sets Sound on the two water rows, all Day.Slept rows to S_Morning_Slept, all Day.StayedUp
-   rows to S_Morning_StayedUp, both Shop.Bought rows to S_Shop_Purchase, and the selected refusal rows to
-   S_Shop_InsufficientFunds.
+3. The shop waves (/Game/Vestige/Audio/Shop) and S_Feedback_ActionRefused (/Game/Vestige/Audio/Feedback):
+   imported from their WAVs with the same sound settings. Run Art/Audio/make_action_refused.py to generate the
+   refusal WAV. The payout count's tick is a MetaSound that SetUpMoneyLine.py builds.
+4. DA_FeedbackResponses: assigns the water, morning, purchase, insufficient-funds and action refusal sounds to
+   their feedback rows.
 
 It changes and saves those assets and nothing else. Run it again at any time: it only writes what differs. Every line it
 prints starts with "SetUpAudio:".
@@ -31,6 +31,7 @@ MIX_FOLDER = "/Game/Vestige/Audio/Mix"
 WATER_FOLDER = "/Game/Vestige/Audio/Water"
 MORNING_FOLDER = "/Game/Vestige/Audio/Morning"
 SHOP_FOLDER = "/Game/Vestige/Audio/Shop"
+FEEDBACK_FOLDER = "/Game/Vestige/Audio/Feedback"
 OVERALL_NAME = "SCL_Overall"
 EFFECTS_NAME = "SCL_Effects"
 SPLASH_NAME = "S_Water_FillCan"
@@ -43,6 +44,8 @@ SHOP_PURCHASE_NAME = "S_Shop_Purchase"
 SHOP_PURCHASE_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", SHOP_PURCHASE_NAME + ".wav")
 SHOP_FUNDS_NAME = "S_Shop_InsufficientFunds"
 SHOP_FUNDS_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", SHOP_FUNDS_NAME + ".wav")
+REFUSAL_NAME = "S_Feedback_ActionRefused"
+REFUSAL_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", REFUSAL_NAME + ".wav")
 FEEDBACK_RESPONSES = "/Game/Vestige/UI/DA_FeedbackResponses"
 SPLASH_TAGS = ("Vestige.Feedback.Water.CanFilled", "Vestige.Feedback.Water.WellRanDry")
 SLEPT_TAGS = (
@@ -59,10 +62,11 @@ SHOP_PURCHASE_TAGS = (
     "Vestige.Feedback.Shop.Bought",
     "Vestige.Feedback.Shop.BoughtIntoBag",
 )
+SHOP_FUNDS_TAGS = ("Vestige.Feedback.Shop.NotEnoughMoney",)
 REFUSAL_TAGS = (
-    "Vestige.Feedback.Shop.NotEnoughMoney",
     "Vestige.Feedback.Water.CanEmpty",
     "Vestige.Feedback.Inventory.Full",
+    "Vestige.Feedback.Farm.CantPlant",
     "Vestige.Feedback.Farm.OutOfSeason",
     "Vestige.Feedback.Farm.NeedsContamination",
     "Vestige.Feedback.Farm.TooContaminated",
@@ -214,6 +218,12 @@ slept = set_up_wave(SLEPT_NAME, MORNING_FOLDER, SLEPT_FILE, effects_class)
 stayed_up = set_up_wave(STAYED_UP_NAME, MORNING_FOLDER, STAYED_UP_FILE, effects_class)
 shop_purchase = set_up_wave(SHOP_PURCHASE_NAME, SHOP_FOLDER, SHOP_PURCHASE_FILE, effects_class)
 shop_funds = set_up_wave(SHOP_FUNDS_NAME, SHOP_FOLDER, SHOP_FUNDS_FILE, effects_class)
+refusal = set_up_wave(REFUSAL_NAME, FEEDBACK_FOLDER, REFUSAL_FILE, effects_class)
+log("{0}: {1}, {2} channel(s), {3:.3f} s, looping {4}, class {5}, loading {6}, attenuation {7}".format(
+    REFUSAL_NAME, refusal.get_class().get_name(), refusal.get_editor_property("num_channels"),
+    refusal.get_editor_property("duration"), refusal.get_editor_property("looping"),
+    refusal.get_editor_property("sound_class_object").get_name(), refusal.get_editor_property("loading_behavior"),
+    refusal.get_editor_property("attenuation_settings")))
 set_feedback_sounds(((splash, SPLASH_TAGS), (slept, SLEPT_TAGS), (stayed_up, STAYED_UP_TAGS),
-                     (shop_purchase, SHOP_PURCHASE_TAGS), (shop_funds, REFUSAL_TAGS)))
+                     (shop_purchase, SHOP_PURCHASE_TAGS), (shop_funds, SHOP_FUNDS_TAGS), (refusal, REFUSAL_TAGS)))
 log("done")

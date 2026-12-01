@@ -90,6 +90,8 @@ This table is the licensing record for every part of the repository. Update it i
 | `Content/Vestige/Audio/Shop/S_Shop_Purchase.uasset` | David Bennehag and contributors | CC BY-NC-SA 4.0 | Imported from `Art/Export/S_Shop_Purchase.wav` (see the row for it above) | Yes |
 | `Art/Export/S_Shop_InsufficientFunds.wav` | David Bennehag and contributors | CC BY-NC-SA 4.0 | Procedurally synthesized by `Art/Audio/make_shop_insufficient_funds.py` | No, source only |
 | `Content/Vestige/Audio/Shop/S_Shop_InsufficientFunds.uasset` | David Bennehag and contributors | CC BY-NC-SA 4.0 | Imported from `Art/Export/S_Shop_InsufficientFunds.wav` (see the row for it above) | Yes |
+| `Art/Export/S_Feedback_ActionRefused.wav` | David Bennehag and contributors | CC BY-NC-SA 4.0 | Procedurally synthesized by `Art/Audio/make_action_refused.py`, written by Codex (OpenAI) for the maintainer | No, source only |
+| `Content/Vestige/Audio/Feedback/S_Feedback_ActionRefused.uasset` | David Bennehag and contributors | CC BY-NC-SA 4.0 | Imported from `Art/Export/S_Feedback_ActionRefused.wav` (see the row for it above) | Yes |
 | `Content/Vestige/Audio/Money/MSS_Money_CountTick.uasset` | David Bennehag and contributors | CC BY-NC-SA 4.0 | A MetaSound graph that picks one of the four coin takes below and plays it at a random pitch, built by `EditorScripts/SetUpMoneyLine.py` (see the row for `EditorScripts/*.py` above) | Yes |
 | `Art/Audio/Sources/Bell_Arpeggio_24.wav` | cynicmusic | CC0 1.0 | "Bell Arpeggio 24," downloaded from [OpenGameArt](https://opengameart.org/content/bell-arpeggio-24) | No |
 | `Art/Audio/Sources/353907__dr19__shovel_dirt.wav` | dr19 | CC0 1.0 | "Shovel_dirt," downloaded from [Freesound](https://freesound.org/people/dr19/sounds/353907/) | No |
