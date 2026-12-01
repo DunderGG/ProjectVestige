@@ -4,7 +4,7 @@
 
 **Current scope:** `AGENTS.md`, `CLAUDE.md`, all nine `.claude/agents/*.md` files, the README, settings, diagram source and rendered image, the delivery skill, and the relevant workflow documentation and verification/token-reporting code. The scope and limits of the latest review are below.
 
-**Status:** Fixes 1 to 6 and 8 were applied; 7 and 9 have since been partly implemented. The current cross-tool findings are Fixes 10 to 18; the token and execution findings are Fixes 19 to 23. This revision changes only this audit, not the workflow, permissions, model choices or code. Proposed rule changes still require @DunderGG's approval.
+**Status:** Fixes 1 to 6 and 8 were applied; 7 and 9 have since been partly implemented. Fix 11 is resolved, 18 and 19 are applied, and this batch documents the shared coordinator procedure and host boundaries for Fixes 10 and 12 to 16. The remaining token and execution findings are Fixes 20 to 23. This revision records implemented changes and remaining evidence gaps; it does not change model choices or Claude permission settings.
 
 **Start here:** [current evidence and measurements](#current-evidence-and-measurements-2026-12-01), then [the current action order](#current-action-order). Fixes 1 to 9 and their original plan are historical recommendations, not instructions to implement those changes again. The updated findings below supersede the earlier cross-tool conclusions.
 
@@ -204,17 +204,19 @@ Counting tokens by hand conflicts with @DunderGG's goal of minimal input, and ju
 
 The initial Copilot app review ran directly in `C:\Projects\ProjectVestige` on `main`, not in a worktree. It exposed eight named roles (not the audio designer) and the delivery skill. Repository instructions were visible in the coordinator; that pass did not exercise inheritance by a named subagent. Installed CLI commands reported Claude Code `2.1.332` and Copilot CLI `1.0.114`; those executable versions do not identify the serving desktop app or prove its behavior matches a standalone CLI.
 
-**Status:** Fix 10 is partly implemented. Fix 11 records the audio role's discovery in a fresh chat after the YAML correction; Fix 18 records the separate instruction-inheritance check. References [S1] to [S6] below were checked on 2026-12-01.
+**Status:** Fix 10 is implemented by the shared coordinator procedure below. Fix 11 records the audio role's discovery in a fresh chat after the YAML correction; Fix 18 records the separate instruction-inheritance check. References [S1] to [S6] below were checked on 2026-12-01.
 
-### Fix 10. Finish the shared orchestration contract without copying it again (Medium; partly implemented)
+### Fix 10. Finish the shared orchestration contract without copying it again (Medium; implemented)
 
 **Evidence.** `AGENTS.md:78-83` already defines fallback roles, the shared brief, shared-file ownership, serial Unreal operations, review evidence and the uncommitted blocked state. `Docs/DecisionLog.md:9` records the approved portability change. The earlier finding that all of this exists only in `CLAUDE.md` was wrong.
 
-**Remaining gap.** The one-item-per-session rule, collecting findings into one fix round, bounded re-review escalation and context-sensitive reuse remain in `CLAUDE.md:28-34`. A host loading only `AGENTS.md` can miss these cost controls. Conversely, moving every coordinator paragraph into the always-loaded root file increases every specialist's starting context.
+**Original gap.** The one-item-per-session rule, collecting findings into one fix round, bounded re-review escalation and context-sensitive reuse were outside the shared coordinator document. Duplicating them into the always-loaded root file would increase every specialist's starting context.
 
 **Proposed change.** Keep one small, shared entry point for the coordinator and explicitly link a coordinator-only procedure from it; keep host command names in thin adapters. Reuse the existing brief contract instead of inventing another handoff format. A link is an instruction to read a file when needed, not a guaranteed automatic import. Do not copy the same paragraphs into both roots or into nine role files.
 
 **Acceptance.** A coordinator starting with only the common entry point can route a Lane B task, hand off its file list, resume a fix, and record a blocked verification without reading Claude-specific mechanics. Specialist startup does not gain the entire coordinator procedure. This is a portability correction, not a claim of large savings; the broad extraction proposal was previously deferred after measurement (`Docs/Roadmap.md:84`).
+
+**Status (2026-12-01).** `Docs/AgentWorkflow.md` now holds the coordinator-only context/reuse procedure, host capability matrix, execution-context boundaries, reviewer write-boundary caveat and transfer preflight. `AGENTS.md` links to it only for coordination; `CLAUDE.md` retains the role mapping and Claude-specific adapter details rather than repeating the shared contract. This is documentation consolidation, not evidence of a particular host's effective permissions or a measured token saving.
 
 ### Fix 11. Restore discovery of `vestige-audio-designer` in Copilot (Medium; resolved)
 
@@ -226,7 +228,7 @@ The initial Copilot app review ran directly in `C:\Projects\ProjectVestige` on `
 
 **Portability acceptance.** To sign off a host beyond picker visibility, verify that all nine roles resolve to their intended repository definitions, or document and exercise the fallback for any missing role. The fresh-chat check established visibility of the audio role only.
 
-### Fix 12. Verify effective frontmatter; do not discard supported settings (Medium)
+### Fix 12. Verify effective frontmatter; do not discard supported settings (Medium; limitations documented)
 
 **Correction.** Copilot documents both `model` and `tools`, and explicitly maps `Read`, `Grep`, `Glob`, `Bash`, `PowerShell`, `Edit`, `Write`, `WebFetch` and `WebSearch` aliases [S1]. It is incorrect to say these fields necessarily have no effect outside Claude Code. Model alias resolution, fallback and precedence still need a check on the actual host; a source file saying `sonnet` is not proof of the executed model.
 
@@ -236,7 +238,9 @@ The initial Copilot app review ran directly in `C:\Projects\ProjectVestige` on `
 
 **Acceptance.** A harmless scratch canary demonstrates the effective tools and write scope on each supported host. Reviewers retain the ability to inspect their evidence but not to author the change they approve. Restricted tools do not weaken reviewer independence.
 
-### Fix 13. Distinguish checkout and execution capabilities from the AI product (Medium)
+**Status (2026-12-01).** Both reviewer profiles now permit only the previously intended scratch outputs and state plainly that their no-project-edit constraint is behavioral where the host exposes shell/write tools. The README `Writes` column now describes those scratch outputs. No effective model/tool or denied-write canary was run in this batch; host enforcement remains unverified.
+
+### Fix 13. Distinguish checkout and execution capabilities from the AI product (Medium; boundaries documented, environments unverified)
 
 **Evidence.** `AGENTS.md:115` requires local commits on `main`; the earlier Copilot review ran in a worktree, while this one runs in the main checkout. Copilot does not inherently require a worktree, a push or a PR. `.claude/README.md:31` already describes other runners, so its earlier quoted Claude-only restriction is obsolete.
 
@@ -246,7 +250,9 @@ If a host cannot run an independent reviewer or Unreal verification, use the exi
 
 **Acceptance.** A written dry run for each supported environment identifies where edits stay, who may commit/deliver them, and which checks remain pending. A local Copilot task does not invoke cloud patch delivery. No new Git authorization is inferred from changing tools.
 
-### Fix 14. Use a support matrix before adding another instruction file (Medium)
+**Status (2026-12-01).** `Docs/AgentWorkflow.md` records safe boundaries for the in-place Windows checkout, worktree, cloud clone and remote Windows checkout. Worktree delivery policy and remote-host readiness are explicitly unverified; no extra checkout or delivery path was exercised.
+
+### Fix 14. Use a support matrix before adding another instruction file (Medium; evidence matrix documented)
 
 **Correction.** A `.github/copilot-instructions.md` file is not automatically missing infrastructure. Current GitHub documentation lists agent instructions for CLI, cloud agent and GitHub.com code review; VS Code Chat supports `AGENTS.md` too [S3]. IDE code-review support differs. A one-line pointer is not a guaranteed recursive import on every review surface.
 
@@ -262,7 +268,9 @@ If a host cannot run an independent reviewer or Unreal verification, use the exi
 
 **Acceptance.** A small no-change smoke request identifies the loaded instruction source and role on each supported surface. The matrix records tested host/version and remaining limitations, not a blanket "Copilot supported" label.
 
-### Fix 15. Verify permissions separately for each host (Medium)
+**Status (2026-12-01).** The new matrix records observed Copilot App, Copilot CLI and Claude Code evidence separately from untested VS Code, cloud-agent and web-review surfaces. It preserves unknowns instead of declaring blanket compatibility. The earlier visibility check still does not prove named-agent invocation on every host.
+
+### Fix 15. Verify permissions separately for each host (Medium; runtime tests still open)
 
 **Evidence.** `.claude/settings.json:2-16` contains Claude permission-rule strings, not a host-neutral permission contract. This audit did not exercise the verify command's permission flow in Copilot. The earlier claim that Copilot must prompt every time, and that one approval would permanently fix it, was unsupported.
 
@@ -270,13 +278,17 @@ If a host cannot run an independent reviewer or Unreal verification, use the exi
 
 **Acceptance.** A controlled, authorized verification run either uses the intended narrow approval or stops visibly. Asset-changing commands retain their existing approval requirements. A host without equivalent persisted permissions is documented as such, not worked around.
 
-### Fix 16. Gate the delivery skill on real transfer capabilities (Medium)
+**Status (2026-12-01).** The matrix distinguishes declared profile tools from effective host permissions and records that no per-host approval-persistence or denied-write test was performed. `.claude/settings.json` was not changed and no broad permission was added.
+
+### Fix 16. Gate the delivery skill on real transfer capabilities (Medium; preflight added)
 
 **Evidence.** The skill's description already excludes sessions on the PC; mere discovery is not erroneous invocation. Its body, however, requires `/mnt/project-files/`, `list_devices`, `device_commit_files`, Remote Control and project-memory updates (`.claude/skills/deliver-commits-to-pc/SKILL.md:13-41`). Those transfer tools are not exposed in this Copilot session. No delivery was attempted.
 
 **Proposed change.** Keep patch creation separate from host-specific transfer. State the required storage, transfer and destination-checkout capabilities before step 1 mutates Git. When unavailable, stop with an explicit unsupported/pending-delivery result; do not invent equivalent commands, write another checkout or use stale memory as authorization to apply patches. Keep the existing LFS-pointer limitation visible.
 
 **Acceptance.** An in-place PC session does not run the skill. A cloud host without transfer tools can identify the unsupported step without applying/committing anything. A supported host proves the destination policy and complete patch/LFS handoff under explicit authorization. "Claude only" is less precise than these capability checks.
+
+**Status (2026-12-01).** The skill now requires confirming a complete chosen transfer route, writable patch storage and the intended PC checkout before applying, committing or formatting patches. It explicitly stops when any prerequisite is unavailable or unclear. No transfer or Git mutation was attempted in this session.
 
 The token script's header and README already say it reads Claude transcripts. Preserve that boundary; compare other hosts through their native usage data, as Fix 21 describes, rather than passing their records to the Claude parser.
 
@@ -397,9 +409,9 @@ The next tuning experiment should be the already-open per-role effort trial, not
 
 | Order | Work to approve separately | Why / boundary |
 |---|---|---|
-| 1 | Finish only the missing shared coordinator contract and host capability matrix (10, 12-16) | Reuse the December 1 portability work; do not create nine duplicate role bodies or assume permission equivalence |
-| 2 | Repair measurement coverage (21), then exercise the existing reuse policy/effort trial (22) | The largest cost owner changes by task; collect complete outcomes before tuning |
-| 3 | Remove a proven double-load (20) and make verification evidence reusable (23) | Reduce repeated context/verification work without weakening final gates |
+| Complete | Shared coordinator procedure, documented host boundaries and delivery preflight (10, 12-16) | Documented in `Docs/AgentWorkflow.md`, thin Claude adapter and delivery-skill preflight; remaining host canaries are evidence work, not permission to claim support |
+| 1 | Repair measurement coverage (21), then exercise the existing reuse policy/effort trial (22) | The largest cost owner changes by task; collect complete outcomes before tuning |
+| 2 | Remove a proven double-load (20) and make verification evidence reusable (23) | Reduce repeated context/verification work without weakening final gates |
 | Later, optional | Trial fewer author-side handoffs on narrow A/B tasks, with one author context covering code and focused tests while a separate reviewer remains | This changes the current specialist workflow and needs an explicit decision; preserve failing-test-first for bugs and revert if review misses/rework increase |
 
 **Keep:** independent review, rule tests, failing tests before bug fixes, bounded output, final-revision verification, one writer per shared file, serial Unreal operations, explicit pending states and decisions reserved for @DunderGG. Do not add a new orchestration framework, telemetry service or another reviewer just to optimize this workflow. The least expensive safe flow is the smallest approved lane with the right context, not the maximum possible number of agents.

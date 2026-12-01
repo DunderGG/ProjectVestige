@@ -7,6 +7,17 @@ description: Moves finished commits from a cloud clone to @DunderGG's PC as patc
 
 The PC's `main` is the real branch: @DunderGG reviews and pushes it himself, and it usually holds commits GitHub doesn't have yet. A cloud clone starts from GitHub, so its commits travel to the PC as patch files and are applied there with `git am`. Never push, and never open a pull request.
 
+## Preflight before Git changes
+
+This skill applies only to a cloud clone. Before applying, committing or formatting any patch, confirm the exact destination checkout and branch, and one complete delivery route:
+
+- Project memory is available to identify pending patch folders and record an offline handoff.
+- `/mnt/project-files/` exists and is writable.
+- For an online PC: `list_devices`, `device_commit_files` and Remote Control are available, and identify the intended PC checkout and branch.
+- For an offline PC: the session can attach the patches and update project memory with the pending handoff, which names the intended PC checkout and branch.
+
+If any prerequisite for the chosen route is missing or unclear, stop before changing Git state. Do not invent substitute tools or write to another checkout.
+
 ## 1. Commit in the clone
 
 - Stack on the patches still waiting: project memory names patch folders in `/mnt/project-files/` that haven't been applied on the PC. Apply those first in the clone (`git am -3 /mnt/project-files/<folder>/*.patch`), so yours apply on top of them.
@@ -23,7 +34,14 @@ grep -l -E '^(Co-Authored-By|Claude-Session):' /mnt/project-files/<slug>/*.patch
 
 ## 3. Apply them on the PC
 
-If the PC is reachable (`list_devices` shows it online), start a Remote Control session in its project folder, `C:\Projects\ProjectVestige`, after copying the patch files into `Saved\AgentWork\<slug>\` there with `device_commit_files`. Tell it to run, in PowerShell from the project folder:
+If the PC is reachable (`list_devices` shows it online), start a Remote Control session in its project folder, `C:\Projects\ProjectVestige`, after copying the patch files into `Saved\AgentWork\<slug>\` there with `device_commit_files`. Before applying, have the session confirm the actual checkout root and branch:
+
+```powershell
+git rev-parse --show-toplevel
+git branch --show-current
+```
+
+Compare both outputs with the handoff's intended destination; stop without applying if either differs. Then run, in PowerShell from that confirmed project folder:
 
 ```powershell
 python Tools/apply_patches.py Saved\AgentWork\<slug>
@@ -35,4 +53,4 @@ Don't commit through `device_bash`: it runs in a Linux shell without Git LFS or 
 
 ## 4. When the PC is offline
 
-Leave the patches in `/mnt/project-files/<slug>/`, attach them to the reply, and save one line to project memory: the folder, the commit subjects and "still to apply on the PC". @DunderGG, or the next thread that reaches the PC, applies them with step 3. When they are applied, update that memory line.
+Leave the patches in `/mnt/project-files/<slug>/`, attach them to the reply, and save one line to project memory: the folder, the commit subjects, the intended PC checkout and branch, and "still to apply on the PC". @DunderGG, or the next thread that reaches the PC, must verify the actual checkout root and branch against that handoff before applying with step 3; stop on a mismatch. When they are applied, update that memory line.

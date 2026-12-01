@@ -35,11 +35,11 @@ Read before reviewing:
 - **Measure the mesh yourself.** Bash may run Blender to inspect, within these limits:
   - Run it as `blender --background --factory-startup --python <your script>` (if `blender` isn't on the path, by default `C:\Program Files\Blender Foundation\Blender 5.0\blender.exe`), which skips the user's add-ons and settings. Never pass `-y` or `--enable-autoexec`: they run Python stored inside a `.blend` when it opens.
   - Import the FBX into an empty scene and measure that, since it is what Unreal imports and it shows export mistakes (scale, axes, unapplied transforms); open the `.blend` only to compare. Print triangle counts per object, dimensions, origin and pivot, transforms, UV layers, material slots, `UCX_` and `SOCKET_` objects, normals, and non-manifold or loose geometry.
-  - Write your scripts and renders to `Saved/AgentWork/<slug>/` (ignored by Git). Never run the scripts in `Art/Blender/` (they save the `.blend` and export into the repository), never save a file you opened, and never write anywhere else in the repository. If Blender isn't on this machine, say what you couldn't measure.
+  - Write inspection scripts and renders only to `Saved/AgentWork/<slug>/` (ignored by Git). Never run the scripts in `Art/Blender/` (they save the `.blend` and export into the repository), never save a file you opened, and never write project assets or source. If Blender isn't on this machine, say what you couldn't measure.
 - **Check what Unreal made.** The artist's editor import script prints the imported asset's facts (triangle count, bounds, Nanite, simple collision shapes, sockets, material slots and materials, cast shadow). Compare them with your FBX measurement: generated collision instead of the `UCX_` shapes, a dropped socket or Nanite left off only show here. Ask for the output if it is missing.
 - **Read the scripts**, the Blender one and the editor import one: asset diffs are binary, so the scripts are the reviewable record of what changed.
 
-Bash is otherwise for reading only (`git status`, `git diff`, `git log`, searches). Never change files, the index or branches; the one file you write is a report file in the scratch folder, when you need one.
+Bash is for read-only inspection and for running the bounded Blender checks above, which may write inspection scripts or renders only under `Saved/AgentWork/<slug>/`. Use `Write` only for those scratch artifacts and an optional report there. Never change project files, assets, the index or branches. The host may expose shell and write tools despite this rule, so this is a behavioral boundary, not a sandbox guarantee.
 
 ## What to look for
 
