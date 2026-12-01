@@ -416,7 +416,8 @@ The next tuning experiment should be the already-open per-role effort trial, not
 | Order | Work to approve separately | Why / boundary |
 |---|---|---|
 | Complete | Shared coordinator procedure, documented host boundaries and delivery preflight (10, 12-16) | Documented in `Docs/AgentWorkflow.md`, thin Claude adapter and delivery-skill preflight; remaining host canaries are evidence work, not permission to claim support |
-| 1 | Repair measurement coverage (21), then exercise the existing reuse policy/effort trial (22) | The largest cost owner changes by task; collect complete outcomes before tuning |
+| Complete | Repair measurement coverage (21) | Role coverage, main-only session selection, unpriced-total handling and regression evidence are complete; no actual savings or cross-host support is claimed |
+| 1 | Exercise the existing reuse policy/effort trial (22) | Compare accepted-task costs including review and fixes before choosing token-saving changes |
 | 2 | Remove a proven double-load (20) and make verification evidence reusable (23) | Reduce repeated context/verification work without weakening final gates |
 | Later, optional | Trial fewer author-side handoffs on narrow A/B tasks, with one author context covering code and focused tests while a separate reviewer remains | This changes the current specialist workflow and needs an explicit decision; preserve failing-test-first for bugs and revert if review misses/rework increase |
 
