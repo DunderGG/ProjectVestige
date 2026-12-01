@@ -75,7 +75,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 **Editor steps** (for whoever does them, after the C++ is built and the editor reopened; `SM_ShippingBin` must be imported first, by the artist, in `Content/Vestige/Meshes` as `Art/README.md` says). An editor script, `EditorScripts/SetUpShippingBin.py`, written like `SetUpWell.py` (idempotent, logs each fact, run headless with the editor closed, [section 23](23-EditorScripting.md)), does 1 to 4; 5 is by hand:
 
 1. **Prices:** sets `SellPrice` on `DA_Item_Turnip` (25), `DA_Item_Potato` (18), `DA_Item_Cabbage` (110), and 0 on the three seed items, `DA_Item_Hoe` and `DA_Item_WateringCan`, and saves each it changed.
-2. **Feedback rows** in `DA_FeedbackResponses`: the three tags below, with their texts and no sound, and " {Paid}" added at the end of the six day rows' texts (once: the script skips a row whose text already has `{Paid}`).
+2. **Feedback rows** in `DA_FeedbackResponses`: the three tags below with their texts, plus " {Paid}" at the end of the six day rows' texts. The script skips a day row whose text already has `{Paid}`. Run `SetUpAudio.py` afterward to assign the sound to `Shipping.Shipped`.
 3. **`BP_ShippingBin`:** makes it if missing (parent `AFarmShippingBin`) and sets `BinMesh` to `SM_ShippingBin`; fails if the mesh isn't there.
 4. **`L_Farm`:** places one `BP_ShippingBin` at X 1880, Y 600, Z 0, yaw 180 if the map has none, and saves the map.
 5. **The money line** is `WBP_Money` in `WBP_Hud`'s status panel, made and placed by the payout count's editor step ([section 6](06-UserInterface.md), the money line); `Vestige.MoneyLine.TheHudHasTheMoneyLine` guards it.
@@ -87,6 +87,8 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 | `Vestige.Feedback.Shipping.Shipped` | the bin | `Item` (the display name), `Count` | Shipped: {Item} ×{Count}. The bin pays in the morning. |
 | `Vestige.Feedback.Shipping.NothingToShip` | the bin | | Hold a crop to ship it. |
 | `Vestige.Feedback.Shipping.Paid` | never alone: the game mode's `Paid` clause of the day report, when the night's sale paid | `Amount` | The bin paid {Amount}. |
+
+`Shipping.Shipped` plays `S_Shipping_Deposit` through the HUD once per successful stack. The `NothingToShip` and `Paid` rows carry text only. The morning payout keeps its own count-up sound. See [the audio guide](14-Audio.md).
 
 The six day rows (`Day.Slept`, `Day.StayedUp`, and their `.NewSeason` and `.LastDay` forms) take `Paid` as one more value and end with " {Paid}": "You slept. Spring, day 5 begins. 23 days left. {Paid}".
 

@@ -50,6 +50,12 @@ The well uses @DunderGG's approved 2.2 s pour excerpt with a gradual fade. **For
 
 - [ ] **The pour fits the refill in play** (why a person: hearing). Fill a partly empty can at the well and listen for a prompt start, a comfortable level beside the farm sounds, and a tail that settles without an abrupt cutoff.
 
+### Shipping-bin thud, 2026-12-01
+
+The bin plays a quiet thud when a stack goes in. **For the milestone 2 play-test.** Look at the commit "Play a wooden thud when shipping a stack" if something is wrong.
+
+- [ ] **The thud reads as produce landing in the hopper** (why a person: hearing). Ship a crop stack in Play in Editor. Listen for a prompt, damp impact at a comfortable level beside the other farm sounds.
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).

@@ -34,8 +34,10 @@ namespace VestigeAudioTests
 
 	const TCHAR* const MorningSleptPath = TEXT("/Game/Vestige/Audio/Morning/S_Morning_Slept.S_Morning_Slept");
 	const TCHAR* const MorningStayedUpPath = TEXT("/Game/Vestige/Audio/Morning/S_Morning_StayedUp.S_Morning_StayedUp");
+	const TCHAR* const ShippingDepositPath = TEXT("/Game/Vestige/Audio/Shipping/S_Shipping_Deposit.S_Shipping_Deposit");
 	const TCHAR* const RefusalSoundPath = TEXT("/Game/Vestige/Audio/Feedback/S_Feedback_ActionRefused.S_Feedback_ActionRefused");
 	const TCHAR* const InsufficientFundsSoundPath = TEXT("/Game/Vestige/Audio/Shop/S_Shop_InsufficientFunds.S_Shop_InsufficientFunds");
+	constexpr float MaxShippingDepositSeconds = 0.75f;
 
 	// Bounds of a morning one-shot, in seconds (the waves are about 2.4 and 2.55 s).
 	constexpr float MinMorningSeconds = 1.5f;
@@ -197,6 +199,39 @@ namespace VestigeAudioTests
 			const FVestigeFeedbackResponse* ShopResponse = Responses->FindResponse(VestigeGameplayTags::Feedback_Shop_NotEnoughMoney);
 			ASSERT_THAT(IsNotNull(ShopResponse));
 			ASSERT_THAT(IsTrue(ShopResponse->Sound == InsufficientFundsSound));
+		}
+
+		TEST_METHOD(OnlySuccessfulShippingPlaysTheDepositSound)
+		{
+			const UClass* GameModeClass = LoadClass<AGameModeBase>(nullptr, GameModePath);
+			ASSERT_THAT(IsNotNull(GameModeClass));
+			const UClass* HudActorClass = GameModeClass->GetDefaultObject<AGameModeBase>()->HUDClass;
+			ASSERT_THAT(IsTrue(HudActorClass && HudActorClass->IsChildOf<AVestigeHUD>()));
+			const UVestigeFeedbackResponses* Responses = HudActorClass->GetDefaultObject<AVestigeHUD>()->GetFeedbackResponses();
+			ASSERT_THAT(IsNotNull(Responses));
+			const USoundWave* Deposit = LoadObject<USoundWave>(nullptr, ShippingDepositPath);
+			ASSERT_THAT(IsNotNull(Deposit));
+			const USoundClass* Effects = LoadObject<USoundClass>(nullptr, EffectsClassPath);
+			ASSERT_THAT(IsNotNull(Effects));
+			ASSERT_THAT(IsTrue(Deposit->SoundClassObject == Effects));
+			ASSERT_THAT(AreEqual(Deposit->NumChannels, MonoChannels));
+			ASSERT_THAT(IsTrue(Deposit->Duration > 0.f && Deposit->Duration <= MaxShippingDepositSeconds));
+			ASSERT_THAT(IsFalse(Deposit->bLooping));
+			ASSERT_THAT(IsNull(Deposit->AttenuationSettings.Get()));
+			ASSERT_THAT(IsTrue(Deposit->LoadingBehavior == ESoundWaveLoadingBehavior::RetainOnLoad));
+
+			const FVestigeFeedbackResponse* Shipped = Responses->FindResponse(VestigeGameplayTags::Feedback_Shipping_Shipped);
+			ASSERT_THAT(IsNotNull(Shipped));
+			ASSERT_THAT(IsTrue(Shipped->Sound.Get() == Deposit));
+
+			const FGameplayTag SilentTags[] = {
+				VestigeGameplayTags::Feedback_Shipping_NothingToShip, VestigeGameplayTags::Feedback_Shipping_Paid};
+			for (const FGameplayTag& Tag : SilentTags)
+			{
+				const FVestigeFeedbackResponse* Response = Responses->FindResponse(Tag);
+				ASSERT_THAT(IsNotNull(Response, Tag.ToString()));
+				ASSERT_THAT(IsNull(Response->Sound.Get(), Tag.ToString()));
+			}
 		}
 
 		TEST_METHOD(EverySoundHasAVolumeCategory)
