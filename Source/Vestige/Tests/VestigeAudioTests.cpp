@@ -157,9 +157,10 @@ namespace VestigeAudioTests
 				const USoundWave* Wave = LoadObject<USoundWave>(nullptr, Path);
 				ASSERT_THAT(IsNotNull(Wave, *FString::Printf(TEXT("%s is not imported"), Path)));
 
-				ASSERT_THAT(AreEqual(Wave->NumChannels, MonoChannels));
+				ASSERT_THAT(AreEqual(Wave->NumChannels, MonoChannels, *FString::Printf(TEXT("%s is not mono"), Path)));
 				ASSERT_THAT(IsFalse(Wave->bLooping));
-				ASSERT_THAT(IsTrue(Wave->Duration >= MinMorningSeconds && Wave->Duration <= MaxMorningSeconds));
+				ASSERT_THAT(IsTrue(Wave->Duration >= MinMorningSeconds && Wave->Duration <= MaxMorningSeconds,
+					*FString::Printf(TEXT("%s lasts %.2f s, outside the morning sound range"), Path, Wave->Duration)));
 				ASSERT_THAT(IsNull(Wave->AttenuationSettings.Get()));
 				ASSERT_THAT(IsTrue(Wave->LoadingBehavior == ESoundWaveLoadingBehavior::RetainOnLoad));
 			}

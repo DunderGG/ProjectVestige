@@ -55,7 +55,6 @@ All its items are done and listed in [RoadmapArchive.md](RoadmapArchive.md#2-mil
 
 Work outside the milestones' features: the tools, the tests and the rules.
 
-- [ ] Name the failing wave in the duration and channel asserts of `Vestige.Audio.TheMorningSoundsAreShortRetainedOneShots` (`Source/Vestige/Tests/VestigeAudioTests.cpp`), as its null check already does with the path (code review of the morning sounds import, 2026-11-28)
 - [ ] Make `SetUpFarmActionAudio.py`'s MetaSound rebuild path work: `build_and_overwrite_meta_sound` refuses a saved asset and changes nothing, so a changed take, node or setting is never written. Do as `SetUpMoneyLine.py` does (tuning values as graph inputs, a structural change stops and asks for the asset to be deleted first) ([14-Audio.md](Systems/14-Audio.md); found while making the payout tick, 2026-11-29)
 - [ ] Make `EditorScripts/SetUpMoneyLine.py` save `WBP_Money` and `WBP_Hud` only when a run changed them (`save_loaded_asset(..., True)` or a check), instead of compiling and saving both on every run (code review of the payout tick, 2026-11-29)
 - [ ] Record the shop cues and the harvest sound in an off-screen game and compare them with their WAVs, as the payout tick was ([14-Audio.md](Systems/14-Audio.md)): a short, bright one-shot can lose its ring to the project's codec; move one to PCM only where the recording shows the codec's error (found while fixing the payout tick, 2026-11-30)
