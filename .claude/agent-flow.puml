@@ -15,9 +15,10 @@ start
 :**Task picked up**
 Main session: roadmap item, the user's words;
 
-:**Main session picks a lane**
-Writes the lane and the tripwires it checked
-in two lines at the top of the reviewer's brief;
+:**Main session picks a lane and starts the brief**
+Records the lane and tripwires on two lines,
+assigns roles and file owners, and passes each
+subagent the brief and its handoff;
 note left
   **Tripwires** (any one means lane C):
   1. a new class, component or subsystem,
@@ -42,9 +43,10 @@ end note
 changes and GameDesign.md and the user's words don't settle it)
 Prepares questions with options and a recommendation; <<#FFF1D6>>
 note left
-  The user decides game feel
-  and design; the designer
-  records the answers
+  The designer records reversible calls
+  within the limits in AGENTS.md.
+  Decisions reserved for the maintainer
+  wait for his approval.
 end note
 
 if (**Writing** needed?\nlore, story, text with a voice) then (yes)
@@ -84,8 +86,7 @@ case (**Lane C**\nnew design, a tripwire applies)
     :**Architect**
     Owner, layer, guide, test plan; <<#E8E0F7>>
     note right
-      Design questions go to the
-      user through the designer.
+      The designer handles game feel.
       For the maintainer's yes:
       rule changes, licensing,
       money, anything that
@@ -128,11 +129,22 @@ scripts, import, data, licensing) is (changes needed)
   ->approved;
 end fork
 
-:**Commit** (main session)
-Build and suite verified after the last change, checklist;
-:**Done**
-Report to the user lists each technical decision,
-tagged easy or hard to undo; <<#E2F2DF>>
+if (Feature integrates assets?) then (yes)
+  :**Final integration review**
+  Reviewer checks imported assets and their references together;
+endif
+
+if (Required reviews approved and verification passed?) then (yes)
+  :**Commit** (main session)
+  Check task scope, review verdicts and verification
+  after the last source or test change;
+  :**Done**
+  Report decisions, tagged easy or hard to undo; <<#E2F2DF>>
+else (unavailable)
+  :**Awaiting review or verification**
+  Leave the affected change uncommitted.
+  Record the outstanding check and keep the brief;
+endif
 stop
 
 legend bottom left
@@ -141,7 +153,9 @@ legend bottom left
   Working for a contributor: nothing stands in for the maintainer's review of the pull request.
   Art: the artist and the art review run alongside the code steps of any lane that needs art.
   Sound: the audio designer and its review run the same way; a new sound class or way of playing sounds goes to the architect.
-  Editor and build steps never run at the same time, even across the code, art and sound branches.
+  Main session assigns one writer per shared file and runs editor and build steps one at a time.
+  At any step, an unavailable required review or Unreal check exits to **Awaiting review or verification**.
+  A failed check sends the affected change back to its author.
   Typo fixes: no flow.
 endlegend
 @enduml
