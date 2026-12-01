@@ -1,10 +1,15 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""The money line's asset step (Docs/Systems/06-UserInterface.md, "The money line and the payout count").
+r"""The money line's asset step (Docs/Systems/06-UserInterface.md, "The money line and the payout count").
 
-Run headless with the editor closed, after the build that adds UVestigeMoneyWidget:
-UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpMoneyLine.py -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
+Run headless with the editor closed, after the build that adds UVestigeMoneyWidget.
+
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/SetUpMoneyLine.py" ^
+        -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 1. Makes WBP_Money (/Game/Vestige/UI) with the parent UVestigeMoneyWidget: a copy of WBP_Hud reparented, that keeps only
    the MoneyText text block (Python can't construct a widget or make one a variable, so the one that is both is reused), now

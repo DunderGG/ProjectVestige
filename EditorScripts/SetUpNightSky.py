@@ -1,9 +1,12 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Set up the night sky's art (Docs/Systems/04-Time.md, "The night sky"), headless, with the editor closed:
+r"""Set up the night sky's art (Docs/Systems/04-Time.md, "The night sky"), headless, with the editor closed.
 
-    UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpNightSky.py
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/SetUpNightSky.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 Run Art/Blender/make_night_sky.py first (with its defaults), so Art/Export/T_NightSky.png exists.

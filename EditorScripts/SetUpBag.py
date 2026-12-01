@@ -1,10 +1,15 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""The hotbar-and-bag data step (Docs/Systems/06-UserInterface.md, Docs/Systems/05-Input.md).
+r"""The hotbar-and-bag data step (Docs/Systems/06-UserInterface.md, Docs/Systems/05-Input.md).
 
-Run headless with the editor closed, after the widget commandlet has made the widgets:
-UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpBag.py -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
+Run headless with the editor closed, after the widget commandlet has made the widgets.
+
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/SetUpBag.py" ^
+        -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 Makes IA_Bag, IA_BagBack and IMC_Bag; adds IA_Bag to IMC_Farming; sets the class defaults of WBP_Hotbar, WBP_Bag and BP_HUD. Safe to run again: it skips what exists.
 Writes its log to Saved/SetUpBag.log.

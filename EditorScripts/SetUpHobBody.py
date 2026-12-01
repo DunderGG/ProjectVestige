@@ -1,9 +1,12 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Set up Hob's placeholder body and place Hob (Docs/Systems/10-Robots.md), headless, with the editor closed and VestigeEditor built:
+r"""Set up Hob's placeholder body and place Hob (Docs/Systems/10-Robots.md), headless, with the editor closed and VestigeEditor built.
 
-    UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpHobBody.py
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/SetUpHobBody.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 1. M_HobEyes (/Game/Vestige/Materials): an emissive cyan that blinks, driven by the material's time (no tick), so Hob is found

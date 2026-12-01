@@ -1,9 +1,12 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Set up Hob's trust track and passing lines (Docs/Systems/10-Robots.md, 11-Dialogue.md), headless, with the editor closed and VestigeEditor built:
+r"""Set up Hob's trust track and passing lines (Docs/Systems/10-Robots.md, 11-Dialogue.md), headless, with the editor closed and VestigeEditor built.
 
-    UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/SetUpHobTrust.py
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/SetUpHobTrust.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 Needs the first dialogue's assets (EditorScripts/SetUpHobDialogue.py has run: ST_Dialogue, DA_Character_Hob, BP_Hob). It makes or

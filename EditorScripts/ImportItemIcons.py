@@ -1,10 +1,15 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Imports the item icons and sets them on the items (Docs/Systems/02-Content.md, item icons).
+r"""Imports the item icons and sets them on the items (Docs/Systems/02-Content.md, item icons).
 
-Run headless with the editor closed:
-UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script=EditorScripts/ImportItemIcons.py -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
+Run headless with the editor closed.
+
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/ImportItemIcons.py" ^
+        -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 For every DA_Item_<Name> in /Game/Vestige/Items it looks for Art/Export/Icons/T_Icon_<Name>.png, imports it to /Game/Vestige/UI/Icons
 as T_Icon_<Name> (UserInterface2D compression, texture group UI, mipmaps (SimpleAverage), Never Stream, sRGB), sets the item's Icon to it and

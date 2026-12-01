@@ -1,10 +1,13 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Import (or reimport) one prop mesh built on Art/Blender/vestige_art/ (Art/README.md, "Importing into Unreal"),
-headless, with the editor closed:
+r"""Import (or reimport) one prop mesh built on Art/Blender/vestige_art/ (Art/README.md, "Importing into Unreal"),
+headless, with the editor closed.
 
-    UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript -script="EditorScripts/ImportProp.py SM_ShippingBin"
+From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
+
+    UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
+        -script="%CD:\=/%/EditorScripts/ImportProp.py SM_ShippingBin" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 The asset name is the argument; the FBX is Art/Export/<name>.fbx and the mesh /Game/Vestige/Meshes/<name>.
