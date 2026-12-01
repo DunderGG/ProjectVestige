@@ -1,10 +1,14 @@
 # Workflow audit and recommended fixes
 
-**Date:** 2026-11-14  
-**Scope:** `AGENTS.md`, `CLAUDE.md`, `.claude/README.md`, `.claude/settings.json`, `.claude/agent-flow.puml`, the seven `.claude/agents/*.md` files, and the workflow entries in `Docs/DecisionLog.md`.  
-**Status:** Fixes 1 to 6 and 8 are applied (see "Implementation status"). Fixes 7 and 9 wait for usage data and @DunderGG's go-ahead. Every applied change had @DunderGG's yes (`AGENTS.md`, "What still needs the maintainer's yes") and has a `Docs/DecisionLog.md` entry dated 2026-11-14.
+**Original audit:** 2026-11-14. **Last reviewed:** 2026-12-01.
 
-This document replaces an earlier audit and a second review of it. The first pass over-read some documents and missed others, so every finding was re-checked against the repository files and Claude Code's published documentation ([permissions](https://code.claude.com/docs/en/permissions), [subagents](https://code.claude.com/docs/en/sub-agents)). Only the fixes that survived that check are below. Findings that did not survive are in the appendix, with the reason, so nobody re-raises them.
+**Current scope:** `AGENTS.md`, `CLAUDE.md`, all nine `.claude/agents/*.md` files, the README, settings, diagram source and rendered image, the delivery skill, and the relevant workflow documentation and verification/token-reporting code. The scope and limits of the latest review are below.
+
+**Status:** Fixes 1 to 6 and 8 were applied; 7 and 9 have since been partly implemented. The current cross-tool findings are Fixes 10 to 18; the token and execution findings are Fixes 19 to 23. This revision changes only this audit, not the workflow, permissions, model choices or code. Proposed rule changes still require @DunderGG's approval.
+
+**Start here:** [current evidence and measurements](#current-evidence-and-measurements-2026-12-01), then [the current action order](#current-action-order). Fixes 1 to 9 and their original plan are historical recommendations, not instructions to implement those changes again. The updated findings below supersede the earlier cross-tool conclusions.
+
+The original audit replaced two earlier passes and checked its findings against repository files and Claude Code's published documentation ([permissions](https://code.claude.com/docs/en/permissions), [subagents](https://code.claude.com/docs/en/sub-agents)). This document now retains that history alongside the revalidated cross-tool findings. Rejected and deferred alternatives remain in the appendix so future reviews do not restart settled work without new evidence.
 
 ## Implementation status
 
@@ -16,20 +20,20 @@ This document replaces an earlier audit and a second review of it. The first pas
 | 4. Verify script | Applied: `Tools/Verify-Vestige.ps1`. First run: 394 tests passed, 47 s; a second run took 24 s. An independent review found that a crashed test run could report success; fixed before the commit | Add a verify script that builds and runs the tests |
 | 5. Reports only when needed | Applied | Keep agent scratch files and reports inside the repository |
 | 6. Out-of-date statements | Applied: nested subagents, hard-coded sizes, and the diagram, which now shows a lane-picking step that branches into the writing route and lanes A, B and C (re-rendered) | Correct outdated statements in the workflow files; Show lanes and the editor lock in the agent flow diagram; Draw the lanes in the agent flow diagram |
-| 7. `effort`, `maxTurns`, Sonnet trial | Not started: needs usage data from a few tasks first | |
+| 7. `effort`, `maxTurns`, Sonnet trial | Partly applied: implementer, test author and artist name `sonnet`; six other roles name `opus`. No role sets `effort` or `maxTurns`. Existing trial results and outstanding follow-ups are in `Docs/Roadmap.md:75-85` | See the 2026-11-19 decision-log entry and the 2026-11-29 roadmap results |
 | 8. Reversibility tag | Applied | Work each roadmap item in a fresh session |
-| 9. Usage log | Not started: needs @DunderGG's go-ahead, because it reads personal transcript files | |
+| 9. Usage log | A different solution is available: the approved read-only `Tools/measure_agent_tokens.py`, including an HTML dashboard. The proposed automatic hook is not configured and is not needed to begin measuring | See `Docs/DecisionLog.md:45` |
 
 **Follow-up (2026-11-19).** A second review found Fix 1 only partly applied (`CLAUDE.md` still had the main session check the whole diff) and added four changes, approved by @DunderGG: the task brief written once to `Saved/AgentWork/<slug>/brief.md`, the section 17 checklist left to the reviewer, the repository's rules winning over restated hand-off instructions, and the implementer and the artist set to `opus` by name. Measuring the main session's starting context is a `Docs/Roadmap.md` section 3 item. See `Docs/DecisionLog.md`, 2026-11-19.
 
-**To confirm on first real use:**
+**Outstanding checks from the original audit:**
 
 - The allow rule for the script (`PowerShell(& "…\Verify-Vestige.ps1" *)`) matches the way Claude Code is asked to call it. If it still prompts, approve it once and keep the form it offers.
 - Whether background subagents still prompt for anything the rules above should cover.
-- `claude --version`, to confirm the nested-subagent statement in `CLAUDE.md` for the installed version.
-- The script's "editor is running" stop and its crash path were reviewed but not run.
+- Version check completed in this review: `claude --version` printed `2.1.332 (Claude Code)`. Current official documentation supports nested subagents; the repository deliberately does not use them.
+- The script's "editor is running" stop and its crash path were not exercised in this documentation review. The original observation is not a claim that nobody has exercised them since.
 
-## Summary
+## Original summary (2026-11-14)
 
 The workflow's safeguards are good and should stay: one owner per responsibility, an independent reviewer, tests for every changed rule, a failing test first for bug fixes, and an explicit list of decisions reserved for @DunderGG. The weaknesses are in how work is **routed**, how often the main session is **re-read**, and how many **permission prompts** reach @DunderGG. In priority order:
 
@@ -49,7 +53,7 @@ The workflow's safeguards are good and should stay: one owner per responsibility
 
 ## Evidence and limits
 
-**Measured** (UTF-8 bytes / 4, the rough method `Docs/DecisionLog.md` uses):
+**Historical measurements, 2026-11-14**, not current file sizes (UTF-8 bytes / 4, the rough method `Docs/DecisionLog.md` uses):
 
 | What | Approx. tokens |
 |---|---|
@@ -59,12 +63,12 @@ The workflow's safeguards are good and should stay: one owner per responsibility
 | `Docs/Roadmap.md` | 23,000 |
 | `Docs/DecisionLog.md` | 31,900 |
 | `Docs/PlayTest.md` (the test author reads all of it) | 7,200 |
-| Each of the seven `.claude/agents/*.md` files | 2,000 to 2,700 |
+| Each role file in the original sample | 2,000 to 2,700 |
 | Automated tests | 394 `TEST_METHOD`s in 40 files |
 
 **From the decision log, not re-measured:** on the spring-crops task the main session read about 92 million tokens over 348 turns while its conversation grew from 130,000 to 430,000 tokens, and all seven agents together used about 1 million. A first review cost about 128,000 tokens and its second round about 18,000. This is **one task**, so treat the ratios as indicative, not as a rule.
 
-**Not measured, so treat as open:**
+**Open at the original audit date.** Some of these were subsequently measured or implemented; use the current evidence section rather than treating this list as current status:
 
 - Real token usage and cost per role across several tasks. Claude Code keeps session transcripts in the user profile, so this is possible, but it reads personal data and needs @DunderGG's go-ahead.
 - Which permission mode @DunderGG uses and which model his main session runs on. `.claude/settings.local.json` is git-ignored and not in the checkout.
@@ -76,7 +80,7 @@ The workflow's safeguards are good and should stay: one owner per responsibility
 
 ### Fix 1. Start every roadmap item in a fresh session (High)
 
-**Problem.** Each turn re-reads the whole main conversation. The 348-turn task shows that this, not the agents, was most of the cost, and the current rule (hand over at about 200,000 tokens) only reacts after the cost has built up. Claude Code's prompt cache makes repeat reads cheaper than the raw token count suggests, but the real price split is unknown.
+**Problem at the original audit date.** Repeated requests carry the conversation's retained context. The 348-turn task recorded unusually large cumulative input, and the handoff rule only reacted after context had grown. This does not mean every request pays full fresh-input price for the entire original transcript: caching, compaction and tool-result clearing matter. Later tasks had different dominant roles; see the current evidence section.
 
 **Fix.**
 
@@ -159,11 +163,13 @@ This applies to Claude Code's permission system only. Copilot in VS Code has its
 
 ### Fix 7. Set `effort` and `maxTurns` per agent, and trial a cheaper model for the implementer (Medium)
 
+**Current status:** the model trial below is no longer a new proposal. The implementer, test author and artist already use `sonnet`; retain their existing acceptance/reversion criteria. Only effort and turn-limit experiments remain open. `maxTurns` limits model turns, not the wall-clock duration of an already-running shell command; it does not replace a build/process timeout. See Fix 22.
+
 **Problem.** The model choices are not backed by a comparison, but a broad benchmark is too heavy for a solo developer. The documentation gives cheaper controls:
 
-- `effort` can be set per agent in its frontmatter. None of the seven agents sets it, so all inherit the session's level.
-- `maxTurns` caps a runaway agent (for example one stuck on a hung build); the output is marked partial and the agent can be resumed.
-- Agents with `model: inherit` (the implementer and the artist) run on **whatever model the main session uses**. (Since 2026-11-19 the implementer names `sonnet` as a trial and the artist `opus`; see `Docs/DecisionLog.md`, 2026-11-19.) The implementer writes the most output, so this matters.
+- `effort` can be set per agent in its frontmatter. None of the current nine profiles sets it explicitly; the runtime's default/override rules determine it.
+- `maxTurns` caps repeated agent turns, such as a model retry loop; the output is marked partial and the agent can be resumed. It does not impose a timeout on an in-flight build.
+- At the original audit date the implementer and artist inherited the main model. They now both name `sonnet`; the artist changed on 2026-11-29. A named alias still needs host-specific resolution outside Claude Code.
 
 **Fix.**
 
@@ -177,6 +183,8 @@ This applies to Claude Code's permission system only. Copilot in VS Code has its
 
 ### Fix 9. Log usage automatically (Low, optional)
 
+**Current status:** a read-only reporter and dashboard now exist and were approved on 2026-11-19. Do not build another collector before checking their coverage and the host's built-in usage display. The hook below remains an optional historical proposal, not missing prerequisite infrastructure.
+
 Counting tokens by hand conflicts with @DunderGG's goal of minimal input, and judging cost per accepted task (tokens, interruptions and rework rounds together) is better than judging each agent call alone. Claude Code has a `SubagentStop` hook, and each subagent's transcript is stored under the user profile. A small hook script could append one line per agent (name, model, tokens) to `Saved/AgentWork/usage.csv`. The fields the hook receives were not verified, and it reads personal transcript files, so this needs @DunderGG's go-ahead. Try it on a throwaway task first.
 
 ## Plan
@@ -188,112 +196,219 @@ Counting tokens by hand conflicts with @DunderGG's goal of minimal input, and ju
 | **2. Measure and tune** | Fix 7 and optionally Fix 9 | Over the next tasks | Low. Each change is easy to revert |
 | **3. Only if cost stays too high** | Consolidate the repeated paragraphs across the agent files; try an orchestrator subagent | Later | Higher. Worth doing only if phases 0 to 2 are not enough |
 
-**Recommendation: do phases 0 and 1 now.** They remove most interruptions and the largest avoidable cost, and none of them weakens a safeguard. Phase 2 is cheap once phase 1 exists.
+**Historical plan:** phases 0 and 1 were implemented. Use the current action order below for new work; do not repeat those changes or infer a measured saving from this original recommendation.
 
-## Cross-tool review: Copilot (2026-12-01)
+## Cross-tool review: Copilot (2026-12-01, revalidated)
 
-**Scope.** Does the workflow work with AI tools other than Claude Code? Reviewed in a GitHub Copilot app session (worktree session, branch `dundergg-review-agentic-workflow`) by reading `AGENTS.md`, `CLAUDE.md`, `.claude/README.md`, `.claude/settings.json`, this audit and the frontmatter of the nine `.claude/agents/*.md` files, and by comparing them with what the Copilot session exposed. The bodies of the agent files, `Tools/` scripts and the skill were **not** read in full. Nothing outside this file was changed. Every fix below changes `AGENTS.md` or the workflow, so each needs @DunderGG's yes (`AGENTS.md`, "What still needs the maintainer's yes") and a `Docs/DecisionLog.md` entry. **Status: none applied.**
+**Verdict:** the role instructions are reusable, but discovery is not proof that the complete workflow works unchanged. The earlier review inspected frontmatter only and made several unsupported generalizations. This pass read all nine role bodies and the delivery skill, inspected the diagram and relevant script paths, checked official host documentation, and exercised token reporting on synthetic sessions. It did not launch a full agent chain or change any workflow settings.
 
-**Overall.** Mostly compatible. The rules and the role flow are tool-neutral prose, `CLAUDE.md` already imports `AGENTS.md`, and Copilot picked up `AGENTS.md` and the `.claude/agents/` files as custom agents (names, descriptions and instructions intact). The gaps are in Claude-specific wording, frontmatter and permissions, plus a few facts that were not verified.
+The current Copilot app session runs directly in `C:\Projects\ProjectVestige` on `main`, not in a worktree. It exposes eight named roles, still missing the audio designer, and the delivery skill. Repository instructions are visible in the coordinator; their inheritance by a named subagent was not exercised. Installed CLI commands reported Claude Code `2.1.332` and Copilot CLI `1.0.114`; those executable versions do not identify the serving desktop app or prove its behavior matches a standalone CLI.
 
-**Verified in the Copilot session:** `AGENTS.md` and `CLAUDE.md` were loaded as instructions; eight of the nine agents were offered as custom agents (see Fix 11); the project skill `deliver-commits-to-pc` was listed.
-**Not verified:** how Copilot enforces or ignores `tools:` and `model:` frontmatter; whether other Copilot surfaces (cloud agent, code review, VS Code, CLI) read `.claude/agents/`; how Copilot handles `.claude/settings.json`.
+**Status:** Fix 10 is partly implemented already. The rest are findings/proposals, not applied changes. Official documentation supports more compatibility than the earlier review claimed, but also reveals a repository-instruction inheritance gap, Fix 18. References [S1] to [S6] below were checked on 2026-12-01.
 
-### Fix 10. Move the tool-neutral orchestration rules out of `CLAUDE.md` (High)
+### Fix 10. Finish the shared orchestration contract without copying it again (Medium; partly implemented)
 
-**Problem.** `AGENTS.md` describes *who* does each step, but *how the main session runs the flow* is only in `CLAUDE.md`, under "Specialist subagents". That covers the brief file at `Saved/AgentWork/<slug>/brief.md`, the scratch folder, "continue an agent while it is small", "few review rounds", "review loops end", "one roadmap item per session" and the 200,000-token handoff. A tool that loads only `AGENTS.md` never sees them. Copilot loaded `CLAUDE.md` this time only because the session's instructions followed the import, which is not guaranteed on every surface.
+**Evidence.** `AGENTS.md:78-83` already defines fallback roles, the shared brief, shared-file ownership, serial Unreal operations, review evidence and the uncommitted blocked state. `Docs/DecisionLog.md:9` records the approved portability change. The earlier finding that all of this exists only in `CLAUDE.md` was wrong.
 
-**Fix.**
+**Remaining gap.** The one-item-per-session rule, collecting findings into one fix round, bounded re-review escalation and context-sensitive reuse remain in `CLAUDE.md:28-34`. A host loading only `AGENTS.md` can miss these cost controls. Conversely, moving every coordinator paragraph into the always-loaded root file increases every specialist's starting context.
 
-- Move the rules that do not depend on Claude Code into `AGENTS.md`, in a new short section "Running the flow" (the brief file, scratch folder, review rounds, loop limit, one item per session, what to pass between agents).
-- Keep in `CLAUDE.md` only Claude Code mechanics: `SendMessage` to continue an agent, "Claude Code shows each agent's token count", the nested-subagent note, and `Tools/measure_agent_tokens.py`.
-- Word the moved text with neutral terms ("send a follow-up to the same agent" rather than `SendMessage`; "the main session / coordinator").
+**Proposed change.** Keep one small, shared entry point for the coordinator and explicitly link a coordinator-only procedure from it; keep host command names in thin adapters. Reuse the existing brief contract instead of inventing another handoff format. A link is an instruction to read a file when needed, not a guaranteed automatic import. Do not copy the same paragraphs into both roots or into nine role files.
 
-**Risk.** It changes what the hard-rules file requires, so @DunderGG must approve. `AGENTS.md` grows by about 600 to 800 tokens, and every agent reads it on every start (see "Evidence": about 5,000 tokens today), so keep the moved text short, and delete it from `CLAUDE.md` rather than duplicating it, or the two will drift.
+**Acceptance.** A coordinator starting with only the common entry point can route a Lane B task, hand off its file list, resume a fix, and record a blocked verification without reading Claude-specific mechanics. Specialist startup does not gain the entire coordinator procedure. This is a portability correction, not a claim of large savings; the broad extraction proposal was previously deferred after measurement (`Docs/Roadmap.md:84`).
 
 ### Fix 11. Find out why `vestige-audio-designer` is not offered in Copilot (Medium)
 
-**Problem.** `.claude/agents/vestige-audio-designer.md` exists, and `AGENTS.md`, `CLAUDE.md` and the README all list it, but the Copilot session's agent list contained only eight agents: architect, art reviewer, artist, game designer, implementer, reviewer, test author, writer. The audio designer was missing. The cause is unknown. Candidates to check: a frontmatter difference from the other files (its `model`/`tools` lines are in a different order from the architect's, though the artist, implementer and test author share that order and loaded); a file-size or description-length limit; a loader cache that predates the file; or the file being untracked or newer than the session's checkout. `WORKFLOW_AUDIT.md` still says "the seven `.claude/agents/*.md` files" in several places, which suggests the audio designer and the art reviewer were added later, so also check git history for when it was added.
+**Evidence.** Both Copilot app reviews exposed eight roles. The audio file is tracked; its latest file commit at review time was `8011771` (2026-11-29). It has a unique, matching name, no UTF-8 BOM, a 546-character description and an 11,833-character body. The loaded writer has a longer description and body. Both are below the 30,000-character prompt limit in [S1]. YAML field ordering does not explain the omission.
 
-**Fix.** Diff its frontmatter against a loaded agent, check `git log` for the file, restart the session and see whether it appears. If it still does not, report which Copilot rule excludes it. Until then, work that needs sound planning in Copilot has no audio specialist.
+**Impact and next investigation.** The omission is observed; its cause is not established. Inspect this host's agent-discovery diagnostics and effective configuration, including disabled agents, name/ID overrides and reload behavior. Do not trim the file or rearrange fields on speculation. If a minimal reproduction still fails, report it with the serving app version and a sanitized discovery trace, not personal transcript contents.
 
-**Also:** update "seven" to "nine" in this audit's Scope line and the "Each of the seven files" row when this document is next edited. The README table and the `CLAUDE.md` table already list nine.
+**Fallback already available.** `AGENTS.md:80` allows a general-purpose subagent briefed with the audio role. Use that path explicitly and keep the independent reviewer; do not silently make the coordinator its own audio specialist/reviewer. The missing named entry is not proof that sound work cannot proceed.
 
-### Fix 12. Make agent frontmatter safe for other tools (Medium)
+**Acceptance.** All nine roles resolve to the intended repository definitions after a supported reload, or the missing role has a documented, exercised fallback and a bounded host issue. No new agents or permissions are needed merely to diagnose it.
 
-**Problem.** Every agent file uses Claude Code frontmatter: `model: opus` or `sonnet`, and `tools: Read, Grep, Glob, Bash, Write, WebFetch, WebSearch` (the artist, implementer, test author and audio designer also list `PowerShell`). Other tools either ignore these keys or map them differently, so:
+### Fix 12. Verify effective frontmatter; do not discard supported settings (Medium)
 
-- `model:` aliases (`opus`, `sonnet`) are Claude names; in Copilot the model comes from the session or a preference, not from the file. Fix 7's model choices (Opus for judgment roles, a Sonnet trial for the implementer) therefore have no effect outside Claude Code.
-- `tools:` is how the **read-only** guarantee is meant to work. The reviewer and art reviewer are described as "only reads; never edits files", but both list `Bash` and `Write`, so even in Claude Code the restriction depends on the agent's own instructions ("Bash is for reading only", "the one file you write is a report file"). In another tool, with a different tool vocabulary, nothing enforces it. The architect, game designer and writer list `Edit`/`Write` by design.
+**Correction.** Copilot documents both `model` and `tools`, and explicitly maps `Read`, `Grep`, `Glob`, `Bash`, `PowerShell`, `Edit`, `Write`, `WebFetch` and `WebSearch` aliases [S1]. It is incorrect to say these fields necessarily have no effect outside Claude Code. Model alias resolution, fallback and precedence still need a check on the actual host; a source file saying `sonnet` is not proof of the executed model.
 
-**Fix.**
+**Real gap.** Both reviewers expose `Write` and a general shell (`vestige-reviewer.md:4,36`; `vestige-art-reviewer.md:4,32-40`). Their no-project-edits rule is therefore a behavioral contract, not a filesystem permission boundary. The art reviewer also legitimately writes inspection scripts/renders, despite later saying its only write is a report. Removing `Write` alone would not block shell writes, and removing all execution would prevent legitimate mesh/audio inspection.
 
-- Say in `.claude/README.md` that `model:` and `tools:` are Claude Code settings and other tools may ignore them, and that the read-only rule for the two reviewers is then a convention only.
-- Do **not** try to make one frontmatter that serves every tool until a second tool is in regular use; check what Copilot actually does with these keys first (see "Not verified").
-- Consider making the reviewers' read-only rule mechanical in Claude Code too, for example by dropping `Write` and letting them return findings in the reply, with the main session saving them. That has a cost (the main session then re-reads findings; see Fix 5) and weakens the reviewer's independence only slightly. Measure first; this is optional.
+**Proposed change.** Document and inspect each host's effective model, tools and allowed write locations. Reconcile the reviewers' scratch-write exceptions. Where supported, use a constrained reviewer tool profile or sandbox that can write only approved scratch output; otherwise explicitly retain the behavioral limitation. Copilot CLI documents `strict-tools-list: true` for excluding its usual default tools [S2]; treat that as a host-specific option to verify, not a universal YAML fix. Never broaden permissions to make a smoke check pass.
 
-### Fix 13. Reword Claude-specific terms in the shared files (Medium)
+**Acceptance.** A harmless scratch canary demonstrates the effective tools and write scope on each supported host. Reviewers retain the ability to inspect their evidence but not to author the change they approve. Restricted tools do not weaken reviewer independence.
 
-**Problem.** `AGENTS.md` is meant for every tool but contains Claude-flavoured assumptions, and `CLAUDE.md` mixes shared and Claude-only text (see Fix 10):
+### Fix 13. Distinguish checkout and execution capabilities from the AI product (Medium)
 
-- "Commit locally on `main` on @DunderGG's machine." Copilot (and other worktree-based tools) work on their own branch in a separate checkout, as this session did. The intent (commit locally, never push, no pull requests) is clear, but the literal text says `main`.
-- "Cloud containers have no engine" and the `deliver-commits-to-pc` skill assume a Claude cloud session; a Copilot cloud session is not described.
-- `SendMessage`, "Remote Control hand-off", "the desktop app's hand-off tool" and "Claude Code shows each agent's token count" are Claude Code features. Copilot's equivalents are different tools (a follow-up message to a running agent, a way to read an agent's result, background versus synchronous agents, forking a session), and their names should not be hard-coded in shared rules.
-- `.claude/README.md` says "The agents need Claude Code" and sends other tools to "How work is done" in `AGENTS.md`. That is accurate but, without Fix 10, those tools get the roles and not the procedure.
+**Evidence.** `AGENTS.md:115` requires local commits on `main`; the earlier Copilot review ran in a worktree, while this one runs in the main checkout. Copilot does not inherently require a worktree, a push or a PR. `.claude/README.md:31` already describes other runners, so its earlier quoted Claude-only restriction is obsolete.
 
-**Fix.**
+**Proposed change.** Define the supported cases explicitly: the maintainer's in-place checkout; an isolated worktree; a cloud clone without Unreal; and a remote Windows host with the required engine. Before edits, identify the actual working directory, branch and build capability. Agree the worktree delivery policy with @DunderGG; do not switch branches or write another checkout to force it to look like `main`. Preserve no-push/no-PR and the contributor distinction.
 
-- In `AGENTS.md`, "Git": add one sentence: *in a tool that works in a separate worktree or branch, commit on that branch and leave merging to @DunderGG; the rules against pushing and pull requests still apply*. Check this against how @DunderGG wants worktree sessions handled; this review does not know his preference. (Note: a Copilot app session may offer to create a pull request itself. The repository rule says agents must not open one for the maintainer, so the rule needs to be stated in a form that is true in every tool.)
-- In `AGENTS.md`, add a short "Other AI tools" paragraph: the roles in "How work is done" are the contract; if the tool has custom agents, use `.claude/agents/<name>.md` as each role's instructions; if not, run the steps yourself while keeping the independent-reviewer rule (the author does not review its own work).
-- Keep the Claude-only names in `CLAUDE.md`.
+If a host cannot run an independent reviewer or Unreal verification, use the existing pending/uncommitted state (`AGENTS.md:83`). "Run the steps yourself" is not a substitute for an independent reviewer. A cloud agent that necessarily publishes a branch/PR is not a drop-in replacement under the current no-push policy, even if it reads all the same files.
 
-### Fix 14. Add `.github/copilot-instructions.md` as a pointer (Low)
+**Acceptance.** A written dry run for each supported environment identifies where edits stay, who may commit/deliver them, and which checks remain pending. A local Copilot task does not invoke cloud patch delivery. No new Git authorization is inferred from changing tools.
 
-**Problem.** The repository has `.github/` templates and workflows but no Copilot instructions file. This session's Copilot read `AGENTS.md` (the app imports it), but other Copilot surfaces (the cloud agent, code review on pull requests, editor chat) have their own discovery rules that were not verified here.
+### Fix 14. Use a support matrix before adding another instruction file (Medium)
 
-**Fix.** Add `.github/copilot-instructions.md` of a few lines: "Read `AGENTS.md` first; it is the single source of the project's rules. Do not duplicate them here." Check Copilot's current documentation for which instruction files each surface reads (`AGENTS.md` is documented as supported by the cloud agent and CLI at the time of writing, but confirm) and drop the file if it is redundant. If kept, it must stay a pointer, so there is one copy of the rules.
+**Correction.** A `.github/copilot-instructions.md` file is not automatically missing infrastructure. Current GitHub documentation lists agent instructions for CLI, cloud agent and GitHub.com code review; VS Code Chat supports `AGENTS.md` too [S3]. IDE code-review support differs. A one-line pointer is not a guaranteed recursive import on every review surface.
 
-**Risk.** Low, but it is a new file that tells another tool what the project requires, so @DunderGG approves it. A pointer file also needs the SPDX header only if `LICENSING.md` requires it for non-source files (check; it applies to "new source files").
-
-### Fix 15. Permissions are Claude-only (Medium)
-
-**Problem.** `.claude/settings.json` holds the allow rules from Fix 3 (read-only PowerShell commands, `Verify-Vestige.ps1`, `Edit(/Saved/AgentWork/**)`). Other tools do not read it, so the same procedure (scratch folder, verify script, reading logs) prompts for approval each time in Copilot, which was the problem Fix 3 solved for Claude Code. The scratch folder inside the repository (Fix 3) and the single verify script (Fix 4) still help in any tool, because they keep commands few and inside the working directory.
-
-**Fix.**
-
-- Say in `.claude/README.md` that the allow rules apply to Claude Code only, and that in another tool the user approves `Tools/Verify-Vestige.ps1` and the scratch folder once in that tool's own settings.
-- Keep `Tools/Verify-Vestige.ps1` and `Saved/AgentWork/` as the neutral way to run builds and tests; do not add tool-specific permission files for tools nobody uses yet.
-- Do not widen any allow rule in Claude Code to compensate (see "What to keep": narrow command permissions).
-
-### Fix 16. Tool-specific helper scripts and the skill (Low)
-
-**Problem.**
-
-- `Tools/measure_agent_tokens.py` (referenced in the README) reads Claude Code's transcripts on the PC. It reports nothing for other tools, so token cost comparisons across tools are not possible. Copilot keeps its own session store with different fields; it was not examined.
-- `.claude/skills/deliver-commits-to-pc/SKILL.md` is for a Claude cloud session whose repository is a container clone: it makes patch files and applies them with `git am` on the PC. Copilot listed it as a project skill, so it may be offered to a Copilot session where it does not apply (a Copilot worktree session already has a local branch). It also tells the agent to deliver to the PC's `main` branch, which conflicts with the worktree convention in Fix 13.
-
-**Fix.** Add a one-line "Claude Code only" note to the README entry for `measure_agent_tokens.py`. In the skill's description, say "Claude cloud sessions only; not for sessions that already run on the PC or in a local worktree" (the description already says "not for sessions running on the PC itself", so check that it is not triggered wrongly before editing). Do not build a Copilot version of the token script until Copilot is used for real tasks.
-
-### Fix 17. Check that "independent reviewer" survives a single-model tool (Low, needs a decision)
-
-**Problem.** The workflow's main safeguard is an independent reviewer. In Claude Code the reviewer is a separate agent on a named model with its own context. In Copilot the same custom agent is offered, but the model is whatever the session or preference selects, so author and reviewer may run on the same model with the same blind spots, and the `AGENTS.md` instruction that @DunderGG's approval is delegated to the reviewer rests on that independence. This is not a defect in the files; it is a risk when the tool changes. It also bears on "Be skeptical of @DunderGG's suggestions", which each agent file repeats.
-
-**Fix.** Nothing to change now. When Copilot is used for a real Lane C task, choose a different model for the reviewer than for the implementer if the tool allows it, and note the result in the decision log. Treat any task done in a tool where that is impossible as needing extra care in the code review (for example the main session checks the `Docs/CodingGuidelines.md` section 17 checklist itself, which the workflow otherwise delegates to the reviewer).
-
-### Priorities for the cross-tool fixes
-
-| Priority | Fix | Why |
+| Surface | Evidence available | What remains to prove |
 |---|---|---|
-| Do first | 10 and 13 | Make the shared files tool-neutral, so any tool gets the procedure and the right git behaviour. Words only; need @DunderGG's yes |
-| Do next | 11 | An agent that is silently missing breaks the flow; it needs a small investigation |
-| Then | 12, 14, 15 | Documentation notes plus one pointer file; low effort |
-| Later | 16, 17 | Matter only once another tool is used for real tasks |
+| Current Copilot app | Coordinator sees repository instructions, eight roles and the skill | Named-subagent inheritance, effective permissions/model and missing ninth role |
+| Standalone Copilot CLI | Agent instructions supported; native agent creation uses `.github/agents/`; delegated instruction inheritance is opt-in [S2, S3] | This installed CLI's discovery of these Claude-format profiles and overrides |
+| VS Code Chat/agents | `AGENTS.md` supported; current agent reference lists both `.github/agents` and `.claude/agents` [S3, S4] | Installed version, selected harness and conversion of host-specific fields |
+| Copilot cloud agent | Repository/agent instructions and custom profiles documented [S1, S3] | Discovery, Unreal availability and compatibility with the no-push/no-PR workflow |
+| GitHub.com versus IDE code review | Different instruction support in the official matrix [S3] | The selected surface actually receives the relevant review rules; it is not the full author/test workflow |
 
-**Open questions for @DunderGG** (the review cannot answer these):
+**Proposed change.** Support only the surfaces actually used. Add a thin adapter where a demonstrated discovery gap needs one, without duplicating all of `AGENTS.md`. If a surface cannot follow links, provide a deliberately bounded review contract rather than assuming a pointer imports the full workflow. Prefer one maintained role body with verified host adapters over two manually maintained sets of nine agents.
 
-1. Is Copilot meant to be a full alternative to Claude Code for this project, or only an occasional second tool? Fixes 10 and 13 are worth their cost only for the first.
-2. How should worktree sessions be handled: commit on the session branch and let him merge, or something else? (Fix 13)
-3. Should the shared rule files stay the source of truth, with `CLAUDE.md` as a thin adapter? That is the recommended direction.
+**Acceptance.** A small no-change smoke request identifies the loaded instruction source and role on each supported surface. The matrix records tested host/version and remaining limitations, not a blanket "Copilot supported" label.
+
+### Fix 15. Verify permissions separately for each host (Medium)
+
+**Evidence.** `.claude/settings.json:2-16` contains Claude permission-rule strings, not a host-neutral permission contract. This audit did not exercise the verify command's permission flow in Copilot. The earlier claim that Copilot must prompt every time, and that one approval would permanently fix it, was unsupported.
+
+**Proposed change.** Keep the common wrapper and narrowly scoped scratch output. For each host actually used, record the supported approval mechanism, its persistence/scope and the exact command form tested. Distinguish tool-name compatibility (Fix 12) from permission grants. Do not copy Claude allow strings into another product or recommend broad shell access.
+
+**Acceptance.** A controlled, authorized verification run either uses the intended narrow approval or stops visibly. Asset-changing commands retain their existing approval requirements. A host without equivalent persisted permissions is documented as such, not worked around.
+
+### Fix 16. Gate the delivery skill on real transfer capabilities (Medium)
+
+**Evidence.** The skill's description already excludes sessions on the PC; mere discovery is not erroneous invocation. Its body, however, requires `/mnt/project-files/`, `list_devices`, `device_commit_files`, Remote Control and project-memory updates (`.claude/skills/deliver-commits-to-pc/SKILL.md:13-41`). Those transfer tools are not exposed in this Copilot session. No delivery was attempted.
+
+**Proposed change.** Keep patch creation separate from host-specific transfer. State the required storage, transfer and destination-checkout capabilities before step 1 mutates Git. When unavailable, stop with an explicit unsupported/pending-delivery result; do not invent equivalent commands, write another checkout or use stale memory as authorization to apply patches. Keep the existing LFS-pointer limitation visible.
+
+**Acceptance.** An in-place PC session does not run the skill. A cloud host without transfer tools can identify the unsupported step without applying/committing anything. A supported host proves the destination policy and complete patch/LFS handoff under explicit authorization. "Claude only" is less precise than these capability checks.
+
+The token script's header and README already say it reads Claude transcripts. Preserve that boundary; compare other hosts through their native usage data, as Fix 21 describes, rather than passing their records to the Claude parser.
+
+### Fix 17. Preserve independent review without requiring model diversity (Correction; no new gate)
+
+`AGENTS.md:80` requires a reviewer separate from the author. That means separate authorship/review responsibility and evidence-based examination, not necessarily a different model family. The existing Claude flow itself uses `opus` for both architect and design reviewer. Copilot also supports model configuration [S1, S2].
+
+Withdraw the earlier recommendation to add a coordinator checklist pass solely because both roles use the same model. It duplicates the review and adds tokens without evidence of better detection. Keep direct inspection of the diff, tests and failure evidence; the author must not approve its own changes. Cross-model review can be a later measured experiment, not a prerequisite or a substitute for independence.
+
+### Fix 18. Explicitly bootstrap repository rules in delegated Copilot agents (High)
+
+**Evidence.** Current Copilot CLI documentation says a custom agent used as a subagent does **not** follow repository custom instructions by default; `include-custom-instructions: true` opts it in. Selecting that agent as the main session has different defaults [S2]. None of the nine role profiles sets this field. Several explicitly assume `AGENTS.md` is "already in your context through CLAUDE.md", for example `vestige-implementer.md:16` and `vestige-reviewer.md:25`.
+
+**Impact.** Seeing the right role in the picker does not prove that it received the no-push, lane, ownership, approval and verification rules. The common fallback in `AGENTS.md` passes the rules, but the named-agent path can skip the read because its own prompt says they are present. This is a documented compatibility risk, not an observed misbehaving subagent in this review.
+
+**Proposed change.** For the supported Copilot CLI/host path, verify instruction inheritance and opt it in through a supported adapter when necessary. In the shared role body, replace the unconditional inheritance assumption with "use the rules already supplied; otherwise read the common entry point before acting." Do not disable common rules as a token optimization. Avoid unconditionally re-reading them when the runtime already supplied them.
+
+**Acceptance.** Launch one bounded, no-edit specialist smoke request in each supported host without pasting the rules into its task. Confirm its loaded instruction source and answers about the lane and commit gates, then inspect actual tool activity. Test a resumed/fallback role too if its bootstrap differs. The audit must record the host/version and result; coordinator visibility alone does not close this finding.
+
+## Current evidence and measurements (2026-12-01)
+
+**Review boundary.** Repository evidence is from `1d116e3a3d3fac556f32acfe12cebc8a60fc1c73`. Unrelated audio edits were already present and left alone. All tracked files under `.claude/` were inspected, including the rendered diagram; the token reporter's accounting/selection paths and verify wrapper's control flow were read, not a comprehensive review of the dashboard renderer or patch application code. No Unreal build, paid agent benchmark, private Claude transcript scan, permission change or transfer ran. Recent Copilot history was used to identify the earlier audit's scope, not as a representative feature-cost sample.
+
+**New size measurements.** These are literal UTF-8 byte counts from this checkout, with bytes divided by four as a rough context-size proxy, not tokenizer output or billed usage. Line count hides the long paragraphs: `AGENTS.md` has only 128 lines but 29,132 bytes.
+
+| File | UTF-8 bytes | Approximate tokens |
+|---|---:|---:|
+| `AGENTS.md` | 29,132 | 7,283 |
+| `CLAUDE.md`, excluding its expanded import | 6,454 | 1,614 |
+| `Docs/CodingGuidelines.md` | 56,310 | 14,078 |
+| `Docs/Architecture.md` | 109,480 | 27,370 |
+| `Docs/Roadmap.md` | 68,814 | 17,204 |
+| `Docs/DecisionLog.md` | 176,152 | 44,038 |
+| `Docs/PlayTest.md` | 17,095 | 4,274 |
+| One selected role profile, smallest to largest | 8,455 to 13,539 | 2,114 to 3,385 |
+
+To reproduce a file's proxy without reading transcripts, from PowerShell: `(Get-Item .\AGENTS.md).Length / 4`. Selected role bodies are not all automatically loaded merely because nine profiles exist; Claude documents loading their descriptions for selection and the chosen body when invoked [S5].
+
+**Existing measured history, not re-measured here.** `Docs/Roadmap.md:75-85` is more current than the original audit:
+
+- The 2026-11-26 local Claude startup was recorded as 46.9k tokens: 26.4k system tools, 11.1k memory files, 3.4k skills, 1.5k custom-agent descriptions, 3.1k system prompt and 1.4k MCP. Those categories do not establish today's Copilot startup cost.
+- On the later dialogue task, continued implementation ran at 470k to 574k tokens per call; about 31 million of its 64.6 million cached input tokens were in fix rounds. This drove the already-approved 150k reuse limit and bounded file reads. The earlier spring-crops task's coordinator dominance is not a universal result.
+- Implementer/test-author/artist Sonnet trials already exist. The artist's first smaller Sonnet task was recorded at $0.62, versus $17.66 and $3.48 for different earlier Opus tasks. Different task scope and one sample prevent a causal percentage-saving claim.
+- Broadly extracting root instructions was previously judged about 1 to 2% of a task and deferred. Cutting the implementer's full coding-standard read and lowering architect/reviewer models were rejected. Do not quietly reopen those decisions as if no measurement or decision existed.
+
+**Cost interpretation.** More agents create more independent requests, context loading and handoffs; the workflow can legitimately cost more than one unchecked author. Raw input volume, active context, output, cached input, API-equivalent dollars and subscription/AI-credit usage are different measures. Use actual host billing/usage definitions; the Claude reporter's dollar estimate is not a Copilot bill or an exact subscription quota meter [S6]. No comparable before/after corpus was measured in this audit, so no total saving percentage is claimed.
+
+## Additional token and execution findings
+
+### Fix 19. Make role descriptions and prerequisites honor the lanes (High)
+
+**Evidence.** `AGENTS.md:68-74` lets A/B skip architectural design. The architect's description (`vestige-architect.md:3`) instead says "Use it first" for every change to a game system or anything with a performance cost, broader than a named tripwire. The implementer's description, opening paragraph and intake (`vestige-implementer.md:3,8,12`) require an architect's approved design without a Lane A/B exception. Its failure path sends design problems back to an architect even when no architect was required. The test author's description says to use it after implementation, although its body correctly gives bug fixes the failing-test-first route (`vestige-test-author.md:3,32`).
+
+**Why it costs tokens.** Hosts use descriptions to choose agents [S2, S5]. The coordinator can correctly choose B, then the selected role asks for an unnecessary design or starts searching to reconstruct one. A code-only C path has five specialist stages before fixes, versus three for B when tests are needed. Avoiding two unnecessary stages is a structural saving; its token/dollar size has not been measured here.
+
+**Proposed change.** Make the coordinator's recorded lane the input contract. The architect is invoked only for a named tripwire; the implementer accepts either an approved C design or an A/B brief with existing owner/guide, exact scope and test obligations. A newly discovered tripwire returns to the coordinator with evidence, rather than silently promoting every uncertain detail. Put the bug-fix ordering in the test author's selection description too. Retain the reviewer's independent lane check.
+
+**Acceptance cases.** A chosen constant change uses A with no architect; a private on-demand implementation change with no tripwire uses B; a new saved field uses C; a bug fix starts with a failing test and adds design review only if its repair crosses a tripwire. Check every case against descriptions, role bodies and diagram. Do not weaken the tripwires merely to get a lower agent count.
+
+### Fix 20. Remove demonstrated duplicate context before redesigning the document set (Medium)
+
+**Evidence.** `CLAUDE.md:1` imports `AGENTS.md`. In this coordinator's supplied context the root rules are visible both separately and inside that expanded import. One physical copy of the two files is about 8,897 proxy tokens; the visible double-AGENTS arrangement is about 16,180. This observes duplication in the supplied context, not the provider's final token accounting or a guarantee that every host duplicates it. Claude documents that imports load their contents rather than making them free [S5].
+
+**Impact.** Repeated initial instructions enlarge active context and can increase cache reads/write misses across requests. More importantly, independently maintained copies can drift. The full coding-standard read also costs about 14k proxy tokens per fresh implementer/reviewer, making needless fresh starts expensive. That read is intentional and was explicitly retained after prior measurement; it is not itself a new defect.
+
+**Proposed change.** First inspect the actual loaded-instruction list/context on each host and remove a duplicate registration/import path only where that host demonstrably supplies the same rules twice. Keep one authoritative rule source and the minimum adapter necessary for hosts that do not load it automatically. Do not simply delete `@AGENTS.md`, turn off custom instructions, or move every role body into the root file. Keep logs, source and large guide reads bounded; avoid loading this audit during ordinary implementation.
+
+**Acceptance.** Fresh coordinator and specialist checks show the required common rules exactly where needed, with no second injected copy on that host. Compare actual initial input/context and cache behavior before/after; do not claim the proxy difference as a measured dollar saving. A broad rewrite of `AGENTS.md` remains a separate decision, not a prerequisite to this targeted cleanup.
+
+### Fix 21. Make cost comparisons include every role and direct-work baseline (High for measurement)
+
+**Evidence from code and synthetic execution.** `Tools/measure_agent_tokens.py:99-109,452-523` has no audio-designer mapping: it reports that role as `Other`. `main()` at lines 1144-1147 intentionally makes `--session latest` mean the newest session **with subagents**, not the newest session. `add_usage()` at lines 325-358 counts unknown-model tokens but leaves their cost out, with a warning from lines 525-535. The estimator clearly documents these last two behaviors; the problem is using its totals as an unconditional comparison.
+
+A probe created an older session with an audio subagent and a newer main-only session in temporary session-artifact storage, called the actual reporter with `--project-dir`, and removed the fixtures. No personal transcripts were read. Its checks printed:
+
+```text
+audio_role=Other; audio_fresh_tokens=1000000; audio_estimated_cost=0
+Warning: no price for model 'audit-unpriced-model'; its tokens are counted, its cost is left out.
+latest_selection=older-with-audio; newer_solo_session_skipped=True
+last_list_includes_both_sessions=True
+```
+
+**Reproduction.** Use two compact JSONL main records dated `2026-12-01T10:00:00Z` and `2026-12-01T11:00:00Z`, each an assistant message with a unique ID, `claude-sonnet-5-5` and usage. Under the older session's `<id>\subagents\`, put `agent-audio.jsonl` with model `audit-unpriced-model`, one million input tokens and zero output, plus `agent-audio.meta.json` containing `{"agentType":"vestige-audio-designer"}`. Run `python Tools\measure_agent_tokens.py --project-dir <fixture-root> --session latest`, then `--last 5`. The first selects the older session; the list includes both. Use only a scratch fixture root, never overwrite real transcripts.
+
+**Proposed change.** Add audio to the role map/order and retain an explicit unknown-role bucket. For comparisons, select exact session IDs or the inclusive list; consider renaming the current selector to `latest-with-agents` and making `latest` literal, with a documented compatibility change. Show unknown-priced totals as incomplete/unknown, not as a usable cheap total, including in the dashboard and ranking. Validate price dates against the actual executed models/provider. Do not install a second telemetry service.
+
+**Acceptance.** Fixture coverage includes all nine roles, a main-only newest session, unknown model pricing, duplicate message records and missing metadata. Known/unknown token counts reconcile to the total; a missing price cannot win a cost ranking. Tests must cover the real parser/CLI, not just the mapping constants.
+
+**Comparison record.** For each accepted task, retain lane, task kind/scope, host/version, actual models/effort, main versus each role's calls, fresh/cache-write/cache-read/output tokens, estimated versus native usage, review/fix rounds, failed verifications and outcome. Match task scope and quality gates; measure one change at a time. Copilot exports need their own adapter/definitions, not Claude-shaped guesses. Use approved project-only usage collection or user-exported aggregates; do not print prompt-derived session labels as though they were numbers-only output (`Tools/measure_agent_tokens.py:33-36`; `Tools/README.md:8`).
+
+### Fix 22. Apply context-aware reuse and effort trials with the right measurements (Medium)
+
+**Evidence.** `CLAUDE.md:28,33` uses 150k for agent reuse and 200k for coordinator handoff, but assumes the runtime exposes the relevant token count. The reporter records cumulative tokens and first/last request context as different quantities (`measure_agent_tokens.py:130-153,428-432,571-574`). A run's cumulative 500k input can be many small requests; it does not establish a 500k active context. No profile sets `effort` or `maxTurns`.
+
+**Proposed change.** Keep the approved reuse policy but define its metric as current/last-request active input, not cumulative run usage, and document the host-specific source. Reuse an agent for the same bounded fix while its relevant context is useful. If context is unavailable, state that fact and hand off at a meaningful phase boundary when necessary; do not fabricate a threshold reading or restart after every small finding. New independent work still gets a fresh context. Keep the coordinator from re-reading full author/reviewer reports or polling while blocked.
+
+The next tuning experiment should be the already-open per-role effort trial, not another unmeasured model migration. Start with one bounded role/task class, retain the current quality and reversion rules, and compare total accepted-task cost including fixes. If adopting a turn cap, return a pending/partial handoff on exhaustion and do not automatically resume indefinitely. A cap cannot stop a hung tool process; process timeouts and cleanup remain separate.
+
+**Acceptance.** A two-round fix records which context metric justified reuse or restart, and whether the same agent actually retained state on that host. An interrupted role never becomes an approval. Trial results include review findings, reruns and actual usage, not only shorter answers. Existing Sonnet trial records in `Docs/Roadmap.md:78-80` remain the baseline; no new budget or model setting was applied here.
+
+### Fix 23. Make verification evidence reusable and tied to the revision (Medium)
+
+**Evidence.** The common wrapper is already a useful token saving. `Verify-Vestige.ps1:80-82,199-201,225-239,308` writes fixed `build.log`/`tests.log` names under the task folder and prints its final summary to stdout. Reusing the same task slug overwrites earlier build evidence; an off-screen game run also rewrites `build.log`. The summary does not identify a source snapshot. `AGENTS.md:83` requires final-revision evidence, while the implementer's local instructions mainly describe `-BuildOnly` (`vestige-implementer.md:36-42`) and defer to the coordinator for the rest.
+
+**Risk, not an observed failed build.** After a fix or concurrent edit, an old "OK" report can be hard to distinguish from current evidence. The coordinator may launch another role or reread logs simply to settle that uncertainty. `-BuildOnly` success is not a full-suite result. This audit did not run Unreal or demonstrate a stale-evidence acceptance.
+
+**Proposed change.** Keep one approved verification owner per revision, with targeted runs while working and the existing full editor/game-target/UI-input gates before completion. Have the last source/test changer run final verification directly; do not wake a test-author agent only to execute a known wrapper. State explicitly which gates do not apply to a documentation-only audit. Consider a small persistent result manifest with unique run ID, command/flags, checkout, relevant source/test/config/content fingerprint, start/end, exit status, counts and immutable log paths. `HEAD` alone is not enough for uncommitted edits. Invalidate reuse when relevant inputs change, not when unrelated prose changes.
+
+**Acceptance.** Run results cannot overwrite one another; a source/test change invalidates prior evidence; `-BuildOnly`, filtered editor tests, full suite, game target and ClientContext checks remain distinguishable. An unchanged revision does not need another full run merely because a different role read the result. Across simultaneous sessions, continue serializing builds/editor operations; a stored success record is not a lock or permission to overlap them.
+
+## Current action order
+
+| Order | Work to approve separately | Why / boundary |
+|---|---|---|
+| 1 | Align lane-aware role descriptions and intake (19); verify named-subagent rule inheritance (18); diagnose missing audio discovery (11) | Avoid unnecessary design stages without losing common safety rules or a required specialist |
+| 2 | Finish only the missing shared coordinator contract and host capability matrix (10, 12-16) | Reuse the December 1 portability work; do not create nine duplicate role bodies or assume permission equivalence |
+| 3 | Repair measurement coverage (21), then exercise the existing reuse policy/effort trial (22) | The largest cost owner changes by task; collect complete outcomes before tuning |
+| 4 | Remove a proven double-load (20) and make verification evidence reusable (23) | Reduce repeated context/verification work without weakening final gates |
+| Later, optional | Trial fewer author-side handoffs on narrow A/B tasks, with one author context covering code and focused tests while a separate reviewer remains | This changes the current specialist workflow and needs an explicit decision; preserve failing-test-first for bugs and revert if review misses/rework increase |
+
+**Keep:** independent review, rule tests, failing tests before bug fixes, bounded output, final-revision verification, one writer per shared file, serial Unreal operations, explicit pending states and decisions reserved for @DunderGG. Do not add a new orchestration framework, telemetry service or another reviewer just to optimize this workflow. The least expensive safe flow is the smallest approved lane with the right context, not the maximum possible number of agents.
+
+**Evidence limits and next decisions.** Exact current savings need comparable completed-task usage; the file sizes and synthetic accounting probes are not that comparison. Full cross-tool certification needs the bounded smoke checks above, not a full feature built twice. Worktree delivery policy and any change to role boundaries, permissions or model/effort defaults remain maintainer decisions. No recommendation here authorizes changing them.
+
+### External references
+
+- [S1: GitHub custom-agent configuration](https://docs.github.com/en/copilot/reference/custom-agents-configuration): model/tools fields, compatible aliases, prompt limit and processing.
+- [S2: Creating and using Copilot CLI custom agents](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/create-custom-agents-for-cli): discovery, model configuration, strict tool lists and opt-in repository instructions for delegated agents.
+- [S3: GitHub custom-instruction support matrix](https://docs.github.com/en/copilot/reference/custom-instructions-support): separate CLI, GitHub.com, VS Code and IDE-review support.
+- [S4: VS Code custom-agent file reference](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference): Claude-format paths, harness differences and configuration conversion.
+- [S5: Claude subagents](https://code.claude.com/docs/en/sub-agents) and [memory/imports](https://code.claude.com/docs/en/memory): selection descriptions, selected role bodies, frontmatter and imported context.
+- [S6: Claude cost and usage documentation](https://code.claude.com/docs/en/costs): cached versus fresh input, compaction, native usage displays and limits of API-equivalent price estimates.
 
 ## Appendix: earlier findings not adopted
 
@@ -303,9 +418,9 @@ Counting tokens by hand conflicts with @DunderGG's goal of minimal input, and ju
 
 **C. "The test author's edge-case list encourages over-testing." Rejected.** "Test the edges" is read as the edges that apply, the suite is large (394 tests) but there is no evidence it is bloated or slow, and the project rule (a test for every changed rule, a test that would have caught each bug) is the real standard. If suite run time becomes a problem, measure it first.
 
-**D. "Trim what agents must read in `CodingGuidelines.md`." Not worth it.** The first suspicion was that reading it whole on every fresh start was a major per-agent cost. Measured, it is about 12,900 tokens against about 128,000 for a first review. The better lever is how many fresh agents a task starts, which Fix 2 reduces.
+**D. "Trim what agents must read in `CodingGuidelines.md`." Not adopted.** The original estimate was about 12,900 tokens against about 128,000 for a first review. The full implementer read was explicitly retained after the later token audit (`Docs/Roadmap.md:84`), because a missed rule and fix round cost more. The current finding targets unnecessary starts and duplicate injection, not removal of that read (Fixes 19, 20 and 22).
 
-**E. "Restructure the duplicated agent instructions now." Deferred.** The repeated paragraphs ("who you work for", "question what looks wrong", "what you return") cost a few hundred tokens per agent. The real cost is drift between copies, which Fix 6 reduces by deleting hard-coded numbers. Consolidate only when those files are edited anyway (phase 3).
+**E. "Restructure the duplicated agent instructions now." Deferred.** Repeated role paragraphs are not the first cost lever. Broad extraction of root instructions was measured and deferred (`Docs/Roadmap.md:84`). Fixes 10 and 20 address missing portability behavior and an observed duplicate loading path; they do not justify an unmeasured wholesale rewrite.
 
 **F. "The build and test ownership instruction is ambiguous about the main session." Partly rejected.** `AGENTS.md` step 6 is clear that the main session reads the log and reruns only if a fix round changed code. The real gap, who reruns after a fix round, is Fix 4.
 
