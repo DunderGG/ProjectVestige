@@ -16,8 +16,8 @@ normalized in Art/Export from the CC0 source in Art/Audio/Sources/Bell_Arpeggio_
 3. S_Shop_Purchase and S_Shop_InsufficientFunds (/Game/Vestige/Audio/Shop): imported from their WAVs with the same
    sound settings. (The payout count's tick, MSS_Money_CountTick, is a MetaSound that SetUpMoneyLine.py builds.)
 4. DA_FeedbackResponses: sets Sound on the two water rows, all Day.Slept rows to S_Morning_Slept, all Day.StayedUp
-   rows to S_Morning_StayedUp, both Shop.Bought rows to S_Shop_Purchase, and Shop.NotEnoughMoney to
-   S_Shop_InsufficientFunds, leaving their texts.
+   rows to S_Morning_StayedUp, both Shop.Bought rows to S_Shop_Purchase, and the selected refusal rows to
+   S_Shop_InsufficientFunds.
 
 It changes and saves those assets and nothing else. Run it again at any time: it only writes what differs. Every line it
 prints starts with "SetUpAudio:".
@@ -59,7 +59,14 @@ SHOP_PURCHASE_TAGS = (
     "Vestige.Feedback.Shop.Bought",
     "Vestige.Feedback.Shop.BoughtIntoBag",
 )
-SHOP_FUNDS_TAGS = ("Vestige.Feedback.Shop.NotEnoughMoney",)
+REFUSAL_TAGS = (
+    "Vestige.Feedback.Shop.NotEnoughMoney",
+    "Vestige.Feedback.Water.CanEmpty",
+    "Vestige.Feedback.Inventory.Full",
+    "Vestige.Feedback.Farm.OutOfSeason",
+    "Vestige.Feedback.Farm.NeedsContamination",
+    "Vestige.Feedback.Farm.TooContaminated",
+)
 REIMPORT = os.environ.get("VESTIGE_REIMPORT_AUDIO") == "1"
 
 
@@ -208,5 +215,5 @@ stayed_up = set_up_wave(STAYED_UP_NAME, MORNING_FOLDER, STAYED_UP_FILE, effects_
 shop_purchase = set_up_wave(SHOP_PURCHASE_NAME, SHOP_FOLDER, SHOP_PURCHASE_FILE, effects_class)
 shop_funds = set_up_wave(SHOP_FUNDS_NAME, SHOP_FOLDER, SHOP_FUNDS_FILE, effects_class)
 set_feedback_sounds(((splash, SPLASH_TAGS), (slept, SLEPT_TAGS), (stayed_up, STAYED_UP_TAGS),
-                     (shop_purchase, SHOP_PURCHASE_TAGS), (shop_funds, SHOP_FUNDS_TAGS)))
+                     (shop_purchase, SHOP_PURCHASE_TAGS), (shop_funds, REFUSAL_TAGS)))
 log("done")

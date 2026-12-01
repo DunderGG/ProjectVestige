@@ -20,13 +20,13 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | `S_Morning_StayedUp` | A morning after staying up all night (`Day.StayedUp` and its `LastDay` and `NewSeason` rows) | The same bells, plainer and heavier | The original CC0 bell arpeggio. Listening check passed |
 | `S_Shop_Purchase` | A purchase succeeds (`Shop.Bought`, `Shop.BoughtIntoBag`) | Soft, rising, quietly pleased | Script-made. Listening check passed 2026-11-28 |
 | `S_Shop_InsufficientFunds` | A purchase refused for money (`Shop.NotEnoughMoney`) | Quieter and lower, settling down; no alarm or buzz | Script-made. Listening check passed 2026-11-28 |
+| Refused action (`S_Shop_InsufficientFunds`) | Empty watering can (`Water.CanEmpty`), full bag (`Inventory.Full`), out-of-season seed (`Farm.OutOfSeason`), or unsuitable soil (`Farm.NeedsContamination`, `Farm.TooContaminated`) | The same quiet descending cue as the shop refusal | Plays with the failure message. An empty can reports once per hold, and a tile refusal reports on the initial press. Listening check pending |
 | `MSS_Money_CountTick` | One tick per change of the Coins line's number as it counts the bin's payout up (at most one every 60 ms, the last always), played by `WBP_Money` (`CountTickSound`), never by a feedback row | A short, light coin clink, a little different each time; not a jackpot; heard through the morning bell but under it | Four takes of a real coin clink with its ring (265 to 400 ms, ringing out into silence, up to eight overlapping at the fastest ticks), from syncopika's CC0 recording, picked without repeats at a random pitch. Listening check passed |
 
 ## Todo
 
 | Sound | Trigger | Mood | Batch | Notes |
 | --- | --- | --- | --- | --- |
-| Refused action | A player-visible failure the text alone makes easy to miss | Restrained; never on every held-key retry | Farming and interaction cues | |
 | Well splash, replaced | As `S_Water_FillCan` | Water into a tin can, without the metallic cling | Water and equipment | |
 | Drawing water | Drawing from the well, and from the dirty-water source once it exists, if it sounds different | Wet, mechanical | Water and equipment | |
 | Sprinkler | Start, stop and a soft repeating spray or tick | Quiet; shared concurrency so many sprinklers don't build a wall of sound | Water and equipment | |
