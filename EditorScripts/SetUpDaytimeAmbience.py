@@ -1,9 +1,9 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-r"""Import the approved daytime ambience WAVs and configure the native actor in L_Farm.
+r"""Import approved farm ambience WAVs and configure the native actor in L_Farm.
 
-Run Art/Audio/prepare_daytime_ambience.py first if the exports need regenerating.
+Use Art/Audio/prepare_daytime_ambience.py or Art/Audio/prepare_owl_ambience.py to regenerate exports.
 With the editor closed and VestigeEditor built, run from the project directory in cmd.exe:
 
     UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
@@ -11,7 +11,8 @@ With the editor closed and VestigeEditor built, run from the project directory i
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 Set VESTIGE_AMBIENCE_IMPORT_ONLY=1 to create the sound assets without opening the map.
-Set VESTIGE_REIMPORT_AUDIO=1 to reimport the ten WAVs instead of using existing waves.
+Set VESTIGE_OWL_ONLY=1 to import the five owl WAVs and update the existing actor's owl pool.
+Set VESTIGE_REIMPORT_AUDIO=1 to reimport the selected WAVs.
 """
 
 import os
@@ -26,8 +27,10 @@ EXPORT_FOLDER = os.path.join(unreal.Paths.project_dir(), "Art", "Export")
 MAP_PATH = "/Game/Maps/L_Farm"
 WIND_NAMES = tuple(f"S_Ambience_Wind_{index:02d}" for index in range(1, 4))
 ROBIN_NAMES = tuple(f"S_Ambience_Robin_{index:02d}" for index in range(1, 8))
+OWL_NAMES = tuple(f"S_Ambience_Owl_{index:02d}" for index in range(1, 6))
 REIMPORT = os.environ.get("VESTIGE_REIMPORT_AUDIO") == "1"
 IMPORT_ONLY = os.environ.get("VESTIGE_AMBIENCE_IMPORT_ONLY") == "1"
+OWL_ONLY = os.environ.get("VESTIGE_OWL_ONLY") == "1"
 
 
 def log(message):
@@ -75,7 +78,8 @@ def import_wave(name, ambience):
     if REIMPORT or not unreal.EditorAssetLibrary.does_asset_exist(path):
         source_file = os.path.join(EXPORT_FOLDER, name + ".wav")
         if not os.path.isfile(source_file):
-            raise RuntimeError("Can't find " + source_file + ". Run Art/Audio/prepare_daytime_ambience.py first.")
+            prepare_script = "prepare_owl_ambience.py" if OWL_ONLY else "prepare_daytime_ambience.py"
+            raise RuntimeError(f"Can't find {source_file}. Run Art/Audio/{prepare_script} first.")
         task = unreal.AssetImportTask()
         task.set_editor_property("filename", source_file)
         task.set_editor_property("destination_path", AMBIENCE_FOLDER)
@@ -120,7 +124,7 @@ def import_wave(name, ambience):
     return wave
 
 
-def set_up_farm_actor(wind, birds):
+def set_up_farm_actor(pools):
     actor_class = unreal.VestigeFarmAmbience
     if not unreal.EditorLoadingAndSavingUtils.load_map(MAP_PATH):
         raise RuntimeError("Can't load " + MAP_PATH)
@@ -131,6 +135,8 @@ def set_up_farm_actor(wind, birds):
 
     placed = not matches
     if placed:
+        if OWL_ONLY:
+            raise RuntimeError("Run the daytime setup to place VestigeFarmAmbience in " + MAP_PATH)
         farm_ambience = actors.spawn_actor_from_class(actor_class, unreal.Vector(), unreal.Rotator())
         if farm_ambience is None:
             raise RuntimeError("Can't place VestigeFarmAmbience in " + MAP_PATH)
@@ -139,7 +145,6 @@ def set_up_farm_actor(wind, birds):
     else:
         farm_ambience = matches[0]
 
-    pools = (("wind_sounds", wind), ("bird_sounds", birds))
     changes = [(property_name, sounds) for property_name, sounds in pools
                if list(farm_ambience.get_editor_property(property_name)) != sounds]
     if changes:
@@ -154,7 +159,8 @@ def set_up_farm_actor(wind, birds):
         if not unreal.EditorLoadingAndSavingUtils.save_current_level():
             raise RuntimeError("Can't save " + MAP_PATH)
         log("saved " + MAP_PATH)
-    log(f"Farm Ambience has {len(wind)} wind and {len(birds)} robin waves")
+    for property_name, sounds in pools:
+        log(f"Farm Ambience {property_name}: {len(sounds)} waves")
 
 
 def main():
@@ -162,10 +168,14 @@ def main():
     if not unreal.EditorAssetLibrary.does_directory_exist(AMBIENCE_FOLDER):
         if not unreal.EditorAssetLibrary.make_directory(AMBIENCE_FOLDER):
             raise RuntimeError("Can't create " + AMBIENCE_FOLDER)
-    wind = [import_wave(name, ambience) for name in WIND_NAMES]
-    birds = [import_wave(name, ambience) for name in ROBIN_NAMES]
+    definitions = (("owl_sounds", OWL_NAMES),) if OWL_ONLY else (
+        ("wind_sounds", WIND_NAMES),
+        ("bird_sounds", ROBIN_NAMES),
+    )
+    pools = [(property_name, [import_wave(name, ambience) for name in names])
+             for property_name, names in definitions]
     if not IMPORT_ONLY:
-        set_up_farm_actor(wind, birds)
+        set_up_farm_actor(pools)
     log("done")
 
 

@@ -13,7 +13,7 @@ class UAudioComponent;
 class USoundWave;
 class UVestigeClockSubsystem;
 
-/** Place once in the farm map to play breezes around the clock and independently timed bird calls during daylight. */
+/** Place once in the farm map to play breezes and independently timed bird calls that change at dusk and dawn. */
 UCLASS()
 class AVestigeFarmAmbience : public AActor
 {
@@ -49,6 +49,9 @@ private:
 	UPROPERTY(EditInstanceOnly, Category = "Ambience")
 	TArray<TObjectPtr<USoundWave>> BirdSounds;
 
+	UPROPERTY(EditInstanceOnly, Category = "Ambience")
+	TArray<TObjectPtr<USoundWave>> OwlSounds;
+
 	UPROPERTY()
 	TObjectPtr<UAudioComponent> WindAudio;
 
@@ -62,5 +65,7 @@ private:
 	FTimerHandle BirdTimer;
 	int32 LastWindIndex = INDEX_NONE;
 	int32 LastBirdIndex = INDEX_NONE;
-	bool bBirdsActive = false;
+	int32 LastOwlIndex = INDEX_NONE;
+	/** The phase used for the current schedule, even if its clip pool is empty. */
+	TOptional<bool> ScheduledBirdDaylight;
 };

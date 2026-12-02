@@ -32,11 +32,12 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
-### Night wind on the farm, 2026-12-02
+### Night ambience on the farm, 2026-12-02
 
-**For the milestone 2 play-test.** Commit: `Continue farm breezes after sunset`.
+**For the milestone 2 play-test.** Commits `Continue farm breezes after sunset` and `Add distant owl calls to the farm at night`.
 
 - [ ] **Breezes after dusk** (why a person: listening and feel): play `L_Farm` and use `SkipToTime 1945`. Listen in the field through dusk and for about a minute afterwards. The farm should still feel like the same place after dark, with gentler breezes, more quiet between them, and no abrupt cut in a gust already playing at dusk.
+- [ ] **Owls after dusk** (why a person: listening and feel): stay in the field for about a minute after sunset, or use `SkipToTime 2030` from an earlier hour. Listen for an owl behind the wind, with enough space between calls for the farm to feel quiet. Check that the quieter takes are still audible and the louder ones feel as far away.
 
 ### Editor chores
 
