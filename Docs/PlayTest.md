@@ -34,9 +34,9 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 ### Night ambience on the farm, 2026-12-02
 
-**For the milestone 2 play-test.** Commits `Continue farm breezes after sunset` and `Add distant owl calls to the farm at night`.
+**For the milestone 2 play-test.** Commits `Continue farm breezes after sunset`, `Add distant owl calls to the farm at night` and `Make nighttime farm breezes easier to distinguish`.
 
-- [ ] **Breezes after dusk** (why a person: listening and feel): play `L_Farm` and use `SkipToTime 1945`. Listen in the field through dusk and for about a minute afterwards. The farm should still feel like the same place after dark, with gentler breezes, more quiet between them, and no abrupt cut in a gust already playing at dusk.
+- [ ] **Breezes after dusk** (why a person: listening and feel): play `L_Farm` and use `SkipToTime 1900`. Stand in the same spot in the field and listen before sunset and for about a minute afterwards. Compare a couple of gusts on each side of sunset. Night gusts should be noticeably softer, with more quiet between them. A gust already playing at sunset should finish naturally.
 - [ ] **Owls after dusk** (why a person: listening and feel): stay in the field for about a minute after sunset, or use `SkipToTime 2030` from an earlier hour. Listen for an owl behind the wind, with enough space between calls for the farm to feel quiet. Check that the quieter takes are still audible and the louder ones feel as far away.
 
 ### Editor chores
