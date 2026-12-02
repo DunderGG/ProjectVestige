@@ -124,3 +124,7 @@ The guides, one file each in [`Systems/`](Systems/). The numbered headings below
 ## 27. Tile contamination and mutated crops
 
 [Systems/27-Contamination.md](Systems/27-Contamination.md)
+
+## 28. Voice
+
+[Systems/28-Voice.md](Systems/28-Voice.md)

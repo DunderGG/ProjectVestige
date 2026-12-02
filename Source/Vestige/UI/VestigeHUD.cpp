@@ -7,6 +7,7 @@
 #include "AbilitySystem/VestigeStaminaSet.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
+#include "Audio/VestigeVoiceComponent.h"
 #include "CommonInputSubsystem.h"
 #include "CommonInputTypeEnum.h"
 #include "Content/VestigeCalendar.h"
@@ -83,6 +84,8 @@ AVestigeHUD::AVestigeHUD()
 	// hours, Roadmap.md), so Tick compares two numbers and rebuilds the status line only when the shown minute changes.
 	// The tick is turned off when there is no widget or no clock to show.
 	PrimaryActorTick.bCanEverTick = true;
+
+	Voice = CreateDefaultSubobject<UVestigeVoiceComponent>(TEXT("Voice"));
 
 	ContaminationLevelNames = {
 		FText::GetEmpty(), LOCTEXT("LightlyContaminated", "Lightly contaminated"), LOCTEXT("HeavilyContaminated", "Heavily contaminated")};
@@ -485,6 +488,10 @@ void AVestigeHUD::FollowConversation()
 	{
 		CurrentConversation->OnConversationStarted.AddUObject(this, &AVestigeHUD::ShowDialogue);
 		CurrentConversation->OnConversationEnded.AddUObject(this, &AVestigeHUD::HideDialogue);
+		if (Voice)
+		{
+			Voice->Follow(*CurrentConversation);
+		}
 	}
 }
 

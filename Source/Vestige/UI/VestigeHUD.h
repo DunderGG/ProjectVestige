@@ -27,6 +27,7 @@ class UVestigeFeedbackResponses;
 class UVestigeHudWidget;
 class UVestigeInteractionComponent;
 class UVestigeLayoutWidget;
+class UVestigeVoiceComponent;
 struct FGameplayTag;
 struct FVestigeDate;
 struct FVestigeFeedbackReport;
@@ -138,6 +139,10 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UVestigeHudWidget> HudWidget;
 
+	/** Plays the voice of the line the player's conversation component shows. Handed the conversation component in FollowConversation. */
+	UPROPERTY(VisibleAnywhere, Category = "HUD")
+	TObjectPtr<UVestigeVoiceComponent> Voice;
+
 	/** Follows the new pawn's interaction component and key hints. Bound to the controller's OnPossessedPawnChanged. */
 	UFUNCTION()
 	void FollowPawn(APawn* OldPawn, APawn* NewPawn);
@@ -188,7 +193,10 @@ private:
 	void ShowBagOpen();
 	void ShowBagClosed();
 
-	/** Follows the conversation component on the player state, which outlives the pawn, so this happens once, at BeginPlay. */
+	/**
+	 * Follows the conversation component on the player state, which outlives the pawn, so this happens once, at BeginPlay, and
+	 * hands it to the voice component.
+	 */
 	void FollowConversation();
 
 	/** Pushes the dialogue box onto the menu layer and hides the prompt and hints. Bound to OnConversationStarted. */

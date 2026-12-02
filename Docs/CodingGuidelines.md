@@ -490,7 +490,7 @@ Source/Vestige/
     Characters/     The characters the player talks to: their bodies, the conversation and relationship components
     Save/           UVestigeSaveGame and UVestigeSaveSubsystem: the save files
     Player/         The player character, its input config, its movement component, the player state and the cheat manager
-    Audio/          Map ambience presentation
+    Audio/          Map ambience and voice presentation
     UI/             The HUD and its widgets
     Game/           The game mode and the player controller: the game's wiring, at the top
     Template/       Epic's template character; not maintained to this guide

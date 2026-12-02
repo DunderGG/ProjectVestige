@@ -98,7 +98,6 @@ Every finding of the [voice acting review](VoiceActingReview.md) (2026-12-02), o
 - [ ] Use locked profiles in `voice_audition.py`'s clone pass (`--profiles`), so the listening reel uses each locked voice
 - [ ] A run that crashes halfway leaves the old report beside new clips: delete all three reports at the start, mark `report.json` incomplete until the run ends, and have the word check refuse an incomplete one ([M1](VoiceActingReview.md#m1-a-run-that-crashes-halfway-leaves-a-misleading-report))
 - [ ] A decision log entry for the voice audition tools (local Qwen3-TTS, the Whisper word check, pinned models, clips kept out of the repository, auditions only), linking [VoiceActing.md](VoiceActing.md) ([M2](VoiceActingReview.md#m2-no-decision-log-entry))
-- [ ] A "Rules already set" list in [VoiceActing.md](VoiceActing.md) section 15 for the future in-game design: presentation plays the clips, a text fingerprint per clip, streaming, Asset Manager registration for packaging, unvoiced mod lines, captions, store disclosure, and where the chosen voices are kept safe ([M3](VoiceActingReview.md#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set))
 - [ ] Refuse two characters whose names differ only in capitals, which overwrite each other's files on Windows, with a test ([L1](VoiceActingReview.md#low))
 - [ ] Check the language before a model loads, and refuse a non-English sheet with the word check on ([L2](VoiceActingReview.md#low))
 - [ ] Check the model files themselves, not only their folder, and Whisper's pinned version ([L3](VoiceActingReview.md#low))
@@ -350,6 +349,8 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 
 ### Later still
 
+- [ ] A voice volume slider: a control bus on `SCL_Voice`, with the settings menu ([Systems/17-Settings.md](Systems/17-Settings.md), [Systems/28-Voice.md](Systems/28-Voice.md))
+- [ ] When voiced lines grow past a few megabytes, load each speaker's clips on its earshot instead of every voice per map ([Systems/28-Voice.md](Systems/28-Voice.md))
 - [ ] Animals: mutated livestock
 - [ ] Other camera angles, such as a higher angled view
 - [ ] Mod support: base content as a Game Feature plugin, loading mods from a folder, load order, a mod kit, and letting mods override base content
