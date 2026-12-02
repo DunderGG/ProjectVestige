@@ -142,7 +142,7 @@ These images are used for concept art and promotion. Whether any of them is used
 
 Hob's voice lines in the game (`Art/Export/Voices/Hob/` and the sounds imported from them) are generated, not recorded: Qwen3-TTS (Qwen team, Alibaba Cloud; code and models under Apache-2.0) clones Hob's voice reference, which the same tool designed from a written description, and a fixed filter gives it its robot sound ([Docs/VoiceActing.md](Docs/VoiceActing.md), sections 13 and 17). No person's voice was recorded, cloned or described, and every clip says a line already in the game's string table. @DunderGG approved committing and shipping Hob's first six lines on 2026-12-02; more lines or other characters need his yes again.
 
-Morrow's voice (`Art/Audio/Voices/Morrow/`) is made the same way, with no filter, for occasional voice clips on the devlog rather than the game (@DunderGG, 2026-12-02). Not every post has a clip; a post that plays an AI-generated voice says so beside the clip. Devlog clips are published under the devlog's CC BY-NC-SA 4.0 on the same terms as below.
+Morrow's voice (`Art/Audio/Voices/Morrow/`) is made the same way, with no filter, for occasional voice clips on the devlog rather than the game (@DunderGG, 2026-12-02). Not every post has a clip, and a clip carries no AI note of its own (@DunderGG, 2026-12-02). Devlog clips are published under the devlog's CC BY-NC-SA 4.0 on the same terms as below.
 
 Purely AI-made audio may not be protected by copyright, so the CC BY-NC-SA 4.0 license applies to these clips only as far as anyone holds rights in them (see [Still to check](#still-to-check)).
 
