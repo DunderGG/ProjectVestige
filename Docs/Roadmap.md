@@ -385,7 +385,7 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
    - Footsteps and movement
    - World ambience: the farm has daytime breezes and robin calls, and quieter breezes with distant owl calls at night ([sound list](Systems/14-AudioSounds.md), 2026-12-02)
    - Farming and interaction cues: refusals, interacting, contamination and Hob's dialogue. The shipping bin uses a recorded thud ([sound list](Systems/14-AudioSounds.md), 2026-12-01)
-   - Music, and the sounds the list marks *later*, with the systems they belong to
+   - Music: the first Farm morning cue is in the slice for a listening check. The rest of the score and the sounds the list marks *later* come with the systems they belong to
    - Submixes of our own (architect, with music and ambience): a small chain under the main submix for effects, music and ambience, with the reverb and dynamics a game this size needs, designed from Lyra's submix set-up and Epic's submix documentation, as [14-Audio.md](Systems/14-Audio.md) lists them as not built (@DunderGG, 2026-11-29)
    - Loading behaviour once the sound set grows: today every effect is *Retain On Load*, right for a few short one-shots that must play without delay; when there are dozens of sounds or long ones, measure memory and move all but the latency-critical ones to the engine's default stream caching, recording the rule in [14-Audio.md](Systems/14-Audio.md) (@DunderGG, 2026-11-29)
 - [ ] Settle how many feedback messages the HUD shows at once (Project Settings > Game > Vestige HUD; five while the game is being built, 2026-10-30)

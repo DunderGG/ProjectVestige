@@ -36,6 +36,12 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).
 
+### Farm morning music, 2026-12-02
+
+The approved Farm sketch plays during eligible mornings in `L_Farm`, in the commit "Play the first Farm morning music cue". **For the milestone 2 play-test.**
+
+- [ ] **Music over morning chores** (why a person: timing and volume in the farm mix are a listening judgment). Sleep at the bed and listen as you go out to till or water. Check that the music entrance feels natural after the wake-up sounds and that the tools and outdoor ambience are easy to hear. Listen on a few mornings to see whether the recurring tune still feels welcome.
+
 ### Hob's first voiced lines, 2026-12-02
 
 Six of Hob's short texts now play as voice with their usual text (box or caption), in the commit "Voice Hob's first barks and greetings". **For the milestone 2 play-test.** The rules (which clip, stopping, loading, the clip fitting its caption, the recorded words matching the text) are automated tests; only how it sounds is left.
