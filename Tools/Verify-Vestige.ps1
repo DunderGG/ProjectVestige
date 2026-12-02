@@ -62,6 +62,23 @@ switches, filter and -Task value as the run being checked.
 .EXAMPLE
 .\Tools\Verify-Vestige.ps1 -EvidenceOnly -Game -Filter Vestige.BagInput
 #>
+
+# PowerShell notes for C++ readers (Tools\VerifyVestige\README.md has the full walkthrough):
+# - The <# ... #> block above is comment-based help: `Get-Help .\Tools\Verify-Vestige.ps1 -Full` prints it.
+# - Variables start with $ and are not declared; their type comes from the value. Names are case-insensitive.
+# - Comparisons are operators, not symbols: -eq, -ne, -gt, -lt, -and, -or, -not, -like (wildcards),
+#   -match (regex). `$a = 1` assigns; `$a -eq 1` compares.
+# - Anything a statement produces and nobody assigns is *output*: it goes down the pipeline to the
+#   console. Write-Output does that explicitly; `| Out-Null` or `$null = ...` throws a value away.
+# - `@(...)` makes an array, `@{...}` a hashtable (a dictionary), `[ordered]@{...}` one that keeps its
+#   key order, which matters here because it decides the field order in the JSON manifest.
+# - "Text $Name $($Object.Field)" expands variables inside double quotes; 'single quotes' don't.
+# - A backtick ` at the end of a line continues the statement on the next line.
+
+# [CmdletBinding()] and param(...) declare the script's command-line switches, like main()'s arguments.
+# PowerShell parses them, so `-Filter Vestige.Bag` sets $Filter. [switch] is a flag that is $true when
+# given. The [Validate...] attributes reject a bad value before the script starts, with PowerShell's
+# own error and no VERIFY: line (exit code 1 when run through `powershell -File`).
 [CmdletBinding()]
 param(
 	[ValidatePattern('^[A-Za-z0-9_-]+$')]
@@ -87,6 +104,9 @@ param(
 	[switch]$EvidenceOnly
 )
 
+# Step 1: load the modules. `. <path>` ("dot-sourcing") runs a file inside this script's own scope, like
+# a textual #include: the functions it defines become callable here. The order doesn't matter, since a
+# function is looked up only when it's called. $PSScriptRoot is the folder this script is in (Tools).
 foreach ($ModuleName in @('Common', 'Engine', 'Evidence', 'Build', 'Tests'))
 {
 	$ModulePath = Join-Path $PSScriptRoot "VerifyVestige\$ModuleName.ps1"
@@ -101,15 +121,22 @@ foreach ($ModuleName in @('Common', 'Engine', 'Evidence', 'Build', 'Tests'))
 	}
 	catch
 	{
+		# Inside catch, $_ is the error record and $_.Exception the .NET exception. A parse error's
+		# message spans several lines; -replace (a regex replace) joins them, so VERIFY: stays the last line.
 		Write-Output "VERIFY: stopped, could not load module ${ModulePath}: $($_.Exception.Message -replace '\s*\r?\n\s*', ' ')"
 		exit 2
 	}
 }
 
+# Step 2: work out the paths and gather the switches into one record. Functions in the modules get
+# what they need as arguments, never by reading these variables directly.
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Uproject = Join-Path $ProjectRoot 'Vestige.uproject'
 $TaskRoot = Join-Path $ProjectRoot "Saved\AgentWork\$Task"
+# $PSBoundParameters holds only the switches actually typed, so this tells "-GameConfiguration
+# Development" apart from the default value.
 $HasGameConfiguration = $PSBoundParameters.ContainsKey('GameConfiguration')
+# [bool]$Switch turns a [switch] into a plain true/false, which is what the manifest stores.
 $RunParameters = [ordered]@{
 	Task = $Task
 	Filter = $Filter
@@ -121,8 +148,13 @@ $RunParameters = [ordered]@{
 	TestTimeoutMinutes = $TestTimeoutMinutes
 	EvidenceOnly = [bool]$EvidenceOnly
 }
+# PowerShell calls functions with spaces between the arguments, no parentheses and no commas:
+# `F $a $b` passes two arguments, while `F($a, $b)` would pass one array.
 $Gate = New-GateDescription $RunParameters
 
+# Step 3, -EvidenceOnly: a read-only lookup. It fingerprints the inputs, finds the engine and looks for
+# an earlier successful run with the same inputs, gates, engine and timeout. It never writes a file or
+# starts Unreal, and it ends the script here with `exit`.
 if ($EvidenceOnly)
 {
 	$SwitchProblem = Get-SwitchProblem $RunParameters $HasGameConfiguration -Brief
@@ -161,6 +193,9 @@ if ($EvidenceOnly)
 	}
 }
 
+# Step 4, a real run: give it a unique folder (time plus a GUID, so two runs never share one) and
+# start its manifest, the JSON record of the run. [DateTime] and [guid] are .NET types; `::` calls a
+# static member, as in C++.
 $RunId = "$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ'))_$([guid]::NewGuid().ToString('N'))"
 $RunDir = Join-Path $TaskRoot $RunId
 $ManifestPath = Join-Path $RunDir 'manifest.json'
@@ -190,17 +225,24 @@ $RunManifest = [ordered]@{
 	Logs = [ordered]@{}
 	FailureReason = $null
 }
+# Assume failure until the end of the try block proves success.
 $ExitCode = 1
 
+# Step 5: the run itself. Any step that can't go on throws: Stop-Verify for "couldn't start" (exit 2),
+# Fail-Verify for "built or tested and it failed" (exit 1). The catch below turns that into the
+# manifest's status and the VERIFY: line, and finally always writes the manifest, like a C++
+# try/catch with a scope guard.
 try
 {
 	New-Item -ItemType Directory -Force -Path $TaskRoot | Out-Null
 	New-Item -ItemType Directory -Path $RunDir | Out-Null
 	Save-RunManifest $RunManifest $ManifestPath
 
+	# The fingerprint taken now is compared with one taken at the end, so a file edited mid-run fails it.
 	$RunManifest.InputFingerprint = Get-InputFingerprint $ProjectRoot
 	Save-RunManifest $RunManifest $ManifestPath
 
+	# Checked after the manifest exists, so even a run stopped for bad switches leaves a record.
 	$SwitchProblem = Get-SwitchProblem $RunParameters $HasGameConfiguration
 	if ($SwitchProblem)
 	{
@@ -222,12 +264,17 @@ try
 		}
 	}
 
+	# Get-Process lists every process; `| Where-Object { ... }` keeps those for which the block is true, with
+	# $_ standing for the current item (like a lambda's parameter). @(...) makes the result an array even
+	# when only one or no process matches, so .Count always works.
 	$RunningEditors = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'UnrealEditor*' })
 	if ($RunningEditors.Count -gt 0)
 	{
 		Stop-Verify "UnrealEditor is running (process $($RunningEditors[0].Id)). Close it first: a build and a test run can't share the project with an open editor."
 	}
 
+	# Named arguments (-Name value) can come in any order. These calls print their own summary lines:
+	# nothing assigns their output, so it flows to the console.
 	Invoke-TargetBuild -RunManifest $RunManifest -RunDir $RunDir -BuildBat $BuildBat -Uproject $Uproject `
 		-Label 'Build' -Target 'VestigeEditor' -Configuration 'Development' -Log $BuildLog
 
@@ -248,6 +295,7 @@ try
 			-TestLog $TestLog -TimeoutMinutes $TestTimeoutMinutes
 	}
 
+	# A pass counts only if nothing it depends on changed while it ran.
 	if ((Get-InputFingerprint $ProjectRoot).Value -ne $RunManifest.InputFingerprint.Value)
 	{
 		Fail-Verify 'verification inputs changed while the run was in progress.'
@@ -262,6 +310,8 @@ try
 }
 catch
 {
+	# The exception's Data dictionary carries the tag Stop-Verify or Fail-Verify put on it. An error
+	# with no tag (a bug, a disk error) counts as a failure.
 	$CaughtError = $_.Exception
 	if ($CaughtError.Data['VerifyStatus'] -eq 'Stopped')
 	{
@@ -277,12 +327,15 @@ catch
 		$RunManifest.Result = 'Failed'
 		$RunManifest.FailureReason = $CaughtError.Message
 		$ExitCode = 1
+		# `if` is an expression in PowerShell, so its result can be assigned, like C++'s ?: operator.
 		$FailureSummary = if ($CaughtError.Data['VerifySummary']) { $CaughtError.Data['VerifySummary'] } else { $CaughtError.Message }
 		Write-Output "VERIFY: FAILED, $FailureSummary Logs: $RunDir"
 	}
 }
 finally
 {
+	# Runs whether the try block succeeded or threw. If even the manifest can't be written, the run
+	# can't serve as evidence, so it fails.
 	$RunManifest.ExitCode = $ExitCode
 	$RunManifest.EndedAtUtc = [DateTime]::UtcNow.ToString('o')
 	try
@@ -299,6 +352,8 @@ finally
 	}
 }
 
+# Step 6: the closing VERIFY: line for a success (failures printed theirs in catch), then the exit code
+# that the calling shell sees in its own $LASTEXITCODE.
 if ($ExitCode -eq 0)
 {
 	$GameTargetNote = if ($GameTarget) { " (with game target $GameConfiguration)" } else { '' }

@@ -54,6 +54,9 @@ function Invoke-AutomationTests
 	$Launch = Get-TestLaunch -RunDir $RunDir -Uproject $Uproject -EditorCmd $EditorCmd -EditorExe $EditorExe `
 		-Filter $Filter -Game $Game -TestLog $TestLog
 	$RunManifest.Logs.Tests = Get-RelativeRunPath $RunDir $TestLog
+	# Start-Process starts the editor in the background (-PassThru returns its process object) instead of
+	# waiting, so the script can give up after the timeout. Its output goes to the log given by -abslog,
+	# not to this console.
 	$TestProcess = Start-Process -FilePath $Launch.Executable -ArgumentList $Launch.Arguments -PassThru -WindowStyle Hidden
 	# Reading the handle keeps it open, so ExitCode is still available after the process ends.
 	$null = $TestProcess.Handle
@@ -64,6 +67,8 @@ function Invoke-AutomationTests
 		Stop-Process -Id $TestProcess.Id -Force
 	}
 
+	# Read the results from the log: every test logs "Test Completed. Result={Success}" (or another
+	# result), and a clean finish logs "TEST COMPLETE. EXIT CODE: <n>". No such line means a crash.
 	$EditorExitCode = if ($TimedOut) { $null } else { $TestProcess.ExitCode }
 	$Completed = @()
 	if (Test-Path -LiteralPath $TestLog)
@@ -71,6 +76,7 @@ function Invoke-AutomationTests
 		$Completed = @(Select-String -Path $TestLog -Pattern 'Test Completed\. Result=\{(\w+)\}')
 	}
 	$Failed = @($Completed | Where-Object { $_.Matches[0].Groups[1].Value -ne 'Success' })
+	# After a successful -match, the automatic $Matches holds the groups; $Matches[1] is the first ( ).
 	$FailedNames = @($Failed | ForEach-Object {
 			if ($_.Line -match 'Path=\{([^}]*)\}') { $Matches[1] }
 			elseif ($_.Line -match 'Name=\{([^}]*)\}') { $Matches[1] }
@@ -89,6 +95,8 @@ function Invoke-AutomationTests
 	Write-Output "$($Launch.Label) ($Filter): $($Completed.Count) run, $Passed passed, $($Failed.Count) failed, editor exit code $ExitDisplay"
 	Write-Lines 'Failed tests' $FailedNames
 
+	# The checks run from the most basic (did it finish at all?) to the most specific, so the message
+	# names the first thing that went wrong.
 	if ($TimedOut)
 	{
 		Fail-Verify "the tests did not finish within $TimeoutMinutes minutes."

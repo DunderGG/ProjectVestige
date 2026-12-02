@@ -35,6 +35,9 @@ function Resolve-EngineRoot([string]$Explicit, [string]$Uproject)
 		Stop-Verify "-EngineRoot '$Explicit' has no Engine\Build\BatchFiles\Build.bat. Pass the folder that contains Engine."
 	}
 
+	# The engine version comes from the .uproject's EngineAssociation. ConvertFrom-Json turns the JSON
+	# text into an object whose fields read like properties. -LiteralPath takes the path as written,
+	# with no wildcard meaning for [ or *.
 	$Version = '5.8'
 	if (Test-Path -LiteralPath $Uproject)
 	{
@@ -45,6 +48,8 @@ function Resolve-EngineRoot([string]$Explicit, [string]$Uproject)
 		}
 	}
 
+	# Every place the engine might be, in the order they're tried, keyed by a description for the
+	# error message. $env:NAME reads an environment variable.
 	$Tried = @()
 	$Candidates = [ordered]@{}
 	$Candidates['UE_ROOT environment variable'] = $env:UE_ROOT
@@ -64,10 +69,13 @@ function Resolve-EngineRoot([string]$Explicit, [string]$Uproject)
 		}
 	}
 
+	# HKCU: and HKLM: are the registry, browsed like drives. -ErrorAction SilentlyContinue makes a
+	# missing key give $null instead of an error.
 	$Candidates['registry engine list'] = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -Name $Version -ErrorAction SilentlyContinue).$Version
 	$Candidates['registry install entry'] = (Get-ItemProperty -Path "HKLM:\SOFTWARE\EpicGames\Unreal Engine\$Version" -Name InstalledDirectory -ErrorAction SilentlyContinue).InstalledDirectory
 	$Candidates['default install folder'] = "C:\Program Files\Epic Games\UE_$Version"
 
+	# The first candidate that has Build.bat wins. `return` inside a loop leaves the function.
 	foreach ($Source in $Candidates.Keys)
 	{
 		if (Test-EngineRoot $Candidates[$Source])
@@ -88,6 +96,8 @@ function Get-EngineBuildIdentity([string]$Path)
 		Stop-Verify "Engine build identity not found: $BuildVersionPath"
 	}
 
+	# -ErrorAction Stop makes a failed read throw, so the catch sees it. Many commands only print a
+	# warning-like error and carry on unless told to stop.
 	try
 	{
 		$BuildVersionHash = (Get-FileHash -LiteralPath $BuildVersionPath -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()

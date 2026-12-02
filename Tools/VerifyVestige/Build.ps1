@@ -19,11 +19,19 @@ function Invoke-TargetBuild
 		[string]$Log
 	)
 
+	# $RunManifest is a hashtable, which is passed like a pointer: the caller sees these changes to its
+	# contents (assigning a new hashtable to $RunManifest here would not reach the caller).
 	$RunManifest.Counts.BuildTargetsRun++
 	$RunManifest.Logs[$Label] = Get-RelativeRunPath $RunDir $Log
+	# Run Build.bat (& is the call operator). `2>&1` merges its error stream into its normal output, and
+	# Out-File writes all of it to the log instead of the console. $LASTEXITCODE then holds Build.bat's
+	# exit code, and must be read straight away, before another program replaces it.
 	& $BuildBat $Target Win64 $Configuration "-Project=$Uproject" -WaitMutex 2>&1 | Out-File -FilePath $Log -Encoding utf8
 	$BuildExitCode = $LASTEXITCODE
 
+	# Select-String is grep: it returns the log lines matching a regex, each with its match groups.
+	# UnrealBuildTool ends with "Result: Succeeded" or "Result: Failed". Only warnings in
+	# Source\Vestige count, since the engine's own aren't ours to fix.
 	$ResultMatch = Select-String -Path $Log -Pattern '^\s*Result:\s*(\w+)' | Select-Object -Last 1
 	$BuildResult = if ($ResultMatch) { $ResultMatch.Matches[0].Groups[1].Value } else { 'Unknown' }
 	$Errors = @(Select-String -Path $Log -Pattern '(: (fatal )?error\b|^\s*error:)' | ForEach-Object { $_.Line } | Sort-Object -Unique)

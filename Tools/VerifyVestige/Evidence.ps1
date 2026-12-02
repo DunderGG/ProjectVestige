@@ -30,6 +30,10 @@ function Test-GeneratedVerificationPath([string]$Path)
 	return $false
 }
 
+# Runs git and returns its output lines as strings. `&` is the call operator: it runs a program or
+# script whose name is in a variable or quoted. `@Arguments` is "splatting": it passes each array item
+# as a separate argument, like expanding a parameter pack. `2>$null` discards git's error stream.
+# External programs don't throw on failure; their exit code lands in the automatic $LASTEXITCODE.
 function Invoke-GitLines([string]$ProjectRoot, [string[]]$Arguments)
 {
 	$Output = @(& git -C $ProjectRoot @Arguments 2>$null)
@@ -50,6 +54,7 @@ function Get-InputFingerprint([string]$ProjectRoot)
 	$UntrackedPaths = @(Invoke-GitLines $ProjectRoot @('ls-files', '--others', '--exclude-standard'))
 	$IgnoredPaths = @(Invoke-GitLines $ProjectRoot @('ls-files', '--others', '--ignored', '--exclude-standard'))
 
+	# A hashtable used as a set: keys are the input paths, so a path listed twice counts once.
 	$RelevantPaths = @{}
 	foreach ($Path in @($HeadPaths) + @($IndexedPaths) + @($UntrackedPaths) + @($IgnoredPaths))
 	{
@@ -59,6 +64,9 @@ function Get-InputFingerprint([string]$ProjectRoot)
 		}
 	}
 
+	# `git ls-files --stage` lines are "<mode> <hash> <stage><TAB><path>"; the staged hash is what makes
+	# a staged-but-reverted edit count. `+=` on an array copies it into a new, longer array: fine for
+	# a few thousand items, slow for millions.
 	$RelevantIndexEntries = @()
 	foreach ($Entry in $IndexEntries)
 	{
@@ -73,6 +81,8 @@ function Get-InputFingerprint([string]$ProjectRoot)
 		}
 	}
 
+	# One text listing every input in a fixed (case-sensitive) order, then a SHA-256 of that text:
+	# the same files with the same contents always give the same fingerprint.
 	$CanonicalParts = @()
 	$CanonicalParts += 'index:'
 	$CanonicalParts += @($RelevantIndexEntries | Sort-Object -CaseSensitive)
@@ -97,6 +107,7 @@ function Get-InputFingerprint([string]$ProjectRoot)
 		}
 	}
 
+	# PowerShell can call any .NET class directly; these are the same calls C# would make.
 	$Payload = [System.Text.Encoding]::UTF8.GetBytes(($CanonicalParts -join "`n"))
 	$Sha256 = [System.Security.Cryptography.SHA256]::Create()
 	try
@@ -118,6 +129,8 @@ function Get-InputFingerprint([string]$ProjectRoot)
 
 function Get-CurrentHead([string]$ProjectRoot)
 {
+	# The @(...) matters: a function returning a one-item array hands back the item itself, so without
+	# it [0] would index into the hash string and give its first character.
 	try
 	{
 		return @(Invoke-GitLines $ProjectRoot @('rev-parse', 'HEAD'))[0]
@@ -131,6 +144,7 @@ function Get-CurrentHead([string]$ProjectRoot)
 # The gates a run passes: what was built and which tests ran. Evidence counts only for the same gates.
 function New-GateDescription($RunParameters)
 {
+	# An if/elseif chain used as an expression: its value is the branch that ran.
 	$GateType = if ($RunParameters.BuildOnly) { 'BuildOnly' }
 		elseif ($RunParameters.Game) { 'GameTests' }
 		elseif ($RunParameters.Filter -eq 'Vestige') { 'FullSuite' }
@@ -174,6 +188,7 @@ function Test-RunParameterMatch($EvidenceParameters, $RequestedParameters, $Requ
 # Returns Match (the manifest's Path and Data) or a Reason naming the closest thing that didn't match.
 function Find-CurrentEvidence([string]$TaskRoot, $Fingerprint, $RequestedGate, $EngineRoot, $EngineBuildIdentity, $RequestedParameters)
 {
+	# Every <run>\manifest.json under the task folder. Only successful runs can be evidence.
 	$ManifestFiles = @()
 	if (Test-Path -LiteralPath $TaskRoot -PathType Container)
 	{
@@ -202,6 +217,8 @@ function Find-CurrentEvidence([string]$TaskRoot, $Fingerprint, $RequestedGate, $
 		}
 	}
 
+	# Three nested filters, each kept separately so the "no match" message can say how close it came:
+	# same inputs, then also the same gates, then also the same engine build and timeout.
 	$InputMatches = @()
 	$GateMatches = @()
 	$ToolchainMatches = @()
@@ -228,6 +245,7 @@ function Find-CurrentEvidence([string]$TaskRoot, $Fingerprint, $RequestedGate, $
 		}
 	}
 
+	# [pscustomobject]@{...} makes a small object with named fields, like an anonymous struct.
 	if ($ToolchainMatches.Count -gt 0)
 	{
 		return [pscustomobject]@{
