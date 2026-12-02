@@ -16,7 +16,7 @@ Each script's header comment has its full options.
 
 ## Voice tools setup
 
-The voice tools need an NVIDIA graphics card with about 5 GB of its memory free (a run peaked at 4.4 GB as PyTorch counts it, about 0.4 GB more as the driver counts it; only one model is loaded at a time) and about 10 GB of disk for the models. They run in their own Python, so PyTorch stays out of the system one. Install PyTorch first, from PyTorch's CUDA index, or pip installs the build without graphics card support:
+The voice tools need an NVIDIA graphics card with about 5 GB of its memory free (a run peaked at 4.4 GiB as PyTorch counts it, `peak_vram_gb` in `report.json`; only one model is loaded at a time) and about 10 GB of disk for the models. They run in their own Python, so PyTorch stays out of the system one. Install PyTorch first, from PyTorch's CUDA index, or pip installs the build without graphics card support:
 
 ```powershell
 py install 3.12
