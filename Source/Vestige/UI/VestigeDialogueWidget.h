@@ -108,7 +108,7 @@ private:
 	void StopFollowingInputMethod();
 
 	/** Rebuilds the hint when the device whose keys it names changes. Bound to Common Input's OnInputMethodChangedNative. */
-	void HandleInputMethodChanged(ECommonInputType InputType);
+	void UpdateHintDevice(ECommonInputType InputType);
 
 	/** The talk ended: lets go of the component and pops the box. Bound to its OnConversationEnded. */
 	void CloseBox();

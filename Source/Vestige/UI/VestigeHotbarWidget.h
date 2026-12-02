@@ -88,7 +88,7 @@ private:
 	void FollowPawn(APawn* OldPawn, APawn* NewPawn);
 
 	/** Rebuilds the keys when the device changes. Bound to Common Input's OnInputMethodChangedNative. */
-	void HandleInputMethodChanged(ECommonInputType InputType);
+	void UpdateHintDevice(ECommonInputType InputType);
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UHorizontalBox> SlotRow;

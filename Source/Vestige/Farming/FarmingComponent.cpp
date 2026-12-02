@@ -95,13 +95,13 @@ void UFarmingComponent::FollowInventory()
 		Inventory = NewInventory;
 		if (NewInventory)
 		{
-			NewInventory->OnItemInHandChanged.AddUObject(this, &UFarmingComponent::HandleItemInHandChanged);
+			NewInventory->OnItemInHandChanged.AddUObject(this, &UFarmingComponent::RefreshToolInHand);
 		}
 	}
-	HandleItemInHandChanged();
+	RefreshToolInHand();
 }
 
-void UFarmingComponent::HandleItemInHandChanged()
+void UFarmingComponent::RefreshToolInHand()
 {
 	const UVestigeToolData* Tool = GetCurrentTool();
 	UpdateGrantedTool();

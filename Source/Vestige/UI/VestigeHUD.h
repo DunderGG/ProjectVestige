@@ -218,7 +218,7 @@ private:
 	 * Rebuilds the key hints and the prompt when the device whose keys they name changes. Bound to Common Input's
 	 * OnInputMethodChangedNative, which also fires with an unchanged type; that rebuilds nothing.
 	 */
-	void HandleInputMethodChanged(ECommonInputType InputType);
+	void UpdateHintDevice(ECommonInputType InputType);
 
 	/**
 	 * Shows the message FeedbackResponses gives Report, if it isn't empty, and plays its sound, if it has one; logs a warning for

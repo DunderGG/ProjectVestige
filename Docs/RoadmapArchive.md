@@ -106,6 +106,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Fix the headless commands in the editor scripts' docstrings (14 matching examples, `EditorScripts/*.py`). All use Command Prompt from the repository root and expand to quoted absolute project and script paths with forward slashes. A scratch commandlet confirmed that Unreal accepts both paths and preserves a script argument. The executable Python and existing flags are unchanged (code review of the payout tick, 2026-11-30, completed 2026-12-01).
 - [x] Name the failing wave in the duration and channel asserts of `Vestige.Audio.TheMorningSoundsAreShortRetainedOneShots` (`Source/Vestige/Tests/VestigeAudioTests.cpp`), as its null check already does with the path (code review of the morning sounds import, 2026-11-28)
 - [x] Make `EditorScripts/SetUpMoneyLine.py` save `WBP_Money` and `WBP_Hud` only when a run changed them (`save_loaded_asset(..., True)` or a check), instead of compiling and saving both on every run (code review of the payout tick, 2026-11-29)
+- [x] Rename the two event handlers named for when they run, `UFarmingComponent::HandleItemInHandChanged` and `AVestigeHUD::HandleInputMethodChanged`, for what they do ([CodingGuidelines.md, section 2.3](CodingGuidelines.md#23-case-and-wording)), in a small commit of its own (code review of the contamination slice, 2026-11-22)
 
 ## 4. Milestone 2: vertical slice
 
