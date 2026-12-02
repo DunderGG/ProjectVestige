@@ -1,6 +1,6 @@
 # VerifyVestige
 
-The modules of [`Tools/Verify-Vestige.ps1`](../Verify-Vestige.ps1), the script that builds Vestige, runs its automation tests and records the result as evidence. Run the entry script, never these files: each one only defines functions, and the entry script loads them all and calls them in order.
+The modules of [`Tools/Verify-Vestige.ps1`](../Verify-Vestige.ps1), the script that verifies a change: it builds Vestige, runs its automation tests and records the result as evidence. Run the entry script, never these files: each one only defines functions, and the entry script loads them all and calls them in order.
 
 This page is the walkthrough for someone who knows C++ but not PowerShell. The code's comments explain each block and each piece of PowerShell syntax where it first matters; this page gives the big picture.
 
