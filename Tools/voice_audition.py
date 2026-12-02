@@ -1,0 +1,364 @@
+# Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""
+Voice audition with Qwen3-TTS, a text-to-speech model that runs on this PC's graphics card: makes a
+voice for each character from a written description, reads that character's lines with it, and checks
+every clip's words with Whisper (voice_word_check.py). The clips are for listening and choosing voices,
+not game audio: an AI voice in the game needs @DunderGG's yes and its licensing records first
+(Docs/Systems/14-Audio.md).
+
+Two passes. The design pass (the VoiceDesign model) makes a reference clip per character from the
+character's description, then each line from the description plus a delivery hint. The clone pass (the
+Base model) reads each line again in the voice of the character's saved reference clip, which keeps one
+voice across lines. A seed per clip makes a rerun repeat it.
+
+The cast sheet is a JSON file of characters, each with an id, a seed, a description, a reference line
+and the lines to read (format in Tools/README.md). It quotes the game's dialogue, which is a spoiler, so
+it lives under the ignored Saved/ folder, not in the repository. The sheet, the models and any reference
+clips are all checked before a model loads.
+
+Run it from the project folder with the voice tools' Python (setup in Tools/README.md):
+    C:\\Tools\\qwen3-tts\\.venv\\Scripts\\python.exe Tools/voice_audition.py
+    ... --voices <file>     the cast sheet (default Saved/VoiceAudition/voices.json)
+    ... --out <folder>      where the clips, report.json and report.md go (default Saved/VoiceAudition/out)
+    ... --only Grower       only these characters (ids from the cast sheet)
+    ... --skip-design       reuse the reference clips already in --out and only clone
+    ... --skip-clone        only the design pass
+    ... --no-word-check     skip the Whisper check
+
+Exit codes: 0 no clip was flagged (or the word check was skipped), 1 a clip was flagged (listen to it in
+words.md), 2 the cast sheet, a model or a reference clip is missing or malformed, 3 the run itself failed
+(the error is printed above).
+"""
+
+import argparse
+import gc
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+import voice_word_check
+from voice_word_check import EXIT_FLAGGED, EXIT_PASSED, InputError
+
+# NumPy, soundfile, PyTorch and qwen-tts are imported in the functions that use them, after the inputs
+# are checked: a run with the wrong Python then fails with exit 3, and the checks run with any Python.
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
+DEFAULT_VOICES = voice_word_check.PROJECT / "Saved" / "VoiceAudition" / "voices.json"
+HUB = voice_word_check.MODELS / "hub"
+DESIGN_MODEL = ("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", "5ecdb67327fd37bb2e042aab12ff7391903235d3")
+BASE_MODEL = ("Qwen/Qwen3-TTS-12Hz-1.7B-Base", "fd4b254389122332181a7c3db7f27e918eec64e3")
+
+CODEC_HZ = 12.5
+SILENCE_DBFS = -40.0
+FRAME_SECONDS = 0.02
+CLONE_SEED_OFFSET = 100
+CAP_CHARACTERS_PER_SECOND = 8
+CAP_EXTRA_SECONDS = 6
+HIT_CAP_FRACTION = 0.95
+FILE_NAME_PART = re.compile(r"[A-Za-z0-9_-]+")
+LINE_TEXT_FIELDS = ["hint", "text", "source"]
+
+
+def snapshot(model):
+    """The pinned revision's folder in the Hugging Face cache under VESTIGE_VOICE_MODELS."""
+    repo, revision = model
+    path = HUB / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
+    if not path.is_dir():
+        raise InputError(f"no {repo} revision {revision} in {HUB}; Tools/README.md says how to download it")
+    return path
+
+
+def missing_text(entry, fields):
+    return [field for field in fields if not isinstance(entry.get(field), str) or not entry[field].strip()]
+
+
+def line_problems(label, number, line):
+    if not isinstance(line, dict):
+        return [f"{label} line {number} isn't an object"]
+    problems = [f"{label} line {number} needs a {field}" for field in missing_text(line, LINE_TEXT_FIELDS)]
+    if not FILE_NAME_PART.fullmatch(str(line.get("mood", ""))):
+        problems.append(f"{label} line {number} needs a mood of letters, digits, _ or -")
+    return problems
+
+
+def character_problems(number, character):
+    if not isinstance(character, dict):
+        return [f"character {number} isn't an object"]
+    label = character["id"] if isinstance(character.get("id"), str) else f"character {number}"
+    problems = [f"{label} needs a description"] if missing_text(character, ["description"]) else []
+    if not FILE_NAME_PART.fullmatch(str(character.get("id", ""))):
+        problems.append(f"{label} needs an id of letters, digits, _ or -")
+    if not isinstance(character.get("seed"), int) or isinstance(character.get("seed"), bool):
+        problems.append(f"{label} needs a whole-number seed")
+    reference = character.get("reference")
+    if not isinstance(reference, dict) or missing_text(reference, ["text", "source"]):
+        problems.append(f"{label} needs a reference with a text and a source")
+    lines = character.get("lines")
+    if not isinstance(lines, list):
+        return problems + [f"{label} needs a list of lines"]
+    for line_number, line in enumerate(lines, start=1):
+        problems += line_problems(label, line_number, line)
+    return problems
+
+
+def read_cast_sheet(path, only):
+    """Reads and checks the cast sheet; returns it and the characters to audition. Raises InputError."""
+    sheet = voice_word_check.read_json(path, "cast sheet")
+    if not isinstance(sheet, dict) or not isinstance(sheet.get("characters"), list) or not sheet["characters"]:
+        raise InputError(f"{path} needs a list of characters")
+    problems = [f"needs a {field}" for field in missing_text(sheet, ["language"])]
+    for number, character in enumerate(sheet["characters"], start=1):
+        problems += character_problems(number, character)
+    if problems:
+        raise InputError(f"{path}: " + "; ".join(problems))
+    ids = [character["id"] for character in sheet["characters"]]
+    duplicates = sorted({voice for voice in ids if ids.count(voice) > 1})
+    if duplicates:
+        raise InputError(f"{path} has more than one character with the id {', '.join(duplicates)}")
+    unknown = sorted(set(only or []) - set(ids))
+    if unknown:
+        raise InputError(f"--only names characters that aren't in {path}: {', '.join(unknown)}")
+    return sheet, [character for character in sheet["characters"] if not only or character["id"] in only]
+
+
+def reference_path(out_dir, voice):
+    return out_dir / f"{voice}_0_reference.wav"
+
+
+def check_inputs(args):
+    """Checks everything the run needs before any model loads; returns the sheet and the characters."""
+    if args.skip_design and args.skip_clone:
+        raise InputError("--skip-design with --skip-clone makes nothing")
+    sheet, characters = read_cast_sheet(args.voices, args.only)
+    if not args.skip_design:
+        snapshot(DESIGN_MODEL)
+    if not args.skip_clone:
+        snapshot(BASE_MODEL)
+    if not args.no_word_check:
+        voice_word_check.require_model(voice_word_check.WHISPER_DIR)
+    if args.skip_design:
+        missing = [str(reference_path(args.out, character["id"])) for character in characters if not reference_path(args.out, character["id"]).is_file()]
+        if missing:
+            raise InputError(f"no reference clips {', '.join(missing)}; run the design pass first")
+    return sheet, characters
+
+
+def max_tokens_for(text):
+    """A generous length cap (about 8 characters a second plus 6 s) that still stops a runaway clip."""
+    return int(CODEC_HZ * (len(text) / CAP_CHARACTERS_PER_SECOND + CAP_EXTRA_SECONDS))
+
+
+def to_dbfs(value):
+    import numpy as np
+
+    return round(20.0 * float(np.log10(max(value, 1e-9))), 1)
+
+
+def measure(wav, sample_rate):
+    import numpy as np
+
+    wav = np.asarray(wav, dtype=np.float32).reshape(-1)
+    if wav.size == 0:
+        return {"seconds": 0.0, "peak_dbfs": None, "rms_dbfs": None, "voiced_fraction": 0.0, "lead_silence_s": None, "tail_silence_s": None}
+    frame = max(1, int(FRAME_SECONDS * sample_rate))
+    count = wav.size // frame
+    frame_rms = np.sqrt(np.mean(wav[: count * frame].reshape(count, frame) ** 2, axis=1))
+    voiced = frame_rms > 10 ** (SILENCE_DBFS / 20)
+    voiced_frames = np.flatnonzero(voiced)
+    return {
+        "seconds": round(wav.size / sample_rate, 2),
+        "peak_dbfs": to_dbfs(float(np.max(np.abs(wav)))),
+        "rms_dbfs": to_dbfs(float(np.sqrt(np.mean(wav ** 2)))),
+        "voiced_fraction": round(float(voiced.mean()) if count else 0.0, 2),
+        "lead_silence_s": round(voiced_frames[0] * FRAME_SECONDS, 2) if voiced_frames.size else None,
+        "tail_silence_s": round((count - 1 - voiced_frames[-1]) * FRAME_SECONDS, 2) if voiced_frames.size else None,
+    }
+
+
+def timed(call, seed, **kwargs):
+    import torch
+
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.cuda.synchronize()
+    start = time.perf_counter()
+    wavs, sample_rate = call(**kwargs)
+    torch.cuda.synchronize()
+    return wavs[0], sample_rate, time.perf_counter() - start
+
+
+def save(path, wav, sample_rate):
+    import numpy as np
+    import soundfile
+
+    soundfile.write(str(path), np.clip(np.asarray(wav, dtype=np.float32).reshape(-1), -1.0, 1.0), sample_rate, subtype="PCM_16")
+
+
+def load(model):
+    import torch
+    from qwen_tts import Qwen3TTSModel
+
+    path = snapshot(model)
+    torch.cuda.reset_peak_memory_stats()
+    start = time.perf_counter()
+    tts = Qwen3TTSModel.from_pretrained(str(path), device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
+    return tts, time.perf_counter() - start
+
+
+def free_gpu_memory():
+    """Returns a dropped model's memory to the graphics card; the caller deletes its own references first."""
+    import torch
+
+    gc.collect()
+    torch.cuda.empty_cache()
+
+
+def pass_stats(load_s):
+    import torch
+
+    return {"load_s": round(load_s, 1), "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 2 ** 30, 2)}
+
+
+def record(report, clip, path, wav, sample_rate, seconds, cap):
+    stats = measure(wav, sample_rate)
+    audio_s = stats["seconds"]
+    report["clips"].append({
+        **clip,
+        "file": path.name,
+        "generate_s": round(seconds, 2),
+        "real_time_factor": round(seconds / audio_s, 2) if audio_s else None,
+        "max_new_tokens": cap,
+        "hit_cap": audio_s >= HIT_CAP_FRACTION * cap / CODEC_HZ,
+        **stats,
+    })
+    print(f"  {path.name}: {audio_s:.2f} s of audio in {seconds:.2f} s, peak {stats['peak_dbfs']} dBFS", flush=True)
+
+
+def design_pass(sheet, characters, out_dir, report):
+    tts, load_s = load(DESIGN_MODEL)
+    for character in characters:
+        voice = character["id"]
+        print(f"[design] {voice}", flush=True)
+        reference = character["reference"]
+        cap = max_tokens_for(reference["text"])
+        wav, sample_rate, seconds = timed(tts.generate_voice_design, character["seed"], text=reference["text"], instruct=character["description"], language=sheet["language"], max_new_tokens=cap)
+        path = reference_path(out_dir, voice)
+        save(path, wav, sample_rate)
+        clip = {"voice": voice, "kind": "reference", "mood": "neutral", "text": reference["text"], "source": reference["source"], "seed": character["seed"]}
+        record(report, clip, path, wav, sample_rate, seconds, cap)
+        for index, line in enumerate(character["lines"], start=1):
+            seed = character["seed"] + index
+            cap = max_tokens_for(line["text"])
+            instruct = f"{character['description']} Delivery: {line['hint']}"
+            wav, sample_rate, seconds = timed(tts.generate_voice_design, seed, text=line["text"], instruct=instruct, language=sheet["language"], max_new_tokens=cap)
+            path = out_dir / f"{voice}_{index}_{line['mood']}_design.wav"
+            save(path, wav, sample_rate)
+            clip = {"voice": voice, "kind": "design", "mood": line["mood"], "text": line["text"], "source": line["source"], "seed": seed}
+            record(report, clip, path, wav, sample_rate, seconds, cap)
+    report["passes"]["design"] = pass_stats(load_s)
+    del tts
+    free_gpu_memory()
+
+
+def clone_character(tts, sheet, character, reference, out_dir, report):
+    voice = character["id"]
+    prompt = tts.create_voice_clone_prompt(ref_audio=reference, ref_text=character["reference"]["text"], x_vector_only_mode=False)
+    for index, line in enumerate(character["lines"], start=1):
+        seed = character["seed"] + CLONE_SEED_OFFSET + index
+        cap = max_tokens_for(line["text"])
+        wav, sample_rate, seconds = timed(tts.generate_voice_clone, seed, text=line["text"], language=sheet["language"], voice_clone_prompt=prompt, max_new_tokens=cap)
+        path = out_dir / f"{voice}_{index}_{line['mood']}_clone.wav"
+        save(path, wav, sample_rate)
+        clip = {"voice": voice, "kind": "clone", "mood": line["mood"], "text": line["text"], "source": line["source"], "seed": seed}
+        record(report, clip, path, wav, sample_rate, seconds, cap)
+
+
+def clone_pass(sheet, characters, out_dir, report):
+    """Clones from the saved reference clips, so a run with --skip-design clones from the same input."""
+    references = load_references(characters, out_dir)
+    tts, load_s = load(BASE_MODEL)
+    for character in characters:
+        print(f"[clone] {character['id']}", flush=True)
+        clone_character(tts, sheet, character, references[character["id"]], out_dir, report)
+    report["passes"]["clone"] = pass_stats(load_s)
+    del tts
+    free_gpu_memory()
+
+
+def load_references(characters, out_dir):
+    import soundfile
+
+    references = {}
+    for character in characters:
+        wav, sample_rate = soundfile.read(str(reference_path(out_dir, character["id"])), dtype="float32")
+        references[character["id"]] = (wav, sample_rate)
+    return references
+
+
+def write_markdown(report, path):
+    passes = ", ".join(f"{name} load {stats['load_s']} s, peak VRAM {stats['peak_vram_gb']} GB" for name, stats in report["passes"].items())
+    flagged = report.get("word_check", {}).get("flagged", [])
+    lines = [
+        "# Voice audition",
+        "",
+        "Not game audio. Contains spoilers: keep it out of the devlog.",
+        "",
+        f"GPU: {report['gpu']}. Passes: {passes}. Word check: " + (f"{len(flagged)} flagged (words.md)." if "word_check" in report else "not run."),
+        "",
+        "| File | Mood | Audio s | Gen s | RTF | Peak dBFS | Voiced | Hit cap | WER |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for clip in report["clips"]:
+        wer = "" if "wer" not in clip else f"{clip['wer']}" + (" FLAGGED" if clip["file"] in flagged else "")
+        lines.append(f"| {clip['file']} | {clip['mood']} | {clip['seconds']} | {clip['generate_s']} | {clip['real_time_factor']} | {clip['peak_dbfs']} | {clip['voiced_fraction']} | {'YES' if clip['hit_cap'] else ''} | {wer} |")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_reports(report, out_dir):
+    (out_dir / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_markdown(report, out_dir / "report.md")
+
+
+def audition(args):
+    sheet, characters = check_inputs(args)
+    import torch
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    stale_words = args.out / "words.md"
+    if stale_words.is_file():
+        stale_words.unlink()
+    report = {"gpu": torch.cuda.get_device_name(0), "torch": torch.__version__, "passes": {}, "clips": []}
+    total_start = time.perf_counter()
+    if not args.skip_design:
+        design_pass(sheet, characters, args.out, report)
+    if not args.skip_clone:
+        clone_pass(sheet, characters, args.out, report)
+    report["total_s"] = round(time.perf_counter() - total_start, 1)
+    write_reports(report, args.out)
+    print(f"Made {len(report['clips'])} clips in {report['total_s']} s in {args.out}", flush=True)
+    if args.no_word_check:
+        return EXIT_PASSED
+    flagged = voice_word_check.check_folder(args.out)
+    write_markdown(voice_word_check.read_json(args.out / "report.json", "report"), args.out / "report.md")
+    return EXIT_FLAGGED if flagged else EXIT_PASSED
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Audition character voices with Qwen3-TTS and check their words with Whisper.")
+    parser.add_argument("--voices", type=Path, default=DEFAULT_VOICES, help="Cast sheet (JSON)")
+    parser.add_argument("--out", type=Path, default=voice_word_check.DEFAULT_OUT, help="Output folder")
+    parser.add_argument("--only", nargs="*", help="Character ids to audition (default: all)")
+    parser.add_argument("--skip-design", action="store_true", help="Reuse the reference clips in --out and only clone")
+    parser.add_argument("--skip-clone", action="store_true", help="Only run the design pass")
+    parser.add_argument("--no-word-check", action="store_true", help="Skip the Whisper word check")
+    args = parser.parse_args()
+    return voice_word_check.run(lambda: audition(args), "voice_audition")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
