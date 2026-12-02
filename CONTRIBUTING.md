@@ -233,7 +233,7 @@ For each third-party file:
 - Add it to the third-party list in [CREDITS.md](CREDITS.md#third-party) with the same details, and keep any license or attribution file the license requires next to it.
 - If you're not sure the license allows a commercial game, don't submit it; ask in an issue first.
 
-**AI-generated material** (images, and 3D models from text-to-3D or image-to-3D tools) is treated like third-party material: say which tool made it and what you gave it, and make sure the tool's terms allow use in a commercial game. Never submit anything generated from, or imitating, someone else's protected work. The maintainer may decline AI-generated material whose origin is unclear.
+**AI-generated material** (images, 3D models from text-to-3D or image-to-3D tools, and sounds, music and voices from generative audio tools) is treated like third-party material: say which tool and model made it and what you gave it, and make sure the tool's and the model's terms allow use in a commercial game. AI-generated sounds, music and voices also need the maintainer's yes first ([section 6](#6-contributing-audio)). Never submit anything generated from, or imitating, someone else's protected work, and never a voice cloned from, or made to imitate, a real person's voice. The maintainer may decline AI-generated material whose origin is unclear.
 
 Never submit code or assets ripped from other games.
 

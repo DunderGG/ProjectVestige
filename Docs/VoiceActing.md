@@ -223,6 +223,7 @@ What a person listens for, per character:
 - **Identity:** do the clones all sound like the same person, and like the reference?
 - **Delivery:** does each line's mood come across? Is the pace natural?
 - **Pronunciation:** names, made-up words, numbers.
+- **Likeness:** it doesn't sound like a known person (an actor, a singer, someone from the news); see [section 13](#13-licensing-and-ethics).
 - **Faults:** clicks, breaths in odd places, a metallic sound, words run together, an ending cut off (see `hit_cap`), long silences (see `lead_silence_s` and `tail_silence_s`).
 
 The clips are at different loudness (`rms_dbfs` in `report.json` shows by how much), and no tool matches their loudness yet. Compare voices at a similar volume, turning the louder one down, so a louder voice doesn't sound better just for being louder.
@@ -265,6 +266,8 @@ What a change to the cast sheet remakes:
 - **The tool isn't chosen for the game.** @DunderGG approved installing Qwen3-TTS for local auditions (2026-12-02). Choosing it for the game's voices still needs his yes.
 - **The output needs clearance of its own.** A model's license is not by itself permission to ship what it makes. Before any generated voice is committed or put in the game: @DunderGG's yes, a check that the clips can be published under the assets' CC BY-NC-SA 4.0 and sold in builds, the tool and model recorded in [CREDITS.md](../CREDITS.md) and in [LICENSING.md](../LICENSING.md)'s path table, and the AI voices declared in each store's AI disclosure. Until then clips stay in `Saved/`.
 - **No real voices.** Voices are designed from descriptions only. Never clone a recording of a real person, never describe a voice as a real person's, and never use a recording found online as a reference. [CONTRIBUTING.md, section 11](../CONTRIBUTING.md#11-licensing-and-credit) forbids anything generated from, or imitating, someone else's protected work.
+- **Copyright of the output.** Purely AI-made audio may not be protected by copyright (the US Copyright Office's 2025 report on AI and copyrightability), so publishing the clips under CC BY-NC-SA 4.0 may not stop others reusing them. This is on the lawyer's list in [LICENSING.md, "Still to check"](../LICENSING.md#still-to-check).
+- **Resemblance to real voices.** A voice designed from a description can still sound like a real person, because the models' training data isn't public. The listening check ([section 11](#11-listening-and-choosing-a-voice)) includes "doesn't sound like a known person"; a voice that does is redesigned, not shipped.
 - **People who record.** If a person ever records a line, their consent is recorded in `LICENSING.md` and `CREDITS.md` with the tool (the roadmap item's licensing gate), and the recording is contributed material under [CONTRIBUTING.md](../CONTRIBUTING.md). Cloning a consenting person's recording would change the rule above and needs @DunderGG's yes first.
 
 ## 14. Spoilers
