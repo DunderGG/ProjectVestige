@@ -16,6 +16,14 @@ success only when a previous successful run matches the current relevant inputs 
 The last line starts with VERIFY:. The exit code is 0 for successful verification (or matching
 evidence), 1 for failed verification/no matching evidence, and 2 when verification is stopped.
 
+This file holds the switches and the order of the steps. The steps live in modules beside it that
+it dot-sources, which count as verification inputs like this file:
+  Verify-Vestige.Common.ps1    printing, Stop-Verify (exit 2) and Fail-Verify (exit 1), the switch checks
+  Verify-Vestige.Engine.ps1    finding the engine install and hashing its Build.version
+  Verify-Vestige.Evidence.ps1  the input fingerprint, the gates, the run manifest and the evidence lookup
+  Verify-Vestige.Build.ps1     building one target with Build.bat and summarizing its log
+  Verify-Vestige.Tests.ps1     running the editor or game tests and summarizing their log
+
 .PARAMETER Task
 A short name used as the parent folder for run evidence (letters, digits, - and _).
 
@@ -79,432 +87,66 @@ param(
 	[switch]$EvidenceOnly
 )
 
-$MaxLinesShown = 15
+foreach ($ModuleName in @('Common', 'Engine', 'Evidence', 'Build', 'Tests'))
+{
+	$ModulePath = Join-Path $PSScriptRoot "Verify-Vestige.$ModuleName.ps1"
+	if (-not (Test-Path -LiteralPath $ModulePath -PathType Leaf))
+	{
+		Write-Output "VERIFY: stopped, module not found: $ModulePath"
+		exit 2
+	}
+	try
+	{
+		. $ModulePath
+	}
+	catch
+	{
+		Write-Output "VERIFY: stopped, could not load module ${ModulePath}: $($_.Exception.Message -replace '\s*\r?\n\s*', ' ')"
+		exit 2
+	}
+}
+
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $Uproject = Join-Path $ProjectRoot 'Vestige.uproject'
 $TaskRoot = Join-Path $ProjectRoot "Saved\AgentWork\$Task"
-
-function Write-Lines([string]$Title, $Lines)
-{
-	$Lines = @($Lines)
-	if ($Lines.Count -eq 0)
-	{
-		return
-	}
-	Write-Output "${Title}:"
-	$Lines | Select-Object -First $MaxLinesShown | ForEach-Object { Write-Output "  $($_.ToString().Trim())" }
-	if ($Lines.Count -gt $MaxLinesShown)
-	{
-		Write-Output "  ... and $($Lines.Count - $MaxLinesShown) more in the log"
-	}
+$HasGameConfiguration = $PSBoundParameters.ContainsKey('GameConfiguration')
+$RunParameters = [ordered]@{
+	Task = $Task
+	Filter = $Filter
+	BuildOnly = [bool]$BuildOnly
+	Game = [bool]$Game
+	GameTarget = [bool]$GameTarget
+	GameConfiguration = $GameConfiguration
+	EngineRoot = $EngineRoot
+	TestTimeoutMinutes = $TestTimeoutMinutes
+	EvidenceOnly = [bool]$EvidenceOnly
 }
+$Gate = New-GateDescription $RunParameters
 
-function Test-VerificationInputPath([string]$Path)
-{
-	$NormalizedPath = $Path.Replace('\', '/')
-	return ($NormalizedPath -eq 'Vestige.uproject') -or
-		($NormalizedPath -eq 'Tools/Verify-Vestige.ps1') -or
-		($NormalizedPath -match '^(Source|Config|Content|Plugins|Build)/')
-}
-
-function Test-GeneratedVerificationPath([string]$Path)
-{
-	$GeneratedDirectoryNames = @('Binaries', 'Intermediate', 'Saved', 'DerivedDataCache', '.git', '.vs')
-	$PathParts = $Path.Replace('\', '/').Split('/')
-	foreach ($PathPart in $PathParts)
-	{
-		if ($GeneratedDirectoryNames -contains $PathPart)
-		{
-			return $true
-		}
-	}
-	return $false
-}
-
-function Invoke-GitLines([string[]]$Arguments)
-{
-	$Output = @(& git -C $ProjectRoot @Arguments 2>$null)
-	if ($LASTEXITCODE -ne 0)
-	{
-		throw "git $($Arguments -join ' ') failed while fingerprinting verification inputs."
-	}
-	return @($Output | ForEach-Object { [string]$_ })
-}
-
-function Get-InputFingerprint
-{
-	$HeadPaths = @(Invoke-GitLines @('ls-tree', '-r', '--name-only', 'HEAD'))
-	$IndexEntries = @(Invoke-GitLines @('ls-files', '--stage'))
-	$IndexedPaths = @(Invoke-GitLines @('ls-files', '--cached'))
-	$UntrackedPaths = @(Invoke-GitLines @('ls-files', '--others', '--exclude-standard'))
-	$IgnoredPaths = @(Invoke-GitLines @('ls-files', '--others', '--ignored', '--exclude-standard'))
-
-	$RelevantPaths = @{}
-	foreach ($Path in @($HeadPaths) + @($IndexedPaths) + @($UntrackedPaths) + @($IgnoredPaths))
-	{
-		if ((Test-VerificationInputPath $Path) -and -not (Test-GeneratedVerificationPath $Path))
-		{
-			$RelevantPaths[$Path.Replace('\', '/')] = $true
-		}
-	}
-
-	$RelevantIndexEntries = @()
-	foreach ($Entry in $IndexEntries)
-	{
-		$TabIndex = $Entry.IndexOf("`t")
-		if ($TabIndex -ge 0)
-		{
-			$EntryPath = $Entry.Substring($TabIndex + 1).Replace('\', '/')
-			if ((Test-VerificationInputPath $EntryPath) -and -not (Test-GeneratedVerificationPath $EntryPath))
-			{
-				$RelevantIndexEntries += $Entry
-			}
-		}
-	}
-
-	$CanonicalParts = @()
-	$CanonicalParts += 'index:'
-	$CanonicalParts += @($RelevantIndexEntries | Sort-Object -CaseSensitive)
-	foreach ($Path in @($RelevantPaths.Keys | Sort-Object -CaseSensitive))
-	{
-		$FullPath = Join-Path $ProjectRoot $Path.Replace('/', '\')
-		if (Test-Path -LiteralPath $FullPath -PathType Leaf -ErrorAction Stop)
-		{
-			$FileHash = (
-				Get-FileHash -LiteralPath $FullPath -Algorithm SHA256 -ErrorAction Stop
-			).Hash.ToLowerInvariant()
-			$CanonicalParts += "worktree:$Path|file|$FileHash"
-		}
-		elseif (Test-Path -LiteralPath $FullPath -PathType Container -ErrorAction Stop)
-		{
-			$SubmoduleHead = @(Invoke-GitLines @('-C', $FullPath, 'rev-parse', 'HEAD'))[0]
-			$CanonicalParts += "worktree:$Path|directory|$SubmoduleHead"
-		}
-		else
-		{
-			$CanonicalParts += "worktree:$Path|missing"
-		}
-	}
-
-	$Payload = [System.Text.Encoding]::UTF8.GetBytes(($CanonicalParts -join "`n"))
-	$Sha256 = [System.Security.Cryptography.SHA256]::Create()
-	try
-	{
-		$Digest = $Sha256.ComputeHash($Payload)
-		$Fingerprint = ([System.BitConverter]::ToString($Digest)).Replace('-', '').ToLowerInvariant()
-	}
-	finally
-	{
-		$Sha256.Dispose()
-	}
-
-	return [ordered]@{
-		Algorithm = 'SHA-256'
-		Value = $Fingerprint
-		InputCount = $RelevantPaths.Count
-	}
-}
-
-function Get-CurrentHead
-{
-	try
-	{
-		return (Invoke-GitLines @('rev-parse', 'HEAD'))[0]
-	}
-	catch
-	{
-		return $null
-	}
-}
-
-function New-GateDescription
-{
-	$GateType = if ($BuildOnly) { 'BuildOnly' }
-		elseif ($Game) { 'GameTests' }
-		elseif ($Filter -eq 'Vestige') { 'FullSuite' }
-		else { 'FilteredEditorTests' }
-
-	return [ordered]@{
-		Type = $GateType
-		BuildOnly = [bool]$BuildOnly
-		Filter = if ($BuildOnly) { $null } else { $Filter }
-		Game = [bool]$Game
-		GameTarget = [bool]$GameTarget
-		GameConfiguration = if ($GameTarget) { $GameConfiguration } else { $null }
-	}
-}
-
-function Test-GateMatch($EvidenceGate, $RequestedGate)
-{
-	return ($EvidenceGate.Type -eq $RequestedGate.Type) -and
-		([bool]$EvidenceGate.BuildOnly -eq [bool]$RequestedGate.BuildOnly) -and
-		($EvidenceGate.Filter -eq $RequestedGate.Filter) -and
-		([bool]$EvidenceGate.Game -eq [bool]$RequestedGate.Game) -and
-		([bool]$EvidenceGate.GameTarget -eq [bool]$RequestedGate.GameTarget) -and
-		($EvidenceGate.GameConfiguration -eq $RequestedGate.GameConfiguration)
-}
-
-function Test-RunParameterMatch($EvidenceParameters, $RequestedParameters, $RequestedGate)
-{
-	if ($null -eq $EvidenceParameters)
-	{
-		return $false
-	}
-
-	if (-not $RequestedGate.BuildOnly)
-	{
-		return [int]$EvidenceParameters.TestTimeoutMinutes -eq [int]$RequestedParameters.TestTimeoutMinutes
-	}
-	return $true
-}
-
-function Get-RunParameters
-{
-	return [ordered]@{
-		Task = $Task
-		Filter = $Filter
-		BuildOnly = [bool]$BuildOnly
-		Game = [bool]$Game
-		GameTarget = [bool]$GameTarget
-		GameConfiguration = $GameConfiguration
-		EngineRoot = $EngineRoot
-		TestTimeoutMinutes = $TestTimeoutMinutes
-		EvidenceOnly = [bool]$EvidenceOnly
-	}
-}
-
-function Find-CurrentEvidence($Fingerprint, $RequestedGate, $EngineRoot, $EngineBuildIdentity, $RequestedParameters)
-{
-	$ManifestFiles = @()
-	if (Test-Path -LiteralPath $TaskRoot -PathType Container)
-	{
-		$ManifestFiles = @(Get-ChildItem -LiteralPath $TaskRoot -Directory -ErrorAction SilentlyContinue |
-			ForEach-Object { Join-Path $_.FullName 'manifest.json' } |
-			Where-Object { Test-Path -LiteralPath $_ -PathType Leaf })
-	}
-
-	$SuccessfulManifests = @()
-	foreach ($ManifestFile in $ManifestFiles)
-	{
-		try
-		{
-			$Manifest = Get-Content -LiteralPath $ManifestFile -Raw | ConvertFrom-Json
-			if ($Manifest.Status -eq 'Success')
-			{
-				$SuccessfulManifests += [pscustomobject]@{
-					Path = $ManifestFile
-					Data = $Manifest
-				}
-			}
-		}
-		catch
-		{
-			# An incomplete or malformed record is not evidence.
-		}
-	}
-
-	$InputMatches = @()
-	$GateMatches = @()
-	$ToolchainMatches = @()
-	foreach ($Evidence in $SuccessfulManifests)
-	{
-		$EvidenceFingerprint = $Evidence.Data.InputFingerprint.Value
-		if ($EvidenceFingerprint -eq $Fingerprint.Value)
-		{
-			$InputMatches += $Evidence
-			if (Test-GateMatch $Evidence.Data.Gates $RequestedGate)
-			{
-				$GateMatches += $Evidence
-				$EvidenceEngineRoot = [string]$Evidence.Data.ResolvedEngineRoot
-				$EvidenceBuildAlgorithm = [string]$Evidence.Data.EngineBuildIdentity.Algorithm
-				$EvidenceBuildIdentity = [string]$Evidence.Data.EngineBuildIdentity.Value
-				if (($EvidenceEngineRoot -ieq $EngineRoot) -and
-					($EvidenceBuildAlgorithm -eq $EngineBuildIdentity.Algorithm) -and
-					($EvidenceBuildIdentity -eq $EngineBuildIdentity.Value) -and
-					(Test-RunParameterMatch $Evidence.Data.Parameters $RequestedParameters $RequestedGate))
-				{
-					$ToolchainMatches += $Evidence
-				}
-			}
-		}
-	}
-
-	if ($ToolchainMatches.Count -gt 0)
-	{
-		return [pscustomobject]@{
-			Match = ($ToolchainMatches | Sort-Object { $_.Data.StartedAtUtc } -Descending | Select-Object -First 1)
-			Reason = $null
-		}
-	}
-	if ($SuccessfulManifests.Count -eq 0)
-	{
-		return [pscustomobject]@{ Match = $null; Reason = 'no successful prior evidence was found' }
-	}
-	if ($InputMatches.Count -eq 0)
-	{
-		return [pscustomobject]@{ Match = $null; Reason = 'prior successful evidence exists, but relevant verification inputs have changed' }
-	}
-	if ($GateMatches.Count -eq 0)
-	{
-		return [pscustomobject]@{ Match = $null; Reason = 'prior successful evidence exists for different verification gates' }
-	}
-	return [pscustomobject]@{ Match = $null; Reason = 'prior successful evidence exists for a different toolchain or run parameters' }
-}
-
-function Test-EngineRoot([string]$Candidate)
-{
-	return (-not [string]::IsNullOrWhiteSpace($Candidate)) -and
-		(Test-Path -LiteralPath (Join-Path $Candidate 'Engine\Build\BatchFiles\Build.bat'))
-}
-
-# Finds the engine: -EngineRoot, UE_ROOT, the launcher's install list, the registry, the default folder.
-function Resolve-EngineRoot([string]$Explicit)
-{
-	if ($Explicit)
-	{
-		if (Test-EngineRoot $Explicit)
-		{
-			return $Explicit
-		}
-		Stop-Verify "-EngineRoot '$Explicit' has no Engine\Build\BatchFiles\Build.bat. Pass the folder that contains Engine."
-	}
-
-	$Version = '5.8'
-	if (Test-Path -LiteralPath $Uproject)
-	{
-		$Association = (Get-Content -LiteralPath $Uproject -Raw | ConvertFrom-Json).EngineAssociation
-		if ($Association -match '^\d+\.\d+$')
-		{
-			$Version = $Association
-		}
-	}
-
-	$Tried = @()
-	$Candidates = [ordered]@{}
-	$Candidates['UE_ROOT environment variable'] = $env:UE_ROOT
-
-	$LauncherList = Join-Path $env:ProgramData 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
-	if (Test-Path -LiteralPath $LauncherList)
-	{
-		try
-		{
-			$Installed = (Get-Content -LiteralPath $LauncherList -Raw | ConvertFrom-Json).InstallationList |
-				Where-Object { $_.AppName -eq "UE_$Version" } | Select-Object -First 1
-			$Candidates['Epic launcher install list'] = $Installed.InstallLocation
-		}
-		catch
-		{
-			$Tried += "the Epic launcher install list (unreadable: $LauncherList)"
-		}
-	}
-
-	$Candidates['registry engine list'] = (Get-ItemProperty -Path 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -Name $Version -ErrorAction SilentlyContinue).$Version
-	$Candidates['registry install entry'] = (Get-ItemProperty -Path "HKLM:\SOFTWARE\EpicGames\Unreal Engine\$Version" -Name InstalledDirectory -ErrorAction SilentlyContinue).InstalledDirectory
-	$Candidates['default install folder'] = "C:\Program Files\Epic Games\UE_$Version"
-
-	foreach ($Source in $Candidates.Keys)
-	{
-		if (Test-EngineRoot $Candidates[$Source])
-		{
-			return $Candidates[$Source]
-		}
-		$Tried += "$Source ($(if ($Candidates[$Source]) { $Candidates[$Source] } else { 'not set' }))"
-	}
-	Stop-Verify "Unreal Engine $Version not found. Tried: $($Tried -join '; '). Pass -EngineRoot <folder that contains Engine> or set UE_ROOT."
-}
-
-function Get-NormalizedEngineRoot([string]$Path)
-{
-	$FullPath = [System.IO.Path]::GetFullPath($Path)
-	$RootPath = [System.IO.Path]::GetPathRoot($FullPath)
-	if ($FullPath.Length -gt $RootPath.Length)
-	{
-		$FullPath = $FullPath.TrimEnd('\', '/')
-	}
-	return $FullPath
-}
-
-function Get-EngineBuildIdentity([string]$Path)
-{
-	$BuildVersionPath = Join-Path $Path 'Engine\Build\Build.version'
-	if (-not (Test-Path -LiteralPath $BuildVersionPath -PathType Leaf))
-	{
-		Stop-Verify "Engine build identity not found: $BuildVersionPath"
-	}
-
-	try
-	{
-		$BuildVersionHash = (Get-FileHash -LiteralPath $BuildVersionPath -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
-	}
-	catch
-	{
-		Stop-Verify "Could not read engine build identity '$BuildVersionPath': $($_.Exception.Message)"
-	}
-
-	return [ordered]@{
-		Algorithm = 'SHA-256'
-		Value = $BuildVersionHash
-	}
-}
-
-function Stop-Verify([string]$Reason)
-{
-	$Exception = [System.InvalidOperationException]::new($Reason)
-	$Exception.Data['VerifyStatus'] = 'Stopped'
-	$Exception.Data['VerifyReason'] = $Reason
-	throw $Exception
-}
-
-function Fail-Verify([string]$Summary)
-{
-	$Exception = [System.InvalidOperationException]::new($Summary)
-	$Exception.Data['VerifyStatus'] = 'Failure'
-	$Exception.Data['VerifySummary'] = $Summary
-	throw $Exception
-}
-
-function Get-RelativeRunPath([string]$Path)
-{
-	return $Path.Substring($RunDir.Length).TrimStart('\', '/').Replace('\', '/')
-}
-
-function Save-RunManifest
-{
-	$TemporaryManifest = "$ManifestPath.tmp"
-	$Json = ConvertTo-Json -InputObject $RunManifest -Depth 10
-	[System.IO.File]::WriteAllText($TemporaryManifest, $Json, [System.Text.UTF8Encoding]::new($false))
-	Move-Item -LiteralPath $TemporaryManifest -Destination $ManifestPath -Force
-}
-
-$Gate = New-GateDescription
 if ($EvidenceOnly)
 {
-	if ($Game -and $Filter -eq 'Vestige')
+	$SwitchProblem = Get-SwitchProblem $RunParameters $HasGameConfiguration -Brief
+	if ($SwitchProblem)
 	{
-		Write-Output 'VERIFY: stopped, -Game needs -Filter Vestige.<Area> (for example Vestige.BagInput).'
-		exit 2
-	}
-	if ($PSBoundParameters.ContainsKey('GameConfiguration') -and -not $GameTarget)
-	{
-		Write-Output 'VERIFY: stopped, -GameConfiguration needs -GameTarget.'
+		Write-Output "VERIFY: stopped, $SwitchProblem"
 		exit 2
 	}
 
 	try
 	{
-		$CurrentFingerprint = Get-InputFingerprint
-		$ResolvedEngineRoot = Get-NormalizedEngineRoot (Resolve-EngineRoot $EngineRoot)
+		$CurrentFingerprint = Get-InputFingerprint $ProjectRoot
+		$ResolvedEngineRoot = Resolve-EngineRoot $EngineRoot $Uproject
 		$EngineBuildIdentity = Get-EngineBuildIdentity $ResolvedEngineRoot
 		$EvidenceResult = Find-CurrentEvidence `
+			$TaskRoot `
 			$CurrentFingerprint `
 			$Gate `
 			$ResolvedEngineRoot `
 			$EngineBuildIdentity `
-			(Get-RunParameters)
+			$RunParameters
 		if ($EvidenceResult.Match)
 		{
-			$MatchedManifest = $EvidenceResult.Match.Path
-			$MatchedRunDir = Split-Path -Parent $MatchedManifest
+			$MatchedRunDir = Split-Path -Parent $EvidenceResult.Match.Path
 			Write-Output "VERIFY: EVIDENCE, current successful run $($EvidenceResult.Match.Data.RunId) matches requested gates and current inputs. Logs: $MatchedRunDir"
 			exit 0
 		}
@@ -534,8 +176,8 @@ $RunManifest = [ordered]@{
 	ExitCode = $null
 	StartedAtUtc = [DateTime]::UtcNow.ToString('o')
 	EndedAtUtc = $null
-	Head = Get-CurrentHead
-	Parameters = Get-RunParameters
+	Head = Get-CurrentHead $ProjectRoot
+	Parameters = $RunParameters
 	Gates = $Gate
 	Counts = [ordered]@{
 		BuildTargetsRun = 0
@@ -554,22 +196,18 @@ try
 {
 	New-Item -ItemType Directory -Force -Path $TaskRoot | Out-Null
 	New-Item -ItemType Directory -Path $RunDir | Out-Null
-	Save-RunManifest
+	Save-RunManifest $RunManifest $ManifestPath
 
-	$RunManifest.InputFingerprint = Get-InputFingerprint
-	Save-RunManifest
+	$RunManifest.InputFingerprint = Get-InputFingerprint $ProjectRoot
+	Save-RunManifest $RunManifest $ManifestPath
 
-	if ($Game -and $Filter -eq 'Vestige')
+	$SwitchProblem = Get-SwitchProblem $RunParameters $HasGameConfiguration
+	if ($SwitchProblem)
 	{
-		Stop-Verify '-Game needs -Filter Vestige.<Area> (for example Vestige.BagInput): an unfiltered game run would run every editor-suite test in the live game.'
-	}
-	if ($PSBoundParameters.ContainsKey('GameConfiguration') -and -not $GameTarget)
-	{
-		Stop-Verify '-GameConfiguration needs -GameTarget.'
+		Stop-Verify $SwitchProblem
 	}
 
-	$ResolvedEngineRoot = Resolve-EngineRoot $EngineRoot
-	$ResolvedEngineRoot = Get-NormalizedEngineRoot $ResolvedEngineRoot
+	$ResolvedEngineRoot = Resolve-EngineRoot $EngineRoot $Uproject
 	$RunManifest.ResolvedEngineRoot = $ResolvedEngineRoot
 	$RunManifest.EngineBuildIdentity = Get-EngineBuildIdentity $ResolvedEngineRoot
 	$BuildBat = Join-Path $ResolvedEngineRoot 'Engine\Build\BatchFiles\Build.bat'
@@ -590,38 +228,14 @@ try
 		Stop-Verify "UnrealEditor is running (process $($RunningEditors[0].Id)). Close it first: a build and a test run can't share the project with an open editor."
 	}
 
-	# Builds one target and prints its summary line, errors and our warnings. Output goes to a file.
-	function Invoke-TargetBuild([string]$Label, [string]$Target, [string]$Configuration, [string]$Log)
-	{
-		$RunManifest.Counts.BuildTargetsRun++
-		$RunManifest.Logs[$Label] = Get-RelativeRunPath $Log
-		& $BuildBat $Target Win64 $Configuration "-Project=$Uproject" -WaitMutex 2>&1 | Out-File -FilePath $Log -Encoding utf8
-		$BuildExitCode = $LASTEXITCODE
-
-		$ResultMatch = Select-String -Path $Log -Pattern '^\s*Result:\s*(\w+)' | Select-Object -Last 1
-		$BuildResult = if ($ResultMatch) { $ResultMatch.Matches[0].Groups[1].Value } else { 'Unknown' }
-		$Errors = @(Select-String -Path $Log -Pattern '(: (fatal )?error\b|^\s*error:)' | ForEach-Object { $_.Line } | Sort-Object -Unique)
-		$OwnWarnings = @(Select-String -Path $Log -Pattern ': warning\b' |
-			Where-Object { $_.Line -match 'Source[\\/]Vestige[\\/]' } |
-			ForEach-Object { $_.Line } | Sort-Object -Unique)
-
-		Write-Output "${Label}: $BuildResult (exit code $BuildExitCode), $($OwnWarnings.Count) warning(s) in Source\Vestige"
-		Write-Lines "$Label errors" $Errors
-		Write-Lines 'Warnings in our code' $OwnWarnings
-
-		if (($BuildResult -ne 'Succeeded') -or ($BuildExitCode -ne 0))
-		{
-			Fail-Verify "the $Target $Configuration build did not succeed."
-		}
-	}
-
-	$GameTargetNote = if ($GameTarget) { " (with game target $GameConfiguration)" } else { '' }
-	Invoke-TargetBuild 'Build' 'VestigeEditor' 'Development' $BuildLog
+	Invoke-TargetBuild -RunManifest $RunManifest -RunDir $RunDir -BuildBat $BuildBat -Uproject $Uproject `
+		-Label 'Build' -Target 'VestigeEditor' -Configuration 'Development' -Log $BuildLog
 
 	# The packaged game's target has no WITH_EDITOR, so it catches editor-only code outside its guard.
 	if ($GameTarget)
 	{
-		Invoke-TargetBuild "Game target ($GameConfiguration)" 'Vestige' $GameConfiguration $GameTargetLog
+		Invoke-TargetBuild -RunManifest $RunManifest -RunDir $RunDir -BuildBat $BuildBat -Uproject $Uproject `
+			-Label "Game target ($GameConfiguration)" -Target 'Vestige' -Configuration $GameConfiguration -Log $GameTargetLog
 	}
 	if ($BuildOnly)
 	{
@@ -629,86 +243,16 @@ try
 	}
 	else
 	{
-		if ($Game)
-		{
-			# Keep the user's saves safe by placing the game's Saved folder under this unique run directory.
-			$UserDir = Join-Path $RunDir 'user'
-			$TestArguments = "`"$Uproject`" /Game/Maps/L_Farm -game -RenderOffScreen -nosound -unattended -nopause -nosplash -userdir=`"$UserDir`" -ExecCmds=`"Automation RunTests $Filter; Quit`" -testexit=`"Automation Test Queue Empty`" -abslog=`"$TestLog`""
-			$TestExecutable = $EditorExe
-			$TestLabel = 'Game tests'
-		}
-		else
-		{
-			$TestArguments = "`"$Uproject`" -ExecCmds=`"Automation RunTests $Filter; Quit`" -unattended -nopause -nullrhi -nosplash -testexit=`"Automation Test Queue Empty`" -abslog=`"$TestLog`""
-			$TestExecutable = $EditorCmd
-			$TestLabel = 'Tests'
-		}
-		$RunManifest.Logs.Tests = Get-RelativeRunPath $TestLog
-		$TestProcess = Start-Process -FilePath $TestExecutable -ArgumentList $TestArguments -PassThru -WindowStyle Hidden
-		$null = $TestProcess.Handle
-		$TimedOut = $false
-		if (-not $TestProcess.WaitForExit($TestTimeoutMinutes * 60 * 1000))
-		{
-			$TimedOut = $true
-			Stop-Process -Id $TestProcess.Id -Force
-		}
-
-		$EditorExitCode = if ($TimedOut) { $null } else { $TestProcess.ExitCode }
-		$Completed = @()
-		if (Test-Path -LiteralPath $TestLog)
-		{
-			$Completed = @(Select-String -Path $TestLog -Pattern 'Test Completed\. Result=\{(\w+)\}')
-		}
-		$Failed = @($Completed | Where-Object { $_.Matches[0].Groups[1].Value -ne 'Success' })
-		$FailedNames = @($Failed | ForEach-Object {
-				if ($_.Line -match 'Path=\{([^}]*)\}') { $Matches[1] }
-				elseif ($_.Line -match 'Name=\{([^}]*)\}') { $Matches[1] }
-				else { $_.Line }
-			})
-		$Passed = $Completed.Count - $Failed.Count
-		$RunManifest.Counts.TestsRun = $Completed.Count
-		$RunManifest.Counts.TestsPassed = $Passed
-		$RunManifest.Counts.TestsFailed = $Failed.Count
-		$FinishedMatch = if (Test-Path -LiteralPath $TestLog) {
-			Select-String -Path $TestLog -Pattern 'TEST COMPLETE\. EXIT CODE:\s*(-?\d+)' | Select-Object -Last 1
-		}
-		$LoggedExitCode = if ($FinishedMatch) { [int]$FinishedMatch.Matches[0].Groups[1].Value } else { $null }
-		$ExitDisplay = if ($null -ne $LoggedExitCode) { $LoggedExitCode } else { 'not logged' }
-
-		Write-Output "$TestLabel ($Filter): $($Completed.Count) run, $Passed passed, $($Failed.Count) failed, editor exit code $ExitDisplay"
-		Write-Lines 'Failed tests' $FailedNames
-
-		if ($TimedOut)
-		{
-			Fail-Verify "the tests did not finish within $TestTimeoutMinutes minutes."
-		}
-		if ($null -eq $LoggedExitCode)
-		{
-			Fail-Verify 'the test run did not finish normally (no TEST COMPLETE line in the log; the editor probably crashed).'
-		}
-		if ($Completed.Count -eq 0)
-		{
-			Fail-Verify 'no test result was logged (does the filter match a test?).'
-		}
-		if ($Failed.Count -gt 0)
-		{
-			Fail-Verify "$($Failed.Count) test(s) failed."
-		}
-		if (($LoggedExitCode -ne 0) -or ($EditorExitCode -ne 0))
-		{
-			Fail-Verify "the editor ended with exit code $LoggedExitCode (process exit code $EditorExitCode)."
-		}
-
-		$RunManifest.Result = "$Passed test(s) passed"
+		Invoke-AutomationTests -RunManifest $RunManifest -RunDir $RunDir -Uproject $Uproject `
+			-EditorCmd $EditorCmd -EditorExe $EditorExe -Filter $Filter -Game ([bool]$Game) `
+			-TestLog $TestLog -TimeoutMinutes $TestTimeoutMinutes
 	}
 
-	$FinalFingerprint = Get-InputFingerprint
-	if ($FinalFingerprint.Value -ne $RunManifest.InputFingerprint.Value)
+	if ((Get-InputFingerprint $ProjectRoot).Value -ne $RunManifest.InputFingerprint.Value)
 	{
 		Fail-Verify 'verification inputs changed while the run was in progress.'
 	}
-	$FinalEngineBuildIdentity = Get-EngineBuildIdentity $ResolvedEngineRoot
-	if ($FinalEngineBuildIdentity.Value -ne $RunManifest.EngineBuildIdentity.Value)
+	if ((Get-EngineBuildIdentity $ResolvedEngineRoot).Value -ne $RunManifest.EngineBuildIdentity.Value)
 	{
 		Fail-Verify 'the Unreal Engine build identity changed while verification was in progress.'
 	}
@@ -733,14 +277,8 @@ catch
 		$RunManifest.Result = 'Failed'
 		$RunManifest.FailureReason = $CaughtError.Message
 		$ExitCode = 1
-		if ($CaughtError.Data['VerifySummary'])
-		{
-			Write-Output "VERIFY: FAILED, $($CaughtError.Data['VerifySummary']) Logs: $RunDir"
-		}
-		else
-		{
-			Write-Output "VERIFY: FAILED, $($CaughtError.Message) Logs: $RunDir"
-		}
+		$FailureSummary = if ($CaughtError.Data['VerifySummary']) { $CaughtError.Data['VerifySummary'] } else { $CaughtError.Message }
+		Write-Output "VERIFY: FAILED, $FailureSummary Logs: $RunDir"
 	}
 }
 finally
@@ -749,7 +287,7 @@ finally
 	$RunManifest.EndedAtUtc = [DateTime]::UtcNow.ToString('o')
 	try
 	{
-		Save-RunManifest
+		Save-RunManifest $RunManifest $ManifestPath
 	}
 	catch
 	{
@@ -763,13 +301,13 @@ finally
 
 if ($ExitCode -eq 0)
 {
+	$GameTargetNote = if ($GameTarget) { " (with game target $GameConfiguration)" } else { '' }
 	if ($BuildOnly)
 	{
-		Write-Output "VERIFY: OK, build succeeded$(if ($GameTarget) { " (with game target $GameConfiguration)" } else { '' }), tests not run (-BuildOnly). Logs: $RunDir"
+		Write-Output "VERIFY: OK, build succeeded$GameTargetNote, tests not run (-BuildOnly). Logs: $RunDir"
 	}
 	else
 	{
-		$GameTargetNote = if ($GameTarget) { " (with game target $GameConfiguration)" } else { '' }
 		Write-Output "VERIFY: OK, build succeeded$GameTargetNote and $($RunManifest.Counts.TestsPassed) test(s) passed. Logs: $RunDir"
 	}
 }
