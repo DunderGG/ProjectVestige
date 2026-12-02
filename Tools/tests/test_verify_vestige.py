@@ -22,6 +22,8 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         self.script = self.project_root / "Tools" / "Verify-Vestige.ps1"
         self.script.parent.mkdir()
         shutil.copyfile(VERIFY_SCRIPT, self.script)
+        for module in VERIFY_SCRIPT.parent.glob("Verify-Vestige.*.ps1"):
+            shutil.copyfile(module, self.script.parent / module.name)
         for directory in ("Source", "Config", "Content", "Build", "Docs"):
             (self.project_root / directory).mkdir()
         (self.project_root / "Vestige.uproject").write_text(
@@ -399,6 +401,45 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         self.assertEqual(changed_ignored_input.returncode, 1, changed_ignored_input.stdout)
         self.assertIn("inputs have changed", changed_ignored_input.stdout)
 
+    def test_module_change_invalidates_evidence(self):
+        engine_root, _ = self.create_fake_engine("Succeeded")
+
+        def lookup():
+            return self.run_verify("-EvidenceOnly", "-EngineRoot", str(engine_root))
+
+        initial = lookup()
+        fingerprint = re.search(
+            r"input fingerprint: ([0-9a-f]{64})", initial.stdout
+        ).group(1)
+        self.make_success_manifest(fingerprint, engine_root)
+        self.assertEqual(lookup().returncode, 0)
+
+        module = self.script.parent / "Verify-Vestige.Common.ps1"
+        with module.open("a", encoding="utf-8") as module_file:
+            module_file.write("# A changed module.\n")
+        changed_module = lookup()
+        self.assertEqual(changed_module.returncode, 1, changed_module.stdout)
+        self.assertIn("inputs have changed", changed_module.stdout)
+
+    def test_missing_module_stops(self):
+        (self.script.parent / "Verify-Vestige.Tests.ps1").unlink()
+        missing = self.run_verify("-EvidenceOnly")
+        self.assertEqual(missing.returncode, 2, missing.stdout + missing.stderr)
+        self.assertIn("VERIFY: stopped, module not found:", missing.stdout)
+
+    def test_module_that_cannot_load_stops(self):
+        (self.script.parent / "Verify-Vestige.Tests.ps1").write_text(
+            "function Broken {\n", encoding="utf-8"
+        )
+        broken = self.run_verify("-EvidenceOnly")
+        self.assertEqual(broken.returncode, 2, broken.stdout + broken.stderr)
+        self.assertTrue(
+            broken.stdout.strip().splitlines()[-1].startswith(
+                "VERIFY: stopped, could not load"
+            ),
+            broken.stdout,
+        )
+
     def test_evidence_lookup_fails_closed_when_input_enumeration_fails(self):
         engine_root, build_script = self.create_fake_engine("Succeeded")
         initial = self.run_verify(
@@ -470,6 +511,9 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
 
         success_directory, successful_manifest = manifests["Success"]
         self.assertEqual(successful_manifest["ExitCode"], 0)
+        self.assertEqual(
+            successful_manifest["Head"], self.git("rev-parse", "HEAD").stdout.strip()
+        )
         self.assertIn("Build succeeded", successful_manifest["Result"])
         self.assertEqual(
             successful_manifest["InputFingerprint"]["Algorithm"], "SHA-256"
