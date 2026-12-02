@@ -13,7 +13,7 @@ class UAudioComponent;
 class USoundWave;
 class UVestigeClockSubsystem;
 
-/** Place once in the farm map to play independently timed breezes and bird calls between sunrise and sunset. */
+/** Place once in the farm map to play breezes around the clock and independently timed bird calls during daylight. */
 UCLASS()
 class AVestigeFarmAmbience : public AActor
 {
@@ -34,8 +34,9 @@ private:
 
 	void HandleMinuteStarted(int32 Minute);
 	void HandleNewDayFinished(int32 Day);
-	void RefreshDaylight();
-	void StopDaytime();
+	void ScheduleFirstWind();
+	void RefreshBirds();
+	void StopBirds();
 	void PlayWind();
 	void PlayBird();
 
@@ -61,5 +62,5 @@ private:
 	FTimerHandle BirdTimer;
 	int32 LastWindIndex = INDEX_NONE;
 	int32 LastBirdIndex = INDEX_NONE;
-	bool bDaytimeActive = false;
+	bool bBirdsActive = false;
 };
