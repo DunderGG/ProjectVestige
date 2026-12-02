@@ -23,6 +23,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | `S_Shop_InsufficientFunds` | A purchase refused for money (`Shop.NotEnoughMoney`) | Quieter and lower, settling down; no alarm or buzz | Script-made. Listening check passed 2026-11-28 |
 | `S_Feedback_ActionRefused` | Empty watering can (`Water.CanEmpty`), full bag (`Inventory.Full`), seeds needing empty tilled soil (`Farm.CantPlant`), out-of-season seed (`Farm.OutOfSeason`), or unsuitable contamination (`Farm.NeedsContamination`, `Farm.TooContaminated`) | Two low, closely spaced pulses with a short decay | Plays with the failure message. An empty can reports once per hold, and a tile refusal reports on the initial press. Listening check pending |
 | `MSS_Money_CountTick` | One tick per change of the Coins line's number as it counts the bin's payout up (at most one every 60 ms, the last always), played by `WBP_Money` (`CountTickSound`), never by a feedback row | A short, light coin clink, a little different each time; not a jackpot; heard through the morning bell but under it | Four takes of a real coin clink with its ring (265 to 400 ms, ringing out into silence, up to eight overlapping at the fastest ticks), from syncopika's CC0 recording, picked without repeats at a random pitch. Listening check passed |
+| `S_Ambience_Wind_01`–`03`, `S_Ambience_Robin_01`–`07` | Daylight in `L_Farm` | Soft passing breezes and occasional robin calls, with quiet gaps | Three cuts of Borgory's CC0 wind and seven phrases from naturenotesuk's CC0 robin. The two pools play at independent intervals and skip the last take. In-game listening check pending |
 
 ## Todo
 
@@ -32,7 +33,6 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Sprinkler | Start, stop and a soft repeating spray or tick | Quiet; shared concurrency so many sprinklers don't build a wall of sound | Water and equipment | |
 | Footsteps | Walking on field soil, grass and the farmhouse floor | Quiet and varied; surfaces only where the map has them; under the actions in level | Footsteps and movement | |
 | Jump and land | Jumping and landing | Subtle; only if they stay useful | Footsteps and movement | |
-| Day ambience | Daytime on the farm | A low bed: soft wind, sparse birds and insects as one-shots, not a busy loop | World ambience | |
 | Night ambience | Night on the farm | Calmer and darker than the day, not louder | World ambience | |
 | Night wind-down | Going to bed | Gentle; only if the sleep sequence feels abrupt without it | World ambience | |
 | Interact | Using something, and an invalid target, where the prompt or message isn't enough | Soft confirmation | Farming and interaction cues | |
