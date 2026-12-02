@@ -138,12 +138,12 @@ private:
 
 	/**
 	 * Listens to the inventory on the owner's player state now, if it isn't the one listened to already, then catches up
-	 * with the hand (HandleItemInHandChanged). Called at BeginPlay, when the controller changes and on each press.
+	 * with the hand (RefreshToolInHand). Called at BeginPlay, when the controller changes and on each press.
 	 */
 	void FollowInventory();
 
 	/** The item in hand changed: updates the grants, and broadcasts OnToolChanged if the tool in hand changed. */
-	void HandleItemInHandChanged();
+	void RefreshToolInHand();
 
 	/**
 	 * Makes the grants match the ability system the owner reaches now: the harvest, given again only when that changes, and

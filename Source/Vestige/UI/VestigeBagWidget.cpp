@@ -91,7 +91,7 @@ void UVestigeBagWidget::NativeOnActivated()
 		if (UCommonInputSubsystem* InputMethod = UCommonInputSubsystem::Get(Controller->GetLocalPlayer()))
 		{
 			HintDevice = VestigeKeyHints::GetHintDevice(InputMethod->GetCurrentInputType());
-			InputMethod->OnInputMethodChangedNative.AddUObject(this, &UVestigeBagWidget::HandleInputMethodChanged);
+			InputMethod->OnInputMethodChangedNative.AddUObject(this, &UVestigeBagWidget::UpdateHintDevice);
 		}
 	}
 
@@ -403,7 +403,7 @@ void UVestigeBagWidget::HandleSlotDragCancelled(int32 SlotIndex)
 	RefreshPickMarks();
 }
 
-void UVestigeBagWidget::HandleInputMethodChanged(ECommonInputType InputType)
+void UVestigeBagWidget::UpdateHintDevice(ECommonInputType InputType)
 {
 	const EVestigeHintDevice NewDevice = VestigeKeyHints::GetHintDevice(InputType);
 	if (NewDevice == HintDevice)

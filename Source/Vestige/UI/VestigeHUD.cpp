@@ -294,11 +294,11 @@ void AVestigeHUD::FollowInputMethod()
 	if (UCommonInputSubsystem* CurrentInputMethod = InputMethod.Get())
 	{
 		HintDevice = VestigeKeyHints::GetHintDevice(CurrentInputMethod->GetCurrentInputType());
-		CurrentInputMethod->OnInputMethodChangedNative.AddUObject(this, &AVestigeHUD::HandleInputMethodChanged);
+		CurrentInputMethod->OnInputMethodChangedNative.AddUObject(this, &AVestigeHUD::UpdateHintDevice);
 	}
 }
 
-void AVestigeHUD::HandleInputMethodChanged(ECommonInputType InputType)
+void AVestigeHUD::UpdateHintDevice(ECommonInputType InputType)
 {
 	const EVestigeHintDevice NewDevice = VestigeKeyHints::GetHintDevice(InputType);
 	if (NewDevice == HintDevice)

@@ -37,7 +37,7 @@ void UVestigeHotbarWidget::NativeConstruct()
 		if (UCommonInputSubsystem* Input = InputMethod.Get())
 		{
 			HintDevice = VestigeKeyHints::GetHintDevice(Input->GetCurrentInputType());
-			Input->OnInputMethodChangedNative.AddUObject(this, &UVestigeHotbarWidget::HandleInputMethodChanged);
+			Input->OnInputMethodChangedNative.AddUObject(this, &UVestigeHotbarWidget::UpdateHintDevice);
 		}
 		Controller->OnPossessedPawnChanged.AddDynamic(this, &UVestigeHotbarWidget::FollowPawn);
 		Farmer = Cast<AVestigePlayerCharacter>(Controller->GetPawn());
@@ -213,7 +213,7 @@ void UVestigeHotbarWidget::FollowPawn(APawn* OldPawn, APawn* NewPawn)
 	RefreshSlots();
 }
 
-void UVestigeHotbarWidget::HandleInputMethodChanged(ECommonInputType InputType)
+void UVestigeHotbarWidget::UpdateHintDevice(ECommonInputType InputType)
 {
 	const EVestigeHintDevice NewDevice = VestigeKeyHints::GetHintDevice(InputType);
 	if (NewDevice == HintDevice)

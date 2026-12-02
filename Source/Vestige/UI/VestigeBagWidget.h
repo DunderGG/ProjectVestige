@@ -134,7 +134,7 @@ private:
 	void HandleSlotDragCancelled(int32 SlotIndex);
 
 	/** Rebuilds the hint when the device changes. Bound to Common Input's OnInputMethodChangedNative. */
-	void HandleInputMethodChanged(ECommonInputType InputType);
+	void UpdateHintDevice(ECommonInputType InputType);
 
 	/** Holds the clock for ClockHold, and remembers which clock it held. */
 	void HoldClock();

@@ -320,7 +320,7 @@ void UVestigeDialogueWidget::FollowInputMethod()
 		return;
 	}
 	HintDevice = VestigeKeyHints::GetHintDevice(InputMethod->GetCurrentInputType());
-	InputMethod->OnInputMethodChangedNative.AddUObject(this, &UVestigeDialogueWidget::HandleInputMethodChanged);
+	InputMethod->OnInputMethodChangedNative.AddUObject(this, &UVestigeDialogueWidget::UpdateHintDevice);
 }
 
 void UVestigeDialogueWidget::StopFollowingInputMethod()
@@ -331,7 +331,7 @@ void UVestigeDialogueWidget::StopFollowingInputMethod()
 	}
 }
 
-void UVestigeDialogueWidget::HandleInputMethodChanged(ECommonInputType InputType)
+void UVestigeDialogueWidget::UpdateHintDevice(ECommonInputType InputType)
 {
 	const EVestigeHintDevice NewDevice = VestigeKeyHints::GetHintDevice(InputType);
 	if (NewDevice == HintDevice)
