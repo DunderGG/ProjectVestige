@@ -1,0 +1,540 @@
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[2]
+VERIFY_SCRIPT = ROOT / "Tools" / "Verify-Vestige.ps1"
+POWERSHELL = shutil.which("powershell") or shutil.which("powershell.exe")
+
+
+@unittest.skipUnless(os.name == "nt" and POWERSHELL, "Windows PowerShell is required")
+class VerifyVestigeEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.project_root = Path(self.temporary_directory.name)
+        self.script = self.project_root / "Tools" / "Verify-Vestige.ps1"
+        self.script.parent.mkdir()
+        shutil.copyfile(VERIFY_SCRIPT, self.script)
+        for directory in ("Source", "Config", "Content", "Build", "Docs"):
+            (self.project_root / directory).mkdir()
+        (self.project_root / "Vestige.uproject").write_text(
+            '{"EngineAssociation":"5.8"}\n', encoding="utf-8"
+        )
+        (self.project_root / "Source" / "Example.cpp").write_text(
+            "int original;\n", encoding="utf-8"
+        )
+        (self.project_root / "Docs" / "Guide.md").write_text(
+            "Original documentation.\n", encoding="utf-8"
+        )
+        (self.project_root / ".gitignore").write_text(
+            "Source/IgnoredInput.h\nSource/Intermediate/\n", encoding="utf-8"
+        )
+        self.git("init", "--quiet")
+        self.git("config", "user.email", "verify-test@example.invalid")
+        self.git("config", "user.name", "Verification test")
+        self.git("add", ".")
+        self.git("commit", "--quiet", "-m", "fixture")
+
+    def tearDown(self):
+        self.temporary_directory.cleanup()
+
+    def git(self, *arguments):
+        return subprocess.run(
+            ["git", "-C", str(self.project_root), *arguments],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+    def run_verify(self, *arguments):
+        return subprocess.run(
+            [
+                POWERSHELL,
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(self.script),
+                "-Task",
+                "evidence-test",
+                *arguments,
+            ],
+            cwd=self.project_root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+        )
+
+    def create_fake_engine(
+        self, build_result, engine_name="fake-engine", build_identity="fixture-build"
+    ):
+        engine_root = self.project_root / engine_name
+        build_version = engine_root / "Engine" / "Build" / "Build.version"
+        build_version.parent.mkdir(parents=True, exist_ok=True)
+        build_version.write_text(
+            json.dumps({"BuildId": build_identity}), encoding="utf-8"
+        )
+        build_script = engine_root / "Engine" / "Build" / "BatchFiles" / "Build.bat"
+        build_script.parent.mkdir(parents=True, exist_ok=True)
+        build_script.write_text(
+            "@echo off\r\n"
+            f'echo started>>"{build_script.parent / "build-started.txt"}"\r\n'
+            f"echo Result: {build_result}\r\n"
+            f"exit /b {0 if build_result == 'Succeeded' else 1}\r\n",
+            encoding="ascii",
+        )
+        binaries = engine_root / "Engine" / "Binaries" / "Win64"
+        binaries.mkdir(parents=True)
+        (binaries / "UnrealEditor-Cmd.exe").touch()
+        (binaries / "UnrealEditor.exe").touch()
+        return engine_root, build_script
+
+    def make_success_manifest(self, fingerprint, engine_root):
+        run_directory = (
+            self.project_root
+            / "Saved"
+            / "AgentWork"
+            / "evidence-test"
+            / "fixture-run"
+        )
+        run_directory.mkdir(parents=True)
+        manifest = {
+            "SchemaVersion": 1,
+            "RunId": "fixture-run",
+            "Status": "Success",
+            "StartedAtUtc": "2026-01-01T00:00:00.0000000Z",
+            "InputFingerprint": {"Algorithm": "SHA-256", "Value": fingerprint},
+            "ResolvedEngineRoot": str(engine_root.resolve()),
+            "EngineBuildIdentity": {
+                "Algorithm": "SHA-256",
+                "Value": hashlib.sha256(
+                    (engine_root / "Engine" / "Build" / "Build.version").read_bytes()
+                ).hexdigest(),
+            },
+            "Parameters": {
+                "Task": "evidence-test",
+                "Filter": "Vestige",
+                "BuildOnly": False,
+                "Game": False,
+                "GameTarget": False,
+                "GameConfiguration": "Development",
+                "EngineRoot": str(engine_root.resolve()),
+                "TestTimeoutMinutes": 30,
+                "EvidenceOnly": False,
+            },
+            "Gates": {
+                "Type": "FullSuite",
+                "BuildOnly": False,
+                "Filter": "Vestige",
+                "Game": False,
+                "GameTarget": False,
+                "GameConfiguration": None,
+            },
+            "Counts": {
+                "BuildTargetsRun": 1,
+                "TestsRun": 1,
+                "TestsPassed": 1,
+                "TestsFailed": 0,
+            },
+            "Logs": {"Build": "build.log", "Tests": "tests.log"},
+        }
+        (run_directory / "manifest.json").write_text(
+            json.dumps(manifest), encoding="utf-8"
+        )
+        return run_directory
+
+    def test_lookup_matches_inputs_and_gates_without_writing_or_starting_engine(self):
+        engine_root, build_script = self.create_fake_engine("Succeeded")
+        ignored_input = self.project_root / "Source" / "IgnoredInput.h"
+        ignored_input.write_text("int original_ignored;\n", encoding="utf-8")
+        self.assertEqual(
+            self.git("check-ignore", "--", "Source/IgnoredInput.h").returncode, 0
+        )
+
+        def lookup(*arguments):
+            return self.run_verify(
+                "-EvidenceOnly", "-EngineRoot", str(engine_root), *arguments
+            )
+
+        no_evidence = lookup()
+        self.assertEqual(no_evidence.returncode, 1, no_evidence.stdout)
+        self.assertIn("NO CURRENT EVIDENCE", no_evidence.stdout)
+        self.assertFalse(
+            (self.project_root / "Saved" / "AgentWork" / "evidence-test").exists()
+        )
+        fingerprint_match = re.search(
+            r"input fingerprint: ([0-9a-f]{64})", no_evidence.stdout
+        )
+        self.assertIsNotNone(fingerprint_match, no_evidence.stdout)
+        fingerprint = fingerprint_match.group(1)
+        manifest_directory = self.make_success_manifest(fingerprint, engine_root)
+        manifest_path = manifest_directory / "manifest.json"
+        manifest_before_lookup = manifest_path.read_bytes()
+        run_directories_before_lookup = sorted(
+            path.name
+            for path in (
+                self.project_root / "Saved" / "AgentWork" / "evidence-test"
+            ).iterdir()
+        )
+
+        matching = lookup()
+        self.assertEqual(matching.returncode, 0, matching.stdout + matching.stderr)
+        self.assertIn("fixture-run", matching.stdout)
+        self.assertTrue(manifest_path.is_file())
+        self.assertEqual(manifest_path.read_bytes(), manifest_before_lookup)
+        self.assertEqual(
+            sorted(
+                path.name
+                for path in (
+                    self.project_root / "Saved" / "AgentWork" / "evidence-test"
+                ).iterdir()
+            ),
+            run_directories_before_lookup,
+        )
+        self.assertFalse((build_script.parent / "build-started.txt").exists())
+
+        different_timeout = lookup("-TestTimeoutMinutes", "31")
+        self.assertEqual(different_timeout.returncode, 1, different_timeout.stdout)
+        self.assertIn("run parameters", different_timeout.stdout)
+
+        generated_output = self.project_root / "Source" / "Intermediate" / "Generated.cpp"
+        generated_output.parent.mkdir(parents=True)
+        generated_output.write_text("generated output\n", encoding="utf-8")
+        generated_output_lookup = lookup()
+        self.assertEqual(
+            generated_output_lookup.returncode, 0, generated_output_lookup.stdout
+        )
+
+        alternate_engine, alternate_build_script = self.create_fake_engine(
+            "Succeeded", "alternate-engine", "alternate-build"
+        )
+        run_directories_before_mismatch = sorted(
+            path.name
+            for path in (
+                self.project_root / "Saved" / "AgentWork" / "evidence-test"
+            ).iterdir()
+        )
+        different_engine = self.run_verify(
+            "-EvidenceOnly", "-EngineRoot", str(alternate_engine)
+        )
+        self.assertEqual(different_engine.returncode, 1, different_engine.stdout)
+        self.assertIn("different toolchain", different_engine.stdout)
+        self.assertEqual(
+            sorted(
+                path.name
+                for path in (
+                    self.project_root / "Saved" / "AgentWork" / "evidence-test"
+                ).iterdir()
+            ),
+            run_directories_before_mismatch,
+        )
+        original_build_version = (
+            engine_root / "Engine" / "Build" / "Build.version"
+        ).read_text(encoding="utf-8")
+        (engine_root / "Engine" / "Build" / "Build.version").write_text(
+            '{"BuildId":"changed-build"}\n', encoding="utf-8"
+        )
+        different_build = lookup()
+        self.assertEqual(different_build.returncode, 1, different_build.stdout)
+        self.assertIn("different toolchain", different_build.stdout)
+        (engine_root / "Engine" / "Build" / "Build.version").write_text(
+            original_build_version, encoding="utf-8"
+        )
+        self.assertFalse((build_script.parent / "build-started.txt").exists())
+        self.assertFalse((alternate_build_script.parent / "build-started.txt").exists())
+
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        full_suite_gates = manifest["Gates"]
+        manifest["Gates"] = {
+            "Type": "GameTests",
+            "BuildOnly": False,
+            "Filter": "Vestige.Area",
+            "Game": True,
+            "GameTarget": True,
+            "GameConfiguration": "Shipping",
+        }
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        manifest_before_lookup = manifest_path.read_bytes()
+        run_directories_before_lookup = sorted(
+            path.name
+            for path in (
+                self.project_root / "Saved" / "AgentWork" / "evidence-test"
+            ).iterdir()
+        )
+        matching_game_target = lookup(
+            "-Game",
+            "-Filter",
+            "Vestige.Area",
+            "-GameTarget",
+            "-GameConfiguration",
+            "Shipping",
+        )
+        self.assertEqual(
+            matching_game_target.returncode,
+            0,
+            matching_game_target.stdout + matching_game_target.stderr,
+        )
+        different_filter = lookup(
+            "-Game",
+            "-Filter",
+            "Vestige.OtherArea",
+            "-GameTarget",
+            "-GameConfiguration",
+            "Shipping",
+        )
+        self.assertEqual(different_filter.returncode, 1)
+        self.assertIn("different verification gates", different_filter.stdout)
+        missing_game_target = lookup("-Game", "-Filter", "Vestige.Area")
+        self.assertEqual(missing_game_target.returncode, 1)
+        self.assertIn(
+            "different verification gates", missing_game_target.stdout
+        )
+        different_game_configuration = lookup(
+            "-Game",
+            "-Filter",
+            "Vestige.Area",
+            "-GameTarget",
+            "-GameConfiguration",
+            "Development",
+        )
+        self.assertEqual(different_game_configuration.returncode, 1)
+        self.assertIn(
+            "different verification gates", different_game_configuration.stdout
+        )
+        self.assertEqual(manifest_path.read_bytes(), manifest_before_lookup)
+        self.assertEqual(
+            sorted(
+                path.name
+                for path in (
+                    self.project_root / "Saved" / "AgentWork" / "evidence-test"
+                ).iterdir()
+            ),
+            run_directories_before_lookup,
+        )
+
+        manifest["Gates"] = full_suite_gates
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        mismatched_gate = lookup("-BuildOnly")
+        self.assertEqual(mismatched_gate.returncode, 1)
+        self.assertIn("different verification gates", mismatched_gate.stdout)
+
+        documentation = self.project_root / "Docs" / "Guide.md"
+        documentation.write_text("Unrelated documentation edit.\n", encoding="utf-8")
+        unchanged_inputs = lookup()
+        self.assertEqual(
+            unchanged_inputs.returncode, 0, unchanged_inputs.stdout + unchanged_inputs.stderr
+        )
+
+        self.git("add", "Docs/Guide.md")
+        (self.project_root / "Docs" / "UntrackedNotes.md").write_text(
+            "Untracked documentation edit.\n", encoding="utf-8"
+        )
+        unrelated_documentation = lookup()
+        self.assertEqual(
+            unrelated_documentation.returncode,
+            0,
+            unrelated_documentation.stdout + unrelated_documentation.stderr,
+        )
+
+        ignored_input.write_text("int changed_ignored;\n", encoding="utf-8")
+        ignored_change = lookup()
+        self.assertEqual(ignored_change.returncode, 1, ignored_change.stdout)
+        self.assertIn("inputs have changed", ignored_change.stdout)
+
+        source = self.project_root / "Source" / "Example.cpp"
+        original_source = source.read_text(encoding="utf-8")
+        source.write_text("int unstaged;\n", encoding="utf-8")
+        unstaged_change = lookup()
+        self.assertEqual(unstaged_change.returncode, 1)
+        self.assertIn("inputs have changed", unstaged_change.stdout)
+
+        source.write_text("int staged;\n", encoding="utf-8")
+        self.git("add", "Source/Example.cpp")
+        source.write_text(original_source, encoding="utf-8")
+        staged_change = lookup()
+        self.assertEqual(staged_change.returncode, 1)
+        self.assertIn("inputs have changed", staged_change.stdout)
+        self.git("reset", "--", "Source/Example.cpp")
+
+        untracked = self.project_root / "Source" / "NewInput.cpp"
+        untracked.write_text("int untracked;\n", encoding="utf-8")
+        untracked_change = lookup()
+        self.assertEqual(untracked_change.returncode, 1)
+        self.assertIn("inputs have changed", untracked_change.stdout)
+
+    def test_ignored_input_changes_invalidate_but_documentation_does_not(self):
+        engine_root, _ = self.create_fake_engine("Succeeded")
+        ignored_input = self.project_root / "Source" / "IgnoredInput.h"
+        ignored_input.write_text("int original_ignored;\n", encoding="utf-8")
+
+        def lookup():
+            return self.run_verify(
+                "-EvidenceOnly", "-EngineRoot", str(engine_root)
+            )
+
+        initial = lookup()
+        self.assertEqual(initial.returncode, 1, initial.stdout)
+        fingerprint = re.search(
+            r"input fingerprint: ([0-9a-f]{64})", initial.stdout
+        ).group(1)
+        self.make_success_manifest(fingerprint, engine_root)
+
+        documentation = self.project_root / "Docs" / "Guide.md"
+        documentation.write_text("Unrelated documentation edit.\n", encoding="utf-8")
+        docs_only = lookup()
+        self.assertEqual(docs_only.returncode, 0, docs_only.stdout)
+
+        ignored_input.write_text("int changed_ignored;\n", encoding="utf-8")
+        changed_ignored_input = lookup()
+        self.assertEqual(changed_ignored_input.returncode, 1, changed_ignored_input.stdout)
+        self.assertIn("inputs have changed", changed_ignored_input.stdout)
+
+    def test_evidence_lookup_fails_closed_when_input_enumeration_fails(self):
+        engine_root, build_script = self.create_fake_engine("Succeeded")
+        initial = self.run_verify(
+            "-EvidenceOnly", "-EngineRoot", str(engine_root)
+        )
+        fingerprint = re.search(
+            r"input fingerprint: ([0-9a-f]{64})", initial.stdout
+        ).group(1)
+        self.make_success_manifest(fingerprint, engine_root)
+
+        git_directory = self.project_root / ".git"
+        unavailable_git_directory = self.project_root / ".git-unavailable"
+        git_directory.rename(unavailable_git_directory)
+        try:
+            failed_enumeration = self.run_verify(
+                "-EvidenceOnly", "-EngineRoot", str(engine_root)
+            )
+        finally:
+            unavailable_git_directory.rename(git_directory)
+
+        self.assertEqual(failed_enumeration.returncode, 1, failed_enumeration.stdout)
+        self.assertIn("could not verify current inputs", failed_enumeration.stdout)
+        self.assertFalse((build_script.parent / "build-started.txt").exists())
+
+    def test_build_only_success_and_failure_write_distinct_terminal_manifests(self):
+        engine_root, build_script = self.create_fake_engine("Succeeded")
+        success = self.run_verify(
+            "-BuildOnly", "-EngineRoot", str(engine_root), "-GameTarget"
+        )
+        self.assertEqual(success.returncode, 0, success.stdout + success.stderr)
+        self.assertIn("VERIFY: OK", success.stdout)
+
+        build_script.write_text(
+            "@echo off\r\necho Result: Failed\r\nexit /b 1\r\n",
+            encoding="ascii",
+        )
+        failure = self.run_verify(
+            "-BuildOnly", "-EngineRoot", str(engine_root), "-GameTarget"
+        )
+        self.assertEqual(failure.returncode, 1, failure.stdout + failure.stderr)
+        self.assertIn("VERIFY: FAILED", failure.stdout)
+
+        task_directory = self.project_root / "Saved" / "AgentWork" / "evidence-test"
+        run_directories = sorted(
+            path for path in task_directory.iterdir() if path.is_dir()
+        )
+        self.assertEqual(len(run_directories), 2)
+        self.assertNotEqual(run_directories[0].name, run_directories[1].name)
+
+        manifests = {}
+        for run_directory in run_directories:
+            manifest_path = run_directory / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["RunId"], run_directory.name)
+            self.assertIsNotNone(manifest["StartedAtUtc"])
+            self.assertIsNotNone(manifest["EndedAtUtc"])
+            self.assertEqual(manifest["Gates"]["Type"], "BuildOnly")
+            self.assertTrue(manifest["Gates"]["BuildOnly"])
+            self.assertTrue(manifest["Gates"]["GameTarget"])
+            self.assertEqual(manifest["Gates"]["GameConfiguration"], "Development")
+            self.assertEqual(
+                manifest["Counts"]["BuildTargetsRun"],
+                2 if manifest["Status"] == "Success" else 1,
+            )
+            self.assertEqual(manifest["Counts"]["TestsRun"], 0)
+            self.assertEqual(manifest["Logs"]["Build"], "build.log")
+            self.assertTrue((run_directory / "build.log").is_file())
+            manifests[manifest["Status"]] = (run_directory, manifest)
+
+        success_directory, successful_manifest = manifests["Success"]
+        self.assertEqual(successful_manifest["ExitCode"], 0)
+        self.assertIn("Build succeeded", successful_manifest["Result"])
+        self.assertEqual(
+            successful_manifest["InputFingerprint"]["Algorithm"], "SHA-256"
+        )
+        self.assertRegex(
+            successful_manifest["InputFingerprint"]["Value"], r"^[0-9a-f]{64}$"
+        )
+        self.assertEqual(
+            successful_manifest["ResolvedEngineRoot"], str(engine_root.resolve())
+        )
+        self.assertEqual(
+            successful_manifest["EngineBuildIdentity"]["Algorithm"], "SHA-256"
+        )
+        self.assertRegex(
+            successful_manifest["EngineBuildIdentity"]["Value"], r"^[0-9a-f]{64}$"
+        )
+
+        failure_directory, failed_manifest = manifests["Failure"]
+        self.assertEqual(failed_manifest["Result"], "Failed")
+        self.assertEqual(failed_manifest["ExitCode"], 1)
+        self.assertIn("did not succeed", failed_manifest["FailureReason"])
+        self.assertNotEqual(success_directory, failure_directory)
+
+        current_evidence = self.run_verify(
+            "-EvidenceOnly",
+            "-BuildOnly",
+            "-GameTarget",
+            "-EngineRoot",
+            str(engine_root),
+        )
+        self.assertEqual(
+            current_evidence.returncode,
+            0,
+            current_evidence.stdout + current_evidence.stderr,
+        )
+        self.assertIn(success_directory.name, current_evidence.stdout)
+        self.assertNotIn(failure_directory.name, current_evidence.stdout)
+
+    def test_stopped_runs_have_unique_non_success_manifests(self):
+        missing_engine = str(self.project_root / "missing-engine")
+        first = self.run_verify("-EngineRoot", missing_engine)
+        second = self.run_verify("-EngineRoot", missing_engine)
+        self.assertEqual(first.returncode, 2, first.stdout + first.stderr)
+        self.assertEqual(second.returncode, 2, second.stdout + second.stderr)
+        self.assertIn("VERIFY: stopped", first.stdout)
+
+        task_directory = (
+            self.project_root / "Saved" / "AgentWork" / "evidence-test"
+        )
+        run_directories = sorted(path for path in task_directory.iterdir() if path.is_dir())
+        self.assertEqual(len(run_directories), 2)
+        self.assertNotEqual(run_directories[0].name, run_directories[1].name)
+        for run_directory in run_directories:
+            manifest = json.loads(
+                (run_directory / "manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(manifest["Status"], "Stopped")
+            self.assertEqual(manifest["Result"], "Stopped")
+            self.assertEqual(manifest["ExitCode"], 2)
+            self.assertEqual(manifest["RunId"], run_directory.name)
+            self.assertIsNotNone(manifest["StartedAtUtc"])
+            self.assertIsNotNone(manifest["EndedAtUtc"])
+            self.assertIsNotNone(manifest["InputFingerprint"]["Value"])
+            self.assertEqual(manifest["Counts"]["BuildTargetsRun"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
