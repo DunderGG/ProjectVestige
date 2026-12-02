@@ -5,14 +5,21 @@
 # Dot-sourced by Tools\Verify-Vestige.ps1; not meant to be run on its own.
 
 # Prints a title and up to MaxShown lines, then how many more are in the log.
+# A parameter list can sit in parentheses after the name, as here, or in a param() block (Build.ps1).
+# A parameter without a type, like $Lines, takes anything.
 function Write-Lines([string]$Title, $Lines, [int]$MaxShown = 15)
 {
+	# @(...) turns $null, one item or many into an array, so .Count is always right. PowerShell
+	# otherwise hands back a lone item as itself and nothing as $null.
 	$Lines = @($Lines)
 	if ($Lines.Count -eq 0)
 	{
 		return
 	}
+	# ${Title} marks where the name ends, since "$Title:" would read as a scope prefix.
 	Write-Output "${Title}:"
+	# A pipeline: each item flows left to right through the commands. ForEach-Object runs its block
+	# once per item, with $_ as the item.
 	$Lines | Select-Object -First $MaxShown | ForEach-Object { Write-Output "  $($_.ToString().Trim())" }
 	if ($Lines.Count -gt $MaxShown)
 	{
@@ -21,6 +28,8 @@ function Write-Lines([string]$Title, $Lines, [int]$MaxShown = 15)
 }
 
 # Ends the run as stopped (exit code 2): the run couldn't start, for example no engine or an open editor.
+# It throws a .NET exception tagged through its Data dictionary; the catch in Verify-Vestige.ps1 reads
+# the tag. `throw` unwinds through every function up to that catch, as in C++.
 function Stop-Verify([string]$Reason)
 {
 	$Exception = [System.InvalidOperationException]::new($Reason)
@@ -39,6 +48,7 @@ function Fail-Verify([string]$Summary)
 }
 
 # Returns why the switches can't be combined, or $null. -Brief gives the shorter text -EvidenceOnly prints.
+# $null and an empty string both count as false in an `if`, so the caller writes `if ($Problem)`.
 function Get-SwitchProblem($RunParameters, [bool]$HasGameConfiguration, [switch]$Brief)
 {
 	if ($RunParameters.Game -and $RunParameters.Filter -eq 'Vestige')
