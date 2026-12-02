@@ -14,6 +14,7 @@
 #include "Content/VestigeToolData.h"
 #include "Content/VestigeToolFragment.h"
 #include "Content/VestigeShopData.h"
+#include "Content/VestigeVoiceData.h"
 #include "Components/StaticMeshComponent.h"
 #include "CQTest.h"
 #include "Engine/AssetManager.h"
@@ -58,6 +59,18 @@ namespace VestigeContentTests
 				UAssetManager::Get().GetPrimaryAssetIdList(Expected.Type, Ids);
 				ASSERT_THAT(IsTrue(Ids.Num() >= Expected.Count, *Expected.Type.ToString()));
 			}
+		}
+
+		TEST_METHOD(TheVoiceTypeIsScanned)
+		{
+			FPrimaryAssetTypeInfo Info;
+			ASSERT_THAT(IsTrue(UAssetManager::Get().GetPrimaryAssetTypeInfo(UVestigeVoiceData::AssetType, Info)));
+			ASSERT_THAT(IsTrue(Info.AssetScanPaths.Contains(TEXT("/Game/Vestige/Audio/Voices"))));
+			ASSERT_THAT(IsTrue(Info.Rules.CookRule == EPrimaryAssetCookRule::AlwaysCook));
+
+			TArray<FPrimaryAssetId> Ids;
+			UAssetManager::Get().GetPrimaryAssetIdList(UVestigeVoiceData::AssetType, Ids);
+			ASSERT_THAT(IsTrue(Ids.Contains(FPrimaryAssetId(UVestigeVoiceData::AssetType, TEXT("Base.Hob")))));
 		}
 
 		TEST_METHOD(WellFormedContentIdsAreAccepted)

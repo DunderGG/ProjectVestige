@@ -25,6 +25,8 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
   | `LogVestigeTime` | The clock and the sky lighting | `Time/VestigeTimeLog.h` |
   | `LogVestigeInventory` | Items and the inventory | `Inventory/VestigeInventoryLog.h` |
   | `LogVestigeInput` | The input config and the player's bindings | `Player/VestigeInputLog.h` |
+  | `LogVestigeDialogue` | Talks and passing lines: the talk chosen, refusals, data mistakes in dialogue | `Characters/VestigeDialogueLog.h` |
+  | `LogVestigeAudio` | The audio layer: voices played, missing or not yet loaded, clips that failed to load, two voice sets at one priority ([section 28](28-Voice.md)) | `Audio/VestigeAudioLog.h` |
   | `LogFarm` | The farm: grid, tiles, crops, tools | `Farming/FarmLog.h` |
   | `LogVestigeSave` | Saving and loading | `Core/VestigeSaveLog.h` |
 

@@ -10,6 +10,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 
 - **Dialogue is data**, never C++ or Blueprint graphs per conversation. Conditions and outcomes are small, named, data-selected types (instanced objects), and a mod adds a conversation by adding a data asset, and a new kind of condition by a Blueprint subclass.
 - **Relationship state** (met, earned trust, flags, later seen lines) lives in one owner, `UVestigeRelationshipComponent` on the player state, keyed by the character's `FPrimaryAssetId`. Robots don't store how the player feels about them.
+- **Voices.** A shown text may have a voice clip, played by presentation ([section 28](28-Voice.md)); nothing here changes with it.
 - **Running a talk** is `UVestigeConversationComponent`'s, on the player state: choosing the conversation, the current line, the choices, applying outcomes, holding the clock. The box is presentation: it shows what the component says and reports presses.
 - Saves store character IDs and their state, never line text or positions in a list.
 - Every line is `FText` from a string table, keyed by the writer's stable line ID ([section 18](18-Localization.md)).

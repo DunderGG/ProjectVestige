@@ -1,0 +1,41 @@
+{
+  "profile": "Hob",
+  "lines": [
+    {
+      "id": "Hob.Meet.010",
+      "text": "You're up. Good. I'm Hob. I look after the farm.",
+      "source": "Docs/Spoilers/Dialogue/Hob-Everyday.md, Hob.Meet.010",
+      "take": 1
+    },
+    {
+      "id": "Hob.Greet.Morning.1",
+      "text": "I opened the shutters at first light. The house likes a bright morning.",
+      "source": "Docs/Spoilers/Dialogue/Hob-Everyday.md, Hob.Greet.Morning.1",
+      "take": 1
+    },
+    {
+      "id": "Hob.Greet.Evening.2",
+      "text": "Evening. It gets properly dark out here. Mind the step by the door.",
+      "source": "Docs/Spoilers/Dialogue/Hob-Everyday.md, Hob.Greet.Evening.2",
+      "take": 1
+    },
+    {
+      "id": "Hob.Again.1",
+      "text": "Still here, by the door.",
+      "source": "Docs/Spoilers/Dialogue/Hob-Everyday.md, Hob.Again.1",
+      "take": 1
+    },
+    {
+      "id": "Hob.Passing.Harvest",
+      "text": "That's the first one in. I've noted the time.",
+      "source": "Docs/Spoilers/Dialogue/Hob-Trust.md, Hob.Passing.Harvest",
+      "take": 1
+    },
+    {
+      "id": "Hob.Passing.Late",
+      "text": "Careful out there. The rows all look alike in the dark.",
+      "source": "Docs/Spoilers/Dialogue/Hob-Trust.md, Hob.Passing.Late",
+      "take": 1
+    }
+  ]
+}

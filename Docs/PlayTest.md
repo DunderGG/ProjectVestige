@@ -36,6 +36,12 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).
 
+### Hob's first voiced lines, 2026-12-02
+
+Six of Hob's short texts now play as voice with their usual text (box or caption), in the commit "Voice Hob's first barks and greetings". **For the milestone 2 play-test.** The rules (which clip, stopping, loading, the clip fitting its caption, the recorded words matching the text) are automated tests; only how it sounds is left.
+
+- [ ] **Hob's six lines in the game** (why a person: how voices sound and feel over the ambience can't be judged by a test or a screenshot): in `L_Farm`, hear all six: the first meeting (`Hob.Meet.010`), a morning and an evening greeting (`Hob.Greet.Morning.1`, `Hob.Greet.Evening.2`), a repeat talk (`Hob.Again.1`) and the two passing lines (`Hob.Passing.Harvest` after a harvest, `Hob.Passing.Late` late in the day), by talking to him and walking near him. Look for: each voice plays in time with its text and is clear over the ambience (the wind, the night sounds); a passing line fades sensibly as you walk away from Hob and isn't heard from far off; and the last word of `Hob.Greet.Morning.1`, `Hob.Greet.Evening.2`, `Hob.Passing.Harvest` and `Hob.Passing.Late` is not cut off.
+
 ## 3. Smoke test
 
 About five minutes in `L_Farm`, in Play in Editor at High. Run it before pushing and at the end of each milestone, and after any editor chore. Back up `Saved/SaveGames/` first.
