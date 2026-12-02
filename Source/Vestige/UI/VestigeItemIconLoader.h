@@ -47,7 +47,7 @@ private:
 	};
 
 	/** Bound to the handle's completion. */
-	void HandleLoaded();
+	void FinishLoading();
 
 	TSharedPtr<FStreamableHandle> Handle;
 

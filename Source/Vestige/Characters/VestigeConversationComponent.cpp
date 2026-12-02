@@ -46,7 +46,11 @@ void UVestigeConversationComponent::BeginPlay()
 	}
 	if (UVestigeClockSubsystem* ClockSubsystem = UVestigeClockSubsystem::Get(GetWorld()))
 	{
-		ClockSubsystem->OnDayEnded.AddUObject(this, &UVestigeConversationComponent::HandleDayEnded);
+		ClockSubsystem->OnDayEnded.AddWeakLambda(this,
+			[this](const FVestigeDayEnd& /* DayEnd */)
+			{
+				EndPassingLine();
+			});
 		ClockSource = ClockSubsystem;
 	}
 }
@@ -272,11 +276,6 @@ void UVestigeConversationComponent::RecordMilestone(const FGameplayTag& Mileston
 	{
 		MilestoneDays.Add(Milestone, ClockSubsystem->GetCurrentDay());
 	}
-}
-
-void UVestigeConversationComponent::HandleDayEnded(const FVestigeDayEnd& /* DayEnd */)
-{
-	EndPassingLine();
 }
 
 bool UVestigeConversationComponent::IsLastLine() const

@@ -74,7 +74,7 @@ void FVestigeItemIconLoader::Keep(TConstArrayView<const UVestigeItemData*> Items
 
 	// Requested before the old handle is cancelled, so icons in both lists stay referenced throughout.
 	Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
-		MoveTemp(Paths), FStreamableDelegate::CreateRaw(this, &FVestigeItemIconLoader::HandleLoaded));
+		MoveTemp(Paths), FStreamableDelegate::CreateRaw(this, &FVestigeItemIconLoader::FinishLoading));
 	if (OldHandle.IsValid())
 	{
 		// Cancelled, never released: a release before completion waits for it, so the old callback would still come.
@@ -94,7 +94,7 @@ void FVestigeItemIconLoader::Release()
 	bCompleted = false;
 }
 
-void FVestigeItemIconLoader::HandleLoaded()
+void FVestigeItemIconLoader::FinishLoading()
 {
 	bCompleted = true;
 	for (const FRequestedIcon& Icon : Requested)
