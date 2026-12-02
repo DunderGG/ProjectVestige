@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "id": "Hob",
+  "version": 1,
+  "status": "approved",
+  "language": "English",
+  "reference": {
+    "file": "reference.wav",
+    "sha256": "0cf680bd387e26166ce5c7e1525a50627aaff0b766b89f5b65bd6136b23a99f5",
+    "text": "I opened the shutters at first light. The house likes a bright morning.",
+    "source": "Hob.Greet.Morning.1"
+  },
+  "model": {
+    "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+    "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+    "dtype": "bfloat16"
+  },
+  "generation": {
+    "do_sample": true,
+    "temperature": 0.9,
+    "top_k": 50,
+    "top_p": 1.0,
+    "repetition_penalty": 1.05,
+    "subtalker_dosample": true,
+    "subtalker_temperature": 0.9,
+    "subtalker_top_k": 50,
+    "subtalker_top_p": 1.0
+  },
+  "seed_scheme": "sha256-line-v1",
+  "effect": {
+    "id": "robot-v2",
+    "version": 1,
+    "params": {
+      "robot_strength": 0.4,
+      "ring_hz": 55.0,
+      "comb_delay_ms": 4.5,
+      "comb_taps": 3,
+      "comb_gain": 0.55,
+      "band_low_hz": 250.0,
+      "band_high_hz": 5500.0,
+      "filter_order": 4,
+      "low_copy_semitones": -12.0,
+      "up_copy_semitones": 0.25,
+      "dry_gain": 0.7,
+      "low_copy_gain": 0.22,
+      "up_copy_gain": 0.25,
+      "double_low_hz": 120.0,
+      "double_high_hz": 7000.0,
+      "double_filter_order": 2,
+      "double_comb_ms": 2.9,
+      "double_comb_feedback": 0.5,
+      "double_comb_mix": 0.15,
+      "voicebox_low_hz": 220.0,
+      "voicebox_high_hz": 5000.0,
+      "voicebox_drive": 1.8,
+      "voicebox_comb_ms": 2.6,
+      "voicebox_comb_feedback": 0.55,
+      "voicebox_comb_mix": 0.15,
+      "target_rms_dbfs": -22.0,
+      "peak_dbfs": -1.0
+    }
+  },
+  "calibration_lines": [
+    "The kettle is on and the table is clear, so there is room for everything you brought in.",
+    "It rained for most of the afternoon, and then the clouds broke up over the far hill.",
+    "Please wipe your boots on the mat before you come inside, and hang your coat by the stove.",
+    "The path to the gate is clear now, but the stones near the bottom are still wet.",
+    "A good meal, a warm room and a quiet evening are all that anyone needs after a long day.",
+    "Today the wind is from the west, so the washing should be dry by the middle of the afternoon."
+  ],
+  "provenance": {
+    "made_with": {
+      "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3"
+    },
+    "instruct": "A gentle, gender-neutral adult voice of no clear age, mid-low pitch. Calm, warm and unhurried, with the patient courtesy of a long-serving household caretaker. Plain, measured sentences and clear diction, a little old-fashioned in its politeness. Reassuring without talking down. Natural and human, not robotic, no accent. Delivery: Calm and content, a small morning report.",
+    "seed": 1102,
+    "record": "audition report.json, clip Hob_1_calm_design.wav",
+    "made": "2026-12-02",
+    "locked": "2026-12-02",
+    "approved_by": "@DunderGG, 2026-12-02, by ear from the six proof barks"
+  }
+}
