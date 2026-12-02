@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Verify-Vestige module: finding the Unreal Engine install and fingerprinting its build.
-# Dot-sourced by Verify-Vestige.ps1 after Verify-Vestige.Common.ps1; not meant to be run on its own.
+# Dot-sourced by Tools\Verify-Vestige.ps1 after Common.ps1; not meant to be run on its own.
 
 function Test-EngineRoot([string]$Candidate)
 {

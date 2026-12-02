@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Verify-Vestige module: building one target with the engine's Build.bat.
-# Dot-sourced by Verify-Vestige.ps1 after Verify-Vestige.Common.ps1 and Verify-Vestige.Evidence.ps1; not meant to be run on its own.
+# Dot-sourced by Tools\Verify-Vestige.ps1 after Common.ps1 and Evidence.ps1; not meant to be run on its own.
 
 # Builds one target and prints its summary line, errors and our warnings. Output goes to a file.
 # Records the build and its log in the run's manifest; fails the run when the build doesn't succeed.
