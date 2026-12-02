@@ -41,6 +41,7 @@ import sys
 import time
 from pathlib import Path
 
+import voice_profile
 import voice_word_check
 from voice_word_check import EXIT_FLAGGED, EXIT_PASSED, InputError
 
@@ -49,28 +50,22 @@ from voice_word_check import EXIT_FLAGGED, EXIT_PASSED, InputError
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 DEFAULT_VOICES = voice_word_check.PROJECT / "Saved" / "VoiceAudition" / "voices.json"
-HUB = voice_word_check.MODELS / "hub"
-DESIGN_MODEL = ("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", "5ecdb67327fd37bb2e042aab12ff7391903235d3")
-BASE_MODEL = ("Qwen/Qwen3-TTS-12Hz-1.7B-Base", "fd4b254389122332181a7c3db7f27e918eec64e3")
+HUB = voice_profile.HUB
+DESIGN_MODEL = voice_profile.DESIGN_MODEL
+BASE_MODEL = voice_profile.BASE_MODEL
 
-CODEC_HZ = 12.5
-SILENCE_DBFS = -40.0
-FRAME_SECONDS = 0.02
+CODEC_HZ = voice_profile.CODEC_HZ
+SILENCE_DBFS = voice_profile.SILENCE_DBFS
+FRAME_SECONDS = voice_profile.FRAME_SECONDS
 CLONE_SEED_OFFSET = 100
-CAP_CHARACTERS_PER_SECOND = 8
-CAP_EXTRA_SECONDS = 6
-HIT_CAP_FRACTION = 0.95
+HIT_CAP_FRACTION = voice_profile.HIT_CAP_FRACTION
 FILE_NAME_PART = re.compile(r"[A-Za-z0-9_-]+")
 LINE_TEXT_FIELDS = ["hint", "text", "source"]
 
 
 def snapshot(model):
     """The pinned revision's folder in the Hugging Face cache under VESTIGE_VOICE_MODELS."""
-    repo, revision = model
-    path = HUB / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
-    if not path.is_dir():
-        raise InputError(f"no {repo} revision {revision} in {HUB}; Tools/README.md says how to download it")
-    return path
+    return voice_profile.snapshot(model, HUB)
 
 
 def missing_text(entry, fields):
@@ -149,8 +144,7 @@ def check_inputs(args):
 
 
 def max_tokens_for(text):
-    """A generous length cap (about 8 characters a second plus 6 s) that still stops a runaway clip."""
-    return int(CODEC_HZ * (len(text) / CAP_CHARACTERS_PER_SECOND + CAP_EXTRA_SECONDS))
+    return voice_profile.max_tokens_for(text)
 
 
 def to_dbfs(value):
@@ -230,6 +224,7 @@ def record(report, clip, path, wav, sample_rate, seconds, cap):
     report["clips"].append({
         **clip,
         "file": path.name,
+        "sha256": voice_profile.sha256_file(path),
         "generate_s": round(seconds, 2),
         "real_time_factor": round(seconds / audio_s, 2) if audio_s else None,
         "max_new_tokens": cap,
@@ -246,7 +241,7 @@ def design_pass(sheet, characters, out_dir, report):
         print(f"[design] {voice}", flush=True)
         reference = character["reference"]
         cap = max_tokens_for(reference["text"])
-        wav, sample_rate, seconds = timed(tts.generate_voice_design, character["seed"], text=reference["text"], instruct=character["description"], language=sheet["language"], max_new_tokens=cap)
+        wav, sample_rate, seconds = timed(tts.generate_voice_design, character["seed"], text=reference["text"], instruct=character["description"], language=sheet["language"], max_new_tokens=cap, **voice_profile.DEFAULT_GENERATION)
         path = reference_path(out_dir, voice)
         save(path, wav, sample_rate)
         clip = {"voice": voice, "kind": "reference", "mood": "neutral", "text": reference["text"], "source": reference["source"], "seed": character["seed"]}
@@ -255,7 +250,7 @@ def design_pass(sheet, characters, out_dir, report):
             seed = character["seed"] + index
             cap = max_tokens_for(line["text"])
             instruct = f"{character['description']} Delivery: {line['hint']}"
-            wav, sample_rate, seconds = timed(tts.generate_voice_design, seed, text=line["text"], instruct=instruct, language=sheet["language"], max_new_tokens=cap)
+            wav, sample_rate, seconds = timed(tts.generate_voice_design, seed, text=line["text"], instruct=instruct, language=sheet["language"], max_new_tokens=cap, **voice_profile.DEFAULT_GENERATION)
             path = out_dir / f"{voice}_{index}_{line['mood']}_design.wav"
             save(path, wav, sample_rate)
             clip = {"voice": voice, "kind": "design", "mood": line["mood"], "text": line["text"], "source": line["source"], "seed": seed}
@@ -271,7 +266,7 @@ def clone_character(tts, sheet, character, reference, out_dir, report):
     for index, line in enumerate(character["lines"], start=1):
         seed = character["seed"] + CLONE_SEED_OFFSET + index
         cap = max_tokens_for(line["text"])
-        wav, sample_rate, seconds = timed(tts.generate_voice_clone, seed, text=line["text"], language=sheet["language"], voice_clone_prompt=prompt, max_new_tokens=cap)
+        wav, sample_rate, seconds = timed(tts.generate_voice_clone, seed, text=line["text"], language=sheet["language"], voice_clone_prompt=prompt, max_new_tokens=cap, **voice_profile.DEFAULT_GENERATION)
         path = out_dir / f"{voice}_{index}_{line['mood']}_clone.wav"
         save(path, wav, sample_rate)
         clip = {"voice": voice, "kind": "clone", "mood": line["mood"], "text": line["text"], "source": line["source"], "seed": seed}

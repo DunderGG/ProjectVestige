@@ -95,7 +95,7 @@ Work outside the milestones' features: the tools, the tests and the rules.
 
 Every finding of the [voice acting review](VoiceActingReview.md) (2026-12-02), one item each, worked through one at a time. L7, the AI voice licensing records, was done the same day with @DunderGG's yes. The review recommends deciding the first item before any fix beyond H1 and M1.
 
-- [ ] *(decide)* How much of the game is voiced, if any, before more voice work: listening to every line is the real cost (S1), voices go against the sound plan's quiet, text-led talks (S2), and shipped AI voices must be declared on the store page and put some players off (S3). The game designer prepares options; @DunderGG decides ([review, scope risks](VoiceActingReview.md#scope-and-cost-risks-managers-view))
+- [ ] Use locked profiles in `voice_audition.py`'s clone pass (`--profiles`), so the listening reel uses each locked voice
 - [ ] A run that crashes halfway leaves the old report beside new clips: delete all three reports at the start, mark `report.json` incomplete until the run ends, and have the word check refuse an incomplete one ([M1](VoiceActingReview.md#m1-a-run-that-crashes-halfway-leaves-a-misleading-report))
 - [ ] A decision log entry for the voice audition tools (local Qwen3-TTS, the Whisper word check, pinned models, clips kept out of the repository, auditions only), linking [VoiceActing.md](VoiceActing.md) ([M2](VoiceActingReview.md#m2-no-decision-log-entry))
 - [ ] A "Rules already set" list in [VoiceActing.md](VoiceActing.md) section 15 for the future in-game design: presentation plays the clips, a text fingerprint per clip, streaming, Asset Manager registration for packaging, unvoiced mod lines, captions, store disclosure, and where the chosen voices are kept safe ([M3](VoiceActingReview.md#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set))
@@ -406,5 +406,4 @@ Collected from the other documents. Each one is settled in its own document and 
 - **A pet:** whether there is one, and whether it is a robot or a mutated animal. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Fishing:** out, after the first release, or part of the first release's gathering loop. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Names:** the game, the world, the town, the coin, the caretaker, the robot makers. ([Lore.md](Spoilers/Lore.md#14-open-questions))
-- **Voice acting:** how much of the game is voiced, if any, before more voice work. ([VoiceActingReview.md](VoiceActingReview.md#scope-and-cost-risks-managers-view), the first item of [section 3's voice acting review](#voice-acting-review))
 - **Story:** the sibling's survival path, role and whether the story ever says who struck first. ([Lore.md](Spoilers/Lore.md#14-open-questions))

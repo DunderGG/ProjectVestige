@@ -1,8 +1,8 @@
 # Voice acting
 
-How Project Vestige turns its written dialogue into character voices with AI text-to-speech: what exists, how each part works, how to run it, its limits and what still has to be designed. This document is spoiler-free: it names no characters and quotes no dialogue.
+How Project Vestige turns its written dialogue into character voices with AI text-to-speech: what exists, how each part works, how to run it, its limits and what still has to be designed. This document is spoiler-free: it names only what is already public (the caretaker robot, Hob, and an everyday greeting) and quotes no story dialogue.
 
-> **Status (2026-12-02).** Only an offline audition pipeline exists. It runs on a developer PC, makes trial clips so a person can choose voices, and checks the clips' words automatically. **No voice audio is in the game, the game has no system that plays voice lines, and no voice has been chosen.** Putting AI voices in the game needs @DunderGG's yes and licensing records first ([CONTRIBUTING.md, section 6](../CONTRIBUTING.md#6-contributing-audio): "Sounds, music or voices made with an AI generator need the maintainer's yes first"; [Systems/14-Audio.md](Systems/14-Audio.md), the rule on where our sounds come from). The investigation and its decisions are the voice acting item in [Roadmap.md](Roadmap.md), "Later still".
+> **Status (2026-12-02).** An offline audition pipeline and locked voice profiles exist. They run on a developer PC: the audition makes trial clips so a person can choose voices and checks the clips' words automatically, and a locked profile (Hob's, approved by @DunderGG on 2026-12-02, in `Art/Audio/Voices/Hob/`, [section 17](#17-locked-voice-profiles)) makes every later line of that character from one approved reference. **No voice audio is in the game and the game has no system that plays voice lines.** Putting AI voices in the game needs @DunderGG's yes and licensing records first ([CONTRIBUTING.md, section 6](../CONTRIBUTING.md#6-contributing-audio): "Sounds, music or voices made with an AI generator need the maintainer's yes first"; [Systems/14-Audio.md](Systems/14-Audio.md), the rule on where our sounds come from). The investigation and its decisions are the voice acting item in [Roadmap.md](Roadmap.md), "Later still".
 
 ## Contents
 
@@ -22,6 +22,7 @@ How Project Vestige turns its written dialogue into character voices with AI tex
 14. [Spoilers](#14-spoilers)
 15. [Not built yet: voices in the game](#15-not-built-yet-voices-in-the-game)
 16. [Troubleshooting](#16-troubleshooting)
+17. [Locked voice profiles](#17-locked-voice-profiles)
 
 ## 1. The approach
 
@@ -235,7 +236,7 @@ What to do about a problem:
 - **A bad reference clip:** rerun the whole character (`--only <id>`) with another seed, into a new `--out` folder. Don't do this for any other bad take: a new seed also makes a new reference clip, which changes the voice and overwrites `<id>_0_reference.wav`.
 - **A bad design take:** design clips are only for judging the description, so one bad take needs no rerun.
 
-When a voice is chosen, keep its reference clip, description, reference text, seed and the model revisions together; that set is the voice ([section 12](#12-repeating-a-take)). Where chosen voices are kept is still open ([section 15](#15-not-built-yet-voices-in-the-game)).
+When a voice is chosen, keep its reference clip, description, reference text, seed and the model revisions together; that set is the voice ([section 12](#12-repeating-a-take)). Chosen voices are kept as locked profiles in `Art/Audio/Voices/<Id>/` ([section 17](#17-locked-voice-profiles)).
 
 ## 12. Repeating a take
 
@@ -276,7 +277,9 @@ The game's dialogue is a spoiler, so everything that quotes it stays out of the 
 
 - a real cast sheet, the clips and the reports (`report.json`, `report.md`, `words.md`) stay under `Saved/`, which Git ignores;
 - `report.md` and `words.md` carry a note to keep them out of the devlog; `report.json` has none, so treat it the same way;
-- this document and `Tools/README.md` use only made-up examples.
+- this document and `Tools/README.md` use made-up examples, apart from the public ones named at the top.
+
+One exception, for a committed voice profile ([section 17](#17-locked-voice-profiles)): its `profile.json` may quote only a non-story everyday line that is already in the game (a greeting shown in the first days) as the reference transcript, the instruct text the reference was designed from, and neutral calibration lines. The writer confirms each of these is spoiler-free before the commit; line sheets, generated lines and reports stay under `Saved/` as above.
 
 ## 15. Not built yet: voices in the game
 
@@ -288,7 +291,7 @@ What the game has today that voice would build on:
 - **Two ways to speak.** A talk opens the dialogue box and advances on the player's key; a passing line is one line shown as a caption while the player keeps playing ([Systems/11-Dialogue.md](Systems/11-Dialogue.md), [Systems/06-UserInterface.md](Systems/06-UserInterface.md)). A passing line's on-screen time currently grows with its text length.
 - **Text only.** All dialogue is loaded at the start of the game as text; nothing loads during a talk.
 - **Sound categories.** Every sound belongs to a sound class under `SCL_Overall`; a voice category (`SCL_Voice`) is planned, made with its first sound ([Systems/14-Audio.md](Systems/14-Audio.md)).
-- **The current sound direction is text-led.** The sound list's row for talks, still in its "Todo" table, asks for quiet, text-led sounds, with no beep on every line and nothing that sounds like a voice ([Systems/14-AudioSounds.md](Systems/14-AudioSounds.md)). Adding voices changes that direction, which is a game design decision for @DunderGG.
+- **The current sound direction is text-led.** The sound list's row for talks, in its "Todo" table, asked for quiet, text-led sounds with no beep on every line and nothing that sounded like a voice ([Systems/14-AudioSounds.md](Systems/14-AudioSounds.md)). @DunderGG decided the direction on 2026-12-02 ([GameDesign.md](GameDesign.md), section 12): talks stay text-led, and only a handful of Hob's short barks and greetings are voiced for now, shown with their text.
 
 Questions the design has to answer:
 
@@ -301,7 +304,7 @@ Questions the design has to answer:
 7. **Mixing.** One voice at a time, voices in the world (fading with distance) or flat, and other sounds turned down while someone speaks.
 8. **Settings and accessibility.** A voice volume slider, captions for voiced lines, and the subtitles option planned in [Systems/17-Settings.md](Systems/17-Settings.md).
 9. **Translation.** Unreal's dialogue wave assets support a recording per language and subtitles; plain sound assets are simpler. Which is used decides how a translated game gets voices.
-10. **Production.** The roadmap's batch step (a line sheet of line ID, speaker, text and direction; files named by line ID; loudness normalized), plus what the audition showed it needs: silence trimmed, every clip word-checked and listened to, then imported. Where the chosen voices (reference clips and settings) are kept, since `Saved/` is not backed up by Git.
+10. **Production.** The roadmap's batch step (a line sheet of line ID, speaker, text and direction; files named by line ID; loudness normalized), plus what the audition showed it needs: silence trimmed, every clip word-checked and listened to, then imported. (Where the chosen voices are kept is settled: [section 17](#17-locked-voice-profiles).)
 
 ## 16. Troubleshooting
 
@@ -320,5 +323,26 @@ Questions the design has to answer:
 | Out of graphics memory | Close other programs using the graphics card (the Unreal editor, a game). |
 | PowerShell shows red text or `$?` is false but `$LASTEXITCODE` is 0 | Warnings on the error stream, made into error records by a `*>` or `2>&1` redirect. The run succeeded; use the `cmd` log command in [section 7](#7-running-an-audition). |
 | A voice changes between design clips | Expected; see [section 9](#9-designed-and-cloned-voices). Judge the voice on the clones. |
+
+## 17. Locked voice profiles
+
+Design clips invent a new voice each time ([section 9](#9-designed-and-cloned-voices)): measured on the first audition, a character's design clips were as far from its reference as another character was, while its clones held the voice. So each voiced character gets a **locked profile**, and every line is cloned from it.
+
+**What a profile is.** A folder `<profiles>/<Id>/` with three files. `profile.json` is the voice: the id, a `version`, a `status` (`provisional` until @DunderGG listens and a person edits `status` and `provenance.approved_by`; `approved` needs the name), the reference's transcript and SHA-256, the Base model's pinned revision, all nine sampling settings written out (so neither the model's own files nor the library's fallbacks decide anything), the seed scheme, the effect, the calibration sentences and the provenance (the VoiceDesign revision, the full instruct text and the seed the reference was designed with). `reference.wav` is the designed clip, mono, 24 kHz, 3 to 15 s, always dry and never edited or processed. `check.json` is the similarity check calibrated at lock (derived data). The folder is `Art/Audio/Voices` (@DunderGG approved committing Hob's reference and its licensing records on 2026-12-02); `--profiles <folder>` points the tools elsewhere, for example at a profile that isn't approved yet. Any change to the reference, model, dtype or settings is a new `version` (`lock --new-version`), because it is a different voice. Cloning is always ICL mode (reference clip plus its transcript), never speaker embedding alone.
+
+**Locking.** `Tools/voice_profile.py lock` takes a designed clip that an audition report lists (kind `reference` or `design`; a clip with no such record is refused, so a reference is always designed from a description, never a recording), rebuilds the instruct from the cast sheet, checks the clip's words against its transcript and refuses on any difference (Whisper sometimes mishears the slurred ending of a good clip; after listening, `--accept-reference-words` locks it anyway and prints the difference), clones the calibration sentences from it, scores them and writes the three files. `Tools/voice_profile.py verify` checks every profile and hash without a model; a Git LFS pointer instead of the audio fails with "run `git lfs pull`".
+
+**Making lines.** `Tools/voice_lines.py --profile <Id> --lines <sheet>` clones each line of a line sheet (`{"profile": "Hob", "lines": [{"id": "Hob.Greet.Morning.1", "text": ..., "source": ..., "take": 1}]}`, kept under `Saved/` because it is a spoiler) with the profile's settings and a seed from the profile id, line id and take, so a line keeps its seed when the sheet is reordered and a retake bumps `take`. It refuses a profile whose reference hash differs. Each line gives `S_Voice_<Id>_<Line_Id>.wav` (processed, the import candidate) and `..._dry.wav` beside it; a profile with no effect writes only the plain file. The report has the seed, profile version, effect id and version, similarity, the word check and a short hash of the reference's codec codes (a drift between machines would show there). Bit-exact repeats need the same graphics card and PyTorch; the kept WAV is what counts.
+
+**The effect.** A character's sound (Hob's robot voice, say) is a deterministic filter applied to the dry clone, never a word in the voice description, which would make a new voice every time. `effect` in `profile.json` names an algorithm by `id` (changing its code is a new id, so an old profile never silently sounds different), a `version` for retuning its parameters (which does not change the voice `version`) and the parameters. Similarity is scored on the dry clip; the word check runs on the processed one, since the effect is what threatens intelligibility and players hear it. `voice_lines.py --reprocess` applies the profile's current effect to the kept dry clips with no model, so tuning by ear takes seconds. Whether the effect is baked offline like this or done in the game is part of the [section 15](#15-not-built-yet-voices-in-the-game) design; the dry clips keep both open.
+
+**The similarity check.** The speaker encoder separates characters poorly in absolute terms, so the check is relative: for a dry clip, `d` is its similarity to the reference minus its similarity to the nearest *anchor* (another voice's reference). It is calibrated at lock: the calibration sentences' lowest `d` less a margin (0.004) is the threshold. It is **on** only if every calibration clone is clearly closer to its own reference than to any anchor and no other character's clone would pass as this one; otherwise the lock still succeeds with the check off and every verdict is `listen`. A line is `ok` when the check is on, its `d` reaches the threshold and it has at least 2 s of voiced audio, else `listen`. It is advisory: every line is heard anyway, and `ok` is not approval. Anchors come from the other locked profiles and from `--impostors <audition report.json>` (their references are anchors, their clones are the test clips). They are stored in `check.json` as embeddings with hash labels only, and a changed voice version, encoder or Base revision turns the check off until `lock --recalibrate` rewrites it.
+
+**Pitfalls.**
+
+- Never edit, trim or process `reference.wav`, and never regenerate a locked reference from its seed: the WAV is the voice.
+- Short barks (under 2 s voiced) are always `listen`.
+- An effect code change is a new effect id, never an edit of an existing one.
+- Dialogue is a spoiler: line sheets, generated lines and reports stay under `Saved/`.
 
 Related: [Roadmap.md](Roadmap.md) (the voice acting item), [Tools/README.md](../Tools/README.md) (setup and commands), [Systems/14-Audio.md](Systems/14-Audio.md) (sound rules and AI audio), [Systems/11-Dialogue.md](Systems/11-Dialogue.md) (the dialogue system), [Spoilers/Dialogue/README.md](Spoilers/Dialogue/README.md) (the scripts; spoilers).

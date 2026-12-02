@@ -113,6 +113,8 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 ### Voice acting review
 
 - [x] Flag any word difference in the word check: today a clip is flagged only over 15% of its words wrong, so a single skipped or invented word in a normal-length line passes ([H1](VoiceActingReview.md#h1-the-word-check-misses-single-wrong-skipped-or-extra-words))
+- [x] *(decide)* How much of the game is voiced: only a handful of Hob's short barks and greetings for now, the rest text with subtitles; full voicing once the dialogue is locked (@DunderGG, 2026-12-02; [GameDesign.md](GameDesign.md) section 12)
+- [x] Lock each character's voice to an approved profile: `Tools/voice_profile.py` (lock a designed clip, verify, calibrate a relative speaker-similarity check), `Tools/voice_lines.py` (clone a line sheet from the profile, refuse a changed reference, keep the dry take beside the versioned effect, similarity and word checks, `--reprocess`), tests, and Hob's profile in `Art/Audio/Voices/Hob/` with the `robot-v2` effect @DunderGG chose and its licensing records (2026-12-02)
 
 ## 4. Milestone 2: vertical slice
 

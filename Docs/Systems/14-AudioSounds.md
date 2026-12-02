@@ -37,7 +37,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Night wind-down | Going to bed | Gentle; only if the sleep sequence feels abrupt without it | World ambience | |
 | Interact | Using something, and an invalid target, where the prompt or message isn't enough | Soft confirmation | Farming and interaction cues | |
 | Contamination | Cleaning contamination, or a mutation | A very light accent, only if it helps players notice | Farming and interaction cues | |
-| Dialogue with Hob | Talk start, optional page or response advance, close | Quiet; text-led, no beep on every line and nothing that sounds like a voice | Farming and interaction cues | |
+| Dialogue with Hob | Talk start, optional page or response advance, close | Quiet; text-led, no beep on every line. Only a handful of Hob's short barks and greetings are voiced, in his locked voice ([VoiceActing.md](../VoiceActing.md)); every other line stays text (@DunderGG, 2026-12-02, [GameDesign.md](../GameDesign.md) section 12) | Farming and interaction cues | |
 | Hob moving and idle | Hob's movement and idling | Restrained, as Hob's character direction asks | Farming and interaction cues | |
 | Menus | Navigate, confirm, back and error on the title, settings and pause screens | Interface sounds in a UI class of their own | Later | |
 | Doors and props | Doors and props with an audible action, as the farmhouse and town are built | Only sounds tied to an action, never decorative props | Later | |
