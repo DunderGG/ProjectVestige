@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "Morrow",
+  "version": 1,
+  "status": "approved",
+  "language": "English",
+  "reference": {
+    "file": "reference.wav",
+    "sha256": "1d6aaec4b916c4908ba7cb49226350588cbd8879d39452704d4d849b0f4e487d",
+    "text": "Put in a row of turnips behind the house where I'm staying. Nobody asked me to. I just wanted to. The ground is mostly stones. Took two days to clear it.",
+    "source": "Devlog postcard, How it started (2026-11-08), already published"
+  },
+  "model": {
+    "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+    "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+    "dtype": "bfloat16"
+  },
+  "generation": {
+    "do_sample": true,
+    "temperature": 0.9,
+    "top_k": 50,
+    "top_p": 1.0,
+    "repetition_penalty": 1.05,
+    "subtalker_dosample": true,
+    "subtalker_temperature": 0.9,
+    "subtalker_top_k": 50,
+    "subtalker_top_p": 1.0
+  },
+  "seed_scheme": "sha256-line-v1",
+  "effect": null,
+  "calibration_lines": [
+    "The kettle is on and the table is clear, so there is room for everything you brought in.",
+    "It rained for most of the afternoon, and then the clouds broke up over the far hill.",
+    "Please wipe your boots on the mat before you come inside, and hang your coat by the stove.",
+    "The path to the gate is clear now, but the stones near the bottom are still wet.",
+    "A good meal, a warm room and a quiet evening are all that anyone needs after a long day.",
+    "Today the wind is from the west, so the washing should be dry by the middle of the afternoon."
+  ],
+  "provenance": {
+    "made_with": {
+      "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+      "revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3"
+    },
+    "instruct": "A young adult woman's voice, low pitch, velvety and seductive, breathy and close to the microphone. Slow, sultry and self-assured, lingering on words. Plain sentences with a hint of dry, understated humor. Natural and human, no accent.",
+    "seed": 6622,
+    "record": "audition report.json, clip Morrow_B3_0_reference.wav",
+    "made": "2026-12-02",
+    "locked": "2026-12-02",
+    "approved_by": "@DunderGG, 2026-12-02, by ear (B3 over B1 from five test clones, then the six proof lines)"
+  }
+}
