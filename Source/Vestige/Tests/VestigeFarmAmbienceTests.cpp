@@ -18,6 +18,7 @@ struct FVestigeFarmAmbienceTestAccess
 {
 	static auto& WindSounds(AVestigeFarmAmbience& Ambience) { return Ambience.WindSounds; }
 	static auto& BirdSounds(AVestigeFarmAmbience& Ambience) { return Ambience.BirdSounds; }
+	static auto& OwlSounds(AVestigeFarmAmbience& Ambience) { return Ambience.OwlSounds; }
 	static FTimerHandle WindTimer(const AVestigeFarmAmbience& Ambience) { return Ambience.WindTimer; }
 	static FTimerHandle BirdTimer(const AVestigeFarmAmbience& Ambience) { return Ambience.BirdTimer; }
 	static UAudioComponent& WindAudio(const AVestigeFarmAmbience& Ambience) { return *Ambience.WindAudio; }
@@ -32,25 +33,37 @@ namespace VestigeFarmAmbienceTests
 	{
 		FActorTestSpawner Spawner;
 
-		AVestigeFarmAmbience& SpawnAmbienceAt(float Hour)
+		void SetClockTime(float Hour)
 		{
-			Spawner.InitializeGameSubsystems();
 			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
 			check(Clock);
 			FVestigeClockSaveData Time;
 			Time.Day = 1;
 			Time.TimeOfDay = Hour;
 			Clock->RestoreFromSaveData(Time);
+		}
+
+		static void AddTakes(AVestigeFarmAmbience& Ambience, TArray<TObjectPtr<USoundWave>>& Pool)
+		{
+			constexpr float TakeSeconds = 1.25f;
+			USoundWave* First = NewObject<USoundWave>(&Ambience);
+			USoundWave* Second = NewObject<USoundWave>(&Ambience);
+			First->Duration = TakeSeconds;
+			Second->Duration = TakeSeconds;
+			Pool.Add(First);
+			Pool.Add(Second);
+		}
+
+		AVestigeFarmAmbience& SpawnAmbienceAt(float Hour, bool bAssignOwls = true)
+		{
+			Spawner.InitializeGameSubsystems();
+			SetClockTime(Hour);
 			AVestigeFarmAmbience& Ambience = Spawner.SpawnActor<AVestigeFarmAmbience>();
-			for (auto* Pool : {&FAccess::WindSounds(Ambience), &FAccess::BirdSounds(Ambience)})
+			AddTakes(Ambience, FAccess::WindSounds(Ambience));
+			AddTakes(Ambience, FAccess::BirdSounds(Ambience));
+			if (bAssignOwls)
 			{
-				constexpr float TakeSeconds = 1.25f;
-				USoundWave* First = NewObject<USoundWave>(&Ambience);
-				USoundWave* Second = NewObject<USoundWave>(&Ambience);
-				First->Duration = TakeSeconds;
-				Second->Duration = TakeSeconds;
-				Pool->Add(First);
-				Pool->Add(Second);
+				AddTakes(Ambience, FAccess::OwlSounds(Ambience));
 			}
 			Ambience.DispatchBeginPlay();
 			return Ambience;
@@ -66,7 +79,7 @@ namespace VestigeFarmAmbienceTests
 			Timers.Tick(Seconds);
 		}
 
-		TEST_METHOD(DuskStopsRobinCallsAndKeepsTheBreezeSchedule)
+		TEST_METHOD(DuskSchedulesOwlsAndKeepsTheBreezeSchedule)
 		{
 			AVestigeFarmAmbience& Ambience = SpawnAmbienceAt(12.f);
 			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
@@ -79,7 +92,9 @@ namespace VestigeFarmAmbienceTests
 			const FTimerHandle Birds = FAccess::BirdTimer(Ambience);
 			const float WindRemaining = Timers.GetTimerRemaining(Wind);
 			const USoundBase* DayBreeze = FAccess::WindAudio(Ambience).GetSound();
+			const USoundBase* DayRobin = FAccess::BirdAudio(Ambience).GetSound();
 			ASSERT_THAT(IsNotNull(DayBreeze));
+			ASSERT_THAT(IsNotNull(DayRobin));
 			ASSERT_THAT(IsTrue(WindRemaining > 0.f));
 			ASSERT_THAT(IsTrue(Timers.TimerExists(Birds)));
 
@@ -90,20 +105,24 @@ namespace VestigeFarmAmbienceTests
 			ASSERT_THAT(IsTrue(FAccess::WindAudio(Ambience).GetSound() == DayBreeze));
 			ASSERT_THAT(IsNear(1.f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 			ASSERT_THAT(IsFalse(Timers.TimerExists(Birds)));
+			const float OwlDelay = Timers.GetTimerRate(FAccess::BirdTimer(Ambience));
+			ASSERT_THAT(IsTrue(OwlDelay >= 8.f && OwlDelay <= 14.f));
+			ASSERT_THAT(IsTrue(FAccess::BirdAudio(Ambience).GetSound() == DayRobin));
 
-			TickTimers(WindRemaining + 0.1f);
+			TickTimers(FMath::Max(WindRemaining, OwlDelay) + 0.1f);
 			const USoundBase* NightBreeze = FAccess::WindAudio(Ambience).GetSound();
 			ASSERT_THAT(IsTrue(NightBreeze && NightBreeze != DayBreeze));
 			ASSERT_THAT(IsNear(0.75f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			USoundWave* Owl = Cast<USoundWave>(FAccess::BirdAudio(Ambience).GetSound());
+			ASSERT_THAT(IsTrue(Owl && FAccess::OwlSounds(Ambience).Contains(Owl)));
 		}
 
-		TEST_METHOD(RestoringAtNightStartsQuieterBreezesWithLongerGapsAndNoRobinCalls)
+		TEST_METHOD(RestoringAtNightStartsQuieterBreezesWithLongerGaps)
 		{
 			AVestigeFarmAmbience& Ambience = SpawnAmbienceAt(22.f);
 			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
 			const float FirstDelay = Timers.GetTimerRate(FAccess::WindTimer(Ambience));
 			ASSERT_THAT(IsTrue(FirstDelay >= 1.5f && FirstDelay <= 4.f));
-			ASSERT_THAT(IsFalse(Timers.TimerExists(FAccess::BirdTimer(Ambience))));
 
 			TickTimers(FirstDelay + 0.1f);
 			USoundWave* FirstBreeze = Cast<USoundWave>(FAccess::WindAudio(Ambience).GetSound());
@@ -112,7 +131,52 @@ namespace VestigeFarmAmbienceTests
 			ASSERT_THAT(IsNear(0.75f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 			const float WindGap = Timers.GetTimerRate(FAccess::WindTimer(Ambience)) - FirstBreeze->GetDuration();
 			ASSERT_THAT(IsTrue(WindGap >= 12.f - UE_KINDA_SMALL_NUMBER && WindGap <= 20.f + UE_KINDA_SMALL_NUMBER));
+		}
+
+		TEST_METHOD(RestoringAtNightStartsSpacedOwlCallsWithoutImmediateRepeats)
+		{
+			AVestigeFarmAmbience& Ambience = SpawnAmbienceAt(22.f);
+			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
+			const float FirstDelay = Timers.GetTimerRate(FAccess::BirdTimer(Ambience));
+			ASSERT_THAT(IsTrue(FirstDelay >= 8.f && FirstDelay <= 14.f));
 			ASSERT_THAT(IsNull(FAccess::BirdAudio(Ambience).GetSound()));
+			TickTimers(FirstDelay + 0.1f);
+
+			USoundWave* FirstOwl = Cast<USoundWave>(FAccess::BirdAudio(Ambience).GetSound());
+			ASSERT_THAT(IsTrue(FirstOwl && FAccess::OwlSounds(Ambience).Contains(FirstOwl)));
+			ASSERT_THAT(IsNear(0.75f, FAccess::BirdAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			const float Wait = Timers.GetTimerRate(FAccess::BirdTimer(Ambience));
+			const float Gap = Wait - FirstOwl->GetDuration();
+			ASSERT_THAT(IsTrue(Gap >= 24.f - UE_KINDA_SMALL_NUMBER && Gap <= 40.f + UE_KINDA_SMALL_NUMBER));
+			TickTimers(Wait + 0.1f);
+			USoundWave* NextOwl = Cast<USoundWave>(FAccess::BirdAudio(Ambience).GetSound());
+			ASSERT_THAT(IsTrue(NextOwl && NextOwl != FirstOwl && FAccess::OwlSounds(Ambience).Contains(NextOwl)));
+		}
+
+		TEST_METHOD(AnUnassignedOwlPoolKeepsBirdCallsSilentAtNight)
+		{
+			AVestigeFarmAmbience& Ambience = SpawnAmbienceAt(22.f, false);
+			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
+			ASSERT_THAT(IsFalse(Timers.TimerExists(FAccess::BirdTimer(Ambience))));
+			TickTimers(14.1f);
+			ASSERT_THAT(IsNull(FAccess::BirdAudio(Ambience).GetSound()));
+		}
+
+		TEST_METHOD(AStaleRobinTimerSchedulesTheNightDelayBeforePlayingAnOwl)
+		{
+			AVestigeFarmAmbience& Ambience = SpawnAmbienceAt(12.f);
+			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
+			const FTimerHandle RobinTimer = FAccess::BirdTimer(Ambience);
+			const float RobinDelay = Timers.GetTimerRate(RobinTimer);
+			ASSERT_THAT(IsTrue(RobinDelay >= 4.f && RobinDelay <= 9.f));
+
+			// Restoring the clock does not broadcast a minute event. Let the old callback observe the change.
+			SetClockTime(22.f);
+			TickTimers(RobinDelay + 0.1f);
+			ASSERT_THAT(IsFalse(Timers.TimerExists(RobinTimer)));
+			ASSERT_THAT(IsNull(FAccess::BirdAudio(Ambience).GetSound()));
+			const float OwlDelay = Timers.GetTimerRate(FAccess::BirdTimer(Ambience));
+			ASSERT_THAT(IsTrue(OwlDelay >= 8.f && OwlDelay <= 14.f));
 		}
 
 		TEST_METHOD(TheNextDayRestartsDaytimeBreezesAndRobinCalls)
@@ -122,15 +186,19 @@ namespace VestigeFarmAmbienceTests
 			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
 			ASSERT_THAT(IsNotNull(Clock));
 
-			TickTimers(4.1f);
+			TickTimers(14.1f);
 			const FTimerHandle OldWind = FAccess::WindTimer(Ambience);
+			const FTimerHandle OldBirds = FAccess::BirdTimer(Ambience);
 			ASSERT_THAT(IsTrue(Timers.TimerExists(OldWind)));
+			ASSERT_THAT(IsTrue(Timers.TimerExists(OldBirds)));
 			ASSERT_THAT(IsNear(0.75f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(0.75f, FAccess::BirdAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 
 			Clock->StartNextDay();
 			const FTimerHandle Wind = FAccess::WindTimer(Ambience);
 			const FTimerHandle Birds = FAccess::BirdTimer(Ambience);
 			ASSERT_THAT(IsFalse(Timers.TimerExists(OldWind)));
+			ASSERT_THAT(IsFalse(Timers.TimerExists(OldBirds)));
 			ASSERT_THAT(IsTrue(Timers.TimerExists(Wind) && Timers.TimerExists(Birds) && Wind != Birds));
 			const float FirstDelay = Timers.GetTimerRate(Wind);
 			ASSERT_THAT(IsTrue(FirstDelay >= 1.5f && FirstDelay <= 4.f));
@@ -138,8 +206,10 @@ namespace VestigeFarmAmbienceTests
 			TickTimers(9.1f);
 			const USoundBase* DayBreeze = FAccess::WindAudio(Ambience).GetSound();
 			ASSERT_THAT(IsNotNull(DayBreeze));
-			ASSERT_THAT(IsNotNull(FAccess::BirdAudio(Ambience).GetSound()));
+			USoundWave* Robin = Cast<USoundWave>(FAccess::BirdAudio(Ambience).GetSound());
+			ASSERT_THAT(IsTrue(Robin && FAccess::BirdSounds(Ambience).Contains(Robin)));
 			ASSERT_THAT(IsNear(1.f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(1.f, FAccess::BirdAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 			const float WindGap = Timers.GetTimerRate(FAccess::WindTimer(Ambience)) - DayBreeze->GetDuration();
 			ASSERT_THAT(IsTrue(WindGap >= 5.f - UE_KINDA_SMALL_NUMBER && WindGap <= 10.f + UE_KINDA_SMALL_NUMBER));
 		}
@@ -192,7 +262,7 @@ namespace VestigeFarmAmbienceTests
 			ASSERT_THAT(IsTrue(NextBird && NextBird != FirstBird));
 		}
 
-		TEST_METHOD(TheFarmMapHasTheThreeBreezesAndSevenRobinCalls)
+		TEST_METHOD(TheFarmMapHasTheThreeBreezesSevenRobinCallsAndFiveOwlCalls)
 		{
 			const UWorld* Map = LoadObject<UWorld>(nullptr, TEXT("/Game/Maps/L_Farm.L_Farm"));
 			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
@@ -216,13 +286,23 @@ namespace VestigeFarmAmbienceTests
 			ASSERT_THAT(IsTrue(Category->ParentClass == Master));
 
 			const auto& Wind = FAccess::WindSounds(*Ambience);
-			const auto& Birds = FAccess::BirdSounds(*Ambience);
+			const auto& Robins = FAccess::BirdSounds(*Ambience);
+			const auto& Owls = FAccess::OwlSounds(*Ambience);
 			ASSERT_THAT(AreEqual(Wind.Num(), 3));
-			ASSERT_THAT(AreEqual(Birds.Num(), 7));
+			ASSERT_THAT(AreEqual(Robins.Num(), 7));
+			ASSERT_THAT(AreEqual(Owls.Num(), 5));
 			TSet<const USoundWave*> UniqueTakes;
-			for (const auto* Pool : {&Wind, &Birds})
+			for (const auto* Pool : {&Wind, &Robins, &Owls})
 			{
-				const TCHAR* Prefix = Pool == &Wind ? TEXT("S_Ambience_Wind_") : TEXT("S_Ambience_Robin_");
+				const TCHAR* Prefix = TEXT("S_Ambience_Wind_");
+				if (Pool == &Robins)
+				{
+					Prefix = TEXT("S_Ambience_Robin_");
+				}
+				else if (Pool == &Owls)
+				{
+					Prefix = TEXT("S_Ambience_Owl_");
+				}
 				for (const USoundWave* Sound : *Pool)
 				{
 					ASSERT_THAT(IsNotNull(Sound));
@@ -235,7 +315,7 @@ namespace VestigeFarmAmbienceTests
 					UniqueTakes.Add(Sound);
 				}
 			}
-			ASSERT_THAT(AreEqual(UniqueTakes.Num(), Wind.Num() + Birds.Num()));
+			ASSERT_THAT(AreEqual(UniqueTakes.Num(), Wind.Num() + Robins.Num() + Owls.Num()));
 		}
 	};
 }

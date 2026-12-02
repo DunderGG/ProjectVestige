@@ -14,6 +14,8 @@ namespace VestigeFarmAmbience
 	constexpr float TransitionFadeSeconds = 0.35f;
 	constexpr float DayWindVolume = 1.f;
 	constexpr float NightWindVolume = 0.75f;
+	constexpr float RobinVolume = 1.f;
+	constexpr float OwlVolume = 0.75f;
 
 	/** All ranges are in world seconds. The gap starts after the preceding take ends. */
 	struct FTiming
@@ -26,7 +28,8 @@ namespace VestigeFarmAmbience
 
 	constexpr FTiming DayWindTiming{1.5f, 4.f, 5.f, 10.f};
 	constexpr FTiming NightWindTiming{DayWindTiming.MinFirstDelay, DayWindTiming.MaxFirstDelay, 12.f, 20.f};
-	constexpr FTiming BirdTiming{4.f, 9.f, 8.f, 17.f};
+	constexpr FTiming RobinTiming{4.f, 9.f, 8.f, 17.f};
+	constexpr FTiming OwlTiming{8.f, 14.f, 24.f, 40.f};
 
 	void ConfigureAudio(UAudioComponent& Audio)
 	{
@@ -68,6 +71,7 @@ void AVestigeFarmAmbience::BeginPlay()
 	};
 	WindSounds.RemoveAll(IsMissingSound);
 	BirdSounds.RemoveAll(IsMissingSound);
+	OwlSounds.RemoveAll(IsMissingSound);
 
 	Clock = WorldClock;
 	MinuteStartedHandle = WorldClock->OnMinuteStarted.AddUObject(this, &AVestigeFarmAmbience::HandleMinuteStarted);
@@ -84,7 +88,7 @@ void AVestigeFarmAmbience::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		WorldClock->OnNewDayFinished.Remove(NewDayFinishedHandle);
 	}
 	Clock.Reset();
-	bBirdsActive = false;
+	ScheduledBirdDaylight.Reset();
 	GetWorldTimerManager().ClearTimer(WindTimer);
 	GetWorldTimerManager().ClearTimer(BirdTimer);
 	WindAudio->Stop();
@@ -136,34 +140,40 @@ void AVestigeFarmAmbience::ScheduleFirstWind()
 
 void AVestigeFarmAmbience::RefreshBirds()
 {
-	if (!IsDaylight())
+	if (!Clock.IsValid())
 	{
 		StopBirds();
 		return;
 	}
 
-	if (bBirdsActive)
+	const bool bDaylight = IsDaylight();
+	if (ScheduledBirdDaylight.IsSet() && ScheduledBirdDaylight.GetValue() == bDaylight)
+	{
+		return;
+	}
+
+	StopBirds();
+	ScheduledBirdDaylight = bDaylight;
+	const auto& Sounds = bDaylight ? BirdSounds : OwlSounds;
+	if (Sounds.IsEmpty())
 	{
 		return;
 	}
 
 	using namespace VestigeFarmAmbience;
-	bBirdsActive = true;
-	if (!BirdSounds.IsEmpty())
-	{
-		const float FirstDelay = FMath::FRandRange(BirdTiming.MinFirstDelay, BirdTiming.MaxFirstDelay);
-		GetWorldTimerManager().SetTimer(BirdTimer, this, &AVestigeFarmAmbience::PlayBird, FirstDelay, false);
-	}
+	const FTiming& Timing = bDaylight ? RobinTiming : OwlTiming;
+	const float FirstDelay = FMath::FRandRange(Timing.MinFirstDelay, Timing.MaxFirstDelay);
+	GetWorldTimerManager().SetTimer(BirdTimer, this, &AVestigeFarmAmbience::PlayBird, FirstDelay, false);
 }
 
 void AVestigeFarmAmbience::StopBirds()
 {
-	if (!bBirdsActive)
+	if (!ScheduledBirdDaylight.IsSet())
 	{
 		return;
 	}
 
-	bBirdsActive = false;
+	ScheduledBirdDaylight.Reset();
 	GetWorldTimerManager().ClearTimer(BirdTimer);
 	BirdAudio->FadeOut(VestigeFarmAmbience::TransitionFadeSeconds, 0.f);
 }
@@ -187,20 +197,32 @@ void AVestigeFarmAmbience::PlayWind()
 
 void AVestigeFarmAmbience::PlayBird()
 {
-	if (!IsDaylight())
+	if (!Clock.IsValid())
 	{
 		StopBirds();
 		return;
 	}
 
-	if (BirdSounds.IsEmpty())
+	const bool bDaylight = IsDaylight();
+	if (!ScheduledBirdDaylight.IsSet() || ScheduledBirdDaylight.GetValue() != bDaylight)
+	{
+		RefreshBirds();
+		return;
+	}
+
+	const auto& Sounds = bDaylight ? BirdSounds : OwlSounds;
+	if (Sounds.IsEmpty())
 	{
 		return;
 	}
 
+	using namespace VestigeFarmAmbience;
+	const FTiming& Timing = bDaylight ? RobinTiming : OwlTiming;
+	int32& LastIndex = bDaylight ? LastBirdIndex : LastOwlIndex;
 	BirdAudio->Stop();
-	const float Duration = PlayTake(*BirdAudio, BirdSounds, LastBirdIndex);
-	const float Gap = FMath::FRandRange(VestigeFarmAmbience::BirdTiming.MinGap, VestigeFarmAmbience::BirdTiming.MaxGap);
+	BirdAudio->SetVolumeMultiplier(bDaylight ? RobinVolume : OwlVolume);
+	const float Duration = PlayTake(*BirdAudio, Sounds, LastIndex);
+	const float Gap = FMath::FRandRange(Timing.MinGap, Timing.MaxGap);
 	GetWorldTimerManager().SetTimer(BirdTimer, this, &AVestigeFarmAmbience::PlayBird, Duration + Gap, false);
 }
 
