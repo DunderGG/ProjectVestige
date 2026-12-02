@@ -38,7 +38,8 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
    copy is set to the class default's value, which saves no override of its own, so a later change on WBP_Money
    reaches it again.
 
-Safe to run again: it skips what is done. Writes its log to Saved/SetUpMoneyLine.log.
+Safe to run again: it skips what is done, and a run that changed nothing compiles and saves neither WBP_Money nor
+WBP_Hud. Writes its log to Saved/SetUpMoneyLine.log.
 """
 import os
 import re
@@ -134,10 +135,10 @@ def descendants(widget):
 
 
 def make_money_widget():
-    """Makes WBP_Money from a copy of WBP_Hud that keeps only its MoneyText; returns the blueprint."""
+    """Makes WBP_Money from a copy of WBP_Hud that keeps only its MoneyText; returns the blueprint and whether it made it."""
     if unreal.EditorAssetLibrary.does_asset_exist(MONEY):
         log('WBP_Money exists')
-        return unreal.load_asset(MONEY)
+        return unreal.load_asset(MONEY), False
 
     # Python can't make a widget part a variable or name it (WBP_Hud's MoneyText is both, with the GUID the compiler wants), so
     # the copy keeps that text block and drops the rest of the layout out of the tree.
@@ -168,19 +169,23 @@ def make_money_widget():
             slot.rename(None, TRANSIENT)
     root.add_child(text)
     log('WBP_Money holds', text.get_name(), 'in', root.get_name(), 'and', len(others), 'parts of WBP_Hud were taken out')
-    return blueprint
+    return blueprint, True
 
 
 def set_preview_text():
-    """Gives MoneyText the designer's preview "Coins 250" as culture-invariant text, so the localization gather skips it."""
+    """Gives MoneyText the designer's preview "Coins 250" as culture-invariant text, so the localization gather skips it;
+    returns whether it set it."""
     text = unreal.load_object(None, MONEY + '.WBP_Money:WidgetTree.MoneyText')
     if not text:
         raise RuntimeError('WBP_Money has no MoneyText')
     if unreal.TextLibrary.text_is_culture_invariant(text.get_editor_property('text')):
         log('MoneyText preview is invariant')
-        return
+        return False
+    text.modify()
     text.set_editor_property('text', unreal.TextLibrary.make_invariant_text('Coins 250'))
+    unreal.load_asset(MONEY).modify()
     log('MoneyText preview set, culture-invariant')
+    return True
 
 
 def check_result(result, what):
@@ -378,22 +383,30 @@ def set_up_tick_sound():
 
 
 def set_tick_sound(blueprint, sound):
+    """Sets WBP_Money's Count Tick Sound; returns whether it changed."""
     defaults = unreal.get_default_object(blueprint.generated_class())
     if defaults.get_editor_property('count_tick_sound') == sound:
         log('Count Tick Sound is already', sound.get_path_name())
-        return
+        return False
     defaults.set_editor_property('count_tick_sound', sound)
     blueprint.modify()
     log('WBP_Money sets count_tick_sound =', sound.get_path_name())
+    return True
 
 
-def follow_in_hud(money_blueprint):
-    """Sets WBP_Hud's MoneyLine to WBP_Money's Count Tick Sound, which leaves the copy no override of its own."""
+def hud_line_state(money_blueprint):
+    """Returns WBP_Hud's MoneyLine, WBP_Money's Count Tick Sound and whether the line already has it."""
     sound = unreal.get_default_object(money_blueprint.generated_class()).get_editor_property('count_tick_sound')
     line = unreal.find_object(tree_of(HUD), LINE_NAME)
     if not line:
         raise RuntimeError('WBP_Hud has no ' + LINE_NAME)
-    if line.get_editor_property('count_tick_sound') == sound:
+    return line, sound, line.get_editor_property('count_tick_sound') == sound
+
+
+def follow_in_hud(money_blueprint):
+    """Sets WBP_Hud's MoneyLine to WBP_Money's Count Tick Sound, which leaves the copy no override of its own."""
+    line, sound, follows = hud_line_state(money_blueprint)
+    if follows:
         log('WBP_Hud', LINE_NAME, 'already follows Count Tick Sound', sound.get_path_name() if sound else None)
         return
     line.modify()
@@ -411,11 +424,12 @@ def report_hud_line():
 
 
 def place_in_hud(money_blueprint):
+    """Replaces WBP_Hud's MoneyText with a MoneyLine; returns whether it did."""
     hud_blueprint = unreal.load_asset(HUD)
     tree = tree_of(HUD)
     if unreal.find_object(tree, LINE_NAME):
         log('WBP_Hud already has', LINE_NAME)
-        return
+        return False
 
     old = unreal.find_object(tree, 'MoneyText')
     if not old:
@@ -435,25 +449,28 @@ def place_in_hud(money_blueprint):
             slot.set_editor_property('padding', padding)
     log('WBP_Hud: replaced MoneyText with', LINE_NAME, 'in', box.get_name(), 'with padding', padding)
     hud_blueprint.modify()
+    return True
 
 
 try:
     tick_sound = set_up_tick_sound()
-    money = make_money_widget()
-    set_preview_text()
-    set_tick_sound(money, tick_sound)
-    place_in_hud(money)
+    money, made = make_money_widget()
+    changed = [made, set_preview_text(), set_tick_sound(money, tick_sound), place_in_hud(money)]
     hud = unreal.load_asset(HUD)
+    follows = hud_line_state(money)[2]
 
     # The first compile after parts were taken out of a tree reports their stale variable GUIDs and drops them; compiling and
     # saving again leaves both assets without them, so the editor reports nothing when it loads them. WBP_Money compiles
     # before the HUD's line is set, so the line its compile reinstances already reads the new class default.
-    for _ in range(2):
-        compile_clean(money)
-        save(money)
-        follow_in_hud(money)
-        compile_clean(hud)
-        save(hud)
+    if any(changed) or not follows:
+        for _ in range(2):
+            compile_clean(money)
+            save(money)
+            follow_in_hud(money)
+            compile_clean(hud)
+            save(hud)
+    else:
+        log('WBP_Money and WBP_Hud are current; nothing compiled or saved')
     report_hud_line()
     log('DONE')
 except Exception as error:
