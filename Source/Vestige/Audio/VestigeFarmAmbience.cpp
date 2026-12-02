@@ -13,7 +13,7 @@ namespace VestigeFarmAmbience
 	constexpr float HoursPerDay = 24.f;
 	constexpr float TransitionFadeSeconds = 0.35f;
 	constexpr float DayWindVolume = 1.f;
-	constexpr float NightWindVolume = 0.75f;
+	constexpr float NightWindVolume = 0.56f;
 	constexpr float RobinVolume = 1.f;
 	constexpr float OwlVolume = 0.75f;
 

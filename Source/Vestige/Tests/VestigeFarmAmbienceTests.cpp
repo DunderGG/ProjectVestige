@@ -112,7 +112,7 @@ namespace VestigeFarmAmbienceTests
 			TickTimers(FMath::Max(WindRemaining, OwlDelay) + 0.1f);
 			const USoundBase* NightBreeze = FAccess::WindAudio(Ambience).GetSound();
 			ASSERT_THAT(IsTrue(NightBreeze && NightBreeze != DayBreeze));
-			ASSERT_THAT(IsNear(0.75f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(0.56f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 			USoundWave* Owl = Cast<USoundWave>(FAccess::BirdAudio(Ambience).GetSound());
 			ASSERT_THAT(IsTrue(Owl && FAccess::OwlSounds(Ambience).Contains(Owl)));
 		}
@@ -128,7 +128,7 @@ namespace VestigeFarmAmbienceTests
 			USoundWave* FirstBreeze = Cast<USoundWave>(FAccess::WindAudio(Ambience).GetSound());
 			ASSERT_THAT(IsNotNull(FirstBreeze));
 			ASSERT_THAT(IsTrue(FAccess::WindSounds(Ambience).Contains(FirstBreeze)));
-			ASSERT_THAT(IsNear(0.75f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(0.56f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 			const float WindGap = Timers.GetTimerRate(FAccess::WindTimer(Ambience)) - FirstBreeze->GetDuration();
 			ASSERT_THAT(IsTrue(WindGap >= 12.f - UE_KINDA_SMALL_NUMBER && WindGap <= 20.f + UE_KINDA_SMALL_NUMBER));
 		}
@@ -191,7 +191,7 @@ namespace VestigeFarmAmbienceTests
 			const FTimerHandle OldBirds = FAccess::BirdTimer(Ambience);
 			ASSERT_THAT(IsTrue(Timers.TimerExists(OldWind)));
 			ASSERT_THAT(IsTrue(Timers.TimerExists(OldBirds)));
-			ASSERT_THAT(IsNear(0.75f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(0.56f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 			ASSERT_THAT(IsNear(0.75f, FAccess::BirdAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 
 			Clock->StartNextDay();
