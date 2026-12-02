@@ -77,7 +77,7 @@ private:
 	void StopFollowingWallet();
 
 	/** Bound to the wallet's OnMoneyChanged: starts a count for a payout, shows the new total at once for any other change. */
-	void HandleMoneyChanged(const FVestigeMoneyChange& Change);
+	void ShowMoneyChange(const FVestigeMoneyChange& Change);
 
 	/** Sets the text only when Money is not the number already shown. */
 	void ShowMoney(int32 Money);
@@ -86,7 +86,7 @@ private:
 	void StopCount();
 
 	/** The count's timer: steps at the world's time. */
-	void HandleCountTimer();
+	void UpdateCountNow();
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> MoneyText;

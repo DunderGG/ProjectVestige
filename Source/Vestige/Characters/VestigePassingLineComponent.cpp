@@ -41,7 +41,7 @@ void UVestigePassingLineComponent::BeginPlay()
 		return;
 	}
 
-	OnComponentBeginOverlap.AddDynamic(this, &UVestigePassingLineComponent::HandleBeginOverlap);
+	OnComponentBeginOverlap.AddDynamic(this, &UVestigePassingLineComponent::SayToArrivingPlayer);
 	if (UVestigeMilestoneSubsystem* MilestoneSubsystem = UVestigeMilestoneSubsystem::Get(GetWorld()))
 	{
 		MilestoneSubsystem->OnMilestoneReached.AddUObject(this, &UVestigePassingLineComponent::ScheduleTry);
@@ -49,7 +49,11 @@ void UVestigePassingLineComponent::BeginPlay()
 	}
 	if (UVestigeClockSubsystem* ClockSubsystem = UVestigeClockSubsystem::Get(GetWorld()))
 	{
-		ClockSubsystem->OnHourStarted.AddUObject(this, &UVestigePassingLineComponent::HandleHourStarted);
+		ClockSubsystem->OnHourStarted.AddWeakLambda(this,
+			[this](int32 /* Hour */)
+			{
+				TrySay();
+			});
 		ClockSource = ClockSubsystem;
 	}
 }
@@ -105,7 +109,7 @@ void UVestigePassingLineComponent::TrySay()
 	{
 		Body->FaceActor(*Pawn);
 		Conversation->OnPassingLineEnded.RemoveAll(this);
-		Conversation->OnPassingLineEnded.AddUObject(this, &UVestigePassingLineComponent::HandleLineEnded);
+		Conversation->OnPassingLineEnded.AddUObject(this, &UVestigePassingLineComponent::TurnHome);
 		ListenedConversation = Conversation;
 		return;
 	}
@@ -118,7 +122,7 @@ void UVestigePassingLineComponent::TrySay()
 	}
 }
 
-void UVestigePassingLineComponent::HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
+void UVestigePassingLineComponent::SayToArrivingPlayer(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
 	UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
 	const APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
@@ -138,18 +142,13 @@ void UVestigePassingLineComponent::ScheduleTry(const FGameplayTag& Milestone)
 	GetWorld()->GetTimerManager().SetTimerForNextTick(this, &UVestigePassingLineComponent::RunScheduledTry);
 }
 
-void UVestigePassingLineComponent::HandleHourStarted(int32 Hour)
-{
-	TrySay();
-}
-
 void UVestigePassingLineComponent::RunScheduledTry()
 {
 	bTryScheduled = false;
 	TrySay();
 }
 
-void UVestigePassingLineComponent::HandleLineEnded()
+void UVestigePassingLineComponent::TurnHome()
 {
 	AVestigeNpcCharacter* Body = Cast<AVestigeNpcCharacter>(GetOwner());
 	const UVestigeConversationComponent* Conversation = ListenedConversation.Get();

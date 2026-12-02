@@ -80,8 +80,11 @@ protected:
 	virtual void NativeOnDragCancelled(const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;
 
 private:
-	void HandleFocusReceivedByButton();
-	void HandleFocusLostByButton();
+	/** Marks the slot focused. Bound to the button's OnFocusReceived. */
+	void ShowFocus();
+
+	/** Clears the focus mark. Bound to the button's OnFocusLost. */
+	void HideFocus();
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVestigeItemSlotWidget> SlotView;

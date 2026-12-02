@@ -75,7 +75,7 @@ public:
 	void SetDeviceForTests(EVestigeHintDevice Device);
 
 	/** For tests only. Presses a slot as a click on its button does. */
-	void PressSlotForTests(int32 SlotIndex) { HandleSlotPressed(SlotIndex); }
+	void PressSlotForTests(int32 SlotIndex) { PressSlot(SlotIndex); }
 
 	FText GetDetailTextForTests() const;
 	bool IsDetailShownForTests() const;
@@ -127,11 +127,16 @@ private:
 	/** Fills View with what SlotIndex of Followed shows. */
 	void MakeView(const UVestigeInventoryComponent& Followed, int32 SlotIndex, const TArray<FText>& HotbarKeys, FVestigeItemSlotView& OutView) const;
 
-	void HandleSlotPressed(int32 SlotIndex);
-	void HandleSlotFocused(int32 SlotIndex);
-	void HandleSlotDragStarted(int32 SlotIndex);
-	void HandleSlotDropped(int32 FromSlot, int32 ToSlot);
-	void HandleSlotDragCancelled(int32 SlotIndex);
+	/** Picks the slot up, or moves the picked item to it. Bound to the buttons' OnSlotPressed. */
+	void PressSlot(int32 SlotIndex);
+	/** Shows the detail of the slot's item. Bound to OnSlotFocused. */
+	void ShowSlotDetail(int32 SlotIndex);
+	/** Picks the slot a drag started from. Bound to OnSlotDragStarted. */
+	void PickDraggedSlot(int32 SlotIndex);
+	/** Moves the dragged item from FromSlot to ToSlot. Bound to OnSlotDropped. */
+	void MoveDroppedSlot(int32 FromSlot, int32 ToSlot);
+	/** Drops the pick of a drag that landed on no slot. Bound to OnSlotDragCancelled. */
+	void CancelDrag(int32 SlotIndex);
 
 	/** Rebuilds the hint when the device changes. Bound to Common Input's OnInputMethodChangedNative. */
 	void UpdateHintDevice(ECommonInputType InputType);

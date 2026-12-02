@@ -185,8 +185,8 @@ private:
 	void BindBag(UVestigeBagWidget& Instance);
 
 	/** Hide the prompt, hints and hotbar while the bag is active, and show them again. Bound to the bag's OnActivated and OnDeactivated. */
-	void HandleBagActivated();
-	void HandleBagDeactivated();
+	void ShowBagOpen();
+	void ShowBagClosed();
 
 	/** Follows the conversation component on the player state, which outlives the pawn, so this happens once, at BeginPlay. */
 	void FollowConversation();

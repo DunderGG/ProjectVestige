@@ -188,11 +188,11 @@ void UVestigeBagWidget::BuildButtons(const UVestigeInventoryComponent& Followed)
 		}
 		Button->SetSlotIndex(Index);
 		Button->SetDragVisual(DragVisual);
-		Button->OnSlotPressed.AddUObject(this, &UVestigeBagWidget::HandleSlotPressed);
-		Button->OnSlotFocused.AddUObject(this, &UVestigeBagWidget::HandleSlotFocused);
-		Button->OnSlotDragStarted.AddUObject(this, &UVestigeBagWidget::HandleSlotDragStarted);
-		Button->OnSlotDropped.AddUObject(this, &UVestigeBagWidget::HandleSlotDropped);
-		Button->OnSlotDragCancelled.AddUObject(this, &UVestigeBagWidget::HandleSlotDragCancelled);
+		Button->OnSlotPressed.AddUObject(this, &UVestigeBagWidget::PressSlot);
+		Button->OnSlotFocused.AddUObject(this, &UVestigeBagWidget::ShowSlotDetail);
+		Button->OnSlotDragStarted.AddUObject(this, &UVestigeBagWidget::PickDraggedSlot);
+		Button->OnSlotDropped.AddUObject(this, &UVestigeBagWidget::MoveDroppedSlot);
+		Button->OnSlotDragCancelled.AddUObject(this, &UVestigeBagWidget::CancelDrag);
 
 		if (Index < HotbarCount)
 		{
@@ -341,7 +341,7 @@ void UVestigeBagWidget::PressBack()
 	DeactivateWidget();
 }
 
-void UVestigeBagWidget::HandleSlotPressed(int32 SlotIndex)
+void UVestigeBagWidget::PressSlot(int32 SlotIndex)
 {
 	UVestigeInventoryComponent* Followed = Inventory.Get();
 	if (!Followed)
@@ -354,13 +354,13 @@ void UVestigeBagWidget::HandleSlotPressed(int32 SlotIndex)
 	RefreshPickMarks();
 }
 
-void UVestigeBagWidget::HandleSlotFocused(int32 SlotIndex)
+void UVestigeBagWidget::ShowSlotDetail(int32 SlotIndex)
 {
 	FocusedSlot = SlotIndex;
 	RefreshDetail();
 }
 
-void UVestigeBagWidget::HandleSlotDragStarted(int32 SlotIndex)
+void UVestigeBagWidget::PickDraggedSlot(int32 SlotIndex)
 {
 	UVestigeInventoryComponent* Followed = Inventory.Get();
 	if (!Followed)
@@ -378,7 +378,7 @@ void UVestigeBagWidget::HandleSlotDragStarted(int32 SlotIndex)
 	RefreshPickMarks();
 }
 
-void UVestigeBagWidget::HandleSlotDropped(int32 FromSlot, int32 ToSlot)
+void UVestigeBagWidget::MoveDroppedSlot(int32 FromSlot, int32 ToSlot)
 {
 	UVestigeInventoryComponent* Followed = Inventory.Get();
 	if (!Followed)
@@ -396,7 +396,7 @@ void UVestigeBagWidget::HandleSlotDropped(int32 FromSlot, int32 ToSlot)
 	RefreshPickMarks();
 }
 
-void UVestigeBagWidget::HandleSlotDragCancelled(int32 SlotIndex)
+void UVestigeBagWidget::CancelDrag(int32 SlotIndex)
 {
 	// Released over no slot: nothing moves and the pick ends.
 	Pick.Drop();

@@ -539,12 +539,12 @@ void AVestigeHUD::BindBag(UVestigeBagWidget& Instance)
 		OldInstance->OnActivated().RemoveAll(this);
 		OldInstance->OnDeactivated().RemoveAll(this);
 	}
-	Instance.OnActivated().AddUObject(this, &AVestigeHUD::HandleBagActivated);
-	Instance.OnDeactivated().AddUObject(this, &AVestigeHUD::HandleBagDeactivated);
+	Instance.OnActivated().AddUObject(this, &AVestigeHUD::ShowBagOpen);
+	Instance.OnDeactivated().AddUObject(this, &AVestigeHUD::ShowBagClosed);
 	BoundBag = &Instance;
 }
 
-void AVestigeHUD::HandleBagActivated()
+void AVestigeHUD::ShowBagOpen()
 {
 	if (HudWidget)
 	{
@@ -552,7 +552,7 @@ void AVestigeHUD::HandleBagActivated()
 	}
 }
 
-void AVestigeHUD::HandleBagDeactivated()
+void AVestigeHUD::ShowBagClosed()
 {
 	if (HudWidget)
 	{

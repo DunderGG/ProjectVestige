@@ -159,10 +159,10 @@ private:
 	/** Remembers Milestone as reached today. Bound to the milestone subsystem's OnMilestoneReached. */
 	void RecordMilestone(const FGameplayTag& Milestone);
 
-	/** Ends a showing passing line. Bound to the clock's OnDayEnded, so a caption never carries into the morning. */
-	void HandleDayEnded(const FVestigeDayEnd& /* DayEnd */);
-
-	/** Ends the showing passing line: clears it, stops its timer and broadcasts OnPassingLineEnded. Does nothing when none shows. */
+	/**
+	 * Ends the showing passing line: clears it, stops its timer and broadcasts OnPassingLineEnded. Does nothing when none shows.
+	 * Bound to the clock's OnDayEnded, so a caption never carries into the morning.
+	 */
 	void EndPassingLine();
 
 	/** Makes the line at Index the current one: its text, its listed replies and its outcomes. Broadcasts nothing. */

@@ -36,7 +36,7 @@ class UVestigePassingLineComponent : public USphereComponent
 public:
 	UVestigePassingLineComponent();
 
-	/** Asks for a line now, from the player in earshot. Public so a test needs no event. */
+	/** Asks for a line now, from the player in earshot. Public so a test needs no event. Also called by the clock's OnHourStarted. */
 	void TrySay();
 
 protected:
@@ -47,22 +47,19 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	/** The local player's pawn came into earshot. Bound to OnComponentBeginOverlap. */
+	/** Asks for a line when the overlapping actor is the local player's pawn. Bound to OnComponentBeginOverlap. */
 	UFUNCTION()
-	void HandleBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp,
+	void SayToArrivingPlayer(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp,
 		int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
 	/** Tries on the next tick, once however many are asked in the frame. Bound to the milestone subsystem's OnMilestoneReached. */
 	void ScheduleTry(const FGameplayTag& Milestone);
 
-	/** Bound to the clock's OnHourStarted. */
-	void HandleHourStarted(int32 Hour);
-
 	/** Runs the scheduled try. */
 	void RunScheduledTry();
 
-	/** The line the body said has ended: turns it back to its place when no talk has it. Bound to OnPassingLineEnded. */
-	void HandleLineEnded();
+	/** Turns the body back to its place when the line it said has ended and no talk has it. Bound to OnPassingLineEnded. */
+	void TurnHome();
 
 	TWeakObjectPtr<UVestigeMilestoneSubsystem> MilestoneSource;
 	TWeakObjectPtr<UVestigeClockSubsystem> ClockSource;

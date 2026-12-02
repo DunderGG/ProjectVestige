@@ -30,8 +30,8 @@ void UVestigeBagSlotButton::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 
-	OnFocusReceived().AddUObject(this, &UVestigeBagSlotButton::HandleFocusReceivedByButton);
-	OnFocusLost().AddUObject(this, &UVestigeBagSlotButton::HandleFocusLostByButton);
+	OnFocusReceived().AddUObject(this, &UVestigeBagSlotButton::ShowFocus);
+	OnFocusLost().AddUObject(this, &UVestigeBagSlotButton::HideFocus);
 }
 
 void UVestigeBagSlotButton::SetDragVisual(UVestigeItemSlotWidget* InDragVisual)
@@ -53,13 +53,13 @@ void UVestigeBagSlotButton::NativeOnHovered()
 	SetFocus();
 }
 
-void UVestigeBagSlotButton::HandleFocusReceivedByButton()
+void UVestigeBagSlotButton::ShowFocus()
 {
 	SlotView->SetFocused(true);
 	OnSlotFocused.Broadcast(SlotIndex);
 }
 
-void UVestigeBagSlotButton::HandleFocusLostByButton()
+void UVestigeBagSlotButton::HideFocus()
 {
 	SlotView->SetFocused(false);
 }

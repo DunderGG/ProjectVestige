@@ -52,7 +52,7 @@ void UVestigeMoneyWidget::FollowWallet(UVestigeWalletComponent* InWallet)
 		return;
 	}
 
-	InWallet->OnMoneyChanged.AddUObject(this, &UVestigeMoneyWidget::HandleMoneyChanged);
+	InWallet->OnMoneyChanged.AddUObject(this, &UVestigeMoneyWidget::ShowMoneyChange);
 	Wallet = InWallet;
 	ShowMoney(InWallet->GetMoney());
 }
@@ -66,7 +66,7 @@ void UVestigeMoneyWidget::StopFollowingWallet()
 	Wallet.Reset();
 }
 
-void UVestigeMoneyWidget::HandleMoneyChanged(const FVestigeMoneyChange& Change)
+void UVestigeMoneyWidget::ShowMoneyChange(const FVestigeMoneyChange& Change)
 {
 	const bool bWasCounting = Count.IsCounting();
 	StopCount();
@@ -80,7 +80,7 @@ void UVestigeMoneyWidget::HandleMoneyChanged(const FVestigeMoneyChange& Change)
 		VESTIGE_LOG(this, LogVestige, Verbose, "Counting the payout from {From} to {To}.", Change.OldMoney, Change.NewMoney);
 		// A delay of 0 would clear the timer instead of setting it, so the count starts on the next moment at the soonest.
 		const float DelaySeconds = FMath::Max(static_cast<float>(Count.GetDelaySeconds()), UE_KINDA_SMALL_NUMBER);
-		World->GetTimerManager().SetTimer(CountTimer, this, &UVestigeMoneyWidget::HandleCountTimer, DelaySeconds, false);
+		World->GetTimerManager().SetTimer(CountTimer, this, &UVestigeMoneyWidget::UpdateCountNow, DelaySeconds, false);
 		OnCountStarted();
 		return;
 	}
@@ -112,7 +112,7 @@ void UVestigeMoneyWidget::StopCount()
 	}
 }
 
-void UVestigeMoneyWidget::HandleCountTimer()
+void UVestigeMoneyWidget::UpdateCountNow()
 {
 	if (const UWorld* World = GetWorld())
 	{
@@ -147,7 +147,7 @@ void UVestigeMoneyWidget::UpdateCount(double Now)
 	}
 	else if (World)
 	{
-		CountTimer = World->GetTimerManager().SetTimerForNextTick(this, &UVestigeMoneyWidget::HandleCountTimer);
+		CountTimer = World->GetTimerManager().SetTimerForNextTick(this, &UVestigeMoneyWidget::UpdateCountNow);
 	}
 }
 
