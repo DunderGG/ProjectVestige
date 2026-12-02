@@ -91,6 +91,27 @@ Work outside the milestones' features: the tools, the tests and the rules.
    - One class prefix, `Vestige`, for new types, and no more renames of existing `Farm` classes ([L1](CodeReview.md#low))
 - [ ] There are a lot of tests. Investigate whether they are acually all needed.
 
+### Voice acting review
+
+Every finding of the [voice acting review](VoiceActingReview.md) (2026-12-02), one item each, worked through one at a time. L7, the AI voice licensing records, was done the same day with @DunderGG's yes. The review recommends deciding the first item before any fix beyond H1 and M1.
+
+- [ ] *(decide)* How much of the game is voiced, if any, before more voice work: listening to every line is the real cost (S1), voices go against the sound plan's quiet, text-led talks (S2), and shipped AI voices must be declared on the store page and put some players off (S3). The game designer prepares options; @DunderGG decides ([review, scope risks](VoiceActingReview.md#scope-and-cost-risks-managers-view))
+- [ ] Flag any word difference in the word check: today a clip is flagged only over 15% of its words wrong, so a single skipped or invented word in a normal-length line passes ([H1](VoiceActingReview.md#h1-the-word-check-misses-single-wrong-skipped-or-extra-words))
+- [ ] A run that crashes halfway leaves the old report beside new clips: delete all three reports at the start, mark `report.json` incomplete until the run ends, and have the word check refuse an incomplete one ([M1](VoiceActingReview.md#m1-a-run-that-crashes-halfway-leaves-a-misleading-report))
+- [ ] A decision log entry for the voice audition tools (local Qwen3-TTS, the Whisper word check, pinned models, clips kept out of the repository, auditions only), linking [VoiceActing.md](VoiceActing.md) ([M2](VoiceActingReview.md#m2-no-decision-log-entry))
+- [ ] A "Rules already set" list in [VoiceActing.md](VoiceActing.md) section 15 for the future in-game design: presentation plays the clips, a text fingerprint per clip, streaming, Asset Manager registration for packaging, unvoiced mod lines, captions, store disclosure, and where the chosen voices are kept safe ([M3](VoiceActingReview.md#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set))
+- [ ] Refuse two characters whose names differ only in capitals, which overwrite each other's files on Windows, with a test ([L1](VoiceActingReview.md#low))
+- [ ] Check the language before a model loads, and refuse a non-English sheet with the word check on ([L2](VoiceActingReview.md#low))
+- [ ] Check the model files themselves, not only their folder, and Whisper's pinned version ([L3](VoiceActingReview.md#low))
+- [ ] Always force the voice tools' offline mode on, instead of only when it isn't set ([L4](VoiceActingReview.md#low))
+- [ ] Stop false word-check flags from ordinals, decimals, years, money and "OK"/"okay", and narrow the document's claim to whole numbers ([L5](VoiceActingReview.md#low))
+- [ ] Tests for the audition's main run, its length cap maths and its report writing, with the slow parts faked ([L6](VoiceActingReview.md#low))
+- [ ] Move the first audition out of `Saved/AgentWork/`, which gets cleared, and point [VoiceActing.md](VoiceActing.md) there ([L8](VoiceActingReview.md#low))
+- [ ] `report.md` says GB for GiB, and its free-memory figure leaves out some memory ([N1](VoiceActingReview.md#nits))
+- [ ] [VoiceActing.md](VoiceActing.md)'s rerun advice contradicts its own warning about overwriting the reference clip ([N2](VoiceActingReview.md#nits))
+- [ ] `Tools/README.md` says the same seed repeats a take exactly; match [VoiceActing.md](VoiceActing.md), which says it may differ on other hardware ([N3](VoiceActingReview.md#nits))
+- [ ] Import the word check module the same way in both voice test files ([N4](VoiceActingReview.md#nits))
+
 ## 4. Milestone 2: vertical slice
 
 **Goal:** one full 28-day season that proves the farming core and a first relationship with the caretaker robot. The town, humans, exploration, combat and survival needs are tested in later milestones. See [GameDesign.md section 13](GameDesign.md#13-scope-and-milestones).
@@ -386,4 +407,5 @@ Collected from the other documents. Each one is settled in its own document and 
 - **A pet:** whether there is one, and whether it is a robot or a mutated animal. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Fishing:** out, after the first release, or part of the first release's gathering loop. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Names:** the game, the world, the town, the coin, the caretaker, the robot makers. ([Lore.md](Spoilers/Lore.md#14-open-questions))
+- **Voice acting:** how much of the game is voiced, if any, before more voice work. ([VoiceActingReview.md](VoiceActingReview.md#scope-and-cost-risks-managers-view), the first item of [section 3's voice acting review](#voice-acting-review))
 - **Story:** the sibling's survival path, role and whether the story ever says who struck first. ([Lore.md](Spoilers/Lore.md#14-open-questions))
