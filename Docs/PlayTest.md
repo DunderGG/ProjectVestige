@@ -56,6 +56,12 @@ The bin plays a quiet thud when a stack goes in. **For the milestone 2 play-test
 
 - [ ] **The thud reads as produce landing in the hopper** (why a person: hearing). Ship a crop stack in Play in Editor. Listen for a prompt, damp impact at a comfortable level beside the other farm sounds.
 
+### Daytime farm ambience, 2026-12-02
+
+The farm plays three breezes and seven robin phrases with quiet gaps. **For the milestone 2 play-test.** Look at the commit "Add daytime ambience to the farm" if something is wrong.
+
+- [ ] **The farm sounds calm during chores** (why a person: hearing). Tend crops for a few minutes during daylight. Listen for breeze and robin endings that settle naturally, enough quiet between calls, and tilling and watering sounds that remain clear when a breeze or bird plays.
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).
