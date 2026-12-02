@@ -435,7 +435,7 @@ One row per class, lowest layer first: its job in a sentence and what it doesn't
 | `VestigeItemTexts` | Functions in a namespace, `UI/` | The item texts the player reads: the label ("Cabbage Seeds (10 days to ripen)", "Watering Can (5/8)"), the detail with its count, and a slot's label from the inventory | Showing them; the crop's days (the crop's); the water (the can's rules) |
 | `UVestigeHudSettings` | Developer settings, `UI/` | How many feedback messages show at once and for how long | Game state, the messages themselves |
 | `UVestigeFeedbackResponses` | Data asset (`DA_FeedbackResponses`), `UI/` | The text and the sound presentation gives each feedback tag, formatting a report's clauses into its text, and refusing a sound that loops | Deciding when anything is reported; playing the sound |
-| `AVestigeFarmAmbience` | Map actor in `Audio/`, placed in `L_Farm` | Two independent schedules for breezes and robin calls while the clock says it is daylight. Chooses each map-assigned take, owns both playback components and clears them with the map ([Systems.md, section 14](Systems/14-Audio.md)) | Game time, feedback sounds, music or ambience carried across maps |
+| `AVestigeFarmAmbience` | Map actor in `Audio/`, placed in `L_Farm` | Independent schedules for breezes at all hours and robin calls in daylight. Applies night wind timing and gain from the next breeze. Chooses each map-assigned take, owns both playback components and clears them with the map ([Systems.md, section 14](Systems/14-Audio.md)) | Game time, feedback sounds, music or ambience carried across maps |
 | `SCL_Overall`, `SCL_Effects`, `SCL_Ambience` | Sound class assets (`Content/Vestige/Audio/Mix/`) | The audio volume categories. The default `SCL_Overall` is the root with Effects and Ambience as separate children. Volume control buses attach to them later ([Systems.md, section 14](Systems/14-Audio.md)) | Which sound plays when, the volume settings |
 | `GCN_Farm_Till`, `GCN_Farm_Plant`, `GCN_Farm_Water`, `GCN_Farm_Harvest`, `GCN_Farm_ClearWithered` | Gameplay cue notify Blueprints, parent the engine's `UGameplayCueNotify_Burst` (`Content/Vestige/Abilities/`) | Playing their farm action's sound at the cue's location when the tool ability executes `GameplayCue.Farm.Till`, `.Plant`, `.Water`, `.Harvest` or `.ClearWithered`: one *Burst Sound* each, the default spawn condition and placement, no graph ([Systems.md, section 14](Systems/14-Audio.md), farm actions) | When a cue is executed (the tool abilities'); the sound's mix (the sound's) |
 | `MSS_Farm_Till`, `MSS_Farm_Water` | MetaSound sources (`Content/Vestige/Audio/Farming/`) | Picking one of their action's takes without repeating the last (*Random Get* with shared state) and playing it once | When it plays; the takes' recordings |
@@ -491,7 +491,7 @@ flowchart TD
     Buy --> Wallet
     Bed --> Rest
     HUD -.reads.-> Interaction
-    FarmAmbience[AVestigeFarmAmbience<br/>daytime wind and birds] -.reads.-> Clock
+    FarmAmbience[AVestigeFarmAmbience<br/>wind and daylight birds] -.reads.-> Clock
     Interaction -. OnFocusChanged .-> HUD
     Cheats[UVestigeCheatManager<br/>console commands] --> Save
     Cheats --> Rest

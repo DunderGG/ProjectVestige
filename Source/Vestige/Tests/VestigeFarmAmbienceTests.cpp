@@ -66,38 +66,94 @@ namespace VestigeFarmAmbienceTests
 			Timers.Tick(Seconds);
 		}
 
-		TEST_METHOD(DuskStopsBothPoolsAndTheNextMorningRestartsThem)
+		TEST_METHOD(DuskStopsRobinCallsAndKeepsTheBreezeSchedule)
 		{
 			AVestigeFarmAmbience& Ambience = SpawnAmbienceAt(12.f);
 			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
 			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
 			ASSERT_THAT(IsNotNull(Clock));
-			ASSERT_THAT(IsTrue(Timers.TimerExists(FAccess::WindTimer(Ambience))));
-			ASSERT_THAT(IsTrue(Timers.TimerExists(FAccess::BirdTimer(Ambience))));
+
+			// Start at least one take in each pool, leaving the wind's next take pending.
+			TickTimers(9.1f);
+			const FTimerHandle Wind = FAccess::WindTimer(Ambience);
+			const FTimerHandle Birds = FAccess::BirdTimer(Ambience);
+			const float WindRemaining = Timers.GetTimerRemaining(Wind);
+			const USoundBase* DayBreeze = FAccess::WindAudio(Ambience).GetSound();
+			ASSERT_THAT(IsNotNull(DayBreeze));
+			ASSERT_THAT(IsTrue(WindRemaining > 0.f));
+			ASSERT_THAT(IsTrue(Timers.TimerExists(Birds)));
 
 			// A full game minute past dusk also covers settings with a fractional minute boundary.
 			ASSERT_THAT(IsTrue(Clock->AdvanceTo(Clock->GetSunsetHour() + (1.f / VestigeClock::MinutesPerHour))));
-			ASSERT_THAT(IsFalse(Timers.TimerExists(FAccess::WindTimer(Ambience))));
-			ASSERT_THAT(IsFalse(Timers.TimerExists(FAccess::BirdTimer(Ambience))));
+			ASSERT_THAT(IsTrue(FAccess::WindTimer(Ambience) == Wind));
+			ASSERT_THAT(IsNear(WindRemaining, Timers.GetTimerRemaining(Wind), UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsTrue(FAccess::WindAudio(Ambience).GetSound() == DayBreeze));
+			ASSERT_THAT(IsNear(1.f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsFalse(Timers.TimerExists(Birds)));
 
-			Clock->StartNextDay();
-			ASSERT_THAT(IsTrue(Timers.TimerExists(FAccess::WindTimer(Ambience))));
-			ASSERT_THAT(IsTrue(Timers.TimerExists(FAccess::BirdTimer(Ambience))));
+			TickTimers(WindRemaining + 0.1f);
+			const USoundBase* NightBreeze = FAccess::WindAudio(Ambience).GetSound();
+			ASSERT_THAT(IsTrue(NightBreeze && NightBreeze != DayBreeze));
+			ASSERT_THAT(IsNear(0.75f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 		}
 
-		TEST_METHOD(RestoringAtNightWaitsForMorning)
+		TEST_METHOD(RestoringAtNightStartsQuieterBreezesWithLongerGapsAndNoRobinCalls)
+		{
+			AVestigeFarmAmbience& Ambience = SpawnAmbienceAt(22.f);
+			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
+			const float FirstDelay = Timers.GetTimerRate(FAccess::WindTimer(Ambience));
+			ASSERT_THAT(IsTrue(FirstDelay >= 1.5f && FirstDelay <= 4.f));
+			ASSERT_THAT(IsFalse(Timers.TimerExists(FAccess::BirdTimer(Ambience))));
+
+			TickTimers(FirstDelay + 0.1f);
+			USoundWave* FirstBreeze = Cast<USoundWave>(FAccess::WindAudio(Ambience).GetSound());
+			ASSERT_THAT(IsNotNull(FirstBreeze));
+			ASSERT_THAT(IsTrue(FAccess::WindSounds(Ambience).Contains(FirstBreeze)));
+			ASSERT_THAT(IsNear(0.75f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			const float WindGap = Timers.GetTimerRate(FAccess::WindTimer(Ambience)) - FirstBreeze->GetDuration();
+			ASSERT_THAT(IsTrue(WindGap >= 12.f - UE_KINDA_SMALL_NUMBER && WindGap <= 20.f + UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNull(FAccess::BirdAudio(Ambience).GetSound()));
+		}
+
+		TEST_METHOD(TheNextDayRestartsDaytimeBreezesAndRobinCalls)
 		{
 			AVestigeFarmAmbience& Ambience = SpawnAmbienceAt(22.f);
 			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
 			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
 			ASSERT_THAT(IsNotNull(Clock));
-			ASSERT_THAT(IsFalse(Timers.TimerExists(FAccess::WindTimer(Ambience))));
-			ASSERT_THAT(IsFalse(Timers.TimerExists(FAccess::BirdTimer(Ambience))));
+
+			TickTimers(4.1f);
+			const FTimerHandle OldWind = FAccess::WindTimer(Ambience);
+			ASSERT_THAT(IsTrue(Timers.TimerExists(OldWind)));
+			ASSERT_THAT(IsNear(0.75f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 
 			Clock->StartNextDay();
 			const FTimerHandle Wind = FAccess::WindTimer(Ambience);
 			const FTimerHandle Birds = FAccess::BirdTimer(Ambience);
+			ASSERT_THAT(IsFalse(Timers.TimerExists(OldWind)));
 			ASSERT_THAT(IsTrue(Timers.TimerExists(Wind) && Timers.TimerExists(Birds) && Wind != Birds));
+			const float FirstDelay = Timers.GetTimerRate(Wind);
+			ASSERT_THAT(IsTrue(FirstDelay >= 1.5f && FirstDelay <= 4.f));
+
+			TickTimers(9.1f);
+			const USoundBase* DayBreeze = FAccess::WindAudio(Ambience).GetSound();
+			ASSERT_THAT(IsNotNull(DayBreeze));
+			ASSERT_THAT(IsNotNull(FAccess::BirdAudio(Ambience).GetSound()));
+			ASSERT_THAT(IsNear(1.f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
+			const float WindGap = Timers.GetTimerRate(FAccess::WindTimer(Ambience)) - DayBreeze->GetDuration();
+			ASSERT_THAT(IsTrue(WindGap >= 5.f - UE_KINDA_SMALL_NUMBER && WindGap <= 10.f + UE_KINDA_SMALL_NUMBER));
+		}
+
+		TEST_METHOD(LeavingTheFarmClearsBothSchedulesAndClockBindings)
+		{
+			AVestigeFarmAmbience& Ambience = SpawnAmbienceAt(12.f);
+			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
+			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Clock));
+			const FTimerHandle Wind = FAccess::WindTimer(Ambience);
+			const FTimerHandle Birds = FAccess::BirdTimer(Ambience);
+			ASSERT_THAT(IsTrue(Timers.TimerExists(Wind) && Timers.TimerExists(Birds)));
+
 			Ambience.Destroy();
 			ASSERT_THAT(IsFalse(Timers.TimerExists(Wind)));
 			ASSERT_THAT(IsFalse(Timers.TimerExists(Birds)));
