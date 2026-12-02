@@ -691,3 +691,33 @@ One light was both sun and moon, so at 20:00 and 06:00 it jumped across the sky 
 - [x] **Dusk** (why a person: feel): `SkipToTime 1930`, then watch to about 21:30 facing the sunset: the sun sinks into the horizon, the sky reddens and darkens with no step, the stars come out and the moon rises opposite and shows as a clear, round, softly glowing disk (look up at it at 21:00 and again at 23:00). The hand-over of the shadows at about 20:08 shouldn't draw the eye.
 - [x] **Dawn** (why a person: feel): `SkipToTime 0430` and watch to the end of the night: the reverse, with the sun coming up out of the horizon, and the sky never jumping.
 - [x] **Evening light and the night** (why a person: looks): late afternoon (16:00 to 20:00) isn't washed out now that the sun no longer fades before sunset, and 23:00 is still properly dark.
+
+### Four variations of the planting cue, 2026-12-01
+
+@DunderGG heard a metallic clang in the first planting cue. Planting now picks among four softer soil tails from the tilling takes. **For the milestone 2 play-test.** Look at the commit "Vary the planting sound across four till takes" if something is wrong.
+
+- [x] **The planting takes sound like soil settling** (why a person: hearing). In Play in Editor, till several tiles, then plant a row. Listen for a short, soft sound when each seed goes in. The takes should feel varied, close in volume, and free of any metallic clang or ring.
+
+### Refused action cue, 2026-12-01
+
+@DunderGG found the initial cue too light for a refusal. A lower, shorter cue now plays with selected refusal messages, including the message that seeds need empty tilled soil. **For the milestone 2 play-test.** Look at the commit "Give blocked actions a firmer cue" if something is wrong.
+
+- [x] **The cue feels firm and quiet** (why a person: hearing). With in-season seeds, try planting on an untilled tile, then till and plant it successfully. Also try watering with an empty can. Listen for whether the low double pulse reads as a blocked action during normal play.
+
+### Recorded well-fill cue, 2026-12-01
+
+The well uses @DunderGG's approved 2.2 s pour excerpt with a gradual fade. **For the milestone 2 play-test.** Look at the commit "Replace the well splash with a recorded pour" if something is wrong.
+
+- [x] **The pour fits the refill in play** (why a person: hearing). Fill a partly empty can at the well and listen for a prompt start, a comfortable level beside the farm sounds, and a tail that settles without an abrupt cutoff.
+
+### Shipping-bin thud, 2026-12-01
+
+The bin plays a quiet thud when a stack goes in. **For the milestone 2 play-test.** Look at the commit "Play a wooden thud when shipping a stack" if something is wrong.
+
+- [x] **The thud reads as produce landing in the hopper** (why a person: hearing). Ship a crop stack in Play in Editor. Listen for a prompt, damp impact at a comfortable level beside the other farm sounds.
+
+### Daytime farm ambience, 2026-12-02
+
+The farm plays three breezes and seven robin phrases with quiet gaps. **For the milestone 2 play-test.** Look at the commit "Add daytime ambience to the farm" if something is wrong.
+
+- [x] **The farm sounds calm during chores** (why a person: hearing). Tend crops for a few minutes during daylight. Listen for breeze and robin endings that settle naturally, enough quiet between calls, and tilling and watering sounds that remain clear when a breeze or bird plays.
