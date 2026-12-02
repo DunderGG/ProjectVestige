@@ -1,0 +1,321 @@
+# Voice acting
+
+How Project Vestige turns its written dialogue into character voices with AI text-to-speech: what exists, how each part works, how to run it, its limits and what still has to be designed. This document is spoiler-free: it names no characters and quotes no dialogue.
+
+> **Status (2026-12-02).** Only an offline audition pipeline exists. It runs on a developer PC, makes trial clips so a person can choose voices, and checks the clips' words automatically. **No voice audio is in the game, the game has no system that plays voice lines, and no voice has been chosen.** Putting AI voices in the game needs @DunderGG's yes and licensing records first ([CONTRIBUTING.md, section 6](../CONTRIBUTING.md#6-contributing-audio): "Sounds, music or voices made with an AI generator need the maintainer's yes first"; [Systems/14-Audio.md](Systems/14-Audio.md), the rule on where our sounds come from). The investigation and its decisions are the voice acting item in [Roadmap.md](Roadmap.md), "Later still".
+
+## Contents
+
+1. [The approach](#1-the-approach)
+2. [The tools and why they were chosen](#2-the-tools-and-why-they-were-chosen)
+3. [How the parts fit together](#3-how-the-parts-fit-together)
+4. [Where everything lives](#4-where-everything-lives)
+5. [Setup](#5-setup)
+6. [The cast sheet](#6-the-cast-sheet)
+7. [Running an audition](#7-running-an-audition)
+8. [What a run writes](#8-what-a-run-writes)
+9. [Designed and cloned voices](#9-designed-and-cloned-voices)
+10. [The word check](#10-the-word-check)
+11. [Listening and choosing a voice](#11-listening-and-choosing-a-voice)
+12. [Repeating a take](#12-repeating-a-take)
+13. [Licensing and ethics](#13-licensing-and-ethics)
+14. [Spoilers](#14-spoilers)
+15. [Not built yet: voices in the game](#15-not-built-yet-voices-in-the-game)
+16. [Troubleshooting](#16-troubleshooting)
+
+## 1. The approach
+
+- **Voices are made during development, never while the game runs.** Lines are generated on a developer PC and would ship as ordinary audio files, imported like any other sound. Players need no graphics card for it, nothing is downloaded and nothing is sent to a service.
+- **The written dialogue stays the source.** The writer's scripts and the game's text are not changed for the voices. A clip can be regenerated, or replaced by a human recording later, without rewriting anything.
+- **Each voice is designed, not copied.** A character's voice is made from a written description of it (age, pitch, pace, timbre, manner). No actor's or real person's recording is used.
+- **People judge the sound, tools judge the words.** No agent can hear. A speech recognition model checks that each clip says its script; a person decides whether it sounds right.
+- **Free and local.** Paid voice services are outside the current scope (@DunderGG, 2026-12-02).
+
+## 2. The tools and why they were chosen
+
+| Tool | Role | License | Why |
+|---|---|---|---|
+| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS), [VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) model (1.7 B parameters) | Makes a voice from a written description and reads lines in it | Apache-2.0 (code and weights) | Free, runs locally, designs a voice without any recording, takes a delivery instruction per line |
+| Qwen3-TTS [Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) model (1.7 B) | Reads lines in the voice of a reference clip (cloning) | Apache-2.0 | Keeps one character's voice the same across all their lines |
+| [Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) | Speech recognition: writes down what a clip says, for the word check | MIT | Accurate, local and small (1.5 GB); it loads after the voice models are freed, so it needs no extra graphics memory |
+
+Considered and not used:
+
+- **ElevenLabs:** its free plan's recordings can't be used commercially, and subscribing later doesn't license them retroactively. Paid plans are outside the cost direction.
+- **Azure AI Speech and other paid services:** outside the cost direction.
+- **Kokoro** (Apache-2.0, small, ready-made voices): kept as the lightweight alternative for placeholder or draft read-throughs. It can't design a voice from a description. Piper is a second placeholder option, with each voice's license checked separately.
+- **Coqui XTTS and the Windows built-in voices:** kept off the shortlist (the roadmap item).
+
+## 3. How the parts fit together
+
+```mermaid
+flowchart TD
+	A["Writer's voice-ready scripts<br/>Docs/Spoilers/Dialogue"] --> B["Cast sheet (JSON)<br/>Saved/VoiceAudition/voices.json"]
+	B --> C["Design pass: VoiceDesign model<br/>description to a reference clip,<br/>then each line with a delivery hint"]
+	C --> D["Clone pass: Base model<br/>each line again in the<br/>reference clip's voice"]
+	D --> E["Word check: Whisper<br/>heard words vs the script"]
+	E --> F["report.md and words.md"]
+	F --> G["A person listens and chooses"]
+	G -.-> H["Not built: bulk generation,<br/>loudness and trimming,<br/>import, playback in the game"]
+```
+
+`Tools/voice_audition.py` runs the design pass, the clone pass and the word check in one call. Before it loads any model it checks everything the run needs (the cast sheet, the models, the reference clips when the design pass is skipped), so a mistake stops the run in a second, not after minutes of generation. `Tools/voice_word_check.py` can also run on its own over a folder of clips. Each pass loads one model, generates every clip, then frees it before the next model loads, so only one model is on the graphics card at a time.
+
+## 4. Where everything lives
+
+| Path | What | In the repository |
+|---|---|---|
+| `Tools/voice_audition.py` | The audition generator: both passes, then the word check | Yes |
+| `Tools/voice_word_check.py` | The word check (Whisper and word error rate) | Yes |
+| `Tools/tests/test_voice_word_check.py` | Tests of the word check: its text rules, the flag threshold (checked before rounding), what it writes to `report.json` and `words.md`, missing or malformed input, and the exit codes; no model needed | Yes |
+| `Tools/tests/test_voice_audition.py` | Tests of the audition's checks before loading: the cast sheet's rules, `--only`, the models and the saved reference clips; no model or graphics card needed | Yes |
+| `Tools/README.md`, "Voice tools setup" | Install commands, model downloads, cast sheet example | Yes |
+| `Docs/Spoilers/Dialogue/` | The scripts the lines come from | Yes (spoilers) |
+| `C:\Tools\qwen3-tts\.venv\` | The voice tools' own Python 3.12, with PyTorch, qwen-tts and Transformers | No |
+| `C:\Tools\qwen3-tts\models\hub\` | The two Qwen3-TTS models, about 4.2 GB each, in Hugging Face's cache layout | No |
+| `C:\Tools\qwen3-tts\models\whisper-large-v3-turbo\` | Whisper, 1.5 GB | No |
+| `Saved/VoiceAudition/voices.json` | The default cast sheet | No (`Saved/` is ignored) |
+| `Saved/VoiceAudition/out/` | The default output folder | No |
+
+The models folder can be moved: set the environment variable `VESTIGE_VOICE_MODELS` to its new path. The first audition (six characters, 42 clips) is in `Saved/AgentWork/voice-audition/` on @DunderGG's PC only.
+
+## 5. Setup
+
+The exact commands are in [Tools/README.md, "Voice tools setup"](../Tools/README.md#voice-tools-setup). In short:
+
+- **Hardware:** an NVIDIA graphics card with about 5 GB of its memory free. On an RTX 4070 Ti SUPER a run peaked at 4.4 GiB as PyTorch counts it (`peak_vram_gb` in `report.json`, also shown in `report.md`); close the Unreal editor if memory is short. About 10 GB of disk for the models.
+- **Python:** a separate Python 3.12 in `C:\Tools\qwen3-tts\.venv`, so PyTorch and its many packages stay out of the system Python. PyTorch is installed first from PyTorch's CUDA package index; otherwise pip installs a build that can't use the graphics card. Then `qwen-tts`, which brings its own pinned Transformers.
+- **Models:** downloaded once at pinned revisions. `voice_audition.py` loads Qwen3-TTS only from the pinned revision's folder, so a model update upstream can't silently change the voices. Both tools set `HF_HUB_OFFLINE`, so a run never downloads anything.
+
+## 6. The cast sheet
+
+The cast sheet is a JSON file listing the characters to audition. Its format, with a spoiler-free example, is in `Tools/README.md`.
+
+| Field | Used for |
+|---|---|
+| `language` | The language every line is read in (`"English"`) |
+| `characters[].id` | File names and `--only`; unique; letters, digits, `_` and `-` only |
+| `characters[].seed` | The random seed, a whole number: the same seed and settings give the same take ([section 12](#12-repeating-a-take)) |
+| `characters[].description` | The voice itself: what the VoiceDesign model is asked to sound like |
+| `characters[].reference.text` | The line the reference clip says. The clone pass also uses it as the clip's transcript |
+| `characters[].reference.source` | Where the text comes from (a scene or line ID), for the reports |
+| `characters[].lines[].mood` | A one-word label used in the file name (`calm`, `warm`); letters, digits, `_` and `-` only |
+| `characters[].lines[].hint` | The delivery instruction for this line ("quietly, as if tired") |
+| `characters[].lines[].text` | What is said |
+| `characters[].lines[].source` | Where the text comes from |
+
+Every field in the table is required; a character's `lines` list may be empty, which auditions only its reference clip. Other keys (a `_note`, say) are ignored. The audition checks the whole sheet before it starts and names the problems it finds.
+
+Writing a good description: say age, gender, pitch, pace, timbre (husky, bright, thin), accent if any, and attitude, in one or two plain sentences. Base it on the character sheet's dialogue voice in `Docs/Spoilers/Characters/`. Never describe a voice as a real person's ("sounds like a famous actor"); see [section 13](#13-licensing-and-ethics).
+
+Choosing lines: a reference line of about 6 to 12 seconds in the character's ordinary manner, then a few short lines that differ in mood (an everyday line, a happy one, a serious or sad one). The audition is for finding the voice, not for reading a whole scene.
+
+Lines that can't be voiced as written: a line that names the player can't be said, because the player picks the name (the scripts write it as `PLAYER`). Leave such lines out of an audition. Text in square brackets in the scripts is a production note, not spoken.
+
+## 7. Running an audition
+
+From the project folder, with the voice tools' Python:
+
+```powershell
+C:\Tools\qwen3-tts\.venv\Scripts\python.exe Tools/voice_audition.py --voices Saved\VoiceAudition\voices.json
+$LASTEXITCODE
+```
+
+To keep a log as well, run it through `cmd`, which doesn't turn the warnings into PowerShell errors (see "Warnings" below):
+
+```powershell
+cmd /c "C:\Tools\qwen3-tts\.venv\Scripts\python.exe Tools/voice_audition.py --voices Saved\VoiceAudition\voices.json > Saved\VoiceAudition\run.log 2>&1"
+$LASTEXITCODE
+```
+
+| Option | Effect |
+|---|---|
+| `--voices <file>` | The cast sheet (default `Saved/VoiceAudition/voices.json`) |
+| `--out <folder>` | Where clips and reports go (default `Saved/VoiceAudition/out`); existing files of the same name are overwritten and the reports start over ([section 8](#8-what-a-run-writes)) |
+| `--only <id> <id>` | Only these characters |
+| `--skip-design` | Reuse the reference clips already in `--out` and run only the clone pass |
+| `--skip-clone` | Run only the design pass. Together with `--skip-design` it is an error (exit 2), since nothing would be made |
+| `--no-word-check` | Skip Whisper |
+
+To check clips again without generating them: `C:\Tools\qwen3-tts\.venv\Scripts\python.exe Tools/voice_word_check.py --out <folder>`. Its `--model <folder>` picks another Whisper folder. Run on its own, it updates `report.json` and `words.md`; `report.md` is rewritten only by the audition.
+
+**Exit codes** (both tools):
+
+| Code | Meaning |
+|---|---|
+| `0` | No clip was flagged, or the word check was skipped with `--no-word-check` |
+| `1` | At least one clip was flagged: listen to it, see `words.md` |
+| `2` | Missing or malformed input: the cast sheet, a model, `report.json`, a clip or a reference clip. The message names what's wrong. The audition checks its inputs before loading a model, so this comes at once |
+| `3` | Anything else went wrong during the run; Python's error and traceback are printed |
+
+**Before it starts**, the audition deletes a `words.md` left in `--out` by an earlier run, so a stale word check can't be read as this run's.
+
+**Time** (RTX 4070 Ti SUPER, the first audition): 42 clips, 312 seconds of audio, took 730 seconds to generate, about 2.3 seconds of work per second of audio. A model loads in 3 to 4 seconds. Short clips are relatively slower (up to 6.5 times their length) than long ones (about 2 times). A one-character audition of 7 clips took 69 seconds to generate. Checking the 42 clips with `voice_word_check.py` on its own took 23 seconds.
+
+**Warnings that don't matter:** qwen-tts prints notes about SoX and flash-attn on every run, and Transformers prints a deprecation note about `return_token_timestamps`. Judge a run by `$LASTEXITCODE`, not by red text or `$?`. In Windows PowerShell 5.1, redirecting a run's output with `*>` or `2>&1` turns every warning into an error record in the log and sets `$?` to false, even when the run succeeded; that's why the log example above goes through `cmd`.
+
+## 8. What a run writes
+
+All in the `--out` folder:
+
+| File | Contents |
+|---|---|
+| `<id>_0_reference.wav` | The character's reference clip (design pass) |
+| `<id>_<n>_<mood>_design.wav` | Line *n* made from the description and the line's hint |
+| `<id>_<n>_<mood>_clone.wav` | Line *n* in the reference clip's voice |
+| `report.json` | Every measurement, below |
+| `report.md` | The same as a table, one row per clip; written after generation and again after the word check |
+| `words.md` | Each clip's script beside what Whisper heard, with its word error rate; flagged clips marked |
+
+**Each run starts the reports over.** A run that passes its input checks (one that stops with exit 2 changes nothing), including one with `--only`, `--skip-design`, `--skip-clone` or `--no-word-check`, deletes an old `words.md` when it starts, overwrites WAV files of the same name as it makes them, and at the end writes `report.json` and `report.md` with only that run's clips. A run that fails during generation (exit 3) has already deleted `words.md` and overwritten some clips, but leaves the old `report.json`; rerun it before trusting the folder. Clips an earlier run made and this one didn't stay in the folder, but they drop out of the reports, and `voice_word_check.py` checks only the clips the report lists. To keep an attempt, give each attempt its own `--out` folder.
+
+Clips are WAV, 24 kHz, mono, 16-bit, as the model makes them: no loudness matching, trimming or effects.
+
+`report.json` has `gpu`, `torch`, `passes` (each pass's model load time and peak graphics memory), `total_s`, `word_check` (the Whisper model, the threshold and the flagged files) and one entry per clip:
+
+| Clip field | Meaning |
+|---|---|
+| `voice`, `kind`, `mood`, `text`, `source`, `seed` | What was asked for; `kind` is `reference`, `design` or `clone` |
+| `file` | The WAV's name |
+| `seconds` | Length of the audio |
+| `generate_s`, `real_time_factor` | Time to make it, and that time divided by the audio's length |
+| `max_new_tokens`, `hit_cap` | The length cap (12.5 sound tokens a second, for the text's length at 8 characters a second plus 6 seconds) and whether the clip reached 95 % of it, which means it was probably cut off or ran on |
+| `peak_dbfs`, `rms_dbfs` | Peak and average level in decibels below full scale |
+| `voiced_fraction` | Share of 20 ms frames above -40 dBFS, roughly how much of the clip is speech |
+| `lead_silence_s`, `tail_silence_s` | Quiet before the first and after the last voiced frame, for trimming |
+| `heard`, `wer` | Whisper's transcript and the word error rate (after the word check) |
+
+## 9. Designed and cloned voices
+
+The two passes answer different questions.
+
+- **A design clip** is made from the description and the line's hint alone. It follows the hint well, but every design clip is a fresh guess at the voice: two lines of one character can sound like two different people. Design clips show whether the description is right.
+- **A clone clip** is read in the voice of the character's reference clip, so all of a character's clones sound like one person. The clone pass always reads the reference clip from its saved WAV file, never from memory, so a clone-only run (`--skip-design`) and a full run clone from the same thing. Qwen3-TTS's clone call takes no delivery instruction, so `voice_audition.py` doesn't pass the hint to it: a clone's mood comes from the words and from the reference clip's manner. Clone clips show whether the voice holds up across moods.
+
+For the game, the plan is the clone path: choose a reference clip, then read every line of that character from it. Whether clones carry enough emotion for the sad or excited lines is one of the things the audition is for. If they don't, options to try are a reference clip per mood, or design clips for a few strong lines.
+
+## 10. The word check
+
+`voice_word_check.py` gives each clip to Whisper, compares what was heard with the script and computes the **word error rate**: the fewest wrong, missing and extra words that turn the script into what was heard, divided by the script's word count. A clip with a rate **over 0.15** is flagged, and the tool exits with 1. The comparison uses the exact rate; `report.json` stores it rounded to two decimals. The rate can be above 1 when a clip adds many words. Clips of any length work: Whisper hears a clip over 30 seconds in parts (a 48-second test clip scored 0.01). Whisper is told the speech is English, so for a cast sheet in another `language`, run the audition with `--no-word-check`.
+
+Before comparing, both texts are normalized the same way, so differences speech can't show don't count:
+
+- case, accents and punctuation are ignored ("café" and "cafe" match); dashes and slashes separate words;
+- numbers are spelled out (`65` and "sixty-five" match; `%` is "percent");
+- common contractions are expanded ("you're" and "you are" match; an ambiguous one like "I'd" gets the same expansion on both sides);
+- "its" and "it's" count as the same word, because Whisper mixes them up.
+
+It catches a skipped, repeated or invented word, a line read twice, a take that trails into noise and a garbled take. In testing, a clip checked against the wrong script scored 1.56 and was flagged. On the first audition no clip was flagged; the highest rate was 0.09.
+
+It can't judge acting, emotion, accent, voice identity or whether a made-up name is pronounced the way the writer meant (Whisper writes what it thinks it heard). Expect small rates from things that aren't errors:
+
+- homophones ("fair" and "fare"), where Whisper picks the other spelling;
+- compounds the script and Whisper write differently (as one word, two words or with a hyphen), which count as different words;
+- a slurred ending ("opened" heard as "open"), which may or may not be audible to a person.
+
+A flagged clip isn't automatically bad and a passing clip isn't automatically good. The flag says where to listen first.
+
+## 11. Listening and choosing a voice
+
+What a person listens for, per character:
+
+- **Fit:** does it match the character sheet (age, warmth, manner)?
+- **Identity:** do the clones all sound like the same person, and like the reference?
+- **Delivery:** does each line's mood come across? Is the pace natural?
+- **Pronunciation:** names, made-up words, numbers.
+- **Faults:** clicks, breaths in odd places, a metallic sound, words run together, an ending cut off (see `hit_cap`), long silences (see `lead_silence_s` and `tail_silence_s`).
+
+The clips are at different loudness (`rms_dbfs` in `report.json` shows by how much), and no tool matches their loudness yet. Compare voices at a similar volume, turning the louder one down, so a louder voice doesn't sound better just for being louder.
+
+What to do about a problem:
+
+- **A voice that doesn't fit:** change the description and rerun the character (`--only <id>`) into a new `--out` folder.
+- **A good voice with a bad clone take:** copy the `--out` folder and the cast sheet, change the character's `seed` in the copied sheet, and run `--voices <the copied sheet> --only <id> --skip-design --out <the copied folder>`. That keeps the reference clip and remakes all of that character's clone takes, each with a new seed. The original sheet keeps the seed that makes the reference clip; keep the copied sheet beside the clones it made.
+- **A bad reference clip:** rerun the whole character (`--only <id>`) with another seed, into a new `--out` folder. Don't do this for any other bad take: a new seed also makes a new reference clip, which changes the voice and overwrites `<id>_0_reference.wav`.
+- **A bad design take:** design clips are only for judging the description, so one bad take needs no rerun.
+
+When a voice is chosen, keep its reference clip, description, reference text, seed and the model revisions together; that set is the voice ([section 12](#12-repeating-a-take)). Where chosen voices are kept is still open ([section 15](#15-not-built-yet-voices-in-the-game)).
+
+## 12. Repeating a take
+
+Each clip sets the random seed before it is made:
+
+| Clip | Seed |
+|---|---|
+| Reference | the character's `seed` |
+| Design line *n* | `seed + n` |
+| Clone line *n* | `seed + 100 + n` |
+
+With the same cast sheet entry and `language`, the same pinned models and the same software, a rerun should give the same clip. Other graphics cards, drivers or PyTorch versions can change the result slightly, which hasn't been tested. So the reference clip itself, not only its seed, is what keeps a voice: the clone pass needs only the clip and its text. Because clones are made from the saved 16-bit file, the first audition's clones, which were made from the unsaved clip in memory, may differ very slightly from a rerun with the same seeds.
+
+What a change to the cast sheet remakes:
+
+- a line's `text`: that line's design and clone clips;
+- a line's `hint`: that line's design clip only, since clones don't use hints;
+- a line's `mood`: only the file names; the mood is a label, and the hint carries the delivery;
+- the `description`: the reference clip and every design clip, and with the reference clip every clone of that character;
+- the `reference` text: the reference clip and every clone;
+- the `seed`: every clip of that character;
+- the `language`: every clip of every character;
+- adding, removing or reordering lines: every later line gets a new number, so a new seed, a new take and a new file name.
+
+## 13. Licensing and ethics
+
+- **The tools:** Qwen3-TTS code and models are Apache-2.0, Whisper is MIT, and the project's scripts are GPL-3.0-or-later like the rest of `Tools/`.
+- **The tool isn't chosen for the game.** @DunderGG approved installing Qwen3-TTS for local auditions (2026-12-02). Choosing it for the game's voices still needs his yes.
+- **The output needs clearance of its own.** A model's license is not by itself permission to ship what it makes. Before any generated voice is committed or put in the game: @DunderGG's yes, a check that the clips can be published under the assets' CC BY-NC-SA 4.0 and sold in builds, the tool and model recorded in [CREDITS.md](../CREDITS.md) and in [LICENSING.md](../LICENSING.md)'s path table, and the AI voices declared in each store's AI disclosure. Until then clips stay in `Saved/`.
+- **No real voices.** Voices are designed from descriptions only. Never clone a recording of a real person, never describe a voice as a real person's, and never use a recording found online as a reference. [CONTRIBUTING.md, section 11](../CONTRIBUTING.md#11-licensing-and-credit) forbids anything generated from, or imitating, someone else's protected work.
+- **People who record.** If a person ever records a line, their consent is recorded in `LICENSING.md` and `CREDITS.md` with the tool (the roadmap item's licensing gate), and the recording is contributed material under [CONTRIBUTING.md](../CONTRIBUTING.md). Cloning a consenting person's recording would change the rule above and needs @DunderGG's yes first.
+
+## 14. Spoilers
+
+The game's dialogue is a spoiler, so everything that quotes it stays out of the public side of the project:
+
+- a real cast sheet, the clips and the reports (`report.json`, `report.md`, `words.md`) stay under `Saved/`, which Git ignores;
+- `report.md` and `words.md` carry a note to keep them out of the devlog; `report.json` has none, so treat it the same way;
+- this document and `Tools/README.md` use only made-up examples.
+
+## 15. Not built yet: voices in the game
+
+Nothing below exists. Playing voice lines in the game is a new system, so it goes through the full design flow (Lane C in [AGENTS.md](../AGENTS.md)): the game designer first, because it changes how the game sounds, then the architect and the reviewer. This section lists what that design has to settle, not the answers.
+
+What the game has today that voice would build on:
+
+- **Dialogue is data.** Each conversation is a dialogue asset (`UVestigeDialogueData`, `Source/Vestige/Content/`) found through the Asset Manager. Its lines have a stable line ID (for example `<Speaker>.<Scene>.<Number>`), and each line holds one or more texts linked to the `ST_Dialogue` string table; several texts make a pool, and one is picked per talk. A voice clip would be keyed by its text's string-table key (the writer's ID), not by the words, so fixing a typo doesn't lose its clip.
+- **Two ways to speak.** A talk opens the dialogue box and advances on the player's key; a passing line is one line shown as a caption while the player keeps playing ([Systems/11-Dialogue.md](Systems/11-Dialogue.md), [Systems/06-UserInterface.md](Systems/06-UserInterface.md)). A passing line's on-screen time currently grows with its text length.
+- **Text only.** All dialogue is loaded at the start of the game as text; nothing loads during a talk.
+- **Sound categories.** Every sound belongs to a sound class under `SCL_Overall`; a voice category (`SCL_Voice`) is planned, made with its first sound ([Systems/14-Audio.md](Systems/14-Audio.md)).
+- **The current sound direction is text-led.** The sound list's row for talks, still in its "Todo" table, asks for quiet, text-led sounds, with no beep on every line and nothing that sounds like a voice ([Systems/14-AudioSounds.md](Systems/14-AudioSounds.md)). Adding voices changes that direction, which is a game design decision for @DunderGG.
+
+Questions the design has to answer:
+
+1. **How much is voiced?** Every line, only key scenes, or a short spoken greeting with the rest as text. This sets the amount of generation, listening and memory.
+2. **Which characters, and the player?** The player character is assumed silent.
+3. **The player's name.** Voiced lines can't say it. Lines that name the player stay unvoiced or are rewritten (the writer's call).
+4. **Where voice clips are referenced from.** On the line, beside the line in a separate table, or found by line ID; how a mod adds voiced lines; and how an unvoiced line (a mod's, or one not yet recorded) keeps working as text.
+5. **Loading.** Clips are soft-referenced and must never load synchronously during play; when a conversation's clips load and unload.
+6. **Timing.** Whether a talk waits for its clip or the player can skip it, and whether a passing line's caption lasts as long as its clip.
+7. **Mixing.** One voice at a time, voices in the world (fading with distance) or flat, and other sounds turned down while someone speaks.
+8. **Settings and accessibility.** A voice volume slider, captions for voiced lines, and the subtitles option planned in [Systems/17-Settings.md](Systems/17-Settings.md).
+9. **Translation.** Unreal's dialogue wave assets support a recording per language and subtitles; plain sound assets are simpler. Which is used decides how a translated game gets voices.
+10. **Production.** The roadmap's batch step (a line sheet of line ID, speaker, text and direction; files named by line ID; loudness normalized), plus what the audition showed it needs: silence trimmed, every clip word-checked and listened to, then imported. Where the chosen voices (reference clips and settings) are kept, since `Saved/` is not backed up by Git.
+
+## 16. Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| Exit 3 and "Torch not compiled with CUDA enabled" | PyTorch was installed without graphics card support; the tools always run on the graphics card. Uninstall `torch` from the voice tools' Python and install it again from PyTorch's CUDA index, as `Tools/README.md` shows. |
+| Exit 2, "no Qwen/... revision ... in ..." | The model isn't downloaded at the pinned revision, or `VESTIGE_VOICE_MODELS` points at the wrong folder. |
+| Exit 2, "no Whisper model in ..." | Whisper isn't downloaded, or `--model` or `VESTIGE_VOICE_MODELS` is wrong. |
+| Exit 2, "no reference clip ..." | `--skip-design` needs the reference clips from an earlier design pass in the same `--out` folder. |
+| Exit 2, "clips listed in ... are missing" | A clip in `report.json` was deleted or moved. Rerun the audition, or point `--out` at the right folder. |
+| Exit 2, naming the cast sheet ("needs a whole-number seed", "isn't valid JSON", "more than one character with the id ...") | The cast sheet is missing a field, has a bad value or isn't valid JSON. The message names the problems it found. Duplicate ids and `--only` names are checked only once everything else is right, so fix what it names and rerun until the run starts. Compare the sheet with the example in `Tools/README.md`. |
+| Exit 2, "--only names characters that aren't in ..." | A typo in `--only`; ids are case-sensitive. |
+| Exit 3 and a Python traceback | Something failed during the run itself (a driver error, the disk full). Read the last lines of the traceback; if it's out of graphics memory, see below. |
+| Exit 1 | A clip was flagged. Read `words.md` and listen to the flagged clips. If one is really wrong, remake it as [section 11](#11-listening-and-choosing-a-voice) describes, or reword the line. |
+| `hit_cap` is true | The clip reached its length cap and is probably cut off or rambling. Remake it as [section 11](#11-listening-and-choosing-a-voice) describes. |
+| Out of graphics memory | Close other programs using the graphics card (the Unreal editor, a game). |
+| PowerShell shows red text or `$?` is false but `$LASTEXITCODE` is 0 | Warnings on the error stream, made into error records by a `*>` or `2>&1` redirect. The run succeeded; use the `cmd` log command in [section 7](#7-running-an-audition). |
+| A voice changes between design clips | Expected; see [section 9](#9-designed-and-cloned-voices). Judge the voice on the clones. |
+
+Related: [Roadmap.md](Roadmap.md) (the voice acting item), [Tools/README.md](../Tools/README.md) (setup and commands), [Systems/14-Audio.md](Systems/14-Audio.md) (sound rules and AI audio), [Systems/11-Dialogue.md](Systems/11-Dialogue.md) (the dialogue system), [Spoilers/Dialogue/README.md](Spoilers/Dialogue/README.md) (the scripts; spoilers).

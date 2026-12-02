@@ -18,6 +18,7 @@ This folder contains project documentation for setting up, designing, building, 
 | [`PlayTest.md`](PlayTest.md) | List pending in-editor checks and the project's manual smoke test. |
 | [`PlayTestArchive.md`](PlayTestArchive.md) | Keep the play-test checks that have all passed, as the record of what was checked by hand. |
 | [`PerformanceBaseline.md`](PerformanceBaseline.md) | Record the performance baseline: each run on the benchmark scene, how it is measured and what it found. |
+| [`VoiceActing.md`](VoiceActing.md) | Explain how AI voices are auditioned for the dialogue: the tools, how to run them, their limits and what is still to design. |
 
 ## Reviews and audits
 
