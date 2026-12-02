@@ -32,13 +32,6 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
-### Night ambience on the farm, 2026-12-02
-
-**For the milestone 2 play-test.** Commits `Continue farm breezes after sunset`, `Add distant owl calls to the farm at night` and `Make nighttime farm breezes easier to distinguish`.
-
-- [ ] **Breezes after dusk** (why a person: listening and feel): play `L_Farm` and use `SkipToTime 1900`. Stand in the same spot in the field and listen before sunset and for about a minute afterwards. Compare a couple of gusts on each side of sunset. Night gusts should be noticeably softer, with more quiet between them. A gust already playing at sunset should finish naturally.
-- [ ] **Owls after dusk** (why a person: listening and feel): stay in the field for about a minute after sunset, or use `SkipToTime 2030` from an earlier hour. Listen for an owl behind the wind, with enough space between calls for the farm to feel quiet. Check that the quieter takes are still audible and the louder ones feel as far away.
-
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).

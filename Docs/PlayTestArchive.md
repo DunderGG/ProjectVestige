@@ -721,3 +721,10 @@ The bin plays a quiet thud when a stack goes in. **For the milestone 2 play-test
 The farm plays three breezes and seven robin phrases with quiet gaps. **For the milestone 2 play-test.** Look at the commit "Add daytime ambience to the farm" if something is wrong.
 
 - [x] **The farm sounds calm during chores** (why a person: hearing). Tend crops for a few minutes during daylight. Listen for breeze and robin endings that settle naturally, enough quiet between calls, and tilling and watering sounds that remain clear when a breeze or bird plays.
+
+### Night ambience on the farm, 2026-12-02
+
+**For the milestone 2 play-test.** Commits `Continue farm breezes after sunset`, `Add distant owl calls to the farm at night` and `Make nighttime farm breezes easier to distinguish`.
+
+- [x] **Breezes after dusk** (why a person: listening and feel): play `L_Farm` and use `SkipToTime 1900`. Stand in the same spot in the field and listen before sunset and for about a minute afterwards. Compare a couple of gusts on each side of sunset. Night gusts should be noticeably softer, with more quiet between them. A gust already playing at sunset should finish naturally.
+- [x] **Owls after dusk** (why a person: listening and feel): stay in the field for about a minute after sunset, or use `SkipToTime 2030` from an earlier hour. Listen for an owl behind the wind, with enough space between calls for the farm to feel quiet. Check that the quieter takes are still audible and the louder ones feel as far away.
