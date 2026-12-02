@@ -63,6 +63,27 @@ class CastSheetTests(unittest.TestCase):
             audition.read_cast_sheet(self.path, ["grower"])
 
 
+class ReportMarkdownTests(unittest.TestCase):
+    def test_the_wer_column_shows_each_clips_verdict(self):
+        def clip(name, wer, verdict):
+            return {"file": name, "mood": "warm", "seconds": 1.0, "generate_s": 1.0, "real_time_factor": 1.0, "peak_dbfs": -3.0, "voiced_fraction": 0.9, "hit_cap": False, "wer": wer, "verdict": verdict}
+
+        report = {
+            "gpu": "test",
+            "passes": {},
+            "word_check": {"model": "whisper", "flag_wer_above": 0.15, "flagged": ["listen.wav", "broken.wav"], "broken": ["broken.wav"]},
+            "clips": [clip("fine.wav", 0.0, "ok"), clip("listen.wav", 0.05, "listen"), clip("broken.wav", 0.4, "broken")],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "report.md"
+            audition.write_markdown(report, path)
+            rows = {line.split("|")[1].strip(): line for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("| ") and ".wav" in line}
+        self.assertTrue(rows["fine.wav"].rstrip().endswith("| 0.0 |"))
+        self.assertTrue(rows["listen.wav"].rstrip().endswith("LISTEN |"))
+        self.assertTrue(rows["broken.wav"].rstrip().endswith("PROBABLY BROKEN |"))
+        self.assertNotIn("LISTEN", rows["fine.wav"])
+
+
 class CheckInputsTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

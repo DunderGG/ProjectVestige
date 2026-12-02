@@ -67,7 +67,7 @@ flowchart TD
 |---|---|---|
 | `Tools/voice_audition.py` | The audition generator: both passes, then the word check | Yes |
 | `Tools/voice_word_check.py` | The word check (Whisper and word error rate) | Yes |
-| `Tools/tests/test_voice_word_check.py` | Tests of the word check: its text rules, the flag threshold (checked before rounding), what it writes to `report.json` and `words.md`, missing or malformed input, and the exit codes; no model needed | Yes |
+| `Tools/tests/test_voice_word_check.py` | Tests of the word check: its text rules, the word differences and the verdicts (the 0.15 threshold is checked before rounding), what it writes to `report.json` and `words.md`, missing or malformed input, and the exit codes; no model needed | Yes |
 | `Tools/tests/test_voice_audition.py` | Tests of the audition's checks before loading: the cast sheet's rules, `--only`, the models and the saved reference clips; no model or graphics card needed | Yes |
 | `Tools/README.md`, "Voice tools setup" | Install commands, model downloads, cast sheet example | Yes |
 | `Docs/Spoilers/Dialogue/` | The scripts the lines come from | Yes (spoilers) |
@@ -144,7 +144,7 @@ To check clips again without generating them: `C:\Tools\qwen3-tts\.venv\Scripts\
 | Code | Meaning |
 |---|---|
 | `0` | No clip was flagged, or the word check was skipped with `--no-word-check` |
-| `1` | At least one clip was flagged: listen to it, see `words.md` |
+| `1` | At least one clip was flagged (any word differs): listen to it, see `words.md` |
 | `2` | Missing or malformed input: the cast sheet, a model, `report.json`, a clip or a reference clip. The message names what's wrong. The audition checks its inputs before loading a model, so this comes at once |
 | `3` | Anything else went wrong during the run; Python's error and traceback are printed |
 
@@ -165,13 +165,13 @@ All in the `--out` folder:
 | `<id>_<n>_<mood>_clone.wav` | Line *n* in the reference clip's voice |
 | `report.json` | Every measurement, below |
 | `report.md` | The same as a table, one row per clip; written after generation and again after the word check |
-| `words.md` | Each clip's script beside what Whisper heard, with its word error rate; flagged clips marked |
+| `words.md` | Each clip's script beside what Whisper heard, with its word error rate and the differing words; clips to listen to marked LISTEN, probably broken ones PROBABLY BROKEN |
 
 **Each run starts the reports over.** A run that passes its input checks (one that stops with exit 2 changes nothing), including one with `--only`, `--skip-design`, `--skip-clone` or `--no-word-check`, deletes an old `words.md` when it starts, overwrites WAV files of the same name as it makes them, and at the end writes `report.json` and `report.md` with only that run's clips. A run that fails during generation (exit 3) has already deleted `words.md` and overwritten some clips, but leaves the old `report.json`; rerun it before trusting the folder. Clips an earlier run made and this one didn't stay in the folder, but they drop out of the reports, and `voice_word_check.py` checks only the clips the report lists. To keep an attempt, give each attempt its own `--out` folder.
 
 Clips are WAV, 24 kHz, mono, 16-bit, as the model makes them: no loudness matching, trimming or effects.
 
-`report.json` has `gpu`, `torch`, `passes` (each pass's model load time and peak graphics memory), `total_s`, `word_check` (the Whisper model, the threshold and the flagged files) and one entry per clip:
+`report.json` has `gpu`, `torch`, `passes` (each pass's model load time and peak graphics memory), `total_s`, `word_check` (the Whisper model, the "probably broken" threshold, the flagged files and the broken ones) and one entry per clip:
 
 | Clip field | Meaning |
 |---|---|
@@ -183,7 +183,7 @@ Clips are WAV, 24 kHz, mono, 16-bit, as the model makes them: no loudness matchi
 | `peak_dbfs`, `rms_dbfs` | Peak and average level in decibels below full scale |
 | `voiced_fraction` | Share of 20 ms frames above -40 dBFS, roughly how much of the clip is speech |
 | `lead_silence_s`, `tail_silence_s` | Quiet before the first and after the last voiced frame, for trimming |
-| `heard`, `wer` | Whisper's transcript and the word error rate (after the word check) |
+| `heard`, `wer`, `differences`, `verdict` | Whisper's transcript, the word error rate, the missing, extra and swapped words, and the verdict `ok`, `listen` or `broken` (after the word check) |
 
 ## 9. Designed and cloned voices
 
@@ -196,7 +196,7 @@ For the game, the plan is the clone path: choose a reference clip, then read eve
 
 ## 10. The word check
 
-`voice_word_check.py` gives each clip to Whisper, compares what was heard with the script and computes the **word error rate**: the fewest wrong, missing and extra words that turn the script into what was heard, divided by the script's word count. A clip with a rate **over 0.15** is flagged, and the tool exits with 1. The comparison uses the exact rate; `report.json` stores it rounded to two decimals. The rate can be above 1 when a clip adds many words. Clips of any length work: Whisper hears a clip over 30 seconds in parts (a 48-second test clip scored 0.01). Whisper is told the speech is English, so for a cast sheet in another `language`, run the audition with `--no-word-check`.
+`voice_word_check.py` gives each clip to Whisper, compares what was heard with the script and computes the **word error rate**: the number of listed differences (wrong, missing and extra words; words joined or split don't count) divided by the script's word count. It also lists every word that differs: `missing` (script words not heard), `extra` (heard words not in the script) and `swapped` (a script word heard as another). Each clip gets a verdict: `ok` (no difference), `listen` (any difference, rate 0.15 or under) or `broken` (rate **over 0.15**). A clip with `listen` or `broken` is flagged, and the tool exits with 1. The comparison uses the exact rate; `report.json` stores it rounded to two decimals. The rate can be above 1 when a clip adds many words. Clips of any length work: Whisper hears a clip over 30 seconds in parts (a 48-second test clip scored 0.01). Whisper is told the speech is English, so for a cast sheet in another `language`, run the audition with `--no-word-check`.
 
 Before comparing, both texts are normalized the same way, so differences speech can't show don't count:
 
@@ -205,15 +205,15 @@ Before comparing, both texts are normalized the same way, so differences speech 
 - common contractions are expanded ("you're" and "you are" match; an ambiguous one like "I'd" gets the same expansion on both sides);
 - "its" and "it's" count as the same word, because Whisper mixes them up.
 
-It catches a skipped, repeated or invented word, a line read twice, a take that trails into noise and a garbled take. In testing, a clip checked against the wrong script scored 1.56 and was flagged. On the first audition no clip was flagged; the highest rate was 0.09.
+It catches a skipped, repeated or invented word, a line read twice, a take that trails into noise and a garbled take. In testing, a clip checked against the wrong script scored 1.56 and was marked broken. An earlier version flagged only a rate over 0.15, so one wrong word in a line of seven or more passed; on the first audition no clip was flagged (the highest rate was 0.09), yet five clips had one or two word differences. Rescored with the current rule, the first audition would have marked those five for listening.
 
-It can't judge acting, emotion, accent, voice identity or whether a made-up name is pronounced the way the writer meant (Whisper writes what it thinks it heard). Expect small rates from things that aren't errors:
+It can't judge acting, emotion, accent, voice identity or whether a made-up name is pronounced the way the writer meant (Whisper writes what it thinks it heard). These are flagged too, since the tool can't tell them from a real mistake, so a flag means "listen to this one". Expect it for things that aren't errors:
 
 - homophones ("fair" and "fare"), where Whisper picks the other spelling;
-- compounds the script and Whisper write differently (as one word, two words or with a hyphen), which count as different words;
+- a wrong word Whisper misheard when the clip is fine;
 - a slurred ending ("opened" heard as "open"), which may or may not be audible to a person.
 
-A flagged clip isn't automatically bad and a passing clip isn't automatically good. The flag says where to listen first.
+A flagged clip isn't automatically bad and a passing clip isn't automatically good. The flag says where to listen first. The one spelling exception is words joined or split ("micro-fissures" heard as "microfissures", "any one" as "anyone"): they read the same, so they aren't flagged.
 
 ## 11. Listening and choosing a voice
 

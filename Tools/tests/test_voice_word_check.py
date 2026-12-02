@@ -3,6 +3,7 @@
 
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -49,6 +50,75 @@ def wrong_first(count, length):
     return " ".join(script), " ".join(["x"] * count + script[count:])
 
 
+NO_DIFFERENCES = {"missing": [], "extra": [], "swapped": []}
+TWENTY = " ".join(LETTERS)
+
+# Made-up lines with the lengths and differences of the first audition's five clips that had 1-2 word differences.
+THIRTEEN = "The old gate opened slowly when the farmer pulled the rusty iron latch"
+TWENTY_THREE = "Along the stone wall the frost left micro-fissures that crept outward for seventy paces before the thaw came and filled every crack"
+TWENTY_EIGHT = "The market opened early that morning and every stall owner hoped the weather would hold long enough for the whole village to call it quite a fair, then."
+
+
+class WordDifferencesTests(unittest.TestCase):
+    def test_the_made_up_lines_have_the_audition_lengths(self):
+        self.assertEqual([len(check.words(line)) for line in (THIRTEEN, TWENTY_THREE, TWENTY_EIGHT)], [13, 23, 28])
+
+    def test_an_exact_match_has_no_differences(self):
+        self.assertEqual(check.word_differences(TWENTY, TWENTY), NO_DIFFERENCES)
+
+    def test_spelling_differences_are_not_differences(self):
+        self.assertEqual(check.word_differences("It's sixty-five, you are sure?", "it is 65 you're sure"), NO_DIFFERENCES)
+
+    def test_a_skipped_word_is_missing(self):
+        heard = TWENTY.replace(" j ", " ")
+        self.assertEqual(check.word_differences(TWENTY, heard), {"missing": ["j"], "extra": [], "swapped": []})
+
+    def test_an_invented_word_is_extra(self):
+        heard = TWENTY.replace(" j ", " j zz ")
+        self.assertEqual(check.word_differences(TWENTY, heard), {"missing": [], "extra": ["zz"], "swapped": []})
+
+    def test_a_wrong_word_is_a_swap_of_script_word_and_heard_word(self):
+        heard = TWENTY.replace(" j ", " zz ")
+        self.assertEqual(check.word_differences(TWENTY, heard), {"missing": [], "extra": [], "swapped": [["j", "zz"]]})
+
+    def test_one_word_changing_form_in_a_long_line_is_found(self):
+        self.assertEqual(check.word_differences(THIRTEEN, THIRTEEN.replace("opened", "open")), {"missing": [], "extra": [], "swapped": [["opened", "open"]]})
+
+    def test_a_word_spelled_as_one_or_two_is_not_a_difference(self):
+        self.assertEqual(check.word_differences("Not any one of them", "not anyone of them"), NO_DIFFERENCES)
+        heard = TWENTY_THREE.replace("micro-fissures", "microfissures").replace("seventy", "70")
+        self.assertEqual(check.word_differences(TWENTY_THREE, heard), NO_DIFFERENCES)
+
+    def test_a_join_does_not_hide_other_differences_beside_it(self):
+        heard = "not anyone of zz them"
+        self.assertEqual(check.word_differences("Not any one of them", heard), {"missing": [], "extra": ["zz"], "swapped": []})
+
+    def test_a_homophone_is_a_swap_however_the_punctuation_falls(self):
+        for tail in ("quite a fare then.", "quite a fare, then?", "quite a fare, then."):
+            heard = TWENTY_EIGHT.replace("quite a fair, then.", tail)
+            self.assertEqual(check.word_differences(TWENTY_EIGHT, heard), {"missing": [], "extra": [], "swapped": [["fair", "fare"]]}, tail)
+        heard = TWENTY_EIGHT.replace("morning and", "morning, and").replace("fair, then.", "fare, then.")
+        self.assertEqual(check.word_differences(TWENTY_EIGHT, heard)["swapped"], [["fair", "fare"]])
+
+    def test_a_short_line_differing_only_by_a_join_is_ok(self):
+        self.assertEqual(check.word_differences("Any one there?", "Anyone there?"), NO_DIFFERENCES)
+        self.assertEqual(check.word_error_rate("Any one there?", "Anyone there?"), 0.0)
+
+    def test_a_garbled_long_take_is_checked_quickly(self):
+        script = " ".join(f"alpha{'x' * (index % 5)}" for index in range(120))
+        heard = " ".join(f"omega{'y' * (index % 7)}" for index in range(120))
+        started = time.perf_counter()
+        result = check.word_differences(script, heard)
+        self.assertLess(time.perf_counter() - started, 1.0)
+        self.assertEqual(len(result["swapped"]), 120)
+
+    def test_a_missing_word_and_a_swap_are_listed_together(self):
+        self.assertEqual(check.word_differences("a b c d e", "a x c e"), {"missing": ["d"], "extra": [], "swapped": [["b", "x"]]})
+
+    def test_silence_misses_every_word(self):
+        self.assertEqual(check.word_differences("hello there", ""), {"missing": ["hello", "there"], "extra": [], "swapped": []})
+
+
 class CheckFolderTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -84,22 +154,111 @@ class CheckFolderTests(unittest.TestCase):
         with self.assertRaisesRegex(check.InputError, "each with a file and a text"):
             check.check_folder(self.out_dir, self.model_dir)
 
-    def test_a_clip_is_flagged_only_over_the_threshold_before_rounding(self):
-        at_threshold, heard_at = wrong_first(3, 20)
-        just_over, heard_over = wrong_first(2, 13)
-        self.write_report([{"file": "at.wav", "text": at_threshold}, {"file": "over.wav", "text": just_over}])
+    def run_check(self, clips):
+        """Checks clips (file -> (script, heard)) with the model faked; returns the flagged list, the report and its clips by file."""
+        self.write_report([{"file": name, "text": script} for name, (script, _) in clips.items()])
         (self.model_dir / "model.safetensors").write_bytes(b"")
-        heard = {"at.wav": heard_at, "over.wav": heard_over}
+        heard = {name: said for name, (_, said) in clips.items()}
         with mock.patch.object(check, "load_recognizer"), mock.patch.object(check, "transcribe", side_effect=lambda _, path: heard[path.name]), mock.patch("sys.stdout"):
             flagged = check.check_folder(self.out_dir, self.model_dir)
-
-        self.assertEqual(flagged, ["over.wav"])
         report = json.loads((self.out_dir / "report.json").read_text(encoding="utf-8"))
-        self.assertEqual(report["word_check"], {"model": "whisper", "flag_wer_above": 0.15, "flagged": ["over.wav"]})
+        return flagged, report, {clip["file"]: clip for clip in report["clips"]}
+
+    def run_main(self, script, heard):
+        self.write_report([{"file": "clip.wav", "text": script}])
+        (self.model_dir / "model.safetensors").write_bytes(b"")
+        argv = ["voice_word_check.py", "--out", str(self.out_dir), "--model", str(self.model_dir)]
+        with mock.patch.object(check, "load_recognizer"), mock.patch.object(check, "transcribe", return_value=heard), mock.patch("sys.stdout"), mock.patch("sys.argv", argv):
+            return check.main()
+
+    def test_an_exact_match_is_ok_and_not_flagged(self):
+        flagged, report, clips = self.run_check({"exact.wav": (TWENTY, TWENTY)})
+        self.assertEqual(flagged, [])
+        self.assertEqual(clips["exact.wav"]["verdict"], "ok")
+        self.assertEqual(clips["exact.wav"]["differences"], NO_DIFFERENCES)
+        self.assertEqual(report["word_check"]["flagged"], [])
+        self.assertEqual(report["word_check"]["broken"], [])
+
+    def test_one_skipped_word_in_a_long_line_is_flagged_to_listen(self):
+        flagged, report, clips = self.run_check({"skip.wav": (TWENTY, TWENTY.replace(" j ", " "))})
+        self.assertEqual(flagged, ["skip.wav"])
+        self.assertEqual(clips["skip.wav"]["verdict"], "listen")
+        self.assertEqual(clips["skip.wav"]["differences"]["missing"], ["j"])
+        self.assertEqual(clips["skip.wav"]["wer"], 0.05)
+        self.assertEqual(report["word_check"]["flagged"], ["skip.wav"])
+        self.assertEqual(report["word_check"]["broken"], [])
+
+    def test_one_invented_word_in_a_long_line_is_flagged_to_listen(self):
+        flagged, _, clips = self.run_check({"extra.wav": (TWENTY, TWENTY.replace(" j ", " j zz "))})
+        self.assertEqual(flagged, ["extra.wav"])
+        self.assertEqual(clips["extra.wav"]["verdict"], "listen")
+        self.assertEqual(clips["extra.wav"]["differences"]["extra"], ["zz"])
+
+    def test_the_first_audition_clips_are_sorted_into_ok_and_listen(self):
+        fare = TWENTY_EIGHT.replace("fair", "fare")
+        flagged, _, clips = self.run_check(
+            {
+                "opened.wav": (THIRTEEN, THIRTEEN.replace("opened", "open")),
+                "joined.wav": (TWENTY_THREE, TWENTY_THREE.replace("micro-fissures", "microfissures").replace("seventy", "70")),
+                "fare_1.wav": (TWENTY_EIGHT, fare),
+                "fare_2.wav": (TWENTY_EIGHT, fare.replace("fare, then.", "fare, then?")),
+                "fare_3.wav": (TWENTY_EIGHT, fare.replace("morning and", "morning, and")),
+            }
+        )
+        self.assertEqual(flagged, ["opened.wav", "fare_1.wav", "fare_2.wav", "fare_3.wav"])
+        self.assertEqual(clips["joined.wav"]["verdict"], "ok")
+        self.assertEqual(clips["opened.wav"]["differences"]["swapped"], [["opened", "open"]])
+        for name in ("fare_1.wav", "fare_2.wav", "fare_3.wav"):
+            self.assertEqual(clips[name]["verdict"], "listen", name)
+            self.assertEqual(clips[name]["differences"]["swapped"], [["fair", "fare"]], name)
+
+    def test_a_clip_is_broken_only_over_the_threshold_before_rounding(self):
+        at_threshold, heard_at = wrong_first(3, 20)
+        just_over, heard_over = wrong_first(2, 13)
+        flagged, report, clips = self.run_check({"at.wav": (at_threshold, heard_at), "over.wav": (just_over, heard_over)})
+
+        self.assertEqual(flagged, ["at.wav", "over.wav"])
+        self.assertEqual(report["word_check"]["flagged"], ["at.wav", "over.wav"])
+        self.assertEqual(report["word_check"]["broken"], ["over.wav"])
+        self.assertEqual(report["word_check"]["flag_wer_above"], 0.15)
+        self.assertEqual(report["word_check"]["model"], "whisper")
         self.assertEqual([(clip["heard"], clip["wer"]) for clip in report["clips"]], [(heard_at, 0.15), (heard_over, 0.15)])
+        self.assertEqual(clips["at.wav"]["verdict"], "listen")
+        self.assertEqual(clips["over.wav"]["verdict"], "broken")
+
+    def test_words_md_marks_each_verdict_and_names_the_differing_words(self):
+        broken_script, broken_heard = wrong_first(5, 20)
+        self.run_check({"fine.wav": (TWENTY, TWENTY), "listen.wav": (TWENTY, TWENTY.replace(" j ", " zz ")), "broken.wav": (broken_script, broken_heard)})
         words_md = (self.out_dir / "words.md").read_text(encoding="utf-8")
-        self.assertIn("## at.wav: WER 0.15\n", words_md)
-        self.assertIn("## over.wav: WER 0.15 **FLAGGED**", words_md)
+        sections = {section.split(":", 1)[0]: section for section in words_md.split("## ")[1:]}
+        self.assertNotIn("LISTEN", sections["fine.wav"])
+        self.assertNotIn("BROKEN", sections["fine.wav"])
+        self.assertIn("LISTEN", sections["listen.wav"])
+        self.assertNotIn("BROKEN", sections["listen.wav"])
+        self.assertIn("zz", sections["listen.wav"])
+        self.assertIn("PROBABLY BROKEN", sections["broken.wav"])
+
+    def test_a_clip_to_listen_to_makes_the_tool_exit_with_one(self):
+        self.assertEqual(self.run_main(TWENTY, TWENTY.replace(" j ", " ")), check.EXIT_FLAGGED)
+
+    def test_a_join_only_difference_is_ok_with_a_zero_rate_and_exits_with_zero(self):
+        flagged, _, clips = self.run_check({"short.wav": ("Any one there?", "Anyone there?")})
+        self.assertEqual(flagged, [])
+        self.assertEqual(clips["short.wav"]["verdict"], "ok")
+        self.assertEqual(clips["short.wav"]["wer"], 0.0)
+        self.assertEqual(self.run_main("Any one there?", "Anyone there?"), check.EXIT_PASSED)
+
+    def test_a_fully_garbled_long_take_is_broken_quickly(self):
+        script = " ".join(f"alpha{'x' * (index % 5)}" for index in range(150))
+        heard = " ".join(f"omega{'y' * (index % 7)}" for index in range(150))
+        started = time.perf_counter()
+        flagged, report, clips = self.run_check({"garbled.wav": (script, heard)})
+        self.assertLess(time.perf_counter() - started, 1.0)
+        self.assertEqual(clips["garbled.wav"]["verdict"], "broken")
+        self.assertEqual(report["word_check"]["broken"], ["garbled.wav"])
+
+    def test_a_clean_folder_exits_with_zero(self):
+        self.assertEqual(self.run_main(TWENTY, TWENTY), check.EXIT_PASSED)
 
 
 class RunTests(unittest.TestCase):
