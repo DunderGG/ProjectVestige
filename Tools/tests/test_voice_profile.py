@@ -213,6 +213,25 @@ class EffectParamsTests(unittest.TestCase):
 
 
 @unittest.skipIf(numpy is None, "needs numpy and scipy")
+class ReadEffectTests(unittest.TestCase):
+    def read(self, value):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "effect.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            return vp.read_effect(path)
+
+    def test_a_file_holding_null_means_no_effect(self):
+        self.assertIsNone(self.read(None))
+
+    def test_a_valid_effect_is_read(self):
+        effect = effect_for("robot-v1")
+        self.assertEqual(self.read(effect), effect)
+
+    def test_an_invalid_effect_is_refused(self):
+        with self.assertRaises(vp.InputError):
+            self.read({"id": "nope"})
+
+
 class EffectOutputTests(unittest.TestCase):
     def test_an_invalid_effect_is_not_applied(self):
         effect = effect_for("robot-v1")

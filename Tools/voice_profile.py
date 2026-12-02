@@ -641,10 +641,11 @@ def read_calibration_lines(path):
 
 
 def read_effect(path):
+    """The effect object in a JSON file, or None when the file holds null (a voice kept dry)."""
     effect = voice_word_check.read_json(path, "effect")
     problems = effect_problems(effect)
-    if problems or effect is None:
-        raise InputError(f"{path}: " + "; ".join(problems or ["needs an effect object"]))
+    if problems:
+        raise InputError(f"{path}: " + "; ".join(problems))
     return effect
 
 
@@ -995,7 +996,7 @@ def main():
     locking.add_argument("--cast-sheet", type=Path, help="The audition's cast sheet (voices.json)")
     locking.add_argument("--calibration-lines", type=Path, help="JSON list of the calibration sentences (spoiler-free)")
     locking.add_argument("--impostors", type=Path, nargs="*", default=[], help="Audition report.json files of other voices (their references are anchors, their clones validation clips)")
-    locking.add_argument("--effect", type=Path, help="JSON effect object (default: robot-v1 placeholder, or the profile's own with --new-version)")
+    locking.add_argument("--effect", type=Path, help="JSON effect object, or a file holding null for no effect (default: robot-v1 placeholder, or the profile's own with --new-version)")
     locking.add_argument("--language", default="English", help="Language of the voice (default English)")
     locking.add_argument("--accept-reference-words", action="store_true", help="Lock although Whisper hears a word of the reference differently (only after listening to it)")
     locking.add_argument("--new-version", action="store_true", help="Replace a locked profile with a new voice version")
