@@ -3,14 +3,17 @@
 
 """
 Checks generated voice clips against their script. Whisper (a speech recognition model) writes down
-what each clip says, and a clip is flagged when its word error rate, the substituted, missing and
-extra words divided by the script's word count, is over FLAG_WER. It catches a skipped, repeated or
-invented word and a garbled take. It can't judge acting, accent or the voice itself; only a listener
-can.
+what each clip says, and every word that differs from the script is listed: missing, extra or swapped
+for another. A clip with any difference is flagged, with the verdict "listen"; one whose word error
+rate (the listed substituted, missing and extra words, joined or split ones excluded, divided by the script's word count) is over FLAG_WER
+is flagged as "broken". A homophone ("fair", "fare") or a word Whisper misheard is flagged too, so a
+flag means "listen to this one", not "this one is wrong". The only differences not counted are
+spelling ones: case, punctuation, numbers, contractions and words joined or split ("micro-fissures",
+"microfissures"). It can't judge acting, accent or the voice itself; only a listener can.
 
 It reads the report.json that voice_audition.py writes next to its clips (voice_audition.py runs this
-check itself at the end), adds what was heard and the word error rate to each clip, and writes
-words.md beside it. Run it from the project folder with the voice tools' Python (setup in
+check itself at the end), adds what was heard, the word error rate, the differences and the verdict to
+each clip, and writes words.md beside it. Run it from the project folder with the voice tools' Python (setup in
 Tools/README.md):
     C:\\Tools\\qwen3-tts\\.venv\\Scripts\\python.exe Tools/voice_word_check.py
     ... --out <folder>     the clips' folder (default Saved/VoiceAudition/out)
@@ -38,7 +41,9 @@ DEFAULT_OUT = PROJECT / "Saved" / "VoiceAudition" / "out"
 MODELS = Path(os.environ.get("VESTIGE_VOICE_MODELS", r"C:\Tools\qwen3-tts\models"))
 WHISPER_DIR = MODELS / "whisper-large-v3-turbo"
 WHISPER_SAMPLE_RATE = 16000
-FLAG_WER = 0.15
+FLAG_WER = 0.15  # a word error rate over this means the clip is probably broken
+MAX_JOIN_WORDS = 4  # the most words a spelling join ("any one", "micro fissures") spans
+VERDICT_OK, VERDICT_LISTEN, VERDICT_BROKEN = "ok", "listen", "broken"
 EXIT_PASSED, EXIT_FLAGGED, EXIT_BAD_INPUT, EXIT_ERROR = 0, 1, 2, 3
 
 ONES = [
@@ -96,17 +101,117 @@ def words(text):
     return " ".join(expand_contraction(token) for token in tokens).replace("'", "").split()
 
 
-def word_error_rate(script, heard):
-    """Word-level edit distance between the script and what was heard, over the script's word count."""
-    expected, actual = words(script), words(heard)
-    previous = list(range(len(actual) + 1))
+def edit_distance_table(expected, actual):
+    """The word-level edit distance table: table[row][column] is the distance between the first row
+    script words and the first column heard words."""
+    table = [list(range(len(actual) + 1))]
     for row, expected_word in enumerate(expected, start=1):
         current = [row] + [0] * len(actual)
         for column, actual_word in enumerate(actual, start=1):
-            substitution = previous[column - 1] + (expected_word != actual_word)
-            current[column] = min(previous[column] + 1, current[column - 1] + 1, substitution)
-        previous = current
-    return previous[-1] / max(len(expected), 1)
+            substitution = table[-1][column - 1] + (expected_word != actual_word)
+            current[column] = min(table[-1][column] + 1, current[column - 1] + 1, substitution)
+        table.append(current)
+    return table
+
+
+def word_error_rate(script, heard):
+    """The differences word_differences lists (missing, extra and swapped words, joined or split words
+    excluded) over the script's word count."""
+    return error_rate_of(word_differences(script, heard), script)
+
+
+def error_rate_of(differences, script):
+    return sum(len(found) for found in differences.values()) / max(len(words(script)), 1)
+
+
+def align(expected, actual):
+    """Aligns two word lists with the edit distance's cheapest path. Returns (op, script word, heard
+    word) in order, where op is "match", "swap" (a wrong word), "miss" (a script word not heard) or
+    "extra" (a heard word not in the script)."""
+    table = edit_distance_table(expected, actual)
+    row, column = len(expected), len(actual)
+    steps = []
+    while row > 0 or column > 0:
+        if row > 0 and column > 0 and table[row][column] == table[row - 1][column - 1] + (expected[row - 1] != actual[column - 1]):
+            op = "match" if expected[row - 1] == actual[column - 1] else "swap"
+            steps.append((op, expected[row - 1], actual[column - 1]))
+            row, column = row - 1, column - 1
+        elif row > 0 and table[row][column] == table[row - 1][column] + 1:
+            steps.append(("miss", expected[row - 1], None))
+            row -= 1
+        else:
+            steps.append(("extra", None, actual[column - 1]))
+            column -= 1
+    steps.reverse()
+    return steps
+
+
+def find_joined_words(expected, actual):
+    """Finds a script window and a heard window that read the same with the spaces removed, at least
+    one of them more than one word ("any one" and "anyone"). Returns (script start, script end, heard
+    start, heard end) or None. A join spans at most MAX_JOIN_WORDS words, so this stays fast on a
+    long garbled span."""
+    heard_windows = {}
+    for heard_start in range(len(actual)):
+        for heard_end in range(heard_start + 1, min(heard_start + MAX_JOIN_WORDS, len(actual)) + 1):
+            heard_windows.setdefault("".join(actual[heard_start:heard_end]), (heard_start, heard_end))
+    for start in range(len(expected)):
+        for end in range(start + 1, min(start + MAX_JOIN_WORDS, len(expected)) + 1):
+            window = heard_windows.get("".join(expected[start:end]))
+            if window and (end - start > 1 or window[1] - window[0] > 1):
+                return start, end, window[0], window[1]
+    return None
+
+
+def remove_joined_words(expected, actual):
+    """Removes runs of words that read the same with the spaces taken out ("any one" and "anyone"),
+    which are spelling, not a different word. Returns the two lists without them."""
+    expected, actual = list(expected), list(actual)
+    found = find_joined_words(expected, actual)
+    while found:
+        start, end, heard_start, heard_end = found
+        del expected[start:end]
+        del actual[heard_start:heard_end]
+        found = find_joined_words(expected, actual)
+    return expected, actual
+
+
+def word_differences(script, heard):
+    """Every word that differs between the script and what was heard, after the normalization of
+    words(): {"missing": script words not heard, "extra": heard words not in the script, "swapped":
+    [script word, heard word] pairs}. A run of differing words that only differs in where the spaces
+    are ("micro-fissures" heard as "microfissures") isn't a difference."""
+    differences = {"missing": [], "extra": [], "swapped": []}
+    span = []
+    for step in align(words(script), words(heard)) + [("match", None, None)]:
+        if step[0] != "match":
+            span.append(step)
+            continue
+        expected = [word for _, word, _ in span if word is not None]
+        actual = [word for _, _, word in span if word is not None]
+        span = []
+        if not expected and not actual:
+            continue
+        expected, actual = remove_joined_words(expected, actual)
+        for op, expected_word, actual_word in align(expected, actual):
+            if op == "miss":
+                differences["missing"].append(expected_word)
+            elif op == "extra":
+                differences["extra"].append(actual_word)
+            elif op == "swap":
+                differences["swapped"].append([expected_word, actual_word])
+    return differences
+
+
+def has_differences(differences):
+    return any(differences.values())
+
+
+def verdict_for(error_rate, differences):
+    """"broken" over FLAG_WER, "listen" for any other difference, otherwise "ok"."""
+    if error_rate > FLAG_WER:
+        return VERDICT_BROKEN
+    return VERDICT_LISTEN if has_differences(differences) else VERDICT_OK
 
 
 def load_recognizer(model_dir):
@@ -137,6 +242,9 @@ def transcribe(recognizer, wav_path):
     return result["text"].strip()
 
 
+VERDICT_LABELS = {VERDICT_LISTEN: "LISTEN", VERDICT_BROKEN: "PROBABLY BROKEN"}
+
+
 def write_words_markdown(report, path):
     check = report["word_check"]
     lines = [
@@ -144,13 +252,21 @@ def write_words_markdown(report, path):
         "",
         "Contains spoilers: keep it out of the devlog.",
         "",
-        f"Whisper model `{check['model']}`; a clip is flagged when its word error rate is over {check['flag_wer_above']}.",
-        f"Flagged {len(check['flagged'])} of {len(report['clips'])}.",
+        f"Whisper model `{check['model']}`. A clip is flagged for LISTEN when any word differs from the script (a homophone or a misheard word too), and as PROBABLY BROKEN when its word error rate is over {check['flag_wer_above']}.",
+        f"Flagged {len(check['flagged'])} of {len(report['clips'])}, {len(check['broken'])} of them probably broken.",
         "",
     ]
     for clip in report["clips"]:
-        marker = " **FLAGGED**" if clip["file"] in check["flagged"] else ""
-        lines += [f"## {clip['file']}: WER {clip['wer']}{marker}", "", f"- Script: {clip['text']}", f"- Heard: {clip['heard']}", ""]
+        marker = f" **{VERDICT_LABELS[clip['verdict']]}**" if clip["verdict"] in VERDICT_LABELS else ""
+        lines += [f"## {clip['file']}: WER {clip['wer']}{marker}", "", f"- Script: {clip['text']}", f"- Heard: {clip['heard']}"]
+        differences = clip["differences"]
+        if differences["missing"]:
+            lines.append(f"- Missing: {', '.join(differences['missing'])}")
+        if differences["extra"]:
+            lines.append(f"- Extra: {', '.join(differences['extra'])}")
+        if differences["swapped"]:
+            lines.append(f"- Swapped: {', '.join(f'{expected} -> {actual}' for expected, actual in differences['swapped'])}")
+        lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -184,26 +300,31 @@ def require_model(model_dir):
 
 def check_folder(out_dir, model_dir=WHISPER_DIR):
     """Transcribes every clip in out_dir's report.json, records the results there and in words.md, and
-    returns the flagged clips' file names. Raises InputError, before loading the model, when the report,
+    returns the flagged clips' file names (verdict "listen" or "broken"). Raises InputError, before loading the model, when the report,
     a clip or the model is missing or malformed."""
     report = read_report(out_dir)
     require_model(model_dir)
 
     recognizer = load_recognizer(model_dir)
-    flagged = []
+    flagged, broken = [], []
     for clip in report["clips"]:
         clip["heard"] = transcribe(recognizer, out_dir / clip["file"])
-        error_rate = word_error_rate(clip["text"], clip["heard"])
+        clip["differences"] = word_differences(clip["text"], clip["heard"])
+        error_rate = error_rate_of(clip["differences"], clip["text"])
         clip["wer"] = round(error_rate, 2)
-        if error_rate > FLAG_WER:
+        clip["verdict"] = verdict_for(error_rate, clip["differences"])
+        if clip["verdict"] != VERDICT_OK:
             flagged.append(clip["file"])
-        marker = "  FLAGGED" if clip["file"] in flagged else ""
+        if clip["verdict"] == VERDICT_BROKEN:
+            broken.append(clip["file"])
+        marker = f"  {VERDICT_LABELS[clip['verdict']]}" if clip["verdict"] in VERDICT_LABELS else ""
         print(f"{clip['file']}: WER {clip['wer']}{marker}", flush=True)
 
-    report["word_check"] = {"model": model_dir.name, "flag_wer_above": FLAG_WER, "flagged": flagged}
+    # flag_wer_above is the "probably broken" threshold; any difference at all makes a clip flagged.
+    report["word_check"] = {"model": model_dir.name, "flag_wer_above": FLAG_WER, "flagged": flagged, "broken": broken}
     (out_dir / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     write_words_markdown(report, out_dir / "words.md")
-    print(f"Word check: flagged {len(flagged)} of {len(report['clips'])}; details in {out_dir / 'words.md'}", flush=True)
+    print(f"Word check: flagged {len(flagged)} of {len(report['clips'])} ({len(broken)} probably broken); details in {out_dir / 'words.md'}", flush=True)
     return flagged
 
 

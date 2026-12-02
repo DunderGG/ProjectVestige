@@ -27,7 +27,7 @@ Run it from the project folder with the voice tools' Python (setup in Tools/READ
     ... --skip-clone        only the design pass
     ... --no-word-check     skip the Whisper check
 
-Exit codes: 0 no clip was flagged (or the word check was skipped), 1 a clip was flagged (listen to it in
+Exit codes: 0 no clip was flagged (or the word check was skipped), 1 a clip was flagged (any word differs; listen to it in
 words.md), 2 the cast sheet, a model or a reference clip is missing or malformed, 3 the run itself failed
 (the error is printed above).
 """
@@ -314,7 +314,7 @@ def write_markdown(report, path):
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for clip in report["clips"]:
-        wer = "" if "wer" not in clip else f"{clip['wer']}" + (" FLAGGED" if clip["file"] in flagged else "")
+        wer = "" if "wer" not in clip else f"{clip['wer']}" + (" " + voice_word_check.VERDICT_LABELS[clip["verdict"]] if clip.get("verdict") in voice_word_check.VERDICT_LABELS else "")
         lines.append(f"| {clip['file']} | {clip['mood']} | {clip['seconds']} | {clip['generate_s']} | {clip['real_time_factor']} | {clip['peak_dbfs']} | {clip['voiced_fraction']} | {'YES' if clip['hit_cap'] else ''} | {wer} |")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
