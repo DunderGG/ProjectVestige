@@ -286,7 +286,7 @@ One exception, for a committed voice profile ([section 17](#17-locked-voice-prof
 
 A second exception, for lines in the game: an approved in-game clip ([section 13](#13-licensing-and-ethics)) is committed as game content, like the string table that already holds its words, and its line sheet goes in `Docs/Spoilers/Voice/<Character>-Lines.json`, inside the spoilers folder, never beside the art. The writer confirms each voiced line is spoiler-free before the commit. Audition clips, takes not chosen and every report stay under `Saved/`, and no in-game clip goes to the devlog without the devlog's spoiler check.
 
-A third case, clips made for the devlog (Morrow's voice, @DunderGG, 2026-12-02): the line is an in-world piece the writer wrote and @DunderGG approved under the devlog's rules (`Docs/Spoilers/Devlog.md`), so it is never a game line. Its line sheet stays under `Saved/` until the post is published. The clip is exported as the devlog's `PUBLISHING.md` says, and the post says beside it that the voice is AI-generated. Not every post has one.
+A third case, clips made for the devlog (Morrow's voice, @DunderGG, 2026-12-02): the line is an in-world piece the writer wrote and @DunderGG approved under the devlog's rules (`Docs/Spoilers/Devlog.md`), so it is never a game line. Its line sheet stays under `Saved/` until the post is published. The clip is exported as the devlog's `PUBLISHING.md` says. Not every post has one, and a clip carries no AI note of its own (@DunderGG, 2026-12-02).
 
 ## 15. Voices in the game
 
