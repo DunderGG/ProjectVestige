@@ -10,10 +10,10 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 
 | Sound | Trigger | Mood | Notes |
 | --- | --- | --- | --- |
-| `S_Water_FillCan` | The can fills at the well (`Water.CanFilled`, `Water.WellRanDry`) | A recorded pour with a gentle fade | A 2.2 s cut from JohnsonBrandEditing's CC0 "Water Pour". The preview was approved. In-game listening check pending |
-| `S_Shipping_Deposit` | A stack goes into the bin (`Shipping.Shipped`) | One quiet thud as the produce lands | Breviceps's CC0 "Wooden Thud (Mono)". In-game listening check pending |
+| `S_Water_FillCan` | The can fills at the well (`Water.CanFilled`, `Water.WellRanDry`) | A recorded pour with a gentle fade | A 2.2 s cut from JohnsonBrandEditing's CC0 "Water Pour". The preview was approved. In-game listening check passed |
+| `S_Shipping_Deposit` | A stack goes into the bin (`Shipping.Shipped`) | One quiet thud as the produce lands | Breviceps's CC0 "Wooden Thud (Mono)". In-game listening check passed |
 | `MSS_Farm_Till` | The hoe tills a tile (`GameplayCue.Farm.Till`) | Earthy, short | Four shovel-dirt takes. Listening check passed |
-| `MSS_Farm_Plant` | A seed goes into a tilled tile (`GameplayCue.Farm.Plant`) | A brief sound of soil settling | Picks from four filtered till takes without immediate repeats. Listening check pending |
+| `MSS_Farm_Plant` | A seed goes into a tilled tile (`GameplayCue.Farm.Plant`) | A brief sound of soil settling | Picks from four filtered till takes without immediate repeats. Listening check passed |
 | `MSS_Farm_Water` | The can waters a tile (`GameplayCue.Farm.Water`) | A light pour, soft across repeated use | Five watering takes. Listening check passed |
 | `S_Farm_Harvest` | A ripe crop goes into the bag (`GameplayCue.Farm.Harvest`) | A short, satisfying pull | CC0 Pull Plant recording. Listening check passed |
 | `MSS_Farm_ClearWithered` | The bare hand clears a withered crop (`GameplayCue.Farm.ClearWithered`) | A dry, dull pull | A lower, filtered version of the harvest take. Listening check passed |
@@ -21,9 +21,9 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | `S_Morning_StayedUp` | A morning after staying up all night (`Day.StayedUp` and its `LastDay` and `NewSeason` rows) | The same bells, plainer and heavier | The original CC0 bell arpeggio. Listening check passed |
 | `S_Shop_Purchase` | A purchase succeeds (`Shop.Bought`, `Shop.BoughtIntoBag`) | Soft, rising, quietly pleased | Script-made. Listening check passed 2026-11-28 |
 | `S_Shop_InsufficientFunds` | A purchase refused for money (`Shop.NotEnoughMoney`) | Quieter and lower, settling down; no alarm or buzz | Script-made. Listening check passed 2026-11-28 |
-| `S_Feedback_ActionRefused` | Empty watering can (`Water.CanEmpty`), full bag (`Inventory.Full`), seeds needing empty tilled soil (`Farm.CantPlant`), out-of-season seed (`Farm.OutOfSeason`), or unsuitable contamination (`Farm.NeedsContamination`, `Farm.TooContaminated`) | Two low, closely spaced pulses with a short decay | Plays with the failure message. An empty can reports once per hold, and a tile refusal reports on the initial press. Listening check pending |
+| `S_Feedback_ActionRefused` | Empty watering can (`Water.CanEmpty`), full bag (`Inventory.Full`), seeds needing empty tilled soil (`Farm.CantPlant`), out-of-season seed (`Farm.OutOfSeason`), or unsuitable contamination (`Farm.NeedsContamination`, `Farm.TooContaminated`) | Two low, closely spaced pulses with a short decay | Plays with the failure message. An empty can reports once per hold, and a tile refusal reports on the initial press. Listening check passed |
 | `MSS_Money_CountTick` | One tick per change of the Coins line's number as it counts the bin's payout up (at most one every 60 ms, the last always), played by `WBP_Money` (`CountTickSound`), never by a feedback row | A short, light coin clink, a little different each time; not a jackpot; heard through the morning bell but under it | Four takes of a real coin clink with its ring (265 to 400 ms, ringing out into silence, up to eight overlapping at the fastest ticks), from syncopika's CC0 recording, picked without repeats at a random pitch. Listening check passed |
-| `S_Ambience_Wind_01`–`03`, `S_Ambience_Robin_01`–`07` | Daylight in `L_Farm` | Soft passing breezes and occasional robin calls, with quiet gaps | Three cuts of Borgory's CC0 wind and seven phrases from naturenotesuk's CC0 robin. The two pools play at independent intervals and skip the last take. In-game listening check pending |
+| `S_Ambience_Wind_01`–`03`, `S_Ambience_Robin_01`–`07` | Daylight in `L_Farm` | Soft passing breezes and occasional robin calls, with quiet gaps | Three cuts of Borgory's CC0 wind and seven phrases from naturenotesuk's CC0 robin. The two pools play at independent intervals and skip the last take. In-game listening check passed |
 
 ## Todo
 

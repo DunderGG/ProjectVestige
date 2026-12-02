@@ -32,36 +32,6 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
-### Four variations of the planting cue, 2026-12-01
-
-@DunderGG heard a metallic clang in the first planting cue. Planting now picks among four softer soil tails from the tilling takes. **For the milestone 2 play-test.** Look at the commit "Vary the planting sound across four till takes" if something is wrong.
-
-- [ ] **The planting takes sound like soil settling** (why a person: hearing). In Play in Editor, till several tiles, then plant a row. Listen for a short, soft sound when each seed goes in. The takes should feel varied, close in volume, and free of any metallic clang or ring.
-
-### Refused action cue, 2026-12-01
-
-@DunderGG found the initial cue too light for a refusal. A lower, shorter cue now plays with selected refusal messages, including the message that seeds need empty tilled soil. **For the milestone 2 play-test.** Look at the commit "Give blocked actions a firmer cue" if something is wrong.
-
-- [ ] **The cue feels firm and quiet** (why a person: hearing). With in-season seeds, try planting on an untilled tile, then till and plant it successfully. Also try watering with an empty can. Listen for whether the low double pulse reads as a blocked action during normal play.
-
-### Recorded well-fill cue, 2026-12-01
-
-The well uses @DunderGG's approved 2.2 s pour excerpt with a gradual fade. **For the milestone 2 play-test.** Look at the commit "Replace the well splash with a recorded pour" if something is wrong.
-
-- [ ] **The pour fits the refill in play** (why a person: hearing). Fill a partly empty can at the well and listen for a prompt start, a comfortable level beside the farm sounds, and a tail that settles without an abrupt cutoff.
-
-### Shipping-bin thud, 2026-12-01
-
-The bin plays a quiet thud when a stack goes in. **For the milestone 2 play-test.** Look at the commit "Play a wooden thud when shipping a stack" if something is wrong.
-
-- [ ] **The thud reads as produce landing in the hopper** (why a person: hearing). Ship a crop stack in Play in Editor. Listen for a prompt, damp impact at a comfortable level beside the other farm sounds.
-
-### Daytime farm ambience, 2026-12-02
-
-The farm plays three breezes and seven robin phrases with quiet gaps. **For the milestone 2 play-test.** Look at the commit "Add daytime ambience to the farm" if something is wrong.
-
-- [ ] **The farm sounds calm during chores** (why a person: hearing). Tend crops for a few minutes during daylight. Listen for breeze and robin endings that settle naturally, enough quiet between calls, and tilling and watering sounds that remain clear when a breeze or bird plays.
-
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).
