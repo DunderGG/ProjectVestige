@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Verify-Vestige module: printing, the two ways a run ends early, and the switch checks.
-# Dot-sourced by Verify-Vestige.ps1; not meant to be run on its own.
+# Dot-sourced by Tools\Verify-Vestige.ps1; not meant to be run on its own.
 
 # Prints a title and up to MaxShown lines, then how many more are in the log.
 function Write-Lines([string]$Title, $Lines, [int]$MaxShown = 15)

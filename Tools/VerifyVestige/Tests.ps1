@@ -3,7 +3,7 @@
 
 # Verify-Vestige module: running the automation tests, in the editor (UnrealEditor-Cmd, no renderer) or
 # with -Game in an off-screen game on L_Farm, and reading the results from the test log.
-# Dot-sourced by Verify-Vestige.ps1 after Verify-Vestige.Common.ps1 and Verify-Vestige.Evidence.ps1; not meant to be run on its own.
+# Dot-sourced by Tools\Verify-Vestige.ps1 after Common.ps1 and Evidence.ps1; not meant to be run on its own.
 
 # Returns the executable, its arguments and the summary label for an editor or a game test run.
 function Get-TestLaunch

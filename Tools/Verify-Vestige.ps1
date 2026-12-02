@@ -16,13 +16,13 @@ success only when a previous successful run matches the current relevant inputs 
 The last line starts with VERIFY:. The exit code is 0 for successful verification (or matching
 evidence), 1 for failed verification/no matching evidence, and 2 when verification is stopped.
 
-This file holds the switches and the order of the steps. The steps live in modules beside it that
-it dot-sources, which count as verification inputs like this file:
-  Verify-Vestige.Common.ps1    printing, Stop-Verify (exit 2) and Fail-Verify (exit 1), the switch checks
-  Verify-Vestige.Engine.ps1    finding the engine install and hashing its Build.version
-  Verify-Vestige.Evidence.ps1  the input fingerprint, the gates, the run manifest and the evidence lookup
-  Verify-Vestige.Build.ps1     building one target with Build.bat and summarizing its log
-  Verify-Vestige.Tests.ps1     running the editor or game tests and summarizing their log
+This file holds the switches and the order of the steps. The steps live in modules it dot-sources from
+Tools\VerifyVestige\, which count as verification inputs like this file:
+  Common.ps1    printing, Stop-Verify (exit 2) and Fail-Verify (exit 1), the switch checks
+  Engine.ps1    finding the engine install and hashing its Build.version
+  Evidence.ps1  the input fingerprint, the gates, the run manifest and the evidence lookup
+  Build.ps1     building one target with Build.bat and summarizing its log
+  Tests.ps1     running the editor or game tests and summarizing their log
 
 .PARAMETER Task
 A short name used as the parent folder for run evidence (letters, digits, - and _).
@@ -89,7 +89,7 @@ param(
 
 foreach ($ModuleName in @('Common', 'Engine', 'Evidence', 'Build', 'Tests'))
 {
-	$ModulePath = Join-Path $PSScriptRoot "Verify-Vestige.$ModuleName.ps1"
+	$ModulePath = Join-Path $PSScriptRoot "VerifyVestige\$ModuleName.ps1"
 	if (-not (Test-Path -LiteralPath $ModulePath -PathType Leaf))
 	{
 		Write-Output "VERIFY: stopped, module not found: $ModulePath"

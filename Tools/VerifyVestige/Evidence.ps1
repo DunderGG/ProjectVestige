@@ -3,7 +3,7 @@
 
 # Verify-Vestige module: the evidence a run leaves. Fingerprints the build and test inputs, describes
 # the requested gates, writes a run's manifest and finds an earlier successful run that still matches.
-# Dot-sourced by Verify-Vestige.ps1 after Verify-Vestige.Common.ps1; not meant to be run on its own.
+# Dot-sourced by Tools\Verify-Vestige.ps1 after Common.ps1; not meant to be run on its own.
 
 # The files a build or test run depends on: the project file, this script and its modules, and the
 # source, config, content, plugin and build folders. Documentation is not an input.
@@ -11,7 +11,8 @@ function Test-VerificationInputPath([string]$Path)
 {
 	$NormalizedPath = $Path.Replace('\', '/')
 	return ($NormalizedPath -eq 'Vestige.uproject') -or
-		($NormalizedPath -match '^Tools/Verify-Vestige(\.[A-Za-z]+)?\.ps1$') -or
+		($NormalizedPath -eq 'Tools/Verify-Vestige.ps1') -or
+		($NormalizedPath -match '^Tools/VerifyVestige/') -or
 		($NormalizedPath -match '^(Source|Config|Content|Plugins|Build)/')
 }
 

@@ -22,8 +22,7 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         self.script = self.project_root / "Tools" / "Verify-Vestige.ps1"
         self.script.parent.mkdir()
         shutil.copyfile(VERIFY_SCRIPT, self.script)
-        for module in VERIFY_SCRIPT.parent.glob("Verify-Vestige.*.ps1"):
-            shutil.copyfile(module, self.script.parent / module.name)
+        shutil.copytree(VERIFY_SCRIPT.parent / "VerifyVestige", self.script.parent / "VerifyVestige")
         for directory in ("Source", "Config", "Content", "Build", "Docs"):
             (self.project_root / directory).mkdir()
         (self.project_root / "Vestige.uproject").write_text(
@@ -414,7 +413,7 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         self.make_success_manifest(fingerprint, engine_root)
         self.assertEqual(lookup().returncode, 0)
 
-        module = self.script.parent / "Verify-Vestige.Common.ps1"
+        module = self.script.parent / "VerifyVestige" / "Common.ps1"
         with module.open("a", encoding="utf-8") as module_file:
             module_file.write("# A changed module.\n")
         changed_module = lookup()
@@ -422,13 +421,13 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         self.assertIn("inputs have changed", changed_module.stdout)
 
     def test_missing_module_stops(self):
-        (self.script.parent / "Verify-Vestige.Tests.ps1").unlink()
+        (self.script.parent / "VerifyVestige" / "Tests.ps1").unlink()
         missing = self.run_verify("-EvidenceOnly")
         self.assertEqual(missing.returncode, 2, missing.stdout + missing.stderr)
         self.assertIn("VERIFY: stopped, module not found:", missing.stdout)
 
     def test_module_that_cannot_load_stops(self):
-        (self.script.parent / "Verify-Vestige.Tests.ps1").write_text(
+        (self.script.parent / "VerifyVestige" / "Tests.ps1").write_text(
             "function Broken {\n", encoding="utf-8"
         )
         broken = self.run_verify("-EvidenceOnly")
