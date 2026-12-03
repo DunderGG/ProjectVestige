@@ -1,0 +1,609 @@
+// Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "AbilitySystem/VestigeGameplayTags.h"
+#include "CommonActivatableWidget.h"
+#include "Core/VestigeSettingsLocal.h"
+#include "CQTest.h"
+#include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputSubsystems.h"
+#include "Farming/FarmingComponent.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Game/VestigePlayerController.h"
+#include "InputCoreTypes.h"
+#include "InputMappingContext.h"
+#include "Player/VestigeInputConfig.h"
+#include "Player/VestigePlayerCharacter.h"
+#include "Time/VestigeClockSubsystem.h"
+#include "UI/VestigeBagWidget.h"
+#include "UI/VestigeSettingRow.h"
+#include "UI/VestigeSettingsWidget.h"
+
+// A namespace keeps the fixture's short name from hiding other declarations in unity builds.
+namespace VestigeSettingsInputTests
+{
+	/** How long the game gets to show the HUD, map the menu key and open the screen. */
+	const FTimespan SetupTimeout = FTimespan::FromSeconds(15.0);
+
+	/** How long a key gets to do its work. A bug shows as this running out, so it is short. */
+	const FTimespan KeyTimeout = FTimespan::FromSeconds(3.0);
+
+	/** Frames to let pass after a screen closes or a key is sent, so Common UI has switched its input mode back. */
+	constexpr int32 SettleFrames = 10;
+
+	const TCHAR* const MenuContextPath = TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu");
+
+	UWorld* FindGameWorld()
+	{
+		if (!GEngine)
+		{
+			return nullptr;
+		}
+		for (const FWorldContext& Context : GEngine->GetWorldContexts())
+		{
+			if (Context.WorldType == EWorldType::Game && Context.World())
+			{
+				return Context.World();
+			}
+		}
+		return nullptr;
+	}
+
+	AVestigePlayerController* FindController()
+	{
+		const UWorld* World = FindGameWorld();
+		return World ? Cast<AVestigePlayerController>(World->GetFirstPlayerController()) : nullptr;
+	}
+
+	AVestigePlayerCharacter* FindFarmer()
+	{
+		const APlayerController* Controller = FindController();
+		return Controller ? Cast<AVestigePlayerCharacter>(Controller->GetPawn()) : nullptr;
+	}
+
+	/** The settings screen the HUD made in the game, or none before the first request. */
+	UVestigeSettingsWidget* FindSettings()
+	{
+		const UWorld* World = FindGameWorld();
+		for (TObjectIterator<UVestigeSettingsWidget> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() == World)
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	}
+
+	UVestigeBagWidget* FindBag()
+	{
+		const UWorld* World = FindGameWorld();
+		for (TObjectIterator<UVestigeBagWidget> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() == World)
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	}
+
+	bool IsSettingsOpen()
+	{
+		const UVestigeSettingsWidget* Settings = FindSettings();
+		return Settings && Settings->IsActivated();
+	}
+
+	bool IsBagOpen()
+	{
+		const UVestigeBagWidget* Bag = FindBag();
+		return Bag && Bag->IsActivated();
+	}
+
+	UEnhancedInputLocalPlayerSubsystem* FindInputSubsystem()
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		return LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	}
+
+	/** Whether the context a screen's Common UI InputMapping names is applied for the player. */
+	bool HasScreenKeys(const UCommonActivatableWidget* Screen)
+	{
+		const UEnhancedInputLocalPlayerSubsystem* Input = FindInputSubsystem();
+		const FObjectProperty* Property = FindFProperty<FObjectProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMapping"));
+		const UInputMappingContext* Mapping =
+			Property && Screen ? Cast<UInputMappingContext>(Property->GetObjectPropertyValue_InContainer(Screen)) : nullptr;
+		return Input && Mapping && Input->HasMappingContext(Mapping);
+	}
+
+	bool HasMenuKey()
+	{
+		const UEnhancedInputLocalPlayerSubsystem* Input = FindInputSubsystem();
+		const UInputMappingContext* Menu = LoadObject<UInputMappingContext>(nullptr, MenuContextPath);
+		return Input && Menu && Input->HasMappingContext(Menu);
+	}
+
+	/** The row of the settings screen user 0's Slate focus is on, or Count. */
+	EVestigeSettingRowId FindFocusedRow()
+	{
+		const UVestigeSettingsWidget* Settings = FindSettings();
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		if (!Settings || !LocalPlayer || !FSlateApplication::IsInitialized())
+		{
+			return EVestigeSettingRowId::Count;
+		}
+		const int32 UserIndex = LocalPlayer->GetControllerId();
+		for (int32 Index = 0; Index < static_cast<int32>(EVestigeSettingRowId::Count); ++Index)
+		{
+			const UVestigeSettingRow* Row = Settings->GetRowForTests(static_cast<EVestigeSettingRowId>(Index));
+			const TSharedPtr<SWidget> Widget = Row ? Row->GetCachedWidget() : nullptr;
+			if (Widget
+				&& (FSlateApplication::Get().GetUserFocusedWidget(UserIndex) == Widget
+					|| FSlateApplication::Get().HasUserFocusedDescendants(Widget.ToSharedRef(), UserIndex)))
+			{
+				return static_cast<EVestigeSettingRowId>(Index);
+			}
+		}
+		return EVestigeSettingRowId::Count;
+	}
+
+	/** Sets user 0's Slate focus on a row. */
+	bool FocusRow(EVestigeSettingRowId Id)
+	{
+		const UVestigeSettingsWidget* Settings = FindSettings();
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		const UVestigeSettingRow* Row = Settings ? Settings->GetRowForTests(Id) : nullptr;
+		const TSharedPtr<SWidget> Widget = Row ? Row->GetCachedWidget() : nullptr;
+		return Widget && LocalPlayer && FSlateApplication::IsInitialized()
+			&& FSlateApplication::Get().SetUserFocus(LocalPlayer->GetControllerId(), Widget);
+	}
+
+	/** Presses Key through all of Slate, as the keyboard or the pad does, so it reaches the game viewport and Common UI's router. */
+	void SendKeyDown(const FKey& Key)
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		if (LocalPlayer && FSlateApplication::IsInitialized())
+		{
+			FSlateApplication::Get().ProcessKeyDownEvent(FKeyEvent(Key, FModifierKeysState(), LocalPlayer->GetControllerId(), false, 0, 0));
+		}
+	}
+
+	void SendKeyUp(const FKey& Key)
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		if (LocalPlayer && FSlateApplication::IsInitialized())
+		{
+			FSlateApplication::Get().ProcessKeyUpEvent(FKeyEvent(Key, FModifierKeysState(), LocalPlayer->GetControllerId(), false, 0, 0));
+		}
+	}
+
+	void SendKey(const FKey& Key)
+	{
+		SendKeyDown(Key);
+		SendKeyUp(Key);
+	}
+
+	/** Keys sent to the settings in the running game. Runs only in an off-screen game (Tools/Verify-Vestige.ps1 -Game). */
+	TEST_CLASS_WITH_FLAGS(SettingsInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+	{
+		int32 FramesWaited = 0;
+
+		/** Waits for the farmer and the menu key, then closes a settings screen or bag an earlier method left open, and lets Common UI settle. */
+		void StartFromAClosedGame()
+		{
+			TestCommandBuilder
+				.Until(
+					TEXT("the farmer is in the game"),
+					[]()
+					{
+						return FindFarmer() != nullptr;
+					},
+					SetupTimeout)
+				.Until(
+					TEXT("the menu key is mapped"),
+					[]()
+					{
+						return HasMenuKey();
+					},
+					SetupTimeout)
+				.Then(
+					[]()
+					{
+						if (UVestigeSettingsWidget* Open = FindSettings(); Open && Open->IsActivated())
+						{
+							Open->DeactivateWidget();
+						}
+						if (UVestigeBagWidget* Open = FindBag(); Open && Open->IsActivated())
+						{
+							Open->DeactivateWidget();
+						}
+					})
+				.Until(
+					TEXT("both screens are closed"),
+					[]()
+					{
+						return !IsSettingsOpen() && !IsBagOpen();
+					},
+					SetupTimeout);
+			WaitFrames();
+		}
+
+		/** A few frames, for a key's effect to land or the input mode to switch back. */
+		void WaitFrames()
+		{
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						FramesWaited = 0;
+					})
+				.Until(
+					TEXT("a few frames have passed"),
+					[this]()
+					{
+						return ++FramesWaited > SettleFrames;
+					},
+					SetupTimeout);
+		}
+
+		/** Waits until the settings are open, their keys are mapped and the focus is on a row. */
+		void WaitForTheOpenScreen()
+		{
+			TestCommandBuilder
+				.Until(
+					TEXT("the settings are open"),
+					[]()
+					{
+						return IsSettingsOpen();
+					},
+					KeyTimeout)
+				.Until(
+					TEXT("the screen's keys are mapped"),
+					[]()
+					{
+						return HasScreenKeys(FindSettings());
+					},
+					SetupTimeout)
+				.Until(
+					TEXT("Common UI put the focus on a row"),
+					[]()
+					{
+						return FindFocusedRow() != EVestigeSettingRowId::Count;
+					},
+					SetupTimeout);
+		}
+
+		/** Opens the screen as the farmer's menu key does, without the key. */
+		void OpenWithTheRequest()
+		{
+			TestCommandBuilder.Then(
+				[]()
+				{
+					FindController()->RequestSettings();
+				});
+			WaitForTheOpenScreen();
+		}
+
+		/** Sends Key from play and expects the settings to open and then, with the same key, to close. */
+		void ExpectKeyToOpenAndCloseTheSettings(const FKey& Key)
+		{
+			StartFromAClosedGame();
+			TestCommandBuilder.Then(
+				[Key]()
+				{
+					SendKey(Key);
+				});
+			WaitForTheOpenScreen();
+			TestCommandBuilder
+				.Then(
+					[Key]()
+					{
+						SendKey(Key);
+					})
+				.Until(
+					TEXT("the key closed the settings"),
+					[]()
+					{
+						return !IsSettingsOpen();
+					},
+					KeyTimeout);
+		}
+
+		TEST_METHOD(EscapeOpensAndClosesTheSettings)
+		{
+			ExpectKeyToOpenAndCloseTheSettings(EKeys::Escape);
+		}
+
+		TEST_METHOD(GamepadMenuOpensAndClosesTheSettings)
+		{
+			ExpectKeyToOpenAndCloseTheSettings(EKeys::Gamepad_Special_Right);
+		}
+
+		TEST_METHOD(GamepadBClosesTheSettings)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_FaceButton_Right);
+					})
+				.Until(
+					TEXT("B closed the settings"),
+					[]()
+					{
+						return !IsSettingsOpen();
+					},
+					KeyTimeout);
+		}
+
+		TEST_METHOD(EscapeClosesTheBagWithoutOpeningTheSettings)
+		{
+			StartFromAClosedGame();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						FindFarmer()->RequestBag();
+					})
+				.Until(
+					TEXT("the bag is open"),
+					[]()
+					{
+						return IsBagOpen();
+					},
+					SetupTimeout)
+				.Until(
+					TEXT("the bag's keys are mapped"),
+					[]()
+					{
+						return HasScreenKeys(FindBag());
+					},
+					SetupTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Escape);
+					})
+				.Until(
+					TEXT("Escape closed the bag"),
+					[]()
+					{
+						return !IsBagOpen();
+					},
+					KeyTimeout);
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					// The key that closed the bag is the menu key too: it must close the bag and nothing more.
+					ASSERT_THAT(IsFalse(IsSettingsOpen()));
+				});
+		}
+
+		TEST_METHOD(TheDpadDownMovesToTheNextRow)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						FocusRow(EVestigeSettingRowId::MasterVolume);
+						SendKey(EKeys::Gamepad_DPad_Down);
+					})
+				.Until(
+					TEXT("the focus moved to the music volume"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::MusicVolume;
+					},
+					KeyTimeout);
+		}
+
+		TEST_METHOD(TheDpadDownSkipsTheDisabledResolutionRow)
+		{
+			StartFromAClosedGame();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					// Borderless, so the resolution row is disabled. Set directly: no window change is wanted here.
+					UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get();
+					check(Settings);
+					Settings->SetFullscreenMode(EWindowMode::WindowedFullscreen);
+				});
+			OpenWithTheRequest();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						FocusRow(EVestigeSettingRowId::WindowMode);
+						SendKey(EKeys::Gamepad_DPad_Down);
+					})
+				.Until(
+					TEXT("the focus skipped the resolution and reached V-sync"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::VSync;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Up);
+					})
+				.Until(
+					TEXT("the focus went back over it to the window mode"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::WindowMode;
+					},
+					KeyTimeout);
+		}
+
+		TEST_METHOD(TheDpadLeftAndRightStepTheFocusedVolume)
+		{
+			StartFromAClosedGame();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get();
+					check(Settings);
+					Settings->SetVolumePercent(EVestigeVolumeCategory::Master, VestigeVolume::MaxPercent);
+				});
+			OpenWithTheRequest();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						FocusRow(EVestigeSettingRowId::MasterVolume);
+						SendKey(EKeys::Gamepad_DPad_Left);
+					})
+				.Until(
+					TEXT("left lowered the master volume one step"),
+					[]()
+					{
+						return UVestigeSettingsLocal::Get()->GetVolumePercent(EVestigeVolumeCategory::Master) == 90;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Right);
+					})
+				.Until(
+					TEXT("right raised it again"),
+					[]()
+					{
+						return UVestigeSettingsLocal::Get()->GetVolumePercent(EVestigeVolumeCategory::Master) == 100;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						// At the top the volume stops: no wrap to 0%.
+						SendKey(EKeys::Gamepad_DPad_Right);
+					});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(UVestigeSettingsLocal::Get()->GetVolumePercent(EVestigeVolumeCategory::Master) == 100));
+					// The focus stayed on the row: a step is not a move.
+					ASSERT_THAT(IsTrue(FindFocusedRow() == EVestigeSettingRowId::MasterVolume));
+				});
+		}
+
+		TEST_METHOD(TheSettingsHoldTheClock)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder
+				.Until(
+					TEXT("the clock is held"),
+					[]()
+					{
+						const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
+						return Clock && Clock->IsHeld();
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Escape);
+					})
+				.Until(
+					TEXT("the clock runs again"),
+					[]()
+					{
+						const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
+						return Clock && !Clock->IsHeld();
+					},
+					KeyTimeout);
+		}
+
+		TEST_METHOD(HoldingUseIntoTheSettingsLetsGo)
+		{
+			StartFromAClosedGame();
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						// The first key on the keyboard or mouse that the farmer's use action has.
+						const AVestigePlayerCharacter* Farmer = FindFarmer();
+						const UVestigeInputConfig* Config = Farmer->GetInputConfigForTests();
+						ASSERT_THAT(IsNotNull(Config));
+						const UInputAction* UseAction = Config->FindNativeInputActionForTag(VestigeGameplayTags::Input_UseTool, true);
+						ASSERT_THAT(IsNotNull(UseAction));
+						for (const FVestigeMappingContextAndPriority& Entry : Farmer->GetMappingContextsForTests())
+						{
+							for (const FEnhancedActionKeyMapping& Mapping :
+								Entry.MappingContext ? Entry.MappingContext->GetMappings() : TArray<FEnhancedActionKeyMapping>())
+							{
+								if (Mapping.Action == UseAction && !Mapping.Key.IsGamepadKey() && !UseKey.IsValid())
+								{
+									UseKey = Mapping.Key;
+								}
+							}
+						}
+						ASSERT_THAT(IsTrue(UseKey.IsValid()));
+						SendKeyDown(UseKey);
+					})
+				.Until(
+					TEXT("the farmer is using the tool"),
+					[]()
+					{
+						const UFarmingComponent* Farming = FindFarmer()->FindComponentByClass<UFarmingComponent>();
+						return Farming && Farming->IsToolUseHeld();
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						FindController()->RequestSettings();
+					})
+				.Until(
+					TEXT("the settings are open"),
+					[]()
+					{
+						return IsSettingsOpen();
+					},
+					KeyTimeout)
+				.Until(
+					TEXT("Common UI let the use key go"),
+					[]()
+					{
+						const UFarmingComponent* Farming = FindFarmer()->FindComponentByClass<UFarmingComponent>();
+						return Farming && !Farming->IsToolUseHeld();
+					},
+					KeyTimeout)
+				.Then(
+					[this]()
+					{
+						// The key is still down in the player's hand; let it up and close the screen for the next method.
+						SendKeyUp(UseKey);
+						FindSettings()->DeactivateWidget();
+					})
+				.Until(
+					TEXT("the settings are closed"),
+					[]()
+					{
+						return !IsSettingsOpen();
+					},
+					KeyTimeout);
+		}
+
+		FKey UseKey;
+	};
+} // namespace VestigeSettingsInputTests
+
+#endif // WITH_DEV_AUTOMATION_TESTS

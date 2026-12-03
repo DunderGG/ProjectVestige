@@ -62,6 +62,9 @@ public:
 	 */
 	void SetBagOpen(bool bInBagOpen);
 
+	/** Hides the same parts while the settings screen is open: a part stays hidden while a talk, the bag or the settings hold it. Fires OnSettingsOpenChanged. */
+	void SetSettingsOpen(bool bInSettingsOpen);
+
 	/** The input config while the HUD is the active screen: the game's, with the mouse captured and hidden. */
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
@@ -79,6 +82,10 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnBagOpenChanged(bool bInBagOpen);
 
+	/** After the prompt, key hints and hotbar have been hidden for the settings screen or shown again. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
+	void OnSettingsOpenChanged(bool bInSettingsOpen);
+
 	/** After the stamina line has been set: the numbers it shows, for a Blueprint that draws stamina its own way. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnStaminaChanged(int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted);
@@ -95,7 +102,7 @@ private:
 	/** Shows or collapses the prompt box: shown while the prompt has a text and no talk runs. */
 	void ApplyPromptVisibility();
 
-	/** Shows or collapses the prompt box, the key hints and the hotbar: hidden while a talk runs or the bag is open. */
+	/** Shows or collapses the prompt box, the key hints and the hotbar: hidden while a talk runs or the bag or the settings are open. */
 	void ApplyScreenVisibility();
 
 	/** Whether the prompt has a text to show, kept so a talk can hide the box and give it back. */
@@ -106,6 +113,9 @@ private:
 
 	/** Whether the bag screen is open, which hides the same parts. */
 	bool bBagOpen = false;
+
+	/** Whether the settings screen is open, which hides the same parts. */
+	bool bSettingsOpen = false;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StatusText;

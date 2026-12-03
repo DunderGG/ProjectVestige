@@ -56,7 +56,7 @@ void UVestigeHudWidget::SetPromptText(const FText& Text)
 
 void UVestigeHudWidget::ApplyPromptVisibility()
 {
-	const bool bShown = bPromptHasText && !bTalking && !bBagOpen;
+	const bool bShown = bPromptHasText && !bTalking && !bBagOpen && !bSettingsOpen;
 	PromptBox->SetVisibility(bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
 
@@ -74,10 +74,17 @@ void UVestigeHudWidget::SetBagOpen(bool bInBagOpen)
 	OnBagOpenChanged(bBagOpen);
 }
 
+void UVestigeHudWidget::SetSettingsOpen(bool bInSettingsOpen)
+{
+	bSettingsOpen = bInSettingsOpen;
+	ApplyScreenVisibility();
+	OnSettingsOpenChanged(bSettingsOpen);
+}
+
 void UVestigeHudWidget::ApplyScreenVisibility()
 {
 	ApplyPromptVisibility();
-	const bool bHidden = bTalking || bBagOpen;
+	const bool bHidden = bTalking || bBagOpen || bSettingsOpen;
 	KeyHintsText->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	if (Hotbar)
 	{

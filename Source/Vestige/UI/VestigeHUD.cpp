@@ -40,6 +40,7 @@
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeNavigationConfig.h"
+#include "UI/VestigeSettingsWidget.h"
 
 #define LOCTEXT_NAMESPACE "VestigeHUD"
 
@@ -126,6 +127,10 @@ void AVestigeHUD::BeginPlay()
 	{
 		VESTIGE_LOG(this, LogVestige, Error, "No Bag Widget Class is set, so the bag key does nothing. Set it on BP_HUD.");
 	}
+	if (!SettingsWidgetClass)
+	{
+		VESTIGE_LOG(this, LogVestige, Error, "No Settings Widget Class is set, so the menu key does nothing. Set it on BP_HUD.");
+	}
 
 	// The layout is the one widget added to the screen; the HUD and the screens are pushed onto its layers.
 	Layout = CreateWidget<UVestigeLayoutWidget>(PlayerOwner, LayoutWidgetClass);
@@ -195,6 +200,13 @@ void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	BoundBag.Reset();
 	Bag.Reset();
+	if (UVestigeSettingsWidget* BoundInstance = BoundSettingsScreen.Get())
+	{
+		BoundInstance->OnActivated().RemoveAll(this);
+		BoundInstance->OnDeactivated().RemoveAll(this);
+	}
+	BoundSettingsScreen.Reset();
+	SettingsScreen.Reset();
 	if (UVestigeConversationComponent* CurrentConversation = Conversation.Get())
 	{
 		CurrentConversation->OnConversationStarted.RemoveAll(this);
@@ -564,6 +576,54 @@ void AVestigeHUD::ShowBagClosed()
 	if (HudWidget)
 	{
 		HudWidget->SetBagOpen(false);
+	}
+}
+
+void AVestigeHUD::ShowSettings()
+{
+	// Pressed while the screen it pushed is still open (a key that arrives in the frame it opens): nothing more to push.
+	const UVestigeSettingsWidget* OpenSettings = SettingsScreen.Get();
+	if (!Layout || !SettingsWidgetClass || (OpenSettings && OpenSettings->IsActivated()))
+	{
+		return;
+	}
+	SettingsScreen = Layout->PushToLayer(EVestigeUILayer::Menu, SettingsWidgetClass,
+		[this](UVestigeSettingsWidget& Instance)
+		{
+			BindSettings(Instance);
+		});
+}
+
+void AVestigeHUD::BindSettings(UVestigeSettingsWidget& Instance)
+{
+	// The stack pools its widgets, so the same instance comes back: it is bound the first time only, before its first activation.
+	if (BoundSettingsScreen.Get() == &Instance)
+	{
+		return;
+	}
+	if (UVestigeSettingsWidget* OldInstance = BoundSettingsScreen.Get())
+	{
+		OldInstance->OnActivated().RemoveAll(this);
+		OldInstance->OnDeactivated().RemoveAll(this);
+	}
+	Instance.OnActivated().AddUObject(this, &AVestigeHUD::ShowSettingsOpen);
+	Instance.OnDeactivated().AddUObject(this, &AVestigeHUD::ShowSettingsClosed);
+	BoundSettingsScreen = &Instance;
+}
+
+void AVestigeHUD::ShowSettingsOpen()
+{
+	if (HudWidget)
+	{
+		HudWidget->SetSettingsOpen(true);
+	}
+}
+
+void AVestigeHUD::ShowSettingsClosed()
+{
+	if (HudWidget)
+	{
+		HudWidget->SetSettingsOpen(false);
 	}
 }
 

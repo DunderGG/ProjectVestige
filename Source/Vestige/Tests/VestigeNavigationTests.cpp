@@ -16,6 +16,8 @@ namespace VestigeNavigationTests
 {
 	const TCHAR* const BagWidgetPath = TEXT("/Game/Vestige/UI/WBP_Bag.WBP_Bag_C");
 	const TCHAR* const DialogueWidgetPath = TEXT("/Game/Vestige/UI/WBP_Dialogue.WBP_Dialogue_C");
+	const TCHAR* const SettingsWidgetPath = TEXT("/Game/Vestige/UI/WBP_Settings.WBP_Settings_C");
+	const TCHAR* const MenuContextPath = TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu");
 
 	FKeyEvent MakeKeyEvent(const FKey& Key, bool bShift = false)
 	{
@@ -61,7 +63,7 @@ namespace VestigeNavigationTests
 		{
 			const auto Config = VestigeUI::MakeNavigationConfig();
 
-			for (const TCHAR* Path : {BagWidgetPath, DialogueWidgetPath})
+			for (const TCHAR* Path : {BagWidgetPath, DialogueWidgetPath, SettingsWidgetPath})
 			{
 				const UInputMappingContext* Context = FindScreenContext(Path);
 				ASSERT_THAT(IsNotNull(Context));
@@ -70,6 +72,14 @@ namespace VestigeNavigationTests
 					// A key that moves the focus is taken by the focused button before the screen's action sees it.
 					ASSERT_THAT(IsTrue(Config->GetNavigationDirectionFromKey(MakeKeyEvent(Mapping.Key)) == EUINavigation::Invalid));
 				}
+			}
+
+			// The menu key's own context is in force during play, so it must not take a navigation key either.
+			const UInputMappingContext* MenuContext = LoadObject<UInputMappingContext>(nullptr, MenuContextPath);
+			ASSERT_THAT(IsNotNull(MenuContext));
+			for (const FEnhancedActionKeyMapping& Mapping : MenuContext->GetMappings())
+			{
+				ASSERT_THAT(IsTrue(Config->GetNavigationDirectionFromKey(MakeKeyEvent(Mapping.Key)) == EUINavigation::Invalid));
 			}
 		}
 	};
