@@ -283,6 +283,12 @@ namespace VestigeGameplayTags
 	/** The bag screen: cancels a picked stack, and closes the screen when nothing is picked (Escape, gamepad B). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_BagBack);
 
+	/** Opens the settings screen (Escape, gamepad Menu); in the screen's own context it closes it. Bound by the player controller. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_Settings);
+
+	/** The settings screen: closes it (gamepad B). */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_SettingsBack);
+
 	/** Selects one hotbar slot (keys 1 to 9). Input_HotbarSlots lists them in slot order. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_HotbarSlot1);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_HotbarSlot2);

@@ -349,7 +349,6 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 
 ### Later still
 
-- [ ] A voice volume slider: a control bus on `SCL_Voice`, with the settings menu ([Systems/17-Settings.md](Systems/17-Settings.md), [Systems/28-Voice.md](Systems/28-Voice.md))
 - [ ] When voiced lines grow past a few megabytes, load each speaker's clips on its earshot instead of every voice per map ([Systems/28-Voice.md](Systems/28-Voice.md))
 - [ ] Animals: mutated livestock
 - [ ] Other camera angles, such as a higher angled view
@@ -377,6 +376,12 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 - [ ] Scale the sun's step with the shadow quality: a console variable for the step, set per `ShadowQuality` level in `Config/DefaultScalability.ini` (0.05 at High and Epic, larger at Low and Medium, where small jumps are the price of cheaper shadows), with `SunStepDegrees` on the day cycle as the level's default. Part of the graphics settings, not an option of its own (@DunderGG's idea, 2026-11-05)
 - [ ] Main menu, settings and save slots, growing from the slice's title screen ([4.7](#47-starting-and-testing-the-slice)). Its New game asks for confirmation before it replaces a save ([CodeReview.md, H5](CodeReview.md#h5--f9-deletes-both-saves-with-one-key-in-a-shipped-build))
    - Key rebinding in the settings, with Enhanced Input's user settings ([Systems.md, section 17](Systems.md#17-settings)): `bEnableUserSettings` on, the screen calls `SaveSettings()` after each remap, and the key hints ask Enhanced Input for the player's current key instead of the assets' default mappings and are rebuilt on a remap event ([Systems.md, section 5](Systems.md#5-input); found with H6, 2026-11-07)
+   - Done: a first settings screen in play (2026-12-03): four volumes, graphics quality, window mode, resolution and V-sync, opened with Escape or the gamepad Menu button ([Systems/17-Settings.md](Systems/17-Settings.md))
+   - Reach the settings from the title screen and a pause menu: Escape then opens the pause menu, which links to the settings
+   - Accessibility options (text size, subtitles and captions, instant dialogue text, hold-to-press alternatives)
+   - Fine-grained graphics options (shadows, view distance, render scale), together with the sun step item above
+   - A confirm-and-revert timer for display changes, so a resolution or window mode the monitor can't show reverts by itself
+   - Pick the first graphics quality on a handheld (the hardware benchmark or a device profile), measured on the device
 - [ ] Add a UI designer agent (`vestige-ui-designer`) with the first menu: it designs screens and the HUD for the player (layout, readability at a distance, gamepad navigation, accessibility, the pre-war interface style in [GameDesign.md, section 12](GameDesign.md#12-presentation)) before the architect designs them in UMG and Common UI. Made like the other agents, with @DunderGG's yes on its instructions (asked by @DunderGG, 2026-11-12)
 - Moving the test keys F9 and N into a cheat manager: moved to [4.0](#40-structure-from-the-code-review), because F9 deletes the saves (code review, 2026-11-04)
 - [ ] Turn save compatibility on at the first public build: a version per saved owner, with upgrades from then on ([CodeReview.md, H4](CodeReview.md#h4--save-upgrade-code-for-a-game-nobody-else-has-played))

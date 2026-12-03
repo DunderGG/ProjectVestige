@@ -393,6 +393,10 @@ When working nearby:
 
 - [x] Add a writer agent (`vestige-writer`, first named `vestige-lore-keeper`) for the documents in `Docs/Spoilers/`: it writes the lore, world building, story, characters, dialogue, item and crop texts, found texts and names, keeps them consistent with each other and with `Docs/GameDesign.md`, and turns [LoreAudit.md](Spoilers/LoreAudit.md) findings into fixes. Writing stays out of the code flow (it skips the steps in "How work is done"), but text that reaches the game is written and marked Ready by this agent before the implementer enters it. It also keeps spoilers out of everything that must stay spoiler-free (the other docs, code comments and commit messages, as [Spoilers/README.md](Spoilers/README.md) says). Asked by @DunderGG 2026-11-12 and widened on 2026-11-14 to all the writing; done 2026-11-14, with its limits in the [decision log](DecisionLog.md)
 
+### Later still
+
+- [x] A voice volume slider: a control bus on `SCL_Voice`, with the settings menu ([Systems/17-Settings.md](Systems/17-Settings.md), [Systems/28-Voice.md](Systems/28-Voice.md))
+
 ### Open problems
 
 - [x] F9 seems to be a hotkey for taking screenshots in the editor, noticed it when starting new game.

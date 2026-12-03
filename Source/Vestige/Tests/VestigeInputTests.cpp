@@ -12,6 +12,7 @@
 #include "HAL/IConsoleManager.h"
 #include "InputAction.h"
 #include "InputCoreTypes.h"
+#include "Game/VestigePlayerController.h"
 #include "InputMappingContext.h"
 #include "Player/VestigeInputConfig.h"
 #include "Player/VestigeKeyHints.h"
@@ -25,6 +26,15 @@
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeInputTests
 {
+	const TCHAR* const ControllerPath = TEXT("/Game/Vestige/Blueprints/BP_PlayerController.BP_PlayerController_C");
+
+	/** The value of an object property of Object that the C++ keeps private, read by reflection as a Blueprint's defaults set it. */
+	template <typename T> T* ReadObjectProperty(const UObject* Object, const UClass* Owner, const TCHAR* Name)
+	{
+		const FObjectProperty* Property = FindFProperty<FObjectProperty>(Owner, Name);
+		return Property ? Cast<T>(Property->GetObjectPropertyValue_InContainer(Object)) : nullptr;
+	}
+
 	TEST_CLASS(Input, "Vestige")
 	{
 		FActorTestSpawner Spawner;
@@ -286,6 +296,80 @@ namespace VestigeInputTests
 
 			ASSERT_THAT(IsTrue(Keys.Contains(EKeys::Tab)));
 			ASSERT_THAT(IsTrue(Keys.Contains(EKeys::Gamepad_FaceButton_Top)));
+		}
+
+		/** The player controller's defaults, which name the menu key's config and context. */
+		static const AVestigePlayerController* GetControllerDefaults()
+		{
+			const UClass* ControllerClass = LoadClass<AVestigePlayerController>(nullptr, ControllerPath);
+			return ControllerClass ? ControllerClass->GetDefaultObject<AVestigePlayerController>() : nullptr;
+		}
+
+		TEST_METHOD(TheControllerNamesTheMenuKeyAndItsContext)
+		{
+			const AVestigePlayerController* Defaults = GetControllerDefaults();
+			ASSERT_THAT(IsNotNull(Defaults));
+			const UVestigeInputConfig* Config = ReadObjectProperty<UVestigeInputConfig>(Defaults, AVestigePlayerController::StaticClass(), TEXT("InputConfig"));
+			const UInputMappingContext* Context = ReadObjectProperty<UInputMappingContext>(Defaults, AVestigePlayerController::StaticClass(), TEXT("MenuMappingContext"));
+			ASSERT_THAT(IsNotNull(Config));
+			ASSERT_THAT(IsNotNull(Context));
+			ASSERT_THAT(AreEqual(Config->GetPathName(), FString(TEXT("/Game/Vestige/Input/DA_InputConfig_Menu.DA_InputConfig_Menu"))));
+			ASSERT_THAT(AreEqual(Context->GetPathName(), FString(TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu"))));
+
+			// Escape and the pad's Menu button, the keyboard first (the user settings fill the key slots in mapping order).
+			const UInputAction* SettingsAction = Config->FindNativeInputActionForTag(VestigeGameplayTags::Input_Settings, true);
+			ASSERT_THAT(IsNotNull(SettingsAction));
+			TArray<FKey> Keys;
+			for (const FEnhancedActionKeyMapping& Mapping : Context->GetMappings())
+			{
+				if (Mapping.Action == SettingsAction)
+				{
+					Keys.Add(Mapping.Key);
+				}
+			}
+			ASSERT_THAT(IsTrue(Keys.Num() == 2));
+			ASSERT_THAT(IsTrue(Keys[0] == EKeys::Escape));
+			ASSERT_THAT(IsTrue(Keys[1] == EKeys::Gamepad_Special_Right));
+		}
+
+		TEST_METHOD(TheMenuActionsAreMappableUnderTheirTags)
+		{
+			const UInputAction* Settings = LoadObject<UInputAction>(nullptr, TEXT("/Game/Vestige/Input/IA_Settings.IA_Settings"));
+			const UInputAction* Back = LoadObject<UInputAction>(nullptr, TEXT("/Game/Vestige/Input/IA_SettingsBack.IA_SettingsBack"));
+			ASSERT_THAT(IsNotNull(Settings));
+			ASSERT_THAT(IsNotNull(Back));
+
+			// The name is the key a saved remap is stored under, so it is the input tag's name and never changes.
+			const UPlayerMappableKeySettings* SettingsKeys = Settings->GetPlayerMappableKeySettings();
+			const UPlayerMappableKeySettings* BackKeys = Back->GetPlayerMappableKeySettings();
+			ASSERT_THAT(IsNotNull(SettingsKeys));
+			ASSERT_THAT(IsNotNull(BackKeys));
+			ASSERT_THAT(IsTrue(SettingsKeys->Name == VestigeGameplayTags::Input_Settings.GetTag().GetTagName()));
+			ASSERT_THAT(IsTrue(BackKeys->Name == VestigeGameplayTags::Input_SettingsBack.GetTag().GetTagName()));
+			ASSERT_THAT(IsFalse(SettingsKeys->DisplayName.IsEmpty()));
+			ASSERT_THAT(IsFalse(BackKeys->DisplayName.IsEmpty()));
+		}
+
+		TEST_METHOD(NoKeyDoesTwoThingsWithTheMenuContext)
+		{
+			const AVestigePlayerCharacter* Defaults = GetFarmerDefaults();
+			const AVestigePlayerController* ControllerDefaults = GetControllerDefaults();
+			ASSERT_THAT(IsNotNull(Defaults));
+			ASSERT_THAT(IsNotNull(ControllerDefaults));
+			const UInputMappingContext* Menu =
+				ReadObjectProperty<UInputMappingContext>(ControllerDefaults, AVestigePlayerController::StaticClass(), TEXT("MenuMappingContext"));
+			ASSERT_THAT(IsNotNull(Menu));
+
+			// The pawn's contexts and the menu's are all in force during play: a shared key would trigger both actions.
+			TMap<FKey, const UInputAction*> ActionByKey;
+			TArray<FEnhancedActionKeyMapping> Mappings = GetFarmerMappings(*Defaults);
+			Mappings.Append(Menu->GetMappings());
+			for (const FEnhancedActionKeyMapping& Mapping : Mappings)
+			{
+				const UInputAction** Existing = ActionByKey.Find(Mapping.Key);
+				ASSERT_THAT(IsTrue(!Existing || *Existing == Mapping.Action, *Mapping.Key.ToString()));
+				ActionByKey.Add(Mapping.Key, Mapping.Action);
+			}
 		}
 	};
 }

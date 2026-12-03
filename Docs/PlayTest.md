@@ -48,6 +48,14 @@ Six of Hob's short texts now play as voice with their usual text (box or caption
 
 - [ ] **Hob's six lines in the game** (why a person: how voices sound and feel over the ambience can't be judged by a test or a screenshot): in `L_Farm`, hear all six: the first meeting (`Hob.Meet.010`), a morning and an evening greeting (`Hob.Greet.Morning.1`, `Hob.Greet.Evening.2`), a repeat talk (`Hob.Again.1`) and the two passing lines (`Hob.Passing.Harvest` after a harvest, `Hob.Passing.Late` late in the day), by talking to him and walking near him. Look for: each voice plays in time with its text and is clear over the ambience (the wind, the night sounds); a passing line fades sensibly as you walk away from Hob and isn't heard from far off; and the last word of `Hob.Greet.Morning.1`, `Hob.Greet.Evening.2`, `Hob.Passing.Harvest` and `Hob.Passing.Late` is not cut off.
 
+### Settings menu, 2026-12-03
+
+Escape (gamepad Menu) opens a settings screen with four volumes, graphics quality, window mode, resolution and V-sync, in the commit "Add a settings menu with volume and display options". **For the milestone 2 play-test.** The rules (the rows and their order, clamping, saving on close, the clock held, the HUD hidden, the buses set from the volumes, the keys through Slate) are automated tests; an off-screen screenshot at 1920x1080 and 1280x800 shows the screen drawn, so only what a person must hear, see on a real monitor and feel is left. Run these in Standalone Game or the packaged game: Escape ends Play in Editor.
+
+- [ ] **Listening to the volumes** (why a person: no agent can hear, and `-nosound` leaves the buses silent). Open the settings (Escape) in `L_Farm`. Check that Music changes the morning cue, Effects the tools, feedback and the farm ambience, and Voice Hob; that Master changes all of them; that 0% is silent and the 10% steps feel even (neither a jump near the top nor nothing near the bottom).
+- [ ] **Display on the real monitor** (why a person: a window change on real hardware and how the screen reads at a glance). Fullscreen, Borderless and Windowed each take effect at once, a resolution step in Fullscreen and V-sync do too, and all stay after closing and starting the game again; Resolution is greyed in Borderless. Look at the screen at 1280x800 too: the labels are readable, the focused amber row stands out from the dark ones, and the arrows read as buttons.
+- [ ] **Gamepad feel** (why a person: input on real hardware). Menu opens, the D-pad and the left stick move between rows and change a value (held repeat speed feels right), and B and Menu close.
+
 ## 3. Smoke test
 
 About five minutes in `L_Farm`, in Play in Editor at High. Run it before pushing and at the end of each milestone, and after any editor chore. Back up `Saved/SaveGames/` first.
@@ -69,6 +77,7 @@ About five minutes in `L_Farm`, in Play in Editor at High. Run it before pushing
 15. **Hob:** walk to Hob beside the field (Hob is in view from the start): "F Talk to Hob", and the first talk is the meeting with three replies; each reply is answered and the box closes at the end. The clock doesn't move during a talk. A second talk the same day gives a short line. Escape ends a talk at once.
 16. **Hob's trust:** `SetDay 3`, `AddTrust Base.Hob 3` and talk to Hob: the attentive talk plays (no number or trust message on screen), and the Output Log says "Trust with Base.Hob is now 3". `AddTrust Base.Hob 7`, `SetDay 4`, talk: "I'd like to", with a yes and a no reply. With the yes, plant a few seeds, leave them dry and sleep: at dawn the nearest dry tiles (up to four) are darker and Hob mentions it on the first talk.
 17. **Hotbar and bag:** the hotbar row sits at the bottom centre with icons and counts, the selected slot raised with a yellow frame, the can's water as a bar, and the item's name above the row. Tab (gamepad Y) opens the bag with the clock stopped; moving a stack to another slot works, Esc (B) cancels or closes, and the state comes back after saving and loading.
+18. **Settings:** the gamepad Menu button opens the settings (Escape ends Play in Editor, so use it only in a standalone game) with the clock stopped and the hotbar and hints hidden; each volume row steps in tens and the sound follows, the window mode and V-sync change at once, and B or Menu closes it; the values are the same after restarting the game.
 
 Put the save folder back afterwards if you want your farm as it was.
 

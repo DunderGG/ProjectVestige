@@ -27,6 +27,7 @@ class UVestigeFeedbackResponses;
 class UVestigeHudWidget;
 class UVestigeInteractionComponent;
 class UVestigeLayoutWidget;
+class UVestigeSettingsWidget;
 class UVestigeVoiceComponent;
 struct FGameplayTag;
 struct FVestigeDate;
@@ -73,6 +74,12 @@ public:
 	/** The bag screen class, WBP_Bag on BP_HUD. */
 	TSubclassOf<UVestigeBagWidget> GetBagWidgetClass() const { return BagWidgetClass; }
 
+	/** The settings screen class, WBP_Settings on BP_HUD. */
+	TSubclassOf<UVestigeSettingsWidget> GetSettingsWidgetClass() const { return SettingsWidgetClass; }
+
+	/** Pushes the settings screen onto the menu layer, unless the one it pushed is still open. Called by the player controller's menu key. */
+	void ShowSettings();
+
 	/**
 	 * The status line's date, counting up through the season: "Spring, Day 3", or "Day 31" (the day count) when SeasonName is
 	 * empty because the calendar has no seasons. The days left are the morning message's.
@@ -116,6 +123,10 @@ private:
 	/** The bag screen pushed onto the menu layer when the farmer asks for the bag (WBP_Bag). Without one the HUD logs an error and the bag key does nothing. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UVestigeBagWidget> BagWidgetClass;
+
+	/** The settings screen pushed onto the menu layer when the player presses the menu key (WBP_Settings). Without one the HUD logs an error and the menu key does nothing. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
+	TSubclassOf<UVestigeSettingsWidget> SettingsWidgetClass;
 
 	/** The layout added to the screen, removed in EndPlay. */
 	UPROPERTY(Transient)
@@ -193,6 +204,13 @@ private:
 	void ShowBagOpen();
 	void ShowBagClosed();
 
+	/** Binds the settings instance's activation events, once per instance, before the stack activates it. */
+	void BindSettings(UVestigeSettingsWidget& Instance);
+
+	/** Hide the same parts while the settings are open, and show them again. Bound to the screen's OnActivated and OnDeactivated. */
+	void ShowSettingsOpen();
+	void ShowSettingsClosed();
+
 	/**
 	 * Follows the conversation component on the player state, which outlives the pawn, so this happens once, at BeginPlay, and
 	 * hands it to the voice component.
@@ -263,6 +281,10 @@ private:
 
 	/** The bag instance whose activation events are bound. */
 	TWeakObjectPtr<UVestigeBagWidget> BoundBag;
+
+	/** The settings screen pushed last, and the instance whose activation events are bound. */
+	TWeakObjectPtr<UVestigeSettingsWidget> SettingsScreen;
+	TWeakObjectPtr<UVestigeSettingsWidget> BoundSettingsScreen;
 	TWeakObjectPtr<UVestigeConversationComponent> Conversation;
 	TWeakObjectPtr<UAbilitySystemComponent> AbilitySystem;
 	TWeakObjectPtr<AVestigePlayerCharacter> Farmer;

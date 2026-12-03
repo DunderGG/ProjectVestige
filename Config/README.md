@@ -12,7 +12,7 @@ This folder contains Project Vestige's Unreal Engine project configuration. The 
 | `DefaultInput.ini` | Project-wide input settings, including axis behavior and Enhanced Input classes. |
 | `DefaultGameplayTags.ini` | Gameplay tags registered from configuration, such as the season tags. |
 | `DefaultScalability.ini` | Project adjustments to Unreal's graphics-quality levels: cheaper volumetric clouds below Epic. |
-| `DefaultGameUserSettings.ini` | Initial player graphics-quality defaults. Unreal stores a player's chosen settings separately, and the first-run hardware benchmark can replace these defaults. |
+| `DefaultGameUserSettings.ini` | Initial player settings: graphics quality, window mode, V-sync and the four volumes. Unreal stores a player's chosen settings separately, and the player changes them in the settings screen. |
 
 `Layouts/` is reserved for editor layout configuration files; it is currently empty.
 

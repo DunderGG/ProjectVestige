@@ -21,6 +21,7 @@ public class Vestige : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[] {
 			"AIModule",
 			"AssetRegistry",
+			"AudioModulation",
 			"CommonInput",
 			"CommonUI",
 			"Slate",
