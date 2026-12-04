@@ -7,6 +7,7 @@
 #include "CommonInputSubsystem.h"
 #include "CommonInputTypeEnum.h"
 #include "Components/TextBlock.h"
+#include "Components/Widget.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Core/VestigeSettingsLocal.h"
@@ -18,6 +19,7 @@
 #include "InputMappingContext.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeSettingButton.h"
 #include "UI/VestigeSettingRow.h"
 
 #define LOCTEXT_NAMESPACE "VestigeSettingsWidget"
@@ -104,10 +106,18 @@ void UVestigeSettingsWidget::NativeOnInitialized()
 	Super::NativeOnInitialized();
 
 	TitleText->SetText(LOCTEXT("Title", "Settings"));
-	if (!CloseAction || !BackAction)
+	ApplyButton->SetLabel(LOCTEXT("Apply", "Apply"));
+	KeepButton->SetLabel(LOCTEXT("Keep", "Keep"));
+	RevertButton->SetLabel(LOCTEXT("Revert", "Revert"));
+	ApplyButton->OnClicked().AddUObject(this, &UVestigeSettingsWidget::PressApply);
+	KeepButton->OnClicked().AddUObject(this, &UVestigeSettingsWidget::PressKeep);
+	RevertButton->OnClicked().AddUObject(this, &UVestigeSettingsWidget::PressRevert);
+	ConfirmPanel->SetVisibility(ESlateVisibility::Collapsed);
+
+	if (!CloseAction || !BackAction || !ApplyAction)
 	{
-		VESTIGE_LOG(this, LogVestigeSettings, Error, "Close Action or Back Action isn't set on {Class}, so the settings have no keys.",
-			GetClass()->GetName());
+		VESTIGE_LOG(this, LogVestigeSettings, Error,
+			"Close Action, Back Action or Apply Action isn't set on {Class}, so the settings have no keys.", GetClass()->GetName());
 		return;
 	}
 
@@ -117,6 +127,8 @@ void UVestigeSettingsWidget::NativeOnInitialized()
 		FBindUIActionArgs(CloseAction.Get(), bShowInActionBar, FSimpleDelegate::CreateUObject(this, &UVestigeSettingsWidget::PressClose)));
 	RegisterUIActionBinding(
 		FBindUIActionArgs(BackAction.Get(), bShowInActionBar, FSimpleDelegate::CreateUObject(this, &UVestigeSettingsWidget::PressClose)));
+	RegisterUIActionBinding(
+		FBindUIActionArgs(ApplyAction.Get(), bShowInActionBar, FSimpleDelegate::CreateUObject(this, &UVestigeSettingsWidget::PressApply)));
 }
 
 UVestigeSettingsLocal* UVestigeSettingsWidget::FindSettings() const
@@ -151,7 +163,13 @@ void UVestigeSettingsWidget::NativeOnActivated()
 		}
 	}
 
+	bConfirming = false;
+	bFocusWindowMode = false;
+	ConfirmPanel->SetVisibility(ESlateVisibility::Collapsed);
+	RowList->SetIsEnabled(true);
+
 	BuildRows();
+	ReadPendingDisplay();
 	RefreshRows();
 	HoldClock();
 
@@ -161,10 +179,18 @@ void UVestigeSettingsWidget::NativeOnActivated()
 
 void UVestigeSettingsWidget::NativeOnDeactivated()
 {
+	// A confirm that is up reverts before the save, so the file never holds an unconfirmed mode.
+	FTSTicker::RemoveTicker(ConfirmTicker);
+	ConfirmTicker.Reset();
+	bConfirming = false;
+	bFocusWindowMode = false;
 	if (UVestigeSettingsLocal* Followed = ActiveSettings.Get())
 	{
+		Followed->RevertDisplay();
 		Followed->SaveSettings();
 	}
+	ConfirmPanel->SetVisibility(ESlateVisibility::Collapsed);
+	RowList->SetIsEnabled(true);
 	ActiveSettings.Reset();
 	if (const APlayerController* Controller = GetOwningPlayer())
 	{
@@ -200,6 +226,16 @@ void UVestigeSettingsWidget::ReleaseClock()
 
 UWidget* UVestigeSettingsWidget::NativeGetDesiredFocusTarget() const
 {
+	if (bConfirming)
+	{
+		return KeepButton;
+	}
+
+	const int32 WindowModeIndex = static_cast<int32>(EVestigeSettingRowId::WindowMode);
+	if (bFocusWindowMode && Rows.IsValidIndex(WindowModeIndex))
+	{
+		return Rows[WindowModeIndex];
+	}
 	return Rows.IsEmpty() ? nullptr : Rows[0].Get();
 }
 
@@ -241,6 +277,7 @@ void UVestigeSettingsWidget::RefreshRows()
 	{
 		RefreshRow(static_cast<EVestigeSettingRowId>(Index));
 	}
+	RefreshApplyButton();
 	RefreshHint();
 }
 
@@ -287,7 +324,7 @@ void UVestigeSettingsWidget::RefreshRow(EVestigeSettingRowId Id)
 	{
 		const TArray<FText> Options = {
 			LOCTEXT("Fullscreen", "Fullscreen"), LOCTEXT("Borderless", "Borderless"), LOCTEXT("Windowed", "Windowed")};
-		Row.SetupRow(Index, Label, Options, Algo::IndexOf(VestigeSettingRows::WindowModes, Current->GetFullscreenMode()), bEnabled);
+		Row.SetupRow(Index, Label, Options, Algo::IndexOf(VestigeSettingRows::WindowModes, PendingWindowMode), bEnabled);
 		break;
 	}
 	case EVestigeSettingRowId::Resolution:
@@ -311,12 +348,10 @@ void UVestigeSettingsWidget::RefreshResolutionRow()
 		return;
 	}
 
-	const EWindowMode::Type Mode = Current->GetFullscreenMode();
-	const bool bBorderless = Mode == EWindowMode::WindowedFullscreen;
-
-	// Borderless draws at the desktop's size, so that row shows it and doesn't change.
-	const FIntPoint Shown = bBorderless ? Current->GetDesktopResolution() : Current->GetScreenResolution();
-	ShownResolutions = Current->GetResolutionsFor(Mode);
+	// Judged on the pending mode. Borderless draws at the desktop's size, so that row shows it and doesn't change.
+	const bool bBorderless = PendingWindowMode == EWindowMode::WindowedFullscreen;
+	const FIntPoint Shown = bBorderless ? Current->GetDesktopResolution() : PendingResolution;
+	ShownResolutions = Current->GetResolutionsFor(PendingWindowMode);
 	int32 Selected = ShownResolutions.IndexOfByKey(Shown);
 	if (Selected == INDEX_NONE)
 	{
@@ -354,15 +389,8 @@ void UVestigeSettingsWidget::HandleRowChanged(UVestigeSettingRow& Row, int32 Sel
 		Current->SetQualityPreset(Selected);
 		break;
 	case EVestigeSettingRowId::WindowMode:
-		Current->SetWindowModeAndApply(
-			VestigeSettingRows::WindowModes[FMath::Clamp(Selected, 0, UE_ARRAY_COUNT(VestigeSettingRows::WindowModes) - 1)]);
-		RefreshResolutionRow();
-		break;
 	case EVestigeSettingRowId::Resolution:
-		if (ShownResolutions.IsValidIndex(Selected))
-		{
-			Current->SetResolutionAndApply(ShownResolutions[Selected]);
-		}
+		SetPendingFromRow(Id, Selected);
 		break;
 	case EVestigeSettingRowId::VSync:
 		Current->SetVSyncAndApply(Selected == VestigeSettingRows::VSyncOnOption);
@@ -372,33 +400,217 @@ void UVestigeSettingsWidget::HandleRowChanged(UVestigeSettingRow& Row, int32 Sel
 	}
 }
 
-FText UVestigeSettingsWidget::FormatHint(EVestigeHintDevice Device, const FText& CloseKey, const FText& BackKey)
+void UVestigeSettingsWidget::SetPendingFromRow(EVestigeSettingRowId Id, int32 Selected)
 {
-	if (Device == EVestigeHintDevice::Gamepad)
+	const UVestigeSettingsLocal* Current = ActiveSettings.Get();
+	if (!Current)
 	{
-		return FText::FormatNamed(LOCTEXT("PadHint", "D-pad Change   {Back} Close"), TEXT("Back"), BackKey);
+		return;
 	}
-	return FText::FormatNamed(LOCTEXT("KeyHint", "Arrows Change   {Close} Close"), TEXT("Close"), CloseKey);
+
+	// Nothing applies here: only Apply does.
+	if (Id == EVestigeSettingRowId::WindowMode)
+	{
+		PendingWindowMode =
+			VestigeSettingRows::WindowModes[FMath::Clamp(Selected, 0, UE_ARRAY_COUNT(VestigeSettingRows::WindowModes) - 1)];
+		PendingResolution = Current->ChooseResolution(PendingWindowMode, PendingResolution);
+		RefreshResolutionRow();
+	}
+	else if (ShownResolutions.IsValidIndex(Selected))
+	{
+		PendingResolution = ShownResolutions[Selected];
+	}
+	RefreshApplyButton();
+	RefreshHint();
+}
+
+void UVestigeSettingsWidget::ReadPendingDisplay()
+{
+	if (const UVestigeSettingsLocal* Current = ActiveSettings.Get())
+	{
+		PendingWindowMode = Current->GetFullscreenMode();
+		PendingResolution = Current->GetScreenResolution();
+	}
+}
+
+bool UVestigeSettingsWidget::HasPendingDisplay() const
+{
+	const UVestigeSettingsLocal* Current = ActiveSettings.Get();
+	if (!Current)
+	{
+		return false;
+	}
+	if (PendingWindowMode != Current->GetFullscreenMode())
+	{
+		return true;
+	}
+
+	// Borderless draws at the desktop's size, so its resolution is never a change.
+	return PendingWindowMode != EWindowMode::WindowedFullscreen && PendingResolution != Current->GetScreenResolution();
+}
+
+void UVestigeSettingsWidget::RefreshApplyButton()
+{
+	// SetIsEnabled(false), so navigation skips the button while there is nothing to apply. The confirm takes its place while it is up.
+	ApplyButton->SetIsEnabled(!bConfirming && HasPendingDisplay());
+	ApplyButton->SetVisibility(bConfirming ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+}
+
+void UVestigeSettingsWidget::PressApply()
+{
+	UVestigeSettingsLocal* Current = ActiveSettings.Get();
+	if (!Current || bConfirming || !HasPendingDisplay())
+	{
+		return;
+	}
+
+	Current->ApplyDisplay(PendingWindowMode, PendingResolution);
+	StartConfirm();
+}
+
+void UVestigeSettingsWidget::PressKeep()
+{
+	if (!bConfirming)
+	{
+		return;
+	}
+	if (UVestigeSettingsLocal* Current = ActiveSettings.Get())
+	{
+		Current->KeepDisplay();
+	}
+	EndConfirm();
+}
+
+void UVestigeSettingsWidget::PressRevert()
+{
+	if (!bConfirming)
+	{
+		return;
+	}
+	if (UVestigeSettingsLocal* Current = ActiveSettings.Get())
+	{
+		Current->RevertDisplay();
+	}
+	EndConfirm();
+}
+
+void UVestigeSettingsWidget::StartConfirm()
+{
+	bConfirming = true;
+	bFocusWindowMode = false;
+	SecondsLeft = VestigeSettings::DisplayConfirmSeconds;
+	UpdateConfirmText();
+
+	// In this order, so the focus is never left on a disabled widget: show the panel, ask for the focus, then disable the rest.
+	ConfirmPanel->SetVisibility(ESlateVisibility::Visible);
+	RequestRefreshFocus();
+	RowList->SetIsEnabled(false);
+	RefreshApplyButton();
+
+	// Real time: a world timer stops while the game is paused, and would leave the confirm up for good.
+	constexpr float OneSecond = 1.f;
+	ConfirmTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,
+		[this](float)
+		{
+			CountDownConfirm();
+			return bConfirming;
+		}),
+		OneSecond);
+	RefreshHint();
+}
+
+void UVestigeSettingsWidget::EndConfirm()
+{
+	bConfirming = false;
+	FTSTicker::RemoveTicker(ConfirmTicker);
+	ConfirmTicker.Reset();
+
+	// In this order: the rows show the applied values again, the focus moves to the Window mode row, then the panel goes.
+	RowList->SetIsEnabled(true);
+	ReadPendingDisplay();
+	RefreshRows();
+	bFocusWindowMode = true;
+	RequestRefreshFocus();
+	ConfirmPanel->SetVisibility(ESlateVisibility::Collapsed);
+}
+
+void UVestigeSettingsWidget::UpdateConfirmText()
+{
+	ConfirmText->SetText(FText::FormatNamed(LOCTEXT("ConfirmText", "Keep these display settings? Reverting in {Seconds} s"),
+		TEXT("Seconds"), FText::AsNumber(SecondsLeft)));
+}
+
+void UVestigeSettingsWidget::CountDownConfirm()
+{
+	if (!bConfirming)
+	{
+		return;
+	}
+
+	--SecondsLeft;
+	if (SecondsLeft <= 0)
+	{
+		PressRevert();
+		return;
+	}
+	UpdateConfirmText();
+}
+
+FText UVestigeSettingsWidget::FormatHint(EVestigeHintDevice Device, EVestigeSettingsHint State, const FVestigeSettingsHintKeys& Keys)
+{
+	const bool bPad = Device == EVestigeHintDevice::Gamepad;
+	const FText& Leave = bPad ? Keys.Back : Keys.Close;
+	switch (State)
+	{
+	case EVestigeSettingsHint::Pending:
+		return bPad ? FText::FormatNamed(LOCTEXT("PadPendingHint", "D-pad Change   {Apply} Apply   {Back} Close"), TEXT("Apply"),
+						  Keys.Apply, TEXT("Back"), Leave)
+					: FText::FormatNamed(LOCTEXT("KeyPendingHint", "Arrows Change   {Apply} Apply   {Close} Close"), TEXT("Apply"),
+						  Keys.Apply, TEXT("Close"), Leave);
+	case EVestigeSettingsHint::Confirming:
+		return bPad ? FText::FormatNamed(LOCTEXT("PadConfirmHint", "{Accept} Keep   {Back} Revert"), TEXT("Accept"), Keys.Accept,
+						  TEXT("Back"), Leave)
+					: FText::FormatNamed(LOCTEXT("KeyConfirmHint", "{Accept} Keep   {Close} Revert"), TEXT("Accept"), Keys.Accept,
+						  TEXT("Close"), Leave);
+	case EVestigeSettingsHint::Browsing:
+		break;
+	}
+	return bPad ? FText::FormatNamed(LOCTEXT("PadHint", "D-pad Change   {Back} Close"), TEXT("Back"), Leave)
+				: FText::FormatNamed(LOCTEXT("KeyHint", "Arrows Change   {Close} Close"), TEXT("Close"), Leave);
 }
 
 void UVestigeSettingsWidget::RefreshHint()
 {
-	FText CloseKey;
-	FText BackKey;
+	FVestigeSettingsHintKeys Keys;
 	if (const UInputMappingContext* Mapping = InputMapping)
 	{
-		if (CloseAction)
+		const auto FindKeyName = [this, Mapping](const UInputAction* Action)
 		{
-			const FKey Key = VestigeKeyHints::FindHintKey(*Mapping, *CloseAction, HintDevice);
-			CloseKey = Key.IsValid() ? VestigeKeyHints::GetKeyName(Key) : FText::GetEmpty();
-		}
-		if (BackAction)
-		{
-			const FKey Key = VestigeKeyHints::FindHintKey(*Mapping, *BackAction, HintDevice);
-			BackKey = Key.IsValid() ? VestigeKeyHints::GetKeyName(Key) : FText::GetEmpty();
-		}
+			if (!Action)
+			{
+				return FText::GetEmpty();
+			}
+			const FKey Key = VestigeKeyHints::FindHintKey(*Mapping, *Action, HintDevice);
+			return Key.IsValid() ? VestigeKeyHints::GetKeyName(Key) : FText::GetEmpty();
+		};
+		Keys.Close = FindKeyName(CloseAction);
+		Keys.Back = FindKeyName(BackAction);
+		Keys.Apply = FindKeyName(ApplyAction);
 	}
-	HintText->SetText(FormatHint(HintDevice, CloseKey, BackKey));
+
+	// No mapping names the accept keys: they are Slate's own.
+	Keys.Accept = VestigeKeyHints::GetKeyName(HintDevice == EVestigeHintDevice::Gamepad ? EKeys::Gamepad_FaceButton_Bottom : EKeys::Enter);
+
+	EVestigeSettingsHint State = EVestigeSettingsHint::Browsing;
+	if (bConfirming)
+	{
+		State = EVestigeSettingsHint::Confirming;
+	}
+	else if (HasPendingDisplay())
+	{
+		State = EVestigeSettingsHint::Pending;
+	}
+	HintText->SetText(FormatHint(HintDevice, State, Keys));
 }
 
 void UVestigeSettingsWidget::UpdateHintDevice(ECommonInputType InputType)
@@ -414,6 +626,12 @@ void UVestigeSettingsWidget::UpdateHintDevice(ECommonInputType InputType)
 
 void UVestigeSettingsWidget::PressClose()
 {
+	// During the confirm, close and back mean revert, and the screen stays open.
+	if (bConfirming)
+	{
+		PressRevert();
+		return;
+	}
 	DeactivateWidget();
 }
 
@@ -421,6 +639,14 @@ void UVestigeSettingsWidget::PressClose()
 void UVestigeSettingsWidget::UseSettingsForTests(UVestigeSettingsLocal* InSettings)
 {
 	SettingsForTests = InSettings;
+
+	// On an open screen the rows and the pending values follow the new settings.
+	if (ActiveSettings.IsValid())
+	{
+		ActiveSettings = InSettings;
+		ReadPendingDisplay();
+		RefreshRows();
+	}
 }
 
 UVestigeSettingRow* UVestigeSettingsWidget::GetRowForTests(EVestigeSettingRowId Id) const
@@ -433,6 +659,11 @@ void UVestigeSettingsWidget::SetDeviceForTests(EVestigeHintDevice Device)
 {
 	HintDevice = Device;
 	RefreshHint();
+}
+
+UWidget* UVestigeSettingsWidget::GetRowListForTests() const
+{
+	return RowList;
 }
 
 FText UVestigeSettingsWidget::GetHintTextForTests() const

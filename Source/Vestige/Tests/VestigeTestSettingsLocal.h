@@ -29,6 +29,9 @@ public:
 	int32 GraphicsApplyCount = 0;
 	int32 SaveCount = 0;
 
+	/** The calls in order: "Display", "Graphics" and "Save". Shows that a revert comes before the save. */
+	TArray<FName> CallOrder;
+
 protected:
 	virtual void ApplyDisplayNow() override;
 	virtual void ApplyGraphicsNow() override;

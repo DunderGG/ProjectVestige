@@ -281,32 +281,129 @@ namespace VestigeSettingsTests
 			ASSERT_THAT(IsTrue(Local->DisplayApplyCount == 0));
 		}
 
-		TEST_METHOD(AResolutionChangeAppliesTheDisplayOnce)
+		/** Borderless at 1280 x 720: the display a revert goes back to. */
+		void StartBorderless()
 		{
-			Local->SetResolutionAndApply(FIntPoint(1600, 900));
-
-			ASSERT_THAT(IsTrue(Local->GetScreenResolution() == FIntPoint(1600, 900)));
-			ASSERT_THAT(IsTrue(Local->DisplayApplyCount == 1));
-			ASSERT_THAT(IsTrue(Local->GraphicsApplyCount == 0));
+			Local->SetFullscreenMode(EWindowMode::WindowedFullscreen);
+			Local->SetScreenResolution(FIntPoint(1280, 720));
+			Local->ConfirmVideoMode();
 		}
 
-		TEST_METHOD(AWindowModeKeepsAnOfferedResolution)
+		/** The first resolution windowed mode offers, which is another mode than borderless. */
+		FIntPoint FirstWindowedResolution() const
 		{
-			// Borderless always draws at the desktop's size, so it never swaps the stored resolution.
-			Local->SetScreenResolution(FIntPoint(1280, 720));
+			const TArray<FIntPoint> Offered = Local->GetResolutionsFor(EWindowMode::Windowed);
+			return Offered.IsEmpty() ? FIntPoint(1280, 720) : Offered[0];
+		}
 
-			Local->SetWindowModeAndApply(EWindowMode::WindowedFullscreen);
+		TEST_METHOD(ApplyingADisplayAppliesOnceUnconfirmed)
+		{
+			StartBorderless();
+			const FIntPoint Wanted = FirstWindowedResolution();
+
+			Local->ApplyDisplay(EWindowMode::Windowed, Wanted);
+
+			ASSERT_THAT(IsTrue(Local->GetFullscreenMode() == EWindowMode::Windowed));
+			ASSERT_THAT(IsTrue(Local->GetScreenResolution() == Wanted));
+			ASSERT_THAT(IsTrue(Local->DisplayApplyCount == 1));
+			ASSERT_THAT(IsTrue(Local->GraphicsApplyCount == 0));
+			ASSERT_THAT(IsTrue(Local->HasUnkeptDisplay()));
+			// Not confirmed: the engine's last confirmed mode is still the one before.
+			ASSERT_THAT(IsTrue(Local->GetLastConfirmedFullscreenMode() == EWindowMode::WindowedFullscreen));
+		}
+
+		TEST_METHOD(BorderlessChoosesTheDesktop)
+		{
+			ASSERT_THAT(
+				IsTrue(Local->ChooseResolution(EWindowMode::WindowedFullscreen, FIntPoint(1280, 720)) == Local->GetDesktopResolution()));
+
+			// Applying borderless draws at the desktop's size whatever resolution was asked for.
+			StartBorderless();
+			Local->ApplyDisplay(EWindowMode::WindowedFullscreen, FIntPoint(800, 600));
+			ASSERT_THAT(IsTrue(Local->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			ASSERT_THAT(IsTrue(Local->GetScreenResolution() == Local->GetDesktopResolution()));
+			ASSERT_THAT(IsTrue(Local->DisplayApplyCount == 1));
+		}
+
+		TEST_METHOD(KeepingConfirmsWithoutApplying)
+		{
+			StartBorderless();
+			Local->ApplyDisplay(EWindowMode::Windowed, FirstWindowedResolution());
+
+			Local->KeepDisplay();
+
+			ASSERT_THAT(IsFalse(Local->HasUnkeptDisplay()));
+			ASSERT_THAT(IsTrue(Local->GetLastConfirmedFullscreenMode() == EWindowMode::Windowed));
+			ASSERT_THAT(IsTrue(Local->DisplayApplyCount == 1));
+		}
+
+		TEST_METHOD(RevertingGoesBackAndApplies)
+		{
+			StartBorderless();
+			Local->ApplyDisplay(EWindowMode::Windowed, FirstWindowedResolution());
+
+			Local->RevertDisplay();
 
 			ASSERT_THAT(IsTrue(Local->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
 			ASSERT_THAT(IsTrue(Local->GetScreenResolution() == FIntPoint(1280, 720)));
+			ASSERT_THAT(IsTrue(Local->DisplayApplyCount == 2));
+			ASSERT_THAT(IsFalse(Local->HasUnkeptDisplay()));
+			ASSERT_THAT(IsTrue(Local->GetLastConfirmedFullscreenMode() == EWindowMode::WindowedFullscreen));
+		}
+
+		TEST_METHOD(ARevertGoesBackEvenAfterTheEngineConfirmed)
+		{
+			StartBorderless();
+			Local->ApplyDisplay(EWindowMode::Windowed, FirstWindowedResolution());
+
+			// The engine confirms a windowed resize on its own (a drag of the window's edge, Alt+Enter): our snapshot is what counts.
+			Local->ConfirmVideoMode();
+			Local->RevertDisplay();
+
+			ASSERT_THAT(IsTrue(Local->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			ASSERT_THAT(IsTrue(Local->GetScreenResolution() == FIntPoint(1280, 720)));
+		}
+
+		TEST_METHOD(ASecondApplyStillRevertsToTheFirst)
+		{
+			StartBorderless();
+			Local->ApplyDisplay(EWindowMode::Windowed, FirstWindowedResolution());
+			Local->ApplyDisplay(EWindowMode::Fullscreen, FIntPoint(800, 600));
+
+			Local->RevertDisplay();
+
+			ASSERT_THAT(IsTrue(Local->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			ASSERT_THAT(IsTrue(Local->GetScreenResolution() == FIntPoint(1280, 720)));
+			ASSERT_THAT(IsTrue(Local->DisplayApplyCount == 3));
+		}
+
+		TEST_METHOD(KeepingClearsTheRevert)
+		{
+			StartBorderless();
+			Local->ApplyDisplay(EWindowMode::Windowed, FirstWindowedResolution());
+			Local->KeepDisplay();
+
+			Local->RevertDisplay();
+
+			ASSERT_THAT(IsTrue(Local->GetFullscreenMode() == EWindowMode::Windowed));
 			ASSERT_THAT(IsTrue(Local->DisplayApplyCount == 1));
+		}
+
+		TEST_METHOD(RevertingWithNothingAppliedDoesNothing)
+		{
+			StartBorderless();
+
+			Local->RevertDisplay();
+
+			ASSERT_THAT(IsTrue(Local->DisplayApplyCount == 0));
+			ASSERT_THAT(IsTrue(Local->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
 		}
 
 		TEST_METHOD(AWindowedModeLeavesAResolutionItOffers)
 		{
 			Local->SetScreenResolution(FIntPoint(1234, 567));
 
-			Local->SetWindowModeAndApply(EWindowMode::Windowed);
+			Local->ApplyDisplay(EWindowMode::Windowed, Local->GetScreenResolution());
 
 			const TArray<FIntPoint> Offered = Local->GetResolutionsFor(EWindowMode::Windowed);
 			ASSERT_THAT(IsTrue(Local->GetFullscreenMode() == EWindowMode::Windowed));

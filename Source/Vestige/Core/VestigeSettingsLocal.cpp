@@ -8,6 +8,22 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Scalability.h"
 
+namespace
+{
+	const TCHAR* GetModeName(EWindowMode::Type Mode)
+	{
+		switch (Mode)
+		{
+		case EWindowMode::Fullscreen:
+			return TEXT("Fullscreen");
+		case EWindowMode::WindowedFullscreen:
+			return TEXT("Borderless");
+		default:
+			return TEXT("Windowed");
+		}
+	}
+}
+
 UVestigeSettingsLocal::UVestigeSettingsLocal(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 }
@@ -83,22 +99,54 @@ void UVestigeSettingsLocal::SetQualityPreset(int32 Level)
 	ApplyGraphicsNow();
 }
 
-void UVestigeSettingsLocal::SetWindowModeAndApply(EWindowMode::Type Mode)
+FIntPoint UVestigeSettingsLocal::ChooseResolution(EWindowMode::Type Mode, FIntPoint Wanted) const
 {
-	SetFullscreenMode(Mode);
-
 	// Borderless always draws at the desktop's size, so only the other modes can leave the resolution on one they don't offer.
-	if (Mode != EWindowMode::WindowedFullscreen)
+	if (Mode == EWindowMode::WindowedFullscreen)
 	{
-		SetScreenResolution(PickResolution(GetScreenResolution(), GetResolutionsFor(Mode), GetDesktopResolution()));
+		return GetDesktopResolution();
 	}
-	ApplyDisplayNow();
+	return PickResolution(Wanted, GetResolutionsFor(Mode), GetDesktopResolution());
 }
 
-void UVestigeSettingsLocal::SetResolutionAndApply(FIntPoint Resolution)
+void UVestigeSettingsLocal::ApplyDisplay(EWindowMode::Type Mode, FIntPoint Resolution)
 {
-	SetScreenResolution(Resolution);
+	if (!KeptDisplay.IsSet())
+	{
+		KeptDisplay = FVestigeDisplayMode{GetFullscreenMode(), GetScreenResolution()};
+	}
+
+	const FIntPoint Chosen = ChooseResolution(Mode, Resolution);
+	SetFullscreenMode(Mode);
+	SetScreenResolution(Chosen);
 	ApplyDisplayNow();
+	VESTIGE_LOG(this, LogVestigeSettings, Log, "Applied {Mode} at {Width} x {Height}; waiting for a keep.", GetModeName(Mode), Chosen.X, Chosen.Y);
+}
+
+void UVestigeSettingsLocal::KeepDisplay()
+{
+	ConfirmVideoMode();
+	KeptDisplay.Reset();
+	VESTIGE_LOG(this, LogVestigeSettings, Log, "Kept the display settings.");
+}
+
+void UVestigeSettingsLocal::RevertDisplay()
+{
+	if (!KeptDisplay.IsSet())
+	{
+		return;
+	}
+
+	const FVestigeDisplayMode Previous = KeptDisplay.GetValue();
+	KeptDisplay.Reset();
+	SetFullscreenMode(Previous.WindowMode);
+	SetScreenResolution(Previous.Resolution);
+	ApplyDisplayNow();
+
+	// So the engine's confirmed fields agree with what is on screen.
+	ConfirmVideoMode();
+	VESTIGE_LOG(this, LogVestigeSettings, Log, "Reverted the display settings to {Mode} at {Width} x {Height}.",
+		GetModeName(Previous.WindowMode), Previous.Resolution.X, Previous.Resolution.Y);
 }
 
 void UVestigeSettingsLocal::SetVSyncAndApply(bool bEnable)
@@ -167,9 +215,6 @@ void UVestigeSettingsLocal::ApplyDisplayNow()
 {
 	constexpr bool bCheckForCommandLineOverrides = false;
 	ApplyResolutionSettings(bCheckForCommandLineOverrides);
-
-	// As the engine does after its own display changes, so a later revert goes back to this mode.
-	ConfirmVideoMode();
 }
 
 void UVestigeSettingsLocal::ApplyGraphicsNow()

@@ -50,6 +50,13 @@ namespace VestigeQuality
 	constexpr int32 HighestPreset = 3;
 }
 
+/** A window mode and a resolution: what a display change goes back to. */
+struct FVestigeDisplayMode
+{
+	EWindowMode::Type WindowMode = EWindowMode::WindowedFullscreen;
+	FIntPoint Resolution = FIntPoint::ZeroValue;
+};
+
 /** Broadcast when a volume changes: the category and its new percent. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnVestigeVolumeChanged, EVestigeVolumeCategory /* Category */, int32 /* Percent */);
 
@@ -87,10 +94,26 @@ public:
 	/** The preset every group of Levels has, ignoring ResolutionQuality, or INDEX_NONE. */
 	static int32 GetPresetOf(const Scalability::FQualityLevels& Levels);
 
-	/** Sets the window mode, keeps the resolution when the mode offers it (else picks one), and applies. */
-	void SetWindowModeAndApply(EWindowMode::Type Mode);
+	/**
+	 * The resolution Mode would draw at: the desktop's for borderless, else Wanted when Mode offers it, else the desktop's if offered,
+	 * else the largest offered, else Wanted.
+	 */
+	FIntPoint ChooseResolution(EWindowMode::Type Mode, FIntPoint Wanted) const;
 
-	void SetResolutionAndApply(FIntPoint Resolution);
+	/**
+	 * Applies a window mode and resolution without confirming them. The first apply before a keep remembers what was on screen,
+	 * so RevertDisplay can go back to it. Doesn't save.
+	 */
+	void ApplyDisplay(EWindowMode::Type Mode, FIntPoint Resolution);
+
+	/** True from an ApplyDisplay until KeepDisplay or RevertDisplay. */
+	bool HasUnkeptDisplay() const { return KeptDisplay.IsSet(); }
+
+	/** Confirms the applied display and forgets the one to go back to. */
+	void KeepDisplay();
+
+	/** Applies the display that was kept before the first unkept ApplyDisplay, confirms it and forgets it. Nothing without one. Doesn't save. */
+	void RevertDisplay();
 
 	void SetVSyncAndApply(bool bEnable);
 
@@ -131,4 +154,7 @@ private:
 	int32& VolumeOf(EVestigeVolumeCategory Category);
 
 	FOnVestigeVolumeChanged VolumeChanged;
+
+	/** The display to go back to, set by the first ApplyDisplay before a keep. Transient: never saved. */
+	TOptional<FVestigeDisplayMode> KeptDisplay;
 };

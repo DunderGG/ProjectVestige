@@ -23,6 +23,7 @@
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeSettingButton.h"
 #include "UI/VestigeSettingRow.h"
 #include "UI/VestigeSettingsWidget.h"
 
@@ -32,6 +33,7 @@ namespace VestigeSettingsScreenTests
 	const TCHAR* const SettingsWidgetPath = TEXT("/Game/Vestige/UI/WBP_Settings.WBP_Settings_C");
 	const TCHAR* const SettingRowWidgetPath = TEXT("/Game/Vestige/UI/WBP_SettingRow.WBP_SettingRow_C");
 	const TCHAR* const SettingArrowWidgetPath = TEXT("/Game/Vestige/UI/WBP_SettingArrow.WBP_SettingArrow_C");
+	const TCHAR* const SettingButtonWidgetPath = TEXT("/Game/Vestige/UI/WBP_SettingButton.WBP_SettingButton_C");
 	const TCHAR* const HudWidgetPath = TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C");
 	const TCHAR* const GameModePath = TEXT("/Game/Vestige/Blueprints/BP_GameMode.BP_GameMode_C");
 	const TCHAR* const MenuContextPath = TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu");
@@ -205,7 +207,7 @@ namespace VestigeSettingsScreenTests
 
 		TEST_METHOD(TheTextsReadAt1280x800)
 		{
-			for (const TCHAR* Path : {SettingsWidgetPath, SettingRowWidgetPath, SettingArrowWidgetPath})
+			for (const TCHAR* Path : {SettingsWidgetPath, SettingRowWidgetPath, SettingArrowWidgetPath, SettingButtonWidgetPath})
 			{
 				UClass* WidgetClass = LoadClass<UUserWidget>(nullptr, Path);
 				ASSERT_THAT(IsNotNull(WidgetClass, Path));
@@ -218,7 +220,7 @@ namespace VestigeSettingsScreenTests
 
 		TEST_METHOD(TheNewWidgetsDoNotTick)
 		{
-			for (const TCHAR* Path : {SettingsWidgetPath, SettingRowWidgetPath, SettingArrowWidgetPath})
+			for (const TCHAR* Path : {SettingsWidgetPath, SettingRowWidgetPath, SettingArrowWidgetPath, SettingButtonWidgetPath})
 			{
 				const UWidgetBlueprintGeneratedClass* WidgetClass =
 					Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, Path));
@@ -438,31 +440,69 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(AreEqual(Resolution->GetValueText().ToString(), FString::Printf(TEXT("%d × %d"), Desktop.X, Desktop.Y)));
 		}
 
+		/** Steps the window mode row from borderless to windowed: a change that is pending until Apply. */
+		void StepToWindowed() { GetRow(EVestigeSettingRowId::WindowMode)->Step(1); }
+
+		/** Opens the screen, steps to windowed and presses Apply: the confirm is up. */
+		bool OpenAndApply()
+		{
+			if (!Open())
+			{
+				return false;
+			}
+			StepToWindowed();
+			Screen->PressApply();
+			return Screen->IsConfirmingDisplay();
+		}
+
+		static bool IsHidden(const UWidget* Widget) { return Widget->GetVisibility() == ESlateVisibility::Collapsed; }
+
+		// ---- Display changes wait for Apply ----
+
+		TEST_METHOD(DisplayStepsApplyNothing)
+		{
+			ASSERT_THAT(IsTrue(Open()));
+			const FIntPoint Before = Settings->GetScreenResolution();
+			const UVestigeSettingRow* WindowMode = GetRow(EVestigeSettingRowId::WindowMode);
+			ASSERT_THAT(IsTrue(WindowMode->GetSelected() == 1));
+			ASSERT_THAT(IsFalse(Screen->HasPendingDisplay()));
+
+			StepToWindowed();
+
+			// Volumes, quality and V-sync apply on a step; the window mode waits for Apply.
+			ASSERT_THAT(IsTrue(Screen->HasPendingDisplay()));
+			ASSERT_THAT(IsTrue(Screen->GetPendingWindowMode() == EWindowMode::Windowed));
+			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 0));
+
+			const TArray<FIntPoint> Offered = Settings->GetResolutionsFor(EWindowMode::Windowed);
+			ASSERT_THAT(IsFalse(Offered.IsEmpty()));
+			UVestigeSettingRow* Resolution = GetRow(EVestigeSettingRowId::Resolution);
+			Resolution->Step(1);
+			Resolution->Step(-1);
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 0));
+			ASSERT_THAT(IsTrue(Settings->GetScreenResolution() == Before));
+		}
+
 		TEST_METHOD(AWindowModeChangeRebuildsTheResolutions)
 		{
 			ASSERT_THAT(IsTrue(Open()));
-			UVestigeSettingRow* WindowMode = GetRow(EVestigeSettingRowId::WindowMode);
 			const UVestigeSettingRow* Resolution = GetRow(EVestigeSettingRowId::Resolution);
-			ASSERT_THAT(IsNotNull(WindowMode));
 			ASSERT_THAT(IsNotNull(Resolution));
-			ASSERT_THAT(IsTrue(WindowMode->GetSelected() == 1));
 			ASSERT_THAT(IsFalse(Resolution->GetIsEnabled()));
 
-			// Borderless to Windowed.
-			WindowMode->Step(1);
-
-			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::Windowed));
-			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 1));
+			// Borderless to Windowed: pending, and the resolution row is the mode's now.
+			StepToWindowed();
 			ASSERT_THAT(IsTrue(Resolution->GetIsEnabled()));
 
-			// And back: the row is the desktop's again, and disabled.
-			WindowMode->Step(-1);
-
-			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			// And back: the row is the desktop's again, disabled, and nothing is pending.
+			GetRow(EVestigeSettingRowId::WindowMode)->Step(-1);
 			ASSERT_THAT(IsFalse(Resolution->GetIsEnabled()));
+			ASSERT_THAT(IsFalse(Screen->HasPendingDisplay()));
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 0));
 		}
 
-		TEST_METHOD(AResolutionStepSetsTheResolutionAndAppliesIt)
+		TEST_METHOD(AResolutionStepIsPendingUntilApply)
 		{
 			Settings->SetFullscreenMode(EWindowMode::Windowed);
 			// A resolution the mode never offers, so the row appends it after the offered ones and a step back lands on the last of them.
@@ -471,34 +511,229 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(IsFalse(Offered.IsEmpty()));
 			ASSERT_THAT(IsTrue(Open()));
 			UVestigeSettingRow* Resolution = GetRow(EVestigeSettingRowId::Resolution);
-			ASSERT_THAT(IsNotNull(Resolution));
 			ASSERT_THAT(IsTrue(Resolution->GetIsEnabled()));
 			ASSERT_THAT(IsTrue(Resolution->GetSelected() == Offered.Num()));
+			ASSERT_THAT(IsFalse(Screen->HasPendingDisplay()));
 
 			Resolution->Step(-1);
 
+			ASSERT_THAT(IsTrue(Screen->GetPendingResolution() == Offered.Last()));
+			ASSERT_THAT(IsTrue(Screen->HasPendingDisplay()));
+			ASSERT_THAT(IsTrue(Settings->GetScreenResolution() == FIntPoint(1234, 567)));
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 0));
+
+			Screen->PressApply();
+
 			ASSERT_THAT(IsTrue(Settings->GetScreenResolution() == Offered.Last()));
 			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 1));
+		}
+
+		TEST_METHOD(ApplyIsDisabledWithNothingPending)
+		{
+			ASSERT_THAT(IsTrue(Open()));
+			const UVestigeSettingButton* Apply = Screen->GetApplyButtonForTests();
+			ASSERT_THAT(IsNotNull(Apply));
+			ASSERT_THAT(IsFalse(Apply->GetIsEnabled()));
+
+			StepToWindowed();
+			ASSERT_THAT(IsTrue(Apply->GetIsEnabled()));
+
+			GetRow(EVestigeSettingRowId::WindowMode)->Step(-1);
+			ASSERT_THAT(IsFalse(Apply->GetIsEnabled()));
+
+			// A press with nothing pending does nothing.
+			Screen->PressApply();
+			ASSERT_THAT(IsFalse(Screen->IsConfirmingDisplay()));
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 0));
+		}
+
+		TEST_METHOD(ApplyAppliesThePendingDisplayOnce)
+		{
+			ASSERT_THAT(IsTrue(OpenAndApply()));
+
+			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::Windowed));
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 1));
+			ASSERT_THAT(IsTrue(Settings->HasUnkeptDisplay()));
+			// Nothing saves on an apply.
+			ASSERT_THAT(IsTrue(Settings->SaveCount == 0));
+		}
+
+		TEST_METHOD(ApplyDoesNothingDuringTheConfirm)
+		{
+			ASSERT_THAT(IsTrue(OpenAndApply()));
+
+			Screen->PressApply();
+
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 1));
+		}
+
+		TEST_METHOD(ApplyShowsTheConfirmWithFocusOnKeep)
+		{
+			ASSERT_THAT(IsTrue(Open()));
+			ASSERT_THAT(IsTrue(IsHidden(Screen->GetConfirmPanelForTests())));
+			StepToWindowed();
+			Screen->PressApply();
+
+			ASSERT_THAT(IsFalse(IsHidden(Screen->GetConfirmPanelForTests())));
+			ASSERT_THAT(IsTrue(Screen->GetDesiredFocusTarget() == Screen->GetKeepButtonForTests()));
+			ASSERT_THAT(IsTrue(Screen->GetConfirmTextForTests()->GetText().ToString().Contains(TEXT("15"))));
+			// The confirm takes Apply's place.
+			ASSERT_THAT(IsTrue(IsHidden(Screen->GetApplyButtonForTests())));
+		}
+
+		TEST_METHOD(TheRowsAreDisabledDuringTheConfirm)
+		{
+			ASSERT_THAT(IsTrue(OpenAndApply()));
+
+			ASSERT_THAT(IsFalse(Screen->GetRowListForTests()->GetIsEnabled()));
+		}
+
+		TEST_METHOD(KeepConfirmsAndEndsTheConfirm)
+		{
+			ASSERT_THAT(IsTrue(OpenAndApply()));
+
+			Screen->PressKeep();
+
+			ASSERT_THAT(IsFalse(Screen->IsConfirmingDisplay()));
+			ASSERT_THAT(IsTrue(IsHidden(Screen->GetConfirmPanelForTests())));
+			ASSERT_THAT(IsTrue(Screen->GetRowListForTests()->GetIsEnabled()));
+			ASSERT_THAT(IsFalse(Settings->HasUnkeptDisplay()));
+			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::Windowed));
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 1));
+			ASSERT_THAT(IsFalse(Screen->HasPendingDisplay()));
+			// Kept in memory only: the file is written when the screen closes.
+			ASSERT_THAT(IsTrue(Settings->SaveCount == 0));
+		}
+
+		TEST_METHOD(RevertGoesBack)
+		{
+			ASSERT_THAT(IsTrue(OpenAndApply()));
+
+			Screen->PressRevert();
+
+			ASSERT_THAT(IsFalse(Screen->IsConfirmingDisplay()));
+			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 2));
+			// The rows show the applied values again.
+			ASSERT_THAT(IsTrue(GetRow(EVestigeSettingRowId::WindowMode)->GetSelected() == 1));
+			ASSERT_THAT(IsFalse(Screen->HasPendingDisplay()));
+		}
+
+		TEST_METHOD(BackAndCloseRevertDuringTheConfirmAndTheScreenStaysOpen)
+		{
+			ASSERT_THAT(IsTrue(OpenAndApply()));
+
+			// Escape, Menu and B all arrive as PressClose.
+			Screen->PressClose();
+
+			ASSERT_THAT(IsTrue(Screen->IsActivated()));
+			ASSERT_THAT(IsFalse(Screen->IsConfirmingDisplay()));
+			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			ASSERT_THAT(IsTrue(Settings->SaveCount == 0));
+		}
+
+		TEST_METHOD(TheCountdownRevertsAtZero)
+		{
+			ASSERT_THAT(IsTrue(OpenAndApply()));
+
+			Screen->CountDownConfirmForTests();
+			ASSERT_THAT(IsTrue(Screen->GetConfirmTextForTests()->GetText().ToString().Contains(TEXT("14"))));
+			for (int32 Second = 2; Second < VestigeSettings::DisplayConfirmSeconds; ++Second)
+			{
+				Screen->CountDownConfirmForTests();
+			}
+			ASSERT_THAT(IsTrue(Screen->IsConfirmingDisplay()));
+			ASSERT_THAT(IsTrue(Screen->GetConfirmTextForTests()->GetText().ToString().Contains(TEXT("1 s"))));
+
+			Screen->CountDownConfirmForTests();
+
+			ASSERT_THAT(IsFalse(Screen->IsConfirmingDisplay()));
+			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			ASSERT_THAT(IsTrue(Screen->IsActivated()));
+		}
+
+		TEST_METHOD(ClosingWithAChangePendingDiscardsIt)
+		{
+			ASSERT_THAT(IsTrue(Open()));
+			StepToWindowed();
+			ASSERT_THAT(IsTrue(Screen->HasPendingDisplay()));
+
+			Screen->DeactivateWidget();
+
+			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			ASSERT_THAT(IsTrue(Settings->DisplayApplyCount == 0));
+			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
+
+			// Opened again, the rows show the applied values.
+			ASSERT_THAT(IsTrue(Open()));
+			ASSERT_THAT(IsFalse(Screen->HasPendingDisplay()));
+			ASSERT_THAT(IsTrue(GetRow(EVestigeSettingRowId::WindowMode)->GetSelected() == 1));
+		}
+
+		TEST_METHOD(ClosingDuringTheConfirmRevertsBeforeSaving)
+		{
+			ASSERT_THAT(IsTrue(OpenAndApply()));
+
+			Screen->DeactivateWidget();
+
+			// Apply, revert (a second apply), then the save: the file never holds an unconfirmed mode.
+			ASSERT_THAT(IsTrue(Settings->CallOrder.Num() == 3));
+			ASSERT_THAT(IsTrue(Settings->CallOrder[0] == TEXT("Display")));
+			ASSERT_THAT(IsTrue(Settings->CallOrder[1] == TEXT("Display")));
+			ASSERT_THAT(IsTrue(Settings->CallOrder[2] == TEXT("Save")));
+			ASSERT_THAT(IsTrue(Settings->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+			ASSERT_THAT(IsFalse(Settings->HasUnkeptDisplay()));
+		}
+
+		TEST_METHOD(TheButtonsHaveLabels)
+		{
+			ASSERT_THAT(IsTrue(Open()));
+
+			ASSERT_THAT(AreEqual(Screen->GetApplyButtonForTests()->GetLabel().ToString(), FString(TEXT("Apply"))));
+			ASSERT_THAT(AreEqual(Screen->GetKeepButtonForTests()->GetLabel().ToString(), FString(TEXT("Keep"))));
+			ASSERT_THAT(AreEqual(Screen->GetRevertButtonForTests()->GetLabel().ToString(), FString(TEXT("Revert"))));
 		}
 
 		TEST_METHOD(TheHintNamesTheKeys)
 		{
 			const FText Escape = VestigeKeyHints::GetKeyName(EKeys::Escape);
 			const FText B = VestigeKeyHints::GetKeyName(EKeys::Gamepad_FaceButton_Right);
+			const FText F = VestigeKeyHints::GetKeyName(EKeys::F);
+			const FText X = VestigeKeyHints::GetKeyName(EKeys::Gamepad_FaceButton_Left);
+			const FVestigeSettingsHintKeys Keys{Escape, B, F};
+			const EVestigeHintDevice Keyboard = EVestigeHintDevice::KeyboardAndMouse;
+			const EVestigeHintDevice Pad = EVestigeHintDevice::Gamepad;
 
-			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(EVestigeHintDevice::KeyboardAndMouse, Escape, B).ToString(),
+			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(Keyboard, EVestigeSettingsHint::Browsing, Keys).ToString(),
 				FString::Printf(TEXT("Arrows Change   %s Close"), *Escape.ToString())));
-			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(EVestigeHintDevice::Gamepad, Escape, B).ToString(),
+			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(Pad, EVestigeSettingsHint::Browsing, Keys).ToString(),
 				FString::Printf(TEXT("D-pad Change   %s Close"), *B.ToString())));
+			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(Keyboard, EVestigeSettingsHint::Pending, Keys).ToString(),
+				FString::Printf(TEXT("Arrows Change   %s Apply   %s Close"), *F.ToString(), *Escape.ToString())));
+			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(Pad, EVestigeSettingsHint::Pending, {Escape, B, X}).ToString(),
+				FString::Printf(TEXT("D-pad Change   %s Apply   %s Close"), *X.ToString(), *B.ToString())));
+			const FText Enter = VestigeKeyHints::GetKeyName(EKeys::Enter);
+			const FText A = VestigeKeyHints::GetKeyName(EKeys::Gamepad_FaceButton_Bottom);
+			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(Keyboard, EVestigeSettingsHint::Confirming, {Escape, B, F, Enter}).ToString(),
+				FString::Printf(TEXT("%s Keep   %s Revert"), *Enter.ToString(), *Escape.ToString())));
+			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(Pad, EVestigeSettingsHint::Confirming, {Escape, B, F, A}).ToString(),
+				FString::Printf(TEXT("%s Keep   %s Revert"), *A.ToString(), *B.ToString())));
 
-			// The screen reads the keys from its own context, so a remap shows.
+			// The screen reads the keys from its own context, so a remap shows, and follows the state.
 			ASSERT_THAT(IsTrue(Open()));
 			ASSERT_THAT(
 				AreEqual(Screen->GetHintTextForTests().ToString(), FString::Printf(TEXT("Arrows Change   %s Close"), *Escape.ToString())));
 
-			Screen->SetDeviceForTests(EVestigeHintDevice::Gamepad);
-			ASSERT_THAT(
-				AreEqual(Screen->GetHintTextForTests().ToString(), FString::Printf(TEXT("D-pad Change   %s Close"), *B.ToString())));
+			StepToWindowed();
+			ASSERT_THAT(AreEqual(Screen->GetHintTextForTests().ToString(),
+				FString::Printf(TEXT("Arrows Change   %s Apply   %s Close"), *F.ToString(), *Escape.ToString())));
+
+			Screen->SetDeviceForTests(Pad);
+			ASSERT_THAT(AreEqual(Screen->GetHintTextForTests().ToString(),
+				FString::Printf(TEXT("D-pad Change   %s Apply   %s Close"), *X.ToString(), *B.ToString())));
+
+			Screen->PressApply();
+			ASSERT_THAT(AreEqual(Screen->GetHintTextForTests().ToString(), FString::Printf(TEXT("A Keep   %s Revert"), *B.ToString())));
 		}
 
 		// ---- The HUD ----
