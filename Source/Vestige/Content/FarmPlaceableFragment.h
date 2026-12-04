@@ -9,7 +9,7 @@
 
 class UStaticMesh;
 
-/** The loaded mesh and optional coverage of a one-tile placeable item. */
+/** The loaded mesh, optional coverage and dawn watering of a one-tile placeable item. */
 UCLASS()
 class UFarmPlaceableFragment : public UVestigeItemFragment
 {
@@ -25,6 +25,7 @@ public:
 
 	UStaticMesh* GetLoadedMesh() const;
 	int32 GetCoverageRadius() const { return FMath::Clamp(CoverageRadius, 0, MaxCoverageRadius); }
+	bool WatersAtDawn() const { return bWatersAtDawn; }
 
 	/** The simple body must fit the footprint and reach above the soil clearance. Empty if unusable. */
 	TOptional<FBox> GetSimpleCollisionBounds() const;
@@ -38,7 +39,11 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Farming|Placement", meta = (AllowPrivateAccess = "true", AssetBundles = "Visuals"))
 	TSoftObjectPtr<UStaticMesh> PlacedMesh;
 
-	/** The number of neighboring tiles to preview in every direction. Zero shows only the footprint. */
+	/** The number of neighboring tiles to preview in every direction and to water if enabled. */
 	UPROPERTY(EditDefaultsOnly, Category = "Farming|Placement", meta = (AllowPrivateAccess = "true", ClampMin = 0, ClampMax = 2))
 	int32 CoverageRadius = 0;
+
+	/** Spend one unit of the shared clean water per eligible tile in coverage at dawn. */
+	UPROPERTY(EditDefaultsOnly, Category = "Farming|Placement", meta = (AllowPrivateAccess = "true"))
+	bool bWatersAtDawn = false;
 };

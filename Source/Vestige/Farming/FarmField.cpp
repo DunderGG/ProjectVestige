@@ -92,6 +92,35 @@ bool UFarmField::Water(const FIntPoint& Coordinates)
 			});
 }
 
+void UFarmField::WaterTiles(TConstArrayView<FIntPoint> Coordinates, TFunctionRef<int32(int32)> DrawWater)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmField::WaterTiles);
+
+	TArray<int32> Eligible;
+	for (const FIntPoint& Coordinate : Coordinates)
+	{
+		const int32 Index = ToIndex(Coordinate);
+		if (Index != INDEX_NONE && !IsOccupied(Coordinate) && Tiles[Index].CanAddWater(WaterRules.MaxLevel))
+		{
+			Eligible.Add(Index);
+		}
+	}
+	if (Eligible.IsEmpty())
+	{
+		return;
+	}
+
+	const int32 Drawn = FMath::Clamp(DrawWater(Eligible.Num()), 0, Eligible.Num());
+	for (int32 Index = 0; Index < Drawn; ++Index)
+	{
+		Tiles[Eligible[Index]].AddWater(WaterRules.StepsPerWatering, WaterRules.MaxLevel);
+	}
+	if (Drawn > 0)
+	{
+		OnTilesChanged.Broadcast();
+	}
+}
+
 bool UFarmField::Harvest(const FIntPoint& Coordinates)
 {
 	return ChangeTile(Coordinates,
