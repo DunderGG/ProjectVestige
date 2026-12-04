@@ -60,7 +60,7 @@ Escape (gamepad Menu) opens a settings screen with four volumes, graphics qualit
 
 Select a sprinkler in the hotbar to preview its tile and coverage. E or gamepad X places it. See the commit "Add persistent placement on the farm grid". **For the milestone 2 play-test.**
 
-- [ ] **Preview and controls** (why a person: readability at the game camera and input on a physical controller). In a test session in `L_Farm`, enter `AddItem Base.Sprinkler 2` in the console. Select a sprinkler and aim at an empty tile, a tile at the field edge, and an occupied tile after placing one. Check that the ghost, the coverage outline and the blocked mark are easy to tell apart by day and at night. Try with a gamepad and judge whether aiming and pressing X to place feel consistent with using a tool.
+- [x] **Preview and controls** (why a person: readability at the game camera and input on a physical controller). In a test session in `L_Farm`, enter `AddItem Base.Sprinkler 2` in the console. Select a sprinkler and aim at an empty tile, a tile at the field edge, and an occupied tile after placing one. Check that the ghost, the coverage outline and the blocked mark are easy to tell apart by day and at night. Try with a gamepad and judge whether aiming and pressing X to place feel consistent with using a tool.
 
 ## 3. Smoke test
 
