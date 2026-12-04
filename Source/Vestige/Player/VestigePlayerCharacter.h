@@ -13,6 +13,7 @@ class UAbilitySystemComponent;
 class UEnhancedInputComponent;
 class UEnhancedInputLocalPlayerSubsystem;
 class UFarmingComponent;
+class UFarmPlacementComponent;
 class UFarmTargetingComponent;
 class UVestigeInputConfig;
 class UVestigeInventoryComponent;
@@ -149,6 +150,9 @@ private:
 	/** Binds each action of the input config, found by its tag, to the call that owns it. Logs an error without a config. */
 	void BindNativeActions(UEnhancedInputComponent& EnhancedInput);
 
+	/** Sends the use press to placement or farming according to the current item. */
+	void BeginUsingItem();
+
 	/** Adds or removes every context in MappingContexts on the local player's Enhanced Input. Without one, does nothing. */
 	void AddMappingContexts();
 	void RemoveMappingContexts();
@@ -192,6 +196,9 @@ private:
 	/** The tile the farmer aims at, which movement input steers. */
 	UPROPERTY(VisibleAnywhere, Category = "Farming")
 	TObjectPtr<UFarmTargetingComponent> Targeting;
+
+	UPROPERTY(VisibleAnywhere, Category = "Farming")
+	TObjectPtr<UFarmPlacementComponent> Placement;
 
 	UPROPERTY(VisibleAnywhere, Category = "Interaction")
 	TObjectPtr<UVestigeInteractionComponent> Interaction;

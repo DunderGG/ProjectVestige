@@ -16,6 +16,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "EnhancedPlayerInput.h"
 #include "Farming/FarmingComponent.h"
+#include "Farming/FarmPlacementComponent.h"
 #include "Farming/FarmTargetHighlightComponent.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "GameFramework/Controller.h"
@@ -52,6 +53,7 @@ AVestigePlayerCharacter::AVestigePlayerCharacter(const FObjectInitializer& Objec
 
 	Farming = CreateDefaultSubobject<UFarmingComponent>(TEXT("Farming"));
 	Targeting = CreateDefaultSubobject<UFarmTargetingComponent>(TEXT("Targeting"));
+	Placement = CreateDefaultSubobject<UFarmPlacementComponent>(TEXT("Placement"));
 	Interaction = CreateDefaultSubobject<UVestigeInteractionComponent>(TEXT("Interaction"));
 	TargetHighlight = CreateDefaultSubobject<UFarmTargetHighlightComponent>(TEXT("TargetHighlight"));
 	TargetHighlight->SetupAttachment(GetRootComponent());
@@ -116,10 +118,10 @@ void AVestigePlayerCharacter::BindNativeActions(UEnhancedInputComponent& Enhance
 		return;
 	}
 
-	// Holding the key repeats the use, so walking along a row works it.
+	// A placeable uses one press; farm tools can keep working along a row while the key is held.
 	if (const UInputAction* UseToolAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_UseTool, true))
 	{
-		EnhancedInput.BindAction(UseToolAction, ETriggerEvent::Started, Farming.Get(), &UFarmingComponent::StartUsingTool);
+		EnhancedInput.BindAction(UseToolAction, ETriggerEvent::Started, this, &AVestigePlayerCharacter::BeginUsingItem);
 		EnhancedInput.BindAction(UseToolAction, ETriggerEvent::Completed, Farming.Get(), &UFarmingComponent::StopUsingTool);
 	}
 	if (const UInputAction* InteractAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_Interact, true))
@@ -148,6 +150,14 @@ void AVestigePlayerCharacter::BindNativeActions(UEnhancedInputComponent& Enhance
 	{
 		EnhancedInput.BindAction(
 			PreviousAction, ETriggerEvent::Started, this, &AVestigePlayerCharacter::StepHotbarSlot, FarmerInput::PreviousSlot);
+	}
+}
+
+void AVestigePlayerCharacter::BeginUsingItem()
+{
+	if (!Placement->UsePlaceableInHand())
+	{
+		Farming->StartUsingTool();
 	}
 }
 

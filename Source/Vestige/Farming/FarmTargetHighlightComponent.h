@@ -7,13 +7,16 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "FarmTargetHighlightComponent.generated.h"
 
+class UFarmPlacementComponent;
 class UFarmTargetingComponent;
 class UMaterialInterface;
+class UMaterialInstanceDynamic;
+class UStaticMesh;
+class UStaticMeshComponent;
 
 /**
- * Draws a frame around the tile the farmer is facing. Presentation only: it follows its owner's
- * UFarmTargetingComponent::OnTargetTileChanged and never ticks. Unlike debug drawing, it shows in shipping builds.
- * The frame is four thin bars of one instanced mesh, placed in the tile's own space so it scales with the grid.
+ * Draws the targeted tile and the selected placeable's ghost and coverage. It follows targeting and
+ * placement events, using instanced bars in the tile's own space so the outline scales with the grid.
  */
 UCLASS(ClassGroup = (Farming), meta = (BlueprintSpawnableComponent))
 class UFarmTargetHighlightComponent : public UInstancedStaticMeshComponent
@@ -31,14 +34,16 @@ private:
 	/** Puts HighlightMaterial, tinted with HighlightColor, on the frame. Warns when no material is set. */
 	void ApplyHighlightMaterial();
 
-	/** Adds the four bars of the frame, around a tile of AFarmGrid::UnscaledTileSize. */
-	void BuildFrame();
+	void BuildFrame(const FVector2D& Min, const FVector2D& Max, float Width);
+	void BuildBlockedMark();
+	void CreateGhost();
+	void UpdateFrame(bool bBlocked, const FIntRect& Coverage);
+	void SetGhostMesh(UStaticMesh* PreviewMesh, const FTransform& TileTransform);
 
-	/**
-	 * Moves the frame onto the tile at Tile in the targeting component's grid, or hides it when Tile is unset. Bound to
-	 * UFarmTargetingComponent::OnTargetTileChanged.
-	 */
+	/** Follows ordinary targeting. Placement already follows its target through the preview event. */
+	void ShowTarget(const TOptional<FIntPoint>& Tile);
 	void ShowOn(const TOptional<FIntPoint>& Tile);
+	void RefreshPlacement();
 
 	/**
 	 * Material for the frame: unlit, so the frame stays visible at night, with a vector parameter called Color.
@@ -62,4 +67,14 @@ private:
 
 	UPROPERTY()
 	TWeakObjectPtr<UFarmTargetingComponent> Targeting;
+
+	TWeakObjectPtr<UFarmPlacementComponent> Placement;
+	FIntRect ShownCoverage;
+	bool bShowingBlockedMark = false;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> PlacementGhost;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> GhostMaterial;
 };

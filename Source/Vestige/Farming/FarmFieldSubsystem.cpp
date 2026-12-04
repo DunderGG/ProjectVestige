@@ -5,7 +5,9 @@
 
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "Content/FarmCropData.h"
+#include "Content/FarmPlaceableFragment.h"
 #include "Content/VestigeContentCatalog.h"
+#include "Content/VestigeItemData.h"
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "Core/VestigeSaveRegistry.h"
 #include "Engine/GameInstance.h"
@@ -137,6 +139,7 @@ TArray<FFarmFieldSaveData> UFarmFieldSubsystem::GetSaveData() const
 		Data.FieldId = Pair.Key;
 		Data.Size = Pair.Value->GetSize();
 		Data.Tiles = Pair.Value->GetTilesSaveData();
+		Data.Placements = Pair.Value->GetPlacementsSaveData();
 	}
 	return SavedFields;
 }
@@ -153,6 +156,14 @@ int32 UFarmFieldSubsystem::RestoreFromSaveData(
 			Field = &AddField(Data.FieldId, Data.Size);
 		}
 		SkippedCount += Field->RestoreTilesFromSaveData(Data.Tiles, Crops);
+		SkippedCount += Field->RestorePlacements(Data.Placements,
+			[this](FName ItemId)
+			{
+				const UVestigeItemData* Item =
+					Catalog ? Catalog->Find<UVestigeItemData>(FPrimaryAssetId(UVestigeItemData::AssetType, ItemId)) : nullptr;
+				const UFarmPlaceableFragment* Definition = Item ? Item->FindFragment<UFarmPlaceableFragment>() : nullptr;
+				return Definition && Definition->GetSimpleCollisionBounds().IsSet();
+			});
 	}
 	return SkippedCount;
 }

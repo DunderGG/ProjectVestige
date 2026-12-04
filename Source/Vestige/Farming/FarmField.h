@@ -11,10 +11,13 @@
 #include "FarmField.generated.h"
 
 class UFarmCropData;
+struct FFarmPlacedObjectSaveData;
 struct FVestigeCalendar;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnFarmFieldTileChanged, const FIntPoint& /* Coordinates */);
 DECLARE_MULTICAST_DELEGATE(FOnFarmFieldTilesChanged);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnFarmObjectPlaced, const FIntPoint& /* Coordinates */);
+DECLARE_MULTICAST_DELEGATE(FOnFarmPlacementsReset);
 
 /**
  * One field's tiles as data: a rectangle of FFarmTileState, row by row, and the farming actions on them by grid
@@ -49,6 +52,20 @@ public:
 
 	/** The tile at Coordinates, or nullptr if they are outside the field. */
 	const FFarmTileState* GetTile(const FIntPoint& Coordinates) const;
+
+	/** A grass or empty tilled tile with no object can receive one. */
+	bool CanPlaceObject(const FIntPoint& Coordinates) const;
+	bool IsOccupied(const FIntPoint& Coordinates) const { return Placements.Contains(Coordinates); }
+	const TMap<FIntPoint, FName>& GetPlacements() const { return Placements; }
+
+	/** Commits occupancy and consumes the carried item as one operation. Returns false when either step is refused. */
+	bool PlaceObject(const FIntPoint& Coordinates, FName ItemId, TFunctionRef<bool()> Consume);
+
+	/** Save rows in tile order. */
+	TArray<FFarmPlacedObjectSaveData> GetPlacementsSaveData() const;
+
+	/** Replaces placements after restoring the soil and crops. Returns how many rows were skipped. */
+	int32 RestorePlacements(TConstArrayView<FFarmPlacedObjectSaveData> SavedPlacements, TFunctionRef<bool(FName)> IsUsableItem);
 
 	// The farming actions follow FFarmTileState's rules, documented there. Each returns false when it changes nothing (or the
 	// coordinates are outside the field), and broadcasts OnTileChanged when it changes the tile.
@@ -109,6 +126,12 @@ public:
 	/** Broadcast when many tiles may have changed at once: a new day, a restore, a resize. */
 	FOnFarmFieldTilesChanged OnTilesChanged;
 
+	/** Broadcast after the item is consumed. */
+	FOnFarmObjectPlaced OnObjectPlaced;
+
+	/** A bulk restore or resize may change several placements. */
+	FOnFarmPlacementsReset OnPlacementsReset;
+
 private:
 	/** The index of Coordinates in Tiles, or INDEX_NONE outside the field. */
 	int32 ToIndex(const FIntPoint& Coordinates) const;
@@ -137,4 +160,7 @@ private:
 	/** Size.X * Size.Y tiles, row by row. A property, so the crops planted in them stay loaded with the field. */
 	UPROPERTY(VisibleInstanceOnly, Category = "Farming")
 	TArray<FFarmTileState> Tiles;
+
+	/** One row per occupied coordinate, independent of the map view. */
+	TMap<FIntPoint, FName> Placements;
 };

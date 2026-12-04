@@ -11,8 +11,7 @@ namespace VestigeGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Data_StaminaDrain, "Vestige.Data.StaminaDrain", "The stamina each application of a drain takes, set by the caller.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_StaminaRefill, "Vestige.Data.StaminaRefill", "The stamina a refill sets, set by the caller.");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
-		GameplayCue_Farm_Till, "GameplayCue.Farm.Till", "Cosmetic sound and effects for a successful till.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(GameplayCue_Farm_Till, "GameplayCue.Farm.Till", "Cosmetic sound and effects for a successful till.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(GameplayCue_Farm_Plant, "GameplayCue.Farm.Plant", "Cosmetic sound and effects for planting a seed.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		GameplayCue_Farm_Water, "GameplayCue.Farm.Water", "Cosmetic sound and effects for a successful watering.");
@@ -30,6 +29,12 @@ namespace VestigeGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Feedback_Tool_NothingInHand, "Vestige.Feedback.Tool.NothingInHand", "Feedback: nothing in hand can be used.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Farm_CantTill, "Vestige.Feedback.Farm.CantTill", "Feedback: only grass can be tilled.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Farm_PlacementNoTarget, "Vestige.Feedback.Farm.Placement.NoTarget",
+		"Feedback: the player is not facing a placement tile.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		Feedback_Farm_PlacementBlocked, "Vestige.Feedback.Farm.Placement.Blocked", "Feedback: the tile cannot accept the item.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		Feedback_Farm_TileOccupied, "Vestige.Feedback.Farm.TileOccupied", "Feedback: a placed object prevents using a tool on the tile.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Feedback_Farm_NothingToPlant, "Vestige.Feedback.Farm.NothingToPlant", "Feedback: no seed in hand to plant.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Farm_CantPlant, "Vestige.Feedback.Farm.CantPlant", "Feedback: seeds need empty tilled soil.");

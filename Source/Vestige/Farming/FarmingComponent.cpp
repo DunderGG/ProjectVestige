@@ -8,6 +8,7 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Content/FarmCropData.h"
+#include "Content/FarmPlaceableFragment.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
 #include "Content/VestigeToolData.h"
@@ -103,6 +104,12 @@ void UFarmingComponent::FollowInventory()
 
 void UFarmingComponent::RefreshToolInHand()
 {
+	const UVestigeInventoryComponent* OwnerInventory = Inventory.Get();
+	const UVestigeItemData* Item = OwnerInventory ? OwnerInventory->GetItemInHand() : nullptr;
+	if (Item && Item->FindFragment<UFarmPlaceableFragment>())
+	{
+		StopUsingTool();
+	}
 	const UVestigeToolData* Tool = GetCurrentTool();
 	UpdateGrantedTool();
 	if (Tool != BroadcastTool.Get())

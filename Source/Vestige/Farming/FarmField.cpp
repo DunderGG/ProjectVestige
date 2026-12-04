@@ -6,6 +6,8 @@
 #include "Algo/Count.h"
 #include "Content/FarmCropData.h"
 #include "Content/VestigeCalendar.h"
+#include "Content/VestigeContentData.h"
+#include "Farming/FarmFieldSaveData.h"
 #include "Farming/FarmLog.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 
@@ -18,6 +20,7 @@ void UFarmField::Initialize(
 	Size = FIntPoint(FMath::Max(InSize.X, 1), FMath::Max(InSize.Y, 1));
 	Tiles.Reset();
 	Tiles.SetNum(Size.X * Size.Y);
+	Placements.Reset();
 }
 
 bool UFarmField::Contains(const FIntPoint& Coordinates) const
@@ -36,31 +39,57 @@ const FFarmTileState* UFarmField::GetTile(const FIntPoint& Coordinates) const
 	return Index == INDEX_NONE ? nullptr : &Tiles[Index];
 }
 
+bool UFarmField::CanPlaceObject(const FIntPoint& Coordinates) const
+{
+	const FFarmTileState* Tile = GetTile(Coordinates);
+	return Tile && (Tile->CanTill() || Tile->CanPlant()) && !IsOccupied(Coordinates);
+}
+
+bool UFarmField::PlaceObject(const FIntPoint& Coordinates, FName ItemId, TFunctionRef<bool()> Consume)
+{
+	if (!CanPlaceObject(Coordinates) || !UVestigeContentData::IsWellFormedContentId(ItemId))
+	{
+		return false;
+	}
+	// A listener reacting to the inventory's removal must already see the occupied tile.
+	Placements.Add(Coordinates, ItemId);
+	if (!Consume())
+	{
+		Placements.Remove(Coordinates);
+		return false;
+	}
+	OnObjectPlaced.Broadcast(Coordinates);
+	return true;
+}
+
 bool UFarmField::Till(const FIntPoint& Coordinates)
 {
-	return ChangeTile(Coordinates,
-		[](FFarmTileState& Tile)
-		{
-			return Tile.Till();
-		});
+	return !IsOccupied(Coordinates)
+		&& ChangeTile(Coordinates,
+			[](FFarmTileState& Tile)
+			{
+				return Tile.Till();
+			});
 }
 
 bool UFarmField::Plant(const FIntPoint& Coordinates, const UFarmCropData* Crop)
 {
-	return ChangeTile(Coordinates,
-		[Crop](FFarmTileState& Tile)
-		{
-			return Tile.Plant(Crop);
-		});
+	return !IsOccupied(Coordinates)
+		&& ChangeTile(Coordinates,
+			[Crop](FFarmTileState& Tile)
+			{
+				return Tile.Plant(Crop);
+			});
 }
 
 bool UFarmField::Water(const FIntPoint& Coordinates)
 {
-	return ChangeTile(Coordinates,
-		[this](FFarmTileState& Tile)
-		{
-			return Tile.AddWater(WaterRules.StepsPerWatering, WaterRules.MaxLevel);
-		});
+	return !IsOccupied(Coordinates)
+		&& ChangeTile(Coordinates,
+			[this](FFarmTileState& Tile)
+			{
+				return Tile.AddWater(WaterRules.StepsPerWatering, WaterRules.MaxLevel);
+			});
 }
 
 bool UFarmField::Harvest(const FIntPoint& Coordinates)
@@ -194,6 +223,7 @@ void UFarmField::Resize(const FIntPoint& NewSize)
 
 	const FIntPoint OldSize = Size;
 	TArray<FFarmTileState> OldTiles = MoveTemp(Tiles);
+	TMap<FIntPoint, FName> OldPlacements = MoveTemp(Placements);
 	Initialize(FieldId, NewSize, WaterRules, ContaminationRules);
 	for (int32 Y = 0; Y < FMath::Min(OldSize.Y, Size.Y); ++Y)
 	{
@@ -202,7 +232,56 @@ void UFarmField::Resize(const FIntPoint& NewSize)
 			Tiles[ToIndex(FIntPoint(X, Y))] = OldTiles[Y * OldSize.X + X];
 		}
 	}
+	for (const TPair<FIntPoint, FName>& Placement : OldPlacements)
+	{
+		if (Contains(Placement.Key))
+		{
+			Placements.Add(Placement.Key, Placement.Value);
+		}
+	}
 	OnTilesChanged.Broadcast();
+	OnPlacementsReset.Broadcast();
+}
+
+TArray<FFarmPlacedObjectSaveData> UFarmField::GetPlacementsSaveData() const
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmField::GetPlacementsSaveData);
+	TArray<FFarmPlacedObjectSaveData> SavedPlacements;
+	SavedPlacements.Reserve(Placements.Num());
+	for (const TPair<FIntPoint, FName>& Placement : Placements)
+	{
+		FFarmPlacedObjectSaveData& Data = SavedPlacements.AddDefaulted_GetRef();
+		Data.Coordinates = Placement.Key;
+		Data.ItemId = Placement.Value;
+	}
+	SavedPlacements.Sort(
+		[](const FFarmPlacedObjectSaveData& Left, const FFarmPlacedObjectSaveData& Right)
+		{
+			return Left.Coordinates.Y == Right.Coordinates.Y ? Left.Coordinates.X < Right.Coordinates.X
+															 : Left.Coordinates.Y < Right.Coordinates.Y;
+		});
+	return SavedPlacements;
+}
+
+int32 UFarmField::RestorePlacements(TConstArrayView<FFarmPlacedObjectSaveData> SavedPlacements, TFunctionRef<bool(FName)> IsUsableItem)
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmField::RestorePlacements);
+	Placements.Reset();
+	int32 SkippedCount = 0;
+	for (const FFarmPlacedObjectSaveData& Data : SavedPlacements)
+	{
+		if (!CanPlaceObject(Data.Coordinates) || !IsUsableItem(Data.ItemId))
+		{
+			VESTIGE_LOG(this, LogFarm, Warning,
+				"The save has an invalid placement of {ItemId} at {Tile} on field {FieldId}, so it was skipped.", Data.ItemId,
+				Data.Coordinates.ToString(), FieldId);
+			++SkippedCount;
+			continue;
+		}
+		Placements.Add(Data.Coordinates, Data.ItemId);
+	}
+	OnPlacementsReset.Broadcast();
+	return SkippedCount;
 }
 
 TArray<FFarmTileSaveData> UFarmField::GetTilesSaveData() const
