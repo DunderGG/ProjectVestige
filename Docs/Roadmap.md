@@ -302,6 +302,9 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 - [ ] Machines that draw charge and stop when it runs out
 - [ ] Land health for each map, raised by healthy farming and lowered by pollution
 - [ ] The haze: thinner with healthy land, giving more solar power and a brighter sky
+   - How it shows (@DunderGG's idea, 2026-12-04, [Systems.md, section 29](Systems/29-Lighting.md), the sky atmosphere): the farm's haze follows its land health, not tile contamination alone (bare, cleaned soil still counts as unhealthy). Three values move together so the player sees it from the game camera: the sky atmosphere's Mie scattering (about 0.012 at the worst to about 0.005 healed), the height fog's density, and a little colour saturation. It steps once each morning, in steps big enough to notice, and Hob remarks on the air when it clears
+   - One owner writes the haze: weather (dust storms) and land health both raise it, so one owner combines them and is the only writer of the Mie, fog and saturation values; the architect names it (the sky lighting or a weather owner). Lane C, after land health exists
+   - Exposure's EV100 range is set from noon's brightness, so the off-screen stills check the dirtiest and the cleanest sky against the night's darkness
 - [ ] An easy-to-read land health meter
 - [ ] "Dirty" shortcuts (dirty water, polluting machines) that are faster now and costlier later
 
