@@ -35,9 +35,19 @@ private:
 	void ScheduleMusic(const UVestigeClockSubsystem& WorldClock);
 	void PlayMusic();
 	void StopMusic();
+	void FadeOutMusic();
+	void CancelPendingStart();
 
 	UPROPERTY(EditInstanceOnly, Category = "Music")
 	TObjectPtr<USoundWave> MorningMusic;
+
+	/** Seconds the cue takes to reach full volume when it starts. */
+	UPROPERTY(EditAnywhere, Category = "Music", meta = (ClampMin = "0", Units = "s"))
+	float FadeInSeconds = 3.f;
+
+	/** Seconds the cue takes to fade out when dusk cuts a playing cue short. */
+	UPROPERTY(EditAnywhere, Category = "Music", meta = (ClampMin = "0", Units = "s"))
+	float FadeOutSeconds = 4.f;
 
 	UPROPERTY()
 	TObjectPtr<UAudioComponent> MusicAudio;

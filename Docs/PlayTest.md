@@ -42,6 +42,12 @@ The approved Farm sketch plays during eligible mornings in `L_Farm`, in the comm
 
 - [ ] **Music over morning chores** (why a person: timing and volume in the farm mix are a listening judgment). Sleep at the bed and listen as you go out to till or water. Check that the music entrance feels natural after the wake-up sounds and that the tools and outdoor ambience are easy to hear. Listen on a few mornings to see whether the recurring tune still feels welcome.
 
+### Farm music fades, 2026-12-04
+
+The Farm morning music now fades in over 3 seconds, and out over 4 at dusk, in the commit "Fade the Farm morning music in and out". **For the milestone 2 play-test.** The rules (the fade lengths on the placed actor, a fade instead of a cut at dusk) are automated tests; no test can hear the fade itself.
+
+- [ ] **The music's entrance** (why a person: whether a fade sounds natural is a listening judgment). Sleep at the bed and listen to the music start a few seconds after waking. Check that it rises in gently rather than starting at full volume, and that 3 seconds feels neither abrupt nor sluggish. If it doesn't, the length is `Fade In Seconds` on the `VestigeFarmMusic` actor in `L_Farm` (Details > Music).
+
 ### Hob's first voiced lines, 2026-12-02
 
 Six of Hob's short texts now play as voice with their usual text (box or caption), in the commit "Voice Hob's first barks and greetings". **For the milestone 2 play-test.** The rules (which clip, stopping, loading, the clip fitting its caption, the recorded words matching the text) are automated tests; only how it sounds is left.
