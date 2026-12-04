@@ -372,6 +372,8 @@ When working nearby:
 - [x] A simple way to buy seeds, with one cheap basic seed always for sale
   - Done 2026-11-22: three seed dispensers beside the shipping bin sell turnip, potato and cabbage seeds (10, 20, 40), one per press, from `DA_Shop_Farm` ([section 26](Systems/26-Shops.md)); stand-in cubes until the real mesh
 - [x] Place one-tile objects on the farm grid (2026-12-04). The sprinkler is the first placeable. Its preview shows the selected tile and coverage, and the placement persists in the farm save. See the [placement guide](Systems/16-PlacingAndBuilding.md).
+- [x] A sprinkler that waters nearby tiles each morning from the farm's water store
+   - Provisional tuning on 2026-12-04. It costs 500 coins at the farm shop and waters the eight neighboring tiles in a 3 by 3 square. See [GameDesign.md, section 9](GameDesign.md#economy) and the [milestone play-test](PlayTest.md#sprinkler-2026-12-04).
 
 ### 4.6 Interface and input
 

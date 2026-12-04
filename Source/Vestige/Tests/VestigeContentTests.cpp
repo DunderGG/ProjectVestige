@@ -190,10 +190,10 @@ namespace VestigeContentTests
 		}
 
 		/**
-		 * The slice's one shop sells the three spring seeds and the cleaning crop's at GameDesign.md's prices, in the order a
-		 * shop screen shows them.
+		 * The slice's one shop sells four seeds and the sprinkler at GameDesign.md's prices, in the order a shop screen
+		 * shows them.
 		 */
-		TEST_METHOD(TheFarmShopSellsTheFourSeedsAtTheirPrices)
+		TEST_METHOD(TheFarmShopSellsTheFourSeedsAndTheSprinklerAtTheirPrices)
 		{
 			Spawner.InitializeGameSubsystems();
 			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
@@ -202,7 +202,7 @@ namespace VestigeContentTests
 			ASSERT_THAT(IsNotNull(Shop));
 
 			const TPair<const TCHAR*, int32> Expected[] = {{TEXT("Base.TurnipSeeds"), 10}, {TEXT("Base.PotatoSeeds"), 20},
-				{TEXT("Base.CabbageSeeds"), 40}, {TEXT("Base.CleanupCropSeeds"), 15}};
+				{TEXT("Base.CabbageSeeds"), 40}, {TEXT("Base.CleanupCropSeeds"), 15}, {TEXT("Base.Sprinkler"), 500}};
 			const int32 ExpectedCount = UE_ARRAY_COUNT(Expected);
 			const TArray<FVestigeShopOffer>& Offers = Shop->GetOffers();
 			ASSERT_THAT(AreEqual(Offers.Num(), ExpectedCount));
@@ -218,8 +218,8 @@ namespace VestigeContentTests
 			ASSERT_THAT(IsNull(Shop->FindOffer(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Turnip")))));
 		}
 
-		/** Each dispenser Blueprint names the farm shop and one seed, and has a mesh (the stand-in cube until the art). */
-		TEST_METHOD(TheDispenserBlueprintsOfferTheFourSeeds)
+		/** Each dispenser Blueprint names the farm shop and one item, and has a mesh. */
+		TEST_METHOD(TheDispenserBlueprintsOfferTheFourSeedsAndTheSprinkler)
 		{
 			const FPrimaryAssetId FarmShop(UVestigeShopData::AssetType, TEXT("Base.FarmShop"));
 			const TPair<const TCHAR*, const TCHAR*> Expected[] = {
@@ -227,7 +227,8 @@ namespace VestigeContentTests
 				{TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_PotatoSeeds.BP_ShopDispenser_PotatoSeeds_C"), TEXT("Base.PotatoSeeds")},
 				{TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_CabbageSeeds.BP_ShopDispenser_CabbageSeeds_C"), TEXT("Base.CabbageSeeds")},
 				{TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_CleanupCropSeeds.BP_ShopDispenser_CleanupCropSeeds_C"),
-					TEXT("Base.CleanupCropSeeds")}};
+					TEXT("Base.CleanupCropSeeds")},
+				{TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_Sprinkler.BP_ShopDispenser_Sprinkler_C"), TEXT("Base.Sprinkler")}};
 			for (const TPair<const TCHAR*, const TCHAR*>& Entry : Expected)
 			{
 				const UClass* DispenserClass = LoadClass<AFarmShopDispenser>(nullptr, Entry.Key);

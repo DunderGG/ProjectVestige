@@ -26,12 +26,12 @@ Contents
 
 ## 1. Where we are
 
-- **Done:** milestone 1, the playable prototype, and most of the farming core of milestone 2: crops and the season, planting rules, water and the well, withering, contamination with a mutated crop, selling and the seed shop.
-- **Now:** the rest of milestone 2, the one-season vertical slice. What is left is the caretaker robot, the sprinkler, dirty water, the screens a first-time player needs, and the slice play-test that ends the milestone.
+- **Done:** milestone 1, the playable prototype, and most of the farming core of milestone 2: crops and the season, planting rules, water and the well, withering, contamination with a mutated crop, selling, the seed shop and the sprinkler.
+- **Now:** the rest of milestone 2, the one-season vertical slice. What is left is the caretaker robot, dirty water, the screens a first-time player needs, and the slice play-test that ends the milestone.
 - **Next up**, in order (reviewed 2026-11-24, @DunderGG said yes; the hotbar moved before the sprinkler and the feel pass and the day-one test added on 2026-11-26, from [RoadmapSuggestions.md](RoadmapSuggestions.md) items 1, 2, 16 and 17):
   1. The open play-tests of contamination and the seed shop (the housekeeping quick fixes before them were done on 2026-11-25).
   2. The hotbar and the bag on screen ([4.6](#46-interface-and-input)): done on 2026-11-28, before the sprinkler, so the player buys and places it with an inventory they can see.
-  3. [4.5](#45-automation-and-selling): the sprinkler's morning watering and its seed-shop offer. One-tile farm-grid placement is done.
+  3. [4.5](#45-automation-and-selling): the sprinkler's morning watering and seed-shop offer were implemented on 2026-12-04. The first-season balance check is in the milestone play-test.
   4. Dirty water and its source ([4.2](#42-farming-depth)).
   5. Lay out the home farm ([4.7](#47-starting-and-testing-the-slice)): the farmhouse with the bed inside, the service yard, Hob's spot and the dirty water source, as a blockout, once every slice prop exists. The screenshot art pass's ground dressing comes after it, so it doesn't dress a layout that still moves; its meshes and sky don't wait for it.
   6. What a first-time player needs to see: a dry crop that looks thirsty, the mutated ripe meshes and item descriptions ([4.2](#42-farming-depth)), and the feel pass on the four farming actions ([4.6](#46-interface-and-input)).
@@ -197,8 +197,6 @@ The code changes that the slice's content depends on. Doing them first means add
 
 ### 4.5 Automation and selling
 
-- [ ] A sprinkler that waters nearby tiles each morning from the farm's water store
-   - How the player gets it: recommended in [GameDesign.md, section 15](GameDesign.md#15-open-questions), bought at the seed shop for about 500 coins, repeatable, as a line in `DA_Shop_Farm`. Decide with @DunderGG, with its range (3 by 3 recommended)
 - The seed dispensers' real mesh: moved into the screenshot art pass in [4.6](#46-interface-and-input) (2026-11-25)
 
 ### 4.6 Interface and input

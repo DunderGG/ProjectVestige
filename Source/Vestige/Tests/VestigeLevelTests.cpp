@@ -5,6 +5,8 @@
 
 #include "Characters/VestigeNpcCharacter.h"
 #include "Content/VestigeCharacterData.h"
+#include "Content/VestigeItemData.h"
+#include "Content/VestigeShopData.h"
 #include "CQTest.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -14,6 +16,7 @@
 #include "Engine/World.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmGrid.h"
+#include "Farming/FarmShopDispenser.h"
 #include "Farming/VestigeBed.h"
 #include "GameFramework/PlayerStart.h"
 #include "Materials/Material.h"
@@ -42,6 +45,30 @@ namespace VestigeLevelTests
 	/** What the main map holds, read from the saved level without playing it. */
 	TEST_CLASS(Level, "Vestige")
 	{
+		TEST_METHOD(TheFarmHasOneDispenserForEachSeedAndTheSprinkler)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+			const FPrimaryAssetId FarmShopId(UVestigeShopData::AssetType, TEXT("Base.FarmShop"));
+			TSet<FPrimaryAssetId> Items;
+			int32 DispenserCount = 0;
+			for (const AActor* Actor : Map->PersistentLevel->Actors)
+			{
+				if (const AFarmShopDispenser* Dispenser = Cast<AFarmShopDispenser>(Actor);
+					Dispenser && Dispenser->GetShopId() == FarmShopId)
+				{
+					Items.Add(Dispenser->GetItemId());
+					++DispenserCount;
+				}
+			}
+			ASSERT_THAT(AreEqual(DispenserCount, 5));
+			for (const TCHAR* ItemName : {TEXT("Base.TurnipSeeds"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds"),
+					 TEXT("Base.CleanupCropSeeds"), TEXT("Base.Sprinkler")})
+			{
+				ASSERT_THAT(IsTrue(Items.Contains(FPrimaryAssetId(UVestigeItemData::AssetType, ItemName)), ItemName));
+			}
+		}
+
 		/**
 		 * GameDesign.md, section 15, question 2's recommended bands: on the 8 by 8 field, the two lines of tiles nearest the bed
 		 * clean, the next four lightly and the far two heavily contaminated.
