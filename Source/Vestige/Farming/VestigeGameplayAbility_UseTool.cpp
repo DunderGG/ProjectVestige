@@ -148,9 +148,19 @@ void UVestigeGameplayAbility_UseTool::StartNextUse()
 
 	const UFarmTargetingComponent* TargetingComponent = Targeting.Get();
 	const TOptional<FIntPoint> Target = TargetingComponent ? TargetingComponent->GetTargetTile() : TOptional<FIntPoint>();
-	if (!Target || !GetField())
+	const UFarmField* TargetField = GetField();
+	if (!Target || !TargetField)
 	{
 		if (bFirst && !ReportFeedback({VestigeGameplayTags::Feedback_Tool_NoTarget, {}}))
+		{
+			return;
+		}
+		WaitForTargetOrEnd();
+		return;
+	}
+	if (TargetField->IsOccupied(*Target))
+	{
+		if (bFirst && !ReportFeedback({VestigeGameplayTags::Feedback_Farm_TileOccupied, {}}))
 		{
 			return;
 		}

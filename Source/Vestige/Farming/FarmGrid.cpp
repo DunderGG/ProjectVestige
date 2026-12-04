@@ -11,6 +11,7 @@
 #include "Farming/FarmFieldSubsystem.h"
 #include "Farming/FarmingComponent.h"
 #include "Farming/FarmLog.h"
+#include "Farming/FarmPlacedObjectsComponent.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "Farming/FarmTileState.h"
 
@@ -55,6 +56,7 @@ AFarmGrid::AFarmGrid()
 
 	Meshes = CreateDefaultSubobject<UFarmFieldMeshesComponent>(TEXT("Meshes"));
 	Meshes->SetupAttachment(RootComponent);
+	PlacedObjects = CreateDefaultSubobject<UFarmPlacedObjectsComponent>(TEXT("PlacedObjects"));
 }
 
 void AFarmGrid::OnConstruction(const FTransform& Transform)
@@ -85,6 +87,7 @@ void AFarmGrid::BeginPlay()
 	{
 		Field = &FarmFields->FindOrAddField(FieldId, FIntPoint(Width, Height), StartingContamination);
 		Meshes->ShowField(*Field, TileSize);
+		PlacedObjects->ShowField(*Field);
 	}
 	else
 	{

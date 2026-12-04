@@ -59,6 +59,10 @@ namespace VestigeGameplayTags
 	/** The till ability, on the press: the tile isn't grass. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Farm_CantTill);
 
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Farm_PlacementNoTarget);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Farm_PlacementBlocked);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Farm_TileOccupied);
+
 	/** The plant ability, on the press: no seed is in hand. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Farm_NothingToPlant);
 

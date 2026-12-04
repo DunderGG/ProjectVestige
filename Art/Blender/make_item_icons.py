@@ -12,6 +12,7 @@ item, on a clear background, with a dark outline so the silhouette reads on any 
     tools     the watering can is its exported mesh (Art/Export/SM_WateringCan.fbx); the hoe has no
               mesh yet, so this script models a simple one for its icon only, seen from the side so
               its L shape reads
+    machines  the sprinkler is its exported mesh (Art/Export/SM_Sprinkler.fbx)
     harvests  the crop's exported ripe mesh (Art/Export/SM_Crop_<Crop>_Ripe.fbx); for the potato,
               whose harvest is its tubers, the ripe mesh's tubers gathered into a cluster with the
               first stage's sprout as a sprig
@@ -26,6 +27,7 @@ clean. A rerun gives the same files (no randomness).
 Run from the project folder:
     blender --background --python-exit-code 1 --python Art/Blender/make_item_icons.py
     blender --background --python-exit-code 1 --python Art/Blender/make_item_icons.py -- --preview-dir DIR
+    blender --background --python-exit-code 1 --python Art/Blender/make_item_icons.py -- --item Sprinkler
 --preview-dir also writes the 512 px renders and a contact sheet (every icon at 128 px and at the
 slot's 44 px as the game samples it, on a dark and a light background) into DIR, which must be outside the repository or
 in its git-ignored Saved folder (Saved/AgentWork/<task>/).
@@ -109,7 +111,8 @@ CROPS = ("Turnip", "Potato", "Cabbage", "CleanupCrop")
 # (icon name, item ID, how it is made, its crop, the mesh it uses)
 ICONS = (
     [("Hoe", "Base.Hoe", "hoe", None, None),
-     ("WateringCan", "Base.WateringCan", "mesh", None, "SM_WateringCan")]
+     ("WateringCan", "Base.WateringCan", "mesh", None, "SM_WateringCan"),
+     ("Sprinkler", "Base.Sprinkler", "mesh", None, "SM_Sprinkler")]
     + [(crop + "Seeds", f"Base.{crop}Seeds", "seeds", crop, f"SM_Crop_{crop}_Ripe") for crop in CROPS]
     + [(crop, f"Base.{crop}", "mesh", crop, f"SM_Crop_{crop}_Ripe") for crop in CROPS]
     + [("Mutated" + crop, f"Base.Mutated{crop}", "mutated", crop, f"SM_Crop_{crop}_Ripe")
@@ -125,6 +128,8 @@ def parse_args():
     )
     parser.add_argument("--icon-dir", metavar="DIR", default=DEFAULT_ICON_DIR,
                         help="where the PNG files go (default: Art/Export/Icons)")
+    parser.add_argument("--item", choices=[name for name, *_ in ICONS],
+                        help="render just this item (default: every base item)")
     parser.add_argument("--preview-dir", metavar="DIR", default=None,
                         help="also write the 512 px renders and a contact sheet into DIR (outside the "
                              "repository, or inside its git-ignored Saved folder)")
@@ -544,7 +549,8 @@ def main():
         work_dir = args.preview_dir or bpy.app.tempdir
         os.makedirs(work_dir, exist_ok=True)
         rendered = []
-        for name, item_id, kind, crop, mesh_name in ICONS:
+        icons = [entry for entry in ICONS if args.item is None or entry[0] == args.item]
+        for name, item_id, kind, crop, mesh_name in icons:
             clear_items()
             objects = build_icon(kind, crop, mesh_name)
             frame(cam, objects)

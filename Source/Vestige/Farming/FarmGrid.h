@@ -12,6 +12,7 @@
 class UBoxComponent;
 class UFarmField;
 class UFarmFieldMeshesComponent;
+class UFarmPlacedObjectsComponent;
 struct FFarmTileState;
 
 DECLARE_MULTICAST_DELEGATE(FOnFarmFieldReady);
@@ -150,6 +151,9 @@ private:
 	/** Draws the field with instanced meshes. Its art is set in BP_FarmGrid. */
 	UPROPERTY(VisibleAnywhere, Category = "Farming", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UFarmFieldMeshesComponent> Meshes;
+
+	UPROPERTY(VisibleAnywhere, Category = "Farming")
+	TObjectPtr<UFarmPlacedObjectsComponent> PlacedObjects;
 
 	/** The field shown, from UFarmFieldSubsystem at BeginPlay. It outlives the grid, so EndPlay stops listening to it. */
 	UPROPERTY()

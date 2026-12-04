@@ -7,6 +7,19 @@
 #include "Farming/FarmTileState.h"
 #include "FarmFieldSaveData.generated.h"
 
+/** One placed item's stable ID and its tile. The field owns the record. */
+USTRUCT()
+struct FFarmPlacedObjectSaveData
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FIntPoint Coordinates = FIntPoint::ZeroValue;
+
+	UPROPERTY()
+	FName ItemId;
+};
+
 /**
  * One field in a save: its ID, its size and every tile, as plain values and content IDs. UFarmFieldSubsystem fills one
  * per field and each UFarmField fills its tiles.
@@ -27,6 +40,10 @@ struct FFarmFieldSaveData
 	/** Every tile, found again by its coordinates. */
 	UPROPERTY()
 	TArray<FFarmTileSaveData> Tiles;
+
+	/** Absent in earlier tagged records, which load with no placed objects. */
+	UPROPERTY()
+	TArray<FFarmPlacedObjectSaveData> Placements;
 };
 
 /** UFarmFieldSubsystem's part of a save, under Base.Fields: every field of every map. */

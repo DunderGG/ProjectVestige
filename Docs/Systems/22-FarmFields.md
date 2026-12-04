@@ -25,7 +25,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 
 **Rules:**
 
-- **Tiles are data, not actors.** Nothing spawns an actor or creates a `UObject` per tile. Game code names a tile by its field and its coordinates (column X, row Y) and asks the field to change it. Something on the grid becomes an actor only when it needs to be one, such as a placed sprinkler with behaviour ([section 16](16-PlacingAndBuilding.md)).
+- **Tiles are data, not actors.** Nothing spawns an actor or creates a `UObject` per tile. Game code names a tile by its field and its coordinates (column X, row Y) and asks the field to change it. The field also records sparse object occupancy and a component on the grid projects the placed meshes ([section 16](16-PlacingAndBuilding.md)).
 - **One instanced static mesh component per instance set.** A set is one mesh with one material override (none means the mesh's own materials): tilled soil (dry or wet, one set), each crop growth stage mesh, each stage mesh a withered crop shows with the withered material, and the placeholders (grass among them). The meshes component creates a set's component the first time a tile needs it and keeps it until the grid ends; a set's mesh never changes. A tile whose look changes moves its instance to another set.
 - **Per-tile numbers are per-instance custom data, never a dynamic material.** Every set has the same custom data layout, so a material reads the same index on every mesh:
 

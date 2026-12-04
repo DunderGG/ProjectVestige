@@ -70,7 +70,7 @@ def log_texture_facts(texture):
         '| sRGB', texture.get_editor_property('srgb'))
 
 
-try:
+def main():
     imported = 0
     missing = []
     for asset_path in unreal.EditorAssetLibrary.list_assets(ITEMS):
@@ -95,9 +95,14 @@ try:
         log_texture_facts(texture)
         imported += 1
     log('imported', imported, 'icons; no PNG for:', ', '.join(missing) if missing else 'none')
-except Exception as error:
-    import traceback
-    log('FAILED', error)
-    log(traceback.format_exc())
 
-open(LOG, 'w', encoding='utf-8').write('\n'.join(lines))
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        import traceback
+        log('FAILED', error)
+        log(traceback.format_exc())
+    with open(LOG, 'w', encoding='utf-8') as output:
+        output.write('\n'.join(lines))
