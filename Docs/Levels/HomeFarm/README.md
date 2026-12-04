@@ -1,6 +1,6 @@
 # Home farm layout plan
 
-**Status:** the plan for laying out `/Game/Maps/L_Farm` for the vertical slice (roadmap item in [Roadmap.md, section 4.7](../../Roadmap.md#47-starting-and-testing-the-slice)). Rewritten on 2026-11-25 from the plan of 2026-11-14, which came before the well, the shipping bin, the seed dispensers and the contamination bands.
+**Status:** the plan for laying out `/Game/Maps/L_Farm` for the vertical slice (roadmap item in [Roadmap.md, section 4.7](../../Roadmap.md#47-starting-and-testing-the-slice)). Rewritten on 2026-11-25 from the plan of 2026-11-14, which came before the well, the shipping bin, the seed dispensers and the contamination bands. Extended on 2026-12-04 with the metrics, a coordinate sheet, how the blockout is built and checked, and the art pass that follows it.
 **Map:** work in `L_Farm` itself, not in a copy. Commit the map before starting, so Git is the way back.
 
 ![Top-down plan of the home farm](./HomeFarm.svg)
@@ -30,7 +30,7 @@ Distances are set in walking time, because that is what the player feels. The pl
 |---|---|---|
 | Farmhouse door and the field's west edge | about 1.5 s | 6 to 8 m |
 | Field's east edge and the well | 2 s | 9 m (decided) |
-| Well, shipping bin and dispensers | within a few steps of each other | 2 to 4 m apart |
+| Well, shipping bin and dispensers | within a few steps of each other | 2 to 4 m apart (the dispensers' row counts as one stop) |
 | Farmhouse door and the well, the longest daily walk (straight across the field) | 6 s or less | 30 m or less |
 | Along the walkable farm's long side | 10 s or less | about 50 by 35 m |
 
@@ -38,44 +38,124 @@ Distances are set in walking time, because that is what the player feels. The pl
 - **Routes:** at least 2 m wide, flat, with nothing to snag the capsule (radius 42 cm).
 - **The rest is open yard.** Anything beyond the targets above is breathing room for later buildings and placement, not a destination. Keep it inside the 50 by 35 m; a bigger farm is a later decision, not something to fill now.
 
+## Metrics
+
+The numbers the blockout is built to, read from the code on 2026-12-04. If one changes in the code, the blockout follows it, not the other way round.
+
+| What | Value | Where it comes from |
+|---|---|---|
+| Farmer's capsule | radius 42 cm, half-height 96 cm (1.92 m tall) | `VestigeCharacter.cpp` |
+| Hob's capsule | radius 35 cm, half-height 75 cm (1.5 m tall) | `VestigeNpcCharacter.cpp` |
+| Walking speed | 5 m/s | `MaxWalkSpeed` 500 |
+| Camera arm | 4 m behind the farmer | `TargetArmLength` 400 |
+| Step up | 45 cm at most; use none (the farmhouse floor is level with the ground) | engine default `MaxStepHeight` |
+| Walkable slope | under 44 degrees | engine default walkable floor angle |
+| Tile | 1 m; the grid's location is the field's north-west corner, columns run east (+X) and rows south (+Y) | `AFarmGrid::GetLocalTileCenter` |
+| Doorway | 1.5 m wide, 2.2 m high | room for the farmer and Hob to pass; the camera still pulls in at the wall |
+| Walls | 25 cm thick, 3 m high inside | Lumen's coarse distance field (see the farmhouse) |
+| Grid | blockout sizes and positions in multiples of 50 cm | so the art pass's 50 cm kit fits the blockout |
+
+## Coordinate sheet
+
+Positions in metres from the grid's location (the field's north-west corner), east +X and south +Y. The floor's top is at the grid's Z; characters and the Player Start stand at their capsule's half-height above it (Hob about 80 cm, the farmer about 100 cm), or they spawn in the floor. The build turns them into world positions once it has read the grid's location (build order, step 3). Props that already stand in the service yard keep their world positions; the sheet only says where the rest goes around them.
+
+| Thing | Position | Notes |
+|---|---|---|
+| Field | X 0 to 8, Y 0 to 8 | the anchor, unchanged |
+| Field apron | X -1.5 to 9.5, Y -1.5 to 9.5 | nothing placed in it |
+| Farmhouse, outside | X -13.5 to -7.5, Y 0 to 8 | 6 m east to west, 8 m north to south |
+| Farmhouse door | east wall, centred at Y 4 | 7.5 m to the field's west edge: 1.5 s |
+| Bed | inside, against the north-west corner | leaves at least 5 by 5 m clear |
+| Cryo hatch patch | inside, a clear 2 by 2 m in the south-west corner | reserved floor, nothing built |
+| Window | south wall, 1.2 m wide, sill at 1 m | daylight for the room; no glass needed in the blockout |
+| Hob's spot | X -6, Y 2, facing the Player Start | 2 m north of the door's route, off the apron |
+| Player Start | X -3, Y 11, yaw -90 (facing north, -Y): Hob is then about 18 degrees left of centre and the field's north-west corner about 15 degrees right | the camera then stands at about Y 15, in open yard |
+| Route, door to field | along Y 4, 2 m wide | |
+| Route, field to yard | from the apron's east edge to the yard, 2 m wide, at the well's Y | |
+| Service yard | where it stands today (the well, the bin and the dispensers in a line at world X 1880) | about X 17 relative if the field's east edge is 9 m from the well, as decided |
+| Dirty water source | X 11, Y -3, its long side facing the field | 4.2 m from the field's north-east corner, off the field-to-yard route |
+| Walkable area | X -20 to 30, Y -12 to 23 | 50 by 35 m |
+| Boundary | just outside the walkable area | see the boundary |
+
+The sheet is the plan's best guess at fitting the targets; when the walk measurements below miss a target, move the layout and update the sheet in the same commit.
+
 ## The places
 
 1. **The farmhouse** (west). A blockout box of about 8 by 6 m outside, one room inside, the door facing the field.
-   - **Inside:** the bed and room to turn around: at least 5 by 5 m clear, a ceiling at least 3 m high, and a door at least 1.2 m wide (Hob walks through it on the navigation mesh). Check that the bed's prompt is readable.
+   - **Inside:** the bed and room to turn around: at least 5 by 5 m clear, a ceiling at least 3 m high, and a doorway 1.5 m wide (Hob will walk through it once he has a schedule and navigation). Check that the bed's prompt is readable.
    - **The camera:** walls and roof block the camera channel (basic shapes do by default), so the 4 m spring arm pulls the camera in close behind the player indoors. Judge in Play whether that is too cramped. If it is, make the room bigger first (6 by 6 m); hiding the roof or near walls while the player is inside is new behaviour with an owner, so it becomes a roadmap item for a design, not part of the blockout.
-   - **Walls:** 20 to 30 cm thick and closed at every corner. Lumen here traces only the coarse global distance field (`r.Lumen.TraceMeshSDFs=0` in `DefaultEngine.ini`), so thin walls leak daylight and sky light into the room. Look at it at noon and at midnight.
-   - **Light:** nights are properly dark (@DunderGG's preference), so the room gets one movable point light, its radius kept to the room, shadows off unless the look needs them, always on and with no logic (a light that switches with the time would be a design). Check how it reads under the night exposure, and look at `stat unit` with it on.
+   - **Walls:** 25 cm thick, closed at every corner, and built from segments no longer than about 2 m (one cube stretched to 8 m has a coarse, distorted distance field and leaks more). Lumen here traces only the coarse global distance field (`r.Lumen.TraceMeshSDFs=0` in `DefaultEngine.ini`), so thin walls leak daylight and sky light into the room. Look at it at noon and at midnight, and once with Show > Visualize > Global Distance Field; thicken the blockout walls to 50 cm if it shows gaps.
+   - **Light:** nights are properly dark (@DunderGG's preference), so the room gets one movable point light, its radius kept to the room, shadows on (a shadowless light passes through the walls and lights the yard at night; one shadowed light is within the budget), always on and with no logic (a light that switches with the time would be a design). Check how it reads under the night exposure, and look at `stat unit` with it on.
+   - **Daylight and exposure:** by day the room is lit by the doorway (left open: a door that opens and closes is a new actor with behaviour, so not in the slice) and the one window. Auto-exposure adapts walking in and out, which is what the dark nights rely on, so don't turn it off. If the room still reads black at noon or the yard blows out on the way back, tune it with a Post Process Volume over the interior only, overriding only the exposure's minimum and maximum brightness and its adaptation speeds, which is level content and needs no code. Never override its exposure compensation: `AVestigeSkyLighting` darkens the night through that value, and an interior override would light the room at midnight.
    - **The cryo pod comes later.** Leave a clear patch of floor where a hatch down to it can go; don't build the hatch, a basement or any other room.
 2. **Hob's spot,** beside the farmhouse door, about 2 m off the route, in view from the Player Start. It is where Hob stands when Hob isn't working, placed as `BP_Hob` itself, whose placed rotation is the facing Hob turns back to after a talk (`Vestige.Level.HobStandsOffTheFieldInViewOfTheStart` checks it; a Smart Object comes with Hob's schedule, [Systems/10-Robots.md](../../Systems/10-Robots.md)); where Hob goes during the day is his schedule's job ([Systems/10-Robots.md](../../Systems/10-Robots.md)), not the map's. Leave room for two characters to stand facing each other without blocking the door.
 3. **The field** (centre). Unchanged, with its apron kept clear: no props, no Hob, no path laid across it (the player may still walk over it). The sprinkler is placed on field tiles by the placement work ([Systems/16-PlacingAndBuilding.md](../../Systems/16-PlacingAndBuilding.md)), so the map reserves nothing for it.
 4. **The service yard** (east). The well, the shipping bin and the three seed dispensers together, each reachable from the route without walking through the others. Leave a clear front of at least 1.5 m before each interaction box.
 5. **The dirty water source** (north-east, nearer than the well). Place the working `BP_DirtyWaterSource` blockout trough 3 to 5 m from the field's north-east corner, off the route to the yard. Keep enough clearance to walk up and face the trough. Its final form and what poisoned the field are open in [GameDesign.md, section 15](../../GameDesign.md#15-open-questions).
 6. **The Player Start,** about 6 m out from the farmhouse wall, south-east of the door, turned towards Hob and the field's north-west corner, so Hob and the field's west part are in view and the farmhouse at the edge of the frame. Closer to the wall, the 4 m camera arm would end up against the house. Check the first view with a screenshot. It is the slice's start; the cryo-pod opening replaces it later.
-7. **The boundary.** A blocking volume all round the walkable area, so the player can't leave the farm, with a custom collision preset that blocks the pawn and ignores the camera and visibility channels, so the camera doesn't snap in near the edge; with a low visible edge in front of it (blockout ridge or fence line) so the player sees the limit before touching it. Invisible walls with nothing to show them feel like bugs.
+7. **The boundary.** Blocking walls all round the walkable area (scaled engine cubes, hidden in game, since a volume spawned from a script may get no brush), so the player can't leave the farm, with a custom collision preset (one commented entry in `DefaultEngine.ini`, as `VestigeInteractable` has) that blocks the pawn and ignores the camera and visibility channels, so the camera doesn't snap in near the edge; with a low visible edge in front of it (blockout ridge or fence line) so the player sees the limit before touching it. Invisible walls with nothing to show them feel like bugs.
+
+## How the blockout is built
+
+Nobody places it by hand. One level-specific editor script, `EditorScripts/BuildHomeFarmBlockout.py`, run headless like `SetUpWell.py` and `SetUpSeedShop.py`, reads the grid's location from the map, turns the coordinate sheet into world positions and places or updates everything the blockout owns: the floor, the farmhouse's walls, floor and roof, the boundary and its visible edge, the farmhouse light, a Target Point tagged `Vestige.Level.FarmhouseDoor` in the doorway (so tests and the beauty pass can find the door) and the moved `BP_Bed`, `BP_Hob`, `BP_DirtyWaterSource` and Player Start. It logs the grid's location, `TileSize` and yaw and the service props' positions, and stops before changing anything if the yaw isn't 0 or the well isn't 9 m (give or take 0.5 m) from the field's east edge, since the yard was placed relative to the field.
+
+- **Reruns update in place.** Every blockout actor carries an ownership tag, `HomeFarm.Blockout`, and an ID tag of its own (`HomeFarm.Wall.North.1`), and sits in the Outliner folder `Blockout`. A rerun updates actors by ID, spawns missing ones and deletes owned actors whose ID the constants no longer name. The gameplay actors it moves (`BP_Bed`, `BP_Hob`, `BP_DirtyWaterSource`, the Player Start) aren't blockout and outlive it: it finds each by class, fails if there isn't exactly one, and moves it without tagging or re-foldering it. On its first run it lists every other mesh actor in the map and removes only a named list of the template's leftovers, logged. Its planning (constants to world transforms, which actors to add, update and delete) is plain Python tested with a stand-in `unreal` module, as the other scripts are.
+
+- **The script is the source of truth for the blockout.** A layout change is a change to its constants and a rerun, never a drag in the viewport that the next run would undo. That keeps every move reviewable in a diff and repeatable, which matters here because agents, not a person at the editor, build the level.
+- It is a script for this map only, not the generic blockout generator proposed in [the level tools](../Scripts/README.md#2-data-driven-blockout-generator); that stays a proposal.
+- Shapes are the engine's basic shapes with simple collision; materials are `MI_Blockout_Ground` and `MI_Blockout_Structure`, two instances of an `M_Blockout` with a world-aligned 1 m grid, made by the artist before the script runs. Never the engine's own grid or debug materials, which the project doesn't ship as visuals.
+- No navigation. `L_Farm` has none yet, and adopting it is Hob's schedule's design ([Systems/10-Robots.md](../../Systems/10-Robots.md)), not the blockout's.
+
+## How it is checked
+
+Everything that can be measured is checked by a test or by an agent's off-screen run, not by a person:
+
+- **Layout tests** (`Vestige.Level`, on the saved map, in the editor test run). The map is loaded without a play world, so no traces or physics: the tests are plain geometry over the bounds of each static mesh component that blocks the pawn (`CalcBounds` with its component transform), the grid and the floor excepted, and fail if they find no walls at all, so an empty set can't pass. They check: the door marker is 6 to 8 m from the field's west edge; the well is 9 m (give or take 0.5 m) from the field's east edge; no blocking box overlaps the field apron; a clear 1.5 m before each service prop and the trough (the dispensers' row counts as one stop); Hob stands west of the field, off the apron, within 3 m of the door marker and in view of the Player Start; a 2D box from the Player Start backwards along its facing, 5 m long (the 4 m arm plus 1 m), is clear of walls; the dirty water source is nearer the field's north-east corner than the well is; the boundary's boxes enclose the walkable area with no gap and have non-zero size. The existing `TheFarmFieldStartsCleanOnTheBedsSideAndHeavyAtTheFarEdge` and `HobStandsOffTheFieldInViewOfTheStart` move to the new places.
+- **Walking times,** in the same tests: the length of each planned route (door marker to the field at (0, 4); from there along the apron to each service prop's front and to the trough's front; door to well across the field), divided by 5 m/s, against the size targets, and each route's 2 m corridor free of blocking boxes. In a flat, open yard that is the walk the player takes; real paths come with navigation.
+- **Off-screen screenshots** the test author looks at: the first view from the Player Start, the farmhouse interior at noon and at midnight, the farmhouse from outside at midnight (so light leaking onto the yard shows), and each interior corner with the camera pulled in.
+- **`stat unit`** at the Player Start, inside the farmhouse at night and at the farm's far corner, captured the way [PerformanceBaseline.md](../../PerformanceBaseline.md) describes, with the numbers in the commit message.
+
+What only a person can judge goes into [PlayTest.md](../../PlayTest.md) as at most three checks for the milestone play-test: whether the morning walk feels short, whether the yard feels like breathing room or empty, and whether the camera in the farmhouse is comfortable. The walking targets in [GameDesign.md, section 15](../../GameDesign.md#15-open-questions) are settled by that play-test. The art pass doesn't wait for it: it goes ahead once the tests above pass, because its ground and dressing are cheap to move with the layout.
 
 ## Performance
 
 Within the budget in [Architecture.md, section 10](../../Architecture.md#10-performance-by-design) (RTX 2060 class, 60 fps at 1080p High):
 
-- The blockout uses engine basic shapes and one blockout material. No new lights except the farmhouse's one.
+- The blockout uses engine basic shapes and the two blockout material instances. No new lights except the farmhouse's one.
 - The ground beyond the boundary and the sky are the screenshot art pass's job. Keep the scenery past the edge cheap there too: low meshes, cull distances set, no foliage that sways in the distance ([Architecture.md, section 10](../../Architecture.md#10-performance-by-design)).
 - Check `stat unit` from the Player Start, from the farmhouse interior at night and from the farm's far corner, against the baseline. Write the numbers into the commit message.
 
 ## Build order
 
 1. **Commit `L_Farm`** as it is, so Git can restore it.
-2. **Read off the field:** the grid's location, `TileSize`, and the bed's, well's, bin's and dispensers' locations, from their Details panels (or the level survey, [Systems/23-EditorScripting.md](../../Systems/23-EditorScripting.md), once it is validated). Turn the targets above into world positions from the grid's corner.
-3. **Floor and boundary:** flat ground for the whole walkable area, the blocking volume and the visible edge, and a Nav Mesh Bounds Volume over the walkable area and the interior (press P in the viewport to see the navigation mesh).
-4. **Farmhouse, with its interior,** and move `BP_Bed` inside. Run the `Vestige.Level` tests, and in the same commit change "the bed's side" to "the farmhouse's side" in [Systems/27-Contamination.md](../../Systems/27-Contamination.md) and [GameDesign.md, section 15](../../GameDesign.md#15-open-questions). Play: walk in, sleep, wake, walk out; check the camera in every corner.
-5. **Check the service yard** against its targets and place `BP_DirtyWaterSource` in the reserved spot.
-6. **Hob's spot and the Player Start.**
-7. **Walk it:** door to field, every field corner, field to each service prop, door to well. Time the walks against the targets and fix the layout, not the numbers, when they miss.
-8. **Hand over to the art pass.** Only then replace blockout shapes with meshes, materials and scenery.
+2. **The artist makes `M_Blockout`** and its two instances.
+3. **Write and run the blockout script** (see how the blockout is built); it checks the grid and the well before it changes anything. It moves `BP_Bed` and `BP_Hob`; in the same commit update the docs that state their old places: "the bed's side" becomes "the farmhouse's side" in [Systems/27-Contamination.md](../../Systems/27-Contamination.md) and [GameDesign.md, section 15](../../GameDesign.md#15-open-questions), and the bed and Hob's places in [Systems/07-Interaction.md](../../Systems/07-Interaction.md), [Systems/10-Robots.md](../../Systems/10-Robots.md) ("Placing Hob") and the comment on `HobStandsOffTheFieldInViewOfTheStart`.
+4. **The test author writes the layout tests,** runs the whole suite, takes the screenshots and the `stat unit` numbers, and adds the three feel checks to [PlayTest.md](../../PlayTest.md).
+5. **Fix the layout, not the numbers,** where a test misses: change the script's constants and the coordinate sheet, rerun.
+6. **Code review** of the script, the tests and the map change, then commit.
+7. **Hand over to the art pass** (below).
+
+## The art pass after it
+
+What is a stand-in today, and what replaces it. Each is made by the artist as a Blender script in the one stylized style ([GameDesign.md, section 12](../../GameDesign.md#12-presentation)), reviewed by the art reviewer, and placed by rerunning the blockout script with meshes in place of shapes, so positions don't move. Where one blockout box becomes several kit pieces (a wall), its constant becomes a list of pieces.
+
+| Stand-in | Replaced by | Waits for |
+|---|---|---|
+| Farmhouse boxes | a small modular kit on a 50 cm grid: wall, wall with the doorway, wall with the window, corner, floor, roof pieces; walls 3 m and 25 cm thick, as the metrics say. A kit, not one mesh, because the robot town reuses it | the blockout |
+| Boundary edge | a broken fence line and a low ridge, one kit piece repeated as instances | the blockout |
+| Blockout floor and everything past the boundary | a Landscape (see below) | the blockout |
+| Seed dispenser cubes | `SM_ShopDispenser` (already in the screenshot art pass) | nothing |
+| Dirty water trough | its final form, open in [GameDesign.md, section 15](../../GameDesign.md#15-open-questions) | that decision |
+| Already final for the slice | `SM_Well`, `SM_ShippingBin`, `SM_Bed`, `SM_Sprinkler`, Hob's body | |
+
+**The ground is a Landscape.** A heightmap and paint-layer weights written by a script (flat at Z 0 over the walkable area, a low ridge at the boundary, gentle rolls out to the horizon), imported into one small Landscape with a stylized material of a few layers (dust, dead grass, path dirt, rubble) and a Landscape Grass Type on the dead-grass layer for the ground dressing. The engine instances, culls and fades that grass itself, which keeps the dressing inside the budget without a placement tool of our own; the paths are painted, not modelled. The field area stays flat and grass-free under the tiles. Rejected: a ground mesh from Blender (no paint layers or grass scattering, a re-export for every path change) and the PCG framework (a new engine framework for one small farm). Decided subject to one check: the architect confirms how a scripted heightmap and weight maps get into a Landscape in UE 5.8 (a Python import if there is one, otherwise a one-time Landscape Mode > Import by a person, written as steps) and that the Landscape Grass Type is still Epic's recommended route next to PCG. Its material and grass settings are a design for the architect and the reviewer before they are built, as anything that scatters many instances is.
+
+Ruins towards the horizon are cheap low meshes with cull distances, placed after the Landscape.
 
 ## Done when
 
 - From the Player Start, without signs or tutorial, the field and Hob are in view and the farmhouse at least in part.
-- Every walk in the table above is within its target.
+- The layout and route tests pass, so every walk in the table above is within its target.
 - Every edge and corner tile can be targeted from the apron.
 - The bed works indoors, the `Vestige.Level` tests pass, the camera stays out of walls and the roof everywhere in the farmhouse, and the room is dark at midnight except for its light.
 - The player can't leave the farm, and sees the edge before touching it.
