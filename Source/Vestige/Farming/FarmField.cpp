@@ -84,11 +84,34 @@ bool UFarmField::Plant(const FIntPoint& Coordinates, const UFarmCropData* Crop)
 
 bool UFarmField::Water(const FIntPoint& Coordinates)
 {
+	return Water(Coordinates, EFarmWaterQuality::Clean,
+		[]
+		{
+			return true;
+		});
+}
+
+bool UFarmField::Water(const FIntPoint& Coordinates, EFarmWaterQuality Quality, TFunctionRef<bool()> Consume)
+{
 	return !IsOccupied(Coordinates)
 		&& ChangeTile(Coordinates,
-			[this](FFarmTileState& Tile)
+			[this, Quality, Consume](FFarmTileState& Tile)
 			{
-				return Tile.AddWater(WaterRules.StepsPerWatering, WaterRules.MaxLevel);
+				const FFarmTileState Previous = Tile;
+				if (!Tile.AddWater(WaterRules.StepsPerWatering, WaterRules.MaxLevel))
+				{
+					return false;
+				}
+				if (Quality == EFarmWaterQuality::Dirty && Tile.GetContamination() < ContaminationRules.MaxLevel)
+				{
+					Tile.SetContamination(Tile.GetContamination() + 1, ContaminationRules.MaxLevel);
+				}
+				if (!Consume())
+				{
+					Tile = Previous;
+					return false;
+				}
+				return true;
 			});
 }
 

@@ -50,6 +50,12 @@ The farm shop sells sprinklers for 500 coins. Placed sprinklers water at dawn. S
 
 - [ ] **First sprinkler in a normal season** (why a person: whether the price feels reachable and the change to the morning routine is noticeable). Use the starting seeds and buy the first sprinkler when the purse feels ready. Place it beside growing crops and a few empty tilled tiles. On the next morning, judge whether the wet soil makes it clear which pours you can skip, and whether the saved work feels worth the coins and field space.
 
+### Dirty water, 2026-12-04
+
+See "Add a placeable dirty-water source". **For the milestone 2 play-test, after the home-farm blockout places the trough in `L_Farm`.**
+
+- [ ] **The water choice** (why a person: how the warning reads at a glance and how much the shorter walk matters). On a normal morning, walk from the field to the trough and to the well. Check whether you can tell what the trough offers and what it will do to the soil before filling. Use the dirty can and then switch back at the well. Check whether the can label and the soil's contamination cues make it clear which water you are using and why a normal crop on heavy soil has stalled.
+
 ## 3. Smoke test
 
 About five minutes in `L_Farm`, in Play in Editor at High. Run it before pushing and at the end of each milestone, and after any editor chore. Back up `Saved/SaveGames/` first.

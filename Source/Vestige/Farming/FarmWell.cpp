@@ -23,12 +23,6 @@ namespace FarmWellInteraction
 	 */
 	const FVector Extent(55.f, 55.f, 65.f);
 	const FVector Location(0.f, 0.f, 65.f);
-
-	/** Whether the inventory holds an item that is a water container. */
-	bool HasCan(const UVestigeInventoryComponent& Inventory)
-	{
-		return FarmWateringCan::FindCanToFill(Inventory) != INDEX_NONE;
-	}
 }
 
 const FName AFarmWell::FillAction(TEXT("Fill"));
@@ -58,22 +52,27 @@ void AFarmWell::GetInteractionOptions_Implementation(AActor* Interactor, TArray<
 	// With no can in the bag there is nothing to offer.
 	const UVestigeInventoryComponent* Inventory = UVestigeInventoryComponent::FindForPawn(Interactor);
 	const UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(GetWorld());
-	if (!Inventory || !Water || !FarmWellInteraction::HasCan(*Inventory))
+	const int32 Slot = Inventory ? FarmWateringCan::FindCanToFill(*Inventory) : INDEX_NONE;
+	if (!Water || Slot == INDEX_NONE)
 	{
 		return;
 	}
 
 	FVestigeInteractionOption& FillOption = OutOptions.AddDefaulted_GetRef();
-	FillOption.Text = GetFillText(Water->GetCleanWaterLeft());
+	const bool bReplacesDirtyWater = FarmWateringCan::GetWaterQuality(*Inventory, Slot) == EFarmWaterQuality::Dirty;
+	FillOption.Text = GetFillText(Water->GetCleanWaterLeft(), bReplacesDirtyWater);
 	FillOption.Action = FillAction;
 }
 
-const FText& AFarmWell::GetFillText(int32 Left) const
+const FText& AFarmWell::GetFillText(int32 Left, bool bReplacesDirtyWater) const
 {
-	if (Left != CachedLeft)
+	if (Left != CachedLeft || bReplacesDirtyWater != bCachedReplacesDirtyWater)
 	{
 		CachedLeft = Left;
-		CachedFillText = FText::FormatNamed(LOCTEXT("Fill", "Fill can ({Left} left)"), TEXT("Left"), Left);
+		bCachedReplacesDirtyWater = bReplacesDirtyWater;
+		const FText Pattern = bReplacesDirtyWater ? LOCTEXT("ReplaceDirtyWater", "Replace dirty water ({Left} left)")
+												  : LOCTEXT("Fill", "Fill can ({Left} left)");
+		CachedFillText = FText::FormatNamed(Pattern, TEXT("Left"), Left);
 	}
 	return CachedFillText;
 }
@@ -94,8 +93,7 @@ void AFarmWell::Interact_Implementation(AActor* Interactor, const FVestigeIntera
 	}
 
 	// The player's reason comes first, whatever the well holds.
-	const int32 Capacity = FarmWateringCan::GetCapacity(Inventory->GetSlots()[Slot].Item);
-	const int32 Lacking = Capacity - FarmWateringCan::GetWater(*Inventory, Slot);
+	const int32 Lacking = FarmWateringCan::GetFillRoom(*Inventory, Slot, EFarmWaterQuality::Clean);
 	if (Lacking <= 0)
 	{
 		UVestigeFeedbackSubsystem::Report(GetWorld(), VestigeGameplayTags::Feedback_Water_CanFull);

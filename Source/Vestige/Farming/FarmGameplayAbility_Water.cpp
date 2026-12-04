@@ -18,8 +18,8 @@ bool UFarmGameplayAbility_Water::CanUseToolNow(FVestigeFeedbackReport* OutFailur
 	if (Inventory && Water == INDEX_NONE && !bWarnedAboutMissingContainer)
 	{
 		bWarnedAboutMissingContainer = true;
-		// The item names the watering can's tool but isn't a water container: a content mistake, refused as an empty can.
-		VESTIGE_LOG(this, LogFarm, Warning, "The item in hand has no water container fragment, so it waters nothing.");
+		// A water container requires the fragment on a non-stacking item.
+		VESTIGE_LOG(this, LogFarm, Warning, "The item in hand needs a water container fragment and a maximum stack size of one.");
 	}
 	return Water >= FarmWateringCan::WaterPerWatering || FailBecause(OutFailure, VestigeGameplayTags::Feedback_Water_CanEmpty);
 }
@@ -43,20 +43,26 @@ bool UFarmGameplayAbility_Water::CanUseOn(const FIntPoint& Tile, FVestigeFeedbac
 bool UFarmGameplayAbility_Water::UseOn(const FIntPoint& Tile)
 {
 	UFarmField* Field = GetField();
-	if (!Field || !Field->Water(Tile))
+	UVestigeInventoryComponent* Inventory = GetInventory();
+	if (!Field || !Inventory)
 	{
 		return false;
 	}
-	TilesWateredThisPress.Add(Tile);
-
-	ExecuteCueAtTile(VestigeGameplayTags::GameplayCue_Farm_Water, Tile);
-
-	// Nothing runs between CanUseToolNow and here that should change the bag, so a failed pour is a bug; the watering stands.
-	UVestigeInventoryComponent* Inventory = GetInventory();
-	if (!Inventory || !FarmWateringCan::Pour(*Inventory, Inventory->GetSelectedHotbarSlot()))
+	const int32 Slot = Inventory->GetSelectedHotbarSlot();
+	const EFarmWaterQuality Quality = FarmWateringCan::GetWaterQuality(*Inventory, Slot);
+	if (!Field->Water(Tile, Quality,
+			[Inventory, Slot]
+			{
+				return FarmWateringCan::Pour(*Inventory, Slot);
+			}))
 	{
-		VESTIGE_LOG(this, LogFarm, Warning, "Watered tile {Tile} but the can had no water to pour.", Tile.ToString());
+		return false;
 	}
+	if (IsActive())
+	{
+		TilesWateredThisPress.Add(Tile);
+	}
+	ExecuteCueAtTile(VestigeGameplayTags::GameplayCue_Farm_Water, Tile);
 	return true;
 }
 

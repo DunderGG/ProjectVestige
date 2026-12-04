@@ -133,6 +133,7 @@ namespace VestigeGameplayTags
 
 	/** The well: the can was filled to the top. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Water_CanFilled);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Water_DirtyCanFilled);
 
 	/** The well: it has no water left today. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Water_WellDry);
@@ -169,6 +170,7 @@ namespace VestigeGameplayTags
 	 * its name is written into saves (Systems.md, section 8, slot stats, and section 24), so it is never renamed.
 	 */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(ItemStat_Water_Clean);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(ItemStat_Water_Dirty);
 
 	/** The stamina set: stamina has just reached zero. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Stamina_Empty);

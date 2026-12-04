@@ -162,24 +162,50 @@ TOptional<int32> FVestigeInventory::FindStat(int32 SlotIndex, const FGameplayTag
 
 bool FVestigeInventory::SetStat(int32 SlotIndex, const FGameplayTag& Tag, int32 Value)
 {
-	if (!Slots.IsValidIndex(SlotIndex) || Slots[SlotIndex].IsEmpty() || !Tag.IsValid()
-		|| VestigeInventoryRules::GetStackSize(*Slots[SlotIndex].Item) > 1)
+	const FVestigeItemStat Stat{Tag, Value};
+	bool bChanged = false;
+	return SetStats(SlotIndex, MakeArrayView(&Stat, 1), bChanged);
+}
+
+bool FVestigeInventory::SetStats(int32 SlotIndex, TConstArrayView<FVestigeItemStat> Values, bool& bOutChanged)
+{
+	bOutChanged = false;
+	if (!Slots.IsValidIndex(SlotIndex) || Slots[SlotIndex].IsEmpty() || VestigeInventoryRules::GetStackSize(*Slots[SlotIndex].Item) > 1)
 	{
 		return false;
 	}
-	TArray<FVestigeItemStat>& Stats = Slots[SlotIndex].Stats;
-	FVestigeItemStat* Existing = Stats.FindByPredicate(
-		[&Tag](const FVestigeItemStat& Candidate)
+	for (int32 Index = 0; Index < Values.Num(); ++Index)
+	{
+		const FGameplayTag& Tag = Values[Index].Tag;
+		if (!Tag.IsValid()
+			|| Values.Left(Index).ContainsByPredicate(
+				[&Tag](const FVestigeItemStat& Candidate)
+				{
+					return Candidate.Tag == Tag;
+				}))
 		{
-			return Candidate.Tag == Tag;
-		});
-	if (Existing)
-	{
-		Existing->Value = Value;
+			return false;
+		}
 	}
-	else
+
+	TArray<FVestigeItemStat>& Stats = Slots[SlotIndex].Stats;
+	for (const FVestigeItemStat& Value : Values)
 	{
-		Stats.Add({Tag, Value});
+		FVestigeItemStat* Existing = Stats.FindByPredicate(
+			[&Value](const FVestigeItemStat& Candidate)
+			{
+				return Candidate.Tag == Value.Tag;
+			});
+		if (!Existing)
+		{
+			Stats.Add(Value);
+			bOutChanged = true;
+		}
+		else if (Existing->Value != Value.Value)
+		{
+			Existing->Value = Value.Value;
+			bOutChanged = true;
+		}
 	}
 	return true;
 }

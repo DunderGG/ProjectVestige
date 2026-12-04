@@ -489,6 +489,27 @@ namespace VestigeInventoryTests
 			ASSERT_THAT(IsFalse(Component.FindSlotStat(0, StatTag()).IsSet()));
 		}
 
+		TEST_METHOD(AStatBatchWithAnInvalidTagChangesNothing)
+		{
+			const UVestigeItemData& Can = MakeItem(TEXT("Base.Can"), 1);
+			UVestigeInventoryComponent& Component = MakeComponent(4, {&Can});
+			ASSERT_THAT(IsTrue(Component.AddItem(Can.GetPrimaryAssetId(), 1)));
+			ASSERT_THAT(IsTrue(Component.SetSlotStat(0, StatTag(), 5)));
+			int32 Broadcasts = 0;
+			const FDelegateHandle InventoryEvent = Component.OnInventoryChanged.AddLambda(
+				[&]()
+				{
+					++Broadcasts;
+				});
+			const FVestigeItemStat Changes[] = {{StatTag(), 2}, {FGameplayTag(), 1}};
+			const bool bChanged = Component.SetSlotStats(0, Changes);
+			Component.OnInventoryChanged.Remove(InventoryEvent);
+
+			ASSERT_THAT(IsFalse(bChanged));
+			ASSERT_THAT(IsTrue(Component.FindSlotStat(0, StatTag()) == 5));
+			ASSERT_THAT(IsTrue(Broadcasts == 0));
+		}
+
 		TEST_METHOD(ASlotsStatsLeaveWithItsItem)
 		{
 			const UVestigeItemData& Can = MakeItem(TEXT("Base.Can"), 1);

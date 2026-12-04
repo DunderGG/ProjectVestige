@@ -13,8 +13,8 @@ class UStaticMeshComponent;
 
 /**
  * The farm's well: the place the player draws clean water from. It offers "Fill can (N left)" to anyone carrying a water
- * container and fills the first can that needs water from the farm's store (UFarmWaterSubsystem), telling the player how it
- * went. It is not the store: the store belongs to the subsystem, so the sprinkler and other sources draw on the same water.
+ * container and fills the first can that can take clean water from the farm's store (UFarmWaterSubsystem), replacing dirty
+ * water when needed and reporting the outcome.
  * BP_Well (Content/Vestige/Blueprints) is the one placed in levels and sets the mesh, which this class doesn't have.
  * Systems.md, section 24.
  */
@@ -44,9 +44,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Interaction")
 	TObjectPtr<UBoxComponent> InteractionVolume;
 
-	/** What the prompt says for Left waterings left, rebuilt only when Left changes since the scan asks five times a second. */
-	const FText& GetFillText(int32 Left) const;
+	/** Cached prompt for the current supply and whether this fill replaces dirty water. */
+	const FText& GetFillText(int32 Left, bool bReplacesDirtyWater) const;
 
 	mutable int32 CachedLeft = INDEX_NONE;
+	mutable bool bCachedReplacesDirtyWater = false;
 	mutable FText CachedFillText;
 };
