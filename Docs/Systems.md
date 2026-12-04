@@ -128,3 +128,7 @@ The guides, one file each in [`Systems/`](Systems/). The numbered headings below
 ## 28. Voice
 
 [Systems/28-Voice.md](Systems/28-Voice.md)
+
+## 29. Lighting, sky and the rendered look
+
+[Systems/29-Lighting.md](Systems/29-Lighting.md)
