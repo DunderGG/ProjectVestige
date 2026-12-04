@@ -62,3 +62,4 @@ One row per piece, by post and date only. Never quote a piece's text here.
 |---|---|---|---|---|
 | How it started | 2026-11-08 | Postcard | The unassigned-want hint (Morrow's wish for a part of life no one assigned) | That this person once kept a small turnip patch where she was staying |
 | Hello from the farm | 2026-11-27 | Old seed ad (notice) | None beyond the early chapter: pre-war ads are still around, and robots once did the house chores | A pre-war seed brand, Sure-Sprout *(working name)* ([Brands.md](Brands.md#sure-sprout-working-name)) |
+| Stars, and the sound of money | 2026-12-04 | Transmission, voiced (Morrow's locked voice, with radio static) | The unassigned-want hint (one part of the night that is just hers), with her caution as tension | Nothing new: she travels at night and is careful not to say where she is |
