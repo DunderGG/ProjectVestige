@@ -728,3 +728,27 @@ The farm plays three breezes and seven robin phrases with quiet gaps. **For the 
 
 - [x] **Breezes after dusk** (why a person: listening and feel): play `L_Farm` and use `SkipToTime 1900`. Stand in the same spot in the field and listen before sunset and for about a minute afterwards. Compare a couple of gusts on each side of sunset. Night gusts should be noticeably softer, with more quiet between them. A gust already playing at sunset should finish naturally.
 - [x] **Owls after dusk** (why a person: listening and feel): stay in the field for about a minute after sunset, or use `SkipToTime 2030` from an earlier hour. Listen for an owl behind the wind, with enough space between calls for the farm to feel quiet. Check that the quieter takes are still audible and the louder ones feel as far away.
+
+### Farm morning music, 2026-12-02
+
+The approved Farm sketch plays during eligible mornings in `L_Farm`, in the commit "Play the first Farm morning music cue". **For the milestone 2 play-test.**
+
+- [x] **Music over morning chores** (why a person: timing and volume in the farm mix are a listening judgment). Sleep at the bed and listen as you go out to till or water. Check that the music entrance feels natural after the wake-up sounds and that the tools and outdoor ambience are easy to hear. Listen on a few mornings to see whether the recurring tune still feels welcome.
+
+### Farm music fades, 2026-12-04
+
+The Farm morning music now fades in over 3 seconds, and out over 4 at dusk, in the commit "Fade the Farm morning music in and out". **For the milestone 2 play-test.** The rules (the fade lengths on the placed actor, a fade instead of a cut at dusk) are automated tests; no test can hear the fade itself.
+
+- [x] **The music's entrance** (why a person: whether a fade sounds natural is a listening judgment). Sleep at the bed and listen to the music start a few seconds after waking. Check that it rises in gently rather than starting at full volume, and that 3 seconds feels neither abrupt nor sluggish. If it doesn't, the length is `Fade In Seconds` on the `VestigeFarmMusic` actor in `L_Farm` (Details > Music).
+
+### Hob's first voiced lines, 2026-12-02
+
+Six of Hob's short texts now play as voice with their usual text (box or caption), in the commit "Voice Hob's first barks and greetings". **For the milestone 2 play-test.** The rules (which clip, stopping, loading, the clip fitting its caption, the recorded words matching the text) are automated tests; only how it sounds is left.
+
+- [x] **Hob's six lines in the game** (why a person: how voices sound and feel over the ambience can't be judged by a test or a screenshot): in `L_Farm`, hear all six: the first meeting (`Hob.Meet.010`), a morning and an evening greeting (`Hob.Greet.Morning.1`, `Hob.Greet.Evening.2`), a repeat talk (`Hob.Again.1`) and the two passing lines (`Hob.Passing.Harvest` after a harvest, `Hob.Passing.Late` late in the day), by talking to him and walking near him. Look for: each voice plays in time with its text and is clear over the ambience (the wind, the night sounds); a passing line fades sensibly as you walk away from Hob and isn't heard from far off; and the last word of `Hob.Greet.Morning.1`, `Hob.Greet.Evening.2`, `Hob.Passing.Harvest` and `Hob.Passing.Late` is not cut off.
+
+### Farm-grid placement, 2026-12-03
+
+Select a sprinkler in the hotbar to preview its tile and coverage. E or gamepad X places it. See the commit "Add persistent placement on the farm grid". **For the milestone 2 play-test.**
+
+- [x] **Preview and controls** (why a person: readability at the game camera and input on a physical controller). In a test session in `L_Farm`, enter `AddItem Base.Sprinkler 2` in the console. Select a sprinkler and aim at an empty tile, a tile at the field edge, and an occupied tile after placing one. Check that the ghost, the coverage outline and the blocked mark are easy to tell apart by day and at night. Try with a gamepad and judge whether aiming and pressing X to place feel consistent with using a tool.
