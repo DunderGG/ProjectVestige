@@ -22,6 +22,8 @@ struct FVestigeFarmMusicTestAccess
 	static TObjectPtr<USoundWave>& MorningMusic(AVestigeFarmMusic& Music) { return Music.MorningMusic; }
 	static FTimerHandle StartTimer(const AVestigeFarmMusic& Music) { return Music.StartTimer; }
 	static UAudioComponent& Audio(const AVestigeFarmMusic& Music) { return *Music.MusicAudio; }
+	static float FadeInSeconds(const AVestigeFarmMusic& Music) { return Music.FadeInSeconds; }
+	static float FadeOutSeconds(const AVestigeFarmMusic& Music) { return Music.FadeOutSeconds; }
 };
 
 namespace VestigeFarmMusicTests
@@ -160,7 +162,7 @@ namespace VestigeFarmMusicTests
 			ASSERT_THAT(IsTrue(FAccess::Audio(Music).GetSound() == FAccess::MorningMusic(Music)));
 		}
 
-		TEST_METHOD(CrossingNoonDoesNotCutPlaybackButDuskDoes)
+		TEST_METHOD(CrossingNoonDoesNotCutPlaybackAndDuskFadesItInsteadOfCuttingIt)
 		{
 			Spawner.InitializeGameSubsystems();
 			AVestigeFarmMusic& Music = SpawnMusic();
@@ -169,7 +171,8 @@ namespace VestigeFarmMusicTests
 			ASSERT_THAT(IsTrue(Clock().AdvanceTo(NoonHour)));
 			ASSERT_THAT(IsTrue(FAccess::Audio(Music).GetSound() == FAccess::MorningMusic(Music)));
 			ASSERT_THAT(IsTrue(Clock().AdvanceTo(Clock().GetSunsetHour() + 1.f / VestigeClock::MinutesPerHour)));
-			ASSERT_THAT(IsNull(FAccess::Audio(Music).GetSound()));
+			ASSERT_THAT(IsFalse(HasPendingStart(Music)));
+			ASSERT_THAT(IsTrue(FAccess::Audio(Music).GetSound() == FAccess::MorningMusic(Music)));
 		}
 
 		TEST_METHOD(AStaleTimerDoesNotPlayAfterNoon)
@@ -250,6 +253,10 @@ namespace VestigeFarmMusicTests
 			ASSERT_THAT(IsFalse(Audio.bAllowSpatialization));
 			ASSERT_THAT(IsFalse(Audio.bIsUISound));
 			ASSERT_THAT(IsFalse(Audio.bAutoActivate));
+
+			constexpr float MaxFadeSeconds = 10.f;
+			ASSERT_THAT(IsTrue(FAccess::FadeInSeconds(*Music) > 0.f && FAccess::FadeInSeconds(*Music) <= MaxFadeSeconds));
+			ASSERT_THAT(IsTrue(FAccess::FadeOutSeconds(*Music) > 0.f && FAccess::FadeOutSeconds(*Music) <= MaxFadeSeconds));
 
 			const USoundWave* Wave = FAccess::MorningMusic(*Music);
 			ASSERT_THAT(IsNotNull(Wave));

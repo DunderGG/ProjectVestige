@@ -14,6 +14,8 @@ namespace VestigeFarmMusic
 {
 	constexpr float MorningEndHour = 12.f;
 	constexpr float FeedbackDelaySeconds = 4.f;
+	// A soft S-shaped ramp hides the hard entrance and exit better than a straight line.
+	constexpr EAudioFaderCurve FadeCurve = EAudioFaderCurve::SCurve;
 
 	bool IsMorning(const UVestigeClockSubsystem& WorldClock)
 	{
@@ -83,7 +85,7 @@ void AVestigeFarmMusic::HandleMinuteStarted(int32)
 	const float Hour = WorldClock->GetTimeOfDay();
 	if (Hour >= WorldClock->GetSunsetHour())
 	{
-		StopMusic();
+		FadeOutMusic();
 		return;
 	}
 
@@ -122,17 +124,29 @@ void AVestigeFarmMusic::PlayMusic()
 	}
 
 	MusicAudio->SetSound(MorningMusic);
-	MusicAudio->Play();
+	MusicAudio->FadeIn(FadeInSeconds, 1.f, 0.f, VestigeFarmMusic::FadeCurve);
 	VESTIGE_LOG(this, LogVestigeAudio, Verbose, "Started Farm morning music for day {Day}.", MorningDay);
 }
 
-void AVestigeFarmMusic::StopMusic()
+void AVestigeFarmMusic::CancelPendingStart()
 {
 	bWaitingForSunrise = false;
 	if (StartTimer.IsValid())
 	{
 		GetWorldTimerManager().ClearTimer(StartTimer);
 	}
+}
+
+void AVestigeFarmMusic::FadeOutMusic()
+{
+	CancelPendingStart();
+	// The component stops itself when the fade ends; repeated calls are ignored by the engine.
+	MusicAudio->FadeOut(FadeOutSeconds, 0.f, VestigeFarmMusic::FadeCurve);
+}
+
+void AVestigeFarmMusic::StopMusic()
+{
+	CancelPendingStart();
 	if (MusicAudio->GetSound())
 	{
 		MusicAudio->Stop();
