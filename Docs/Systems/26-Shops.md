@@ -30,7 +30,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 
 - **One asset per shop:** `UVestigeShopData`, a `UVestigeContentData` subclass of primary asset type `VestigeShop`, scanned in `Config/DefaultGame.ini` from `/Game/Vestige/Shops` with `CookRule=AlwaysCook` and `bHasBlueprintClasses=False`, so the content catalogue loads it with the other content and `Find<UVestigeShopData>(Id)` never loads. The slice has one, `DA_Shop_Farm`, ContentId `Base.FarmShop`.
 - **An offer** is `FVestigeShopOffer`: `ItemId` (`FPrimaryAssetId`, `meta = (AllowedTypes = "VestigeItem")`) and `Price` (`int32`, coins for one, `ClampMin = 1`). `Offers` is a private `TArray<FVestigeShopOffer>` (`EditDefaultsOnly`) with `GetOffers()` and `FindOffer(const FPrimaryAssetId& ItemId)`, which returns a pointer to the offer or nullptr. The order of the list is the order a later shop screen shows.
-- **`DA_Shop_Farm`'s offers:** `VestigeItem:Base.TurnipSeeds` 10, `VestigeItem:Base.PotatoSeeds` 20, `VestigeItem:Base.CabbageSeeds` 40 ([GameDesign.md, section 6](../GameDesign.md#crops)). The prices are the shop's, not the items' ([section 8](08-Inventory.md)): two shops may price one item differently, and an item's `SellPrice` is unrelated. The sprinkler becomes one more offer when it exists as an item.
+- **`DA_Shop_Farm`'s offers:** `Base.TurnipSeeds` 10, `Base.PotatoSeeds` 20, `Base.CabbageSeeds` 40, `Base.CleanupCropSeeds` 15 and `Base.Sprinkler` 500, all of type `VestigeItem` ([GameDesign.md, section 9](../GameDesign.md#economy)). Prices belong to each shop ([section 8](08-Inventory.md)), independently of the item's `SellPrice`.
 - **Data validation** (`IsDataValid`, `WITH_EDITOR`): every offer's `ItemId` passes `UVestigeContentData::FindContentReferenceError(ItemId, UVestigeItemData::AssetType)` (set, an item, known to the Asset Manager; the fragments' check, not a second one), its `Price` is at least 1, and no item is offered twice.
 - **The game design's open answers are data:** stock (b), only the turnip, removes two offers (and their dispensers); a pack of 5 is a later `Count` on the offer (the rule already takes a count); none needs a new class.
 
@@ -64,21 +64,21 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 | --- | --- | --- | --- |
 | `Vestige.Feedback.Shop.Bought` | the dispenser | `Item`, `Count`, `Price` | Bought: {Item} ×{Count} for {Price}. |
 | `Vestige.Feedback.Shop.BoughtIntoBag` | the dispenser, when the buy started a stack outside the hotbar | `Item`, `Count`, `Price` | Bought: {Item} ×{Count} for {Price}. Added to your bag. |
-| `Vestige.Feedback.Shop.NotEnoughMoney` | the dispenser | `Price` | Not enough coins. These seeds cost {Price}. |
+| `Vestige.Feedback.Shop.NotEnoughMoney` | the dispenser | `Price` | Not enough coins. This costs {Price}. |
 | `Vestige.Feedback.Inventory.Full` (existing) | the harvest, and now the dispenser | | No room in your bag. |
 
 Both successful purchase rows use `S_Shop_Purchase` as a soft 2D feedback cue; the insufficient-funds row uses `S_Shop_InsufficientFunds`; full-bag refusals remain silent ([section 14](14-Audio.md)). These assignments are in `DA_FeedbackResponses`.
 
-The native tag comment of `Inventory.Full` changes from "so the harvest stays" to "so nothing is added". "These seeds" and "coins" are the slice's words: a non-seed offer (the sprinkler) or the writer's currency name changes the row's text, not the rule.
+The short-purse response uses the same localization key and purchase audio for all offers.
 
 **The mesh until the art comes.** `SM_ShopDispenser` (the artist's, with hull `UCX_SM_ShopDispenser_00` and a window per seed) comes later ([Roadmap.md, 4.5](../Roadmap.md#45-automation-and-selling)). Until it is imported into `Content/Vestige/Meshes`, `BP_ShopDispenser`'s `DispenserMesh` is the stand-in `/Engine/BasicShapes/Cube` (engine content, no licensing record; a plain placeholder as the [home farm plan](../Levels/HomeFarm/README.md) asks) at relative scale (0.9, 0.9, 1.5) and location Z 75, because the cube is 100 cm with its pivot at its centre: so it fills the floor-pivot cabinet the box is sized for. When the real mesh is set, the scale goes back to 1 and the location to 0 (the bed's lesson). The C++ stays meshless; no `ConstructorHelpers`.
 
 **Editor steps** (after the C++ is built and the editor reopened). `EditorScripts/SetUpSeedShop.py`, written like `SetUpShippingBin.py` (idempotent, logs each fact, headless with the editor closed, [section 23](23-EditorScripting.md)), does all of them, and is run again when the real mesh is imported:
 
-1. **`DA_Shop_Farm`** in `Content/Vestige/Shops`: ContentId `Base.FarmShop`, display name "Farm Shop" (set from the script, so not yet gathered for localization; set it as localizable text when a shop screen first shows it), the three offers above.
+1. **`DA_Shop_Farm`** in `Content/Vestige/Shops`: ContentId `Base.FarmShop`, display name "Farm Shop" (set from the script, so not yet gathered for localization; set it as localizable text when a shop screen first shows it), with the offers above. Running the sprinkler setup on the existing shop keeps its seed offers.
 2. **Feedback rows** in `DA_FeedbackResponses`: the Shop rows and their texts. `Shop.Bought` and `Shop.BoughtIntoBag` play `S_Shop_Purchase`; `Shop.NotEnoughMoney` plays `S_Shop_InsufficientFunds`; the full-bag row stays silent.
-3. **`BP_ShopDispenser`** (`ShopId`, and the mesh: `SM_ShopDispenser` at scale 1 and location 0 when it exists, otherwise the stand-in cube at the scale and offset above, logged as a stand-in) and its three children (`ItemId`).
-4. **`L_Farm`:** places the three children at their places if the map has none of them, and saves the map.
+3. **`BP_ShopDispenser`** (`ShopId`, and the mesh: `SM_ShopDispenser` at scale 1 and location 0 when it exists, otherwise the stand-in cube at the scale and offset above, logged as a stand-in) and its offer children (`ItemId`).
+4. **`L_Farm`:** The sprinkler cabinet stands at the end of the row at (1880, 1300, 0), facing the field. Its setup adds it when absent and keeps existing cabinets in place.
 
 The `PrimaryAssetTypesToScan` line in `Config/DefaultGame.ini` is the implementer's, with the C++.
 
@@ -105,7 +105,7 @@ The `PrimaryAssetTypesToScan` line in `Config/DefaultGame.ini` is the implemente
 - `Vestige.Wallet.*`: `SpendingTakesTheAmountAndBroadcasts`, `SpendingMoreThanThePurseChangesNothing`, `ASpendOfZeroOrLessChangesNothing`, `SpendingTheWholePurseLeavesZero`, `FindForPawnFindsThePlayerStatesWallet`.
 - `Vestige.Shop.*` (`Buy` on a test inventory and wallet with test items in the catalogue): `BuyingAddsTheItemAndTakesThePrice`, `ABuyCostsPriceTimesCount`, `ACostAboveThePurseLimitIsNotEnoughMoney` (price `MaxMoney`, count 2, a full purse), `AFullBagBuysNothingAndCostsNothing`, `AShortPurseBuysNothing`, `TheBagIsCheckedBeforeThePurse` (full bag and short purse is `NoRoom`), `BuyingWithExactlyThePriceLeavesZero`, `ACountOrPriceBelowOneIsInvalid`, `BuyingIntoAPartStackMergesIt`.
 - `Vestige.Shop.*` with the dispenser (spawned deferred with its offer set for tests, the Blueprint farmer as the bin's tests): `TheDispenserOffersBuyWithTheItemAndPrice` ("Buy Turnip Seeds (10)"), `TheDispenserOffersNothingWithoutABagOrAWallet`, `ADispenserWithoutItsOfferOffersNothingAndWarns`, `BuyingReportsTheItemCountAndPrice`, `AShortPurseReportsThePrice`, `AFullBagReportsNoRoom`, `AnotherActionAtTheDispenserDoesNothing`, `AFarmerFacingADispenserFocusesItNotItsNeighbour` (three in a row on a 1 m pitch; a farmer centred on a gap focuses neither).
-- `Vestige.Content.*`: `TheFarmShopSellsTheThreeSeedsAtTheirPrices` (`Base.FarmShop`: 10, 20, 40, and each ID is an item), `AShopOfferingAnItemTwiceIsInvalid` (`IsDataValid`), `TheDispenserBlueprintsOfferTheThreeSeeds` (each child's `ShopId` and `ItemId`, and that it has a mesh, whichever).
+- `Vestige.Content.*` checks the farm shop's five offer IDs and prices, each dispenser Blueprint's shop ID, item ID and mesh, and duplicate offer validation.
 - `Vestige.Shop.ABuyIntoTheBagSaysItInOneMessage` (a full hotbar: the dispenser reports `BoughtIntoBag` and nothing else, and `AddedToBag` isn't reported), `ABuyIntoTheHotbarSaysBought`.
 - `Vestige.UI.EveryFeedbackTagHasAResponse` lists the three tags with their values.
 - `Vestige.Architecture.IncludeDirection` for the layers.

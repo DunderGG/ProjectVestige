@@ -482,6 +482,40 @@ namespace VestigeShopTests
 			ASSERT_THAT(AreEqual(GetIntArgument(Reports[0], TEXT("Price")), 40));
 		}
 
+		TEST_METHOD(TheSprinklerDispenserSellsOneForFiveHundredCoins)
+		{
+			SetUpPlayer();
+			UClass* DispenserClass = LoadClass<AFarmShopDispenser>(
+				nullptr, TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_Sprinkler.BP_ShopDispenser_Sprinkler_C"));
+			ASSERT_THAT(IsNotNull(DispenserClass));
+			AFarmShopDispenser& Dispenser = Spawner.SpawnActor<AFarmShopDispenser>(FActorSpawnParameters(), DispenserClass);
+			Dispenser.DispatchBeginPlay();
+			const FPrimaryAssetId SprinklerId = ItemId(TEXT("Base.Sprinkler"));
+			SetBag({});
+			SetMoney(500);
+			const TArray<FVestigeInteractionOption> Options = GetOptions(Dispenser, Farmer);
+			ASSERT_THAT(AreEqual(Options.Num(), 1));
+			ASSERT_THAT(AreEqual(Options[0].Text.ToString(), FString(TEXT("Buy Sprinkler (500)"))));
+
+			Press(Dispenser);
+
+			ASSERT_THAT(AreEqual(Inventory->GetItemCount(SprinklerId), 1));
+			ASSERT_THAT(AreEqual(Wallet->GetMoney(), 0));
+			ASSERT_THAT(AreEqual(Reports.Num(), 1));
+			ASSERT_THAT(IsTrue(Reports[0].Tag == VestigeGameplayTags::Feedback_Shop_Bought));
+			ASSERT_THAT(AreEqual(GetIntArgument(Reports[0], TEXT("Count")), 1));
+			ASSERT_THAT(AreEqual(GetIntArgument(Reports[0], TEXT("Price")), 500));
+
+			SetMoney(499);
+			Press(Dispenser);
+
+			ASSERT_THAT(AreEqual(Inventory->GetItemCount(SprinklerId), 1));
+			ASSERT_THAT(AreEqual(Wallet->GetMoney(), 499));
+			ASSERT_THAT(AreEqual(Reports.Num(), 2));
+			ASSERT_THAT(IsTrue(Reports[1].Tag == VestigeGameplayTags::Feedback_Shop_NotEnoughMoney));
+			ASSERT_THAT(AreEqual(GetIntArgument(Reports[1], TEXT("Price")), 500));
+		}
+
 		TEST_METHOD(AFullBagReportsNoRoom)
 		{
 			SetUpPlayer();
@@ -517,7 +551,7 @@ namespace VestigeShopTests
 			const UVestigeFeedbackResponses* Responses = HudClass->GetDefaultObject<AVestigeHUD>()->GetFeedbackResponses();
 			ASSERT_THAT(IsNotNull(Responses));
 			const TCHAR* const Expected[] = {
-				TEXT("Bought: Turnip Seeds \u00D71 for 10."), TEXT("Not enough coins. These seeds cost 10."), TEXT("No room in your bag.")};
+				TEXT("Bought: Turnip Seeds \u00D71 for 10."), TEXT("Not enough coins. This costs 10."), TEXT("No room in your bag.")};
 			for (int32 Index = 0; Index < 3; ++Index)
 			{
 				const FVestigeFeedbackResponse* Response = Responses->FindResponse(Reports[Index].Tag);

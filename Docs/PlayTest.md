@@ -62,6 +62,12 @@ Select a sprinkler in the hotbar to preview its tile and coverage. E or gamepad 
 
 - [x] **Preview and controls** (why a person: readability at the game camera and input on a physical controller). In a test session in `L_Farm`, enter `AddItem Base.Sprinkler 2` in the console. Select a sprinkler and aim at an empty tile, a tile at the field edge, and an occupied tile after placing one. Check that the ghost, the coverage outline and the blocked mark are easy to tell apart by day and at night. Try with a gamepad and judge whether aiming and pressing X to place feel consistent with using a tool.
 
+### Sprinkler, 2026-12-04
+
+The farm shop sells sprinklers for 500 coins. Placed sprinklers water at dawn. See "Water farm tiles with sprinklers at dawn" and "Sell sprinklers at the farm shop". **For the milestone 2 play-test.**
+
+- [ ] **First sprinkler in a normal season** (why a person: whether the price feels reachable and the change to the morning routine is noticeable). Use the starting seeds and buy the first sprinkler when the purse feels ready. Place it beside growing crops and a few empty tilled tiles. On the next morning, judge whether the wet soil makes it clear which pours you can skip, and whether the saved work feels worth the coins and field space.
+
 ## 3. Smoke test
 
 About five minutes in `L_Farm`, in Play in Editor at High. Run it before pushing and at the end of each milestone, and after any editor chore. Back up `Saved/SaveGames/` first.

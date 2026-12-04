@@ -9,17 +9,17 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
         -script="%CD:\=/%/EditorScripts/SetUpSeedShop.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-1. DA_Shop_Farm (/Game/Vestige/Shops): makes it if missing, with ContentId Base.FarmShop, display name "Farm Shop" and the
-   offers Base.TurnipSeeds 10, Base.PotatoSeeds 20, Base.CabbageSeeds 40, in that order.
-2. DA_FeedbackResponses: adds the rows Vestige.Feedback.Shop.Bought and .NotEnoughMoney (no sound). A row that exists is
-   kept as it is, with a warning when its text differs.
+1. DA_Shop_Farm (/Game/Vestige/Shops): makes it if missing, adds missing starter seed offers, and sets the sprinkler
+   offer to 500 coins. Keeps existing offers for other items.
+2. DA_FeedbackResponses: adds missing shop responses and updates the original seed-only refusal to cover all offers.
+   The update keeps the text key and the response's sound.
 3. BP_ShopDispenser (/Game/Vestige/Blueprints, parent AFarmShopDispenser): makes it if missing, sets ShopId to
    VestigeShop:Base.FarmShop and DispenserMesh to SM_ShopDispenser at scale 1 and location 0 when that mesh exists, otherwise
    to the stand-in /Engine/BasicShapes/Cube at scale (0.9, 0.9, 1.5) and location Z 75 (the cube is 100 cm with its pivot at
-   its centre). Then its children BP_ShopDispenser_TurnipSeeds, _PotatoSeeds and _CabbageSeeds, each with its ItemId, and the
+   its centre). Then its children for turnip seeds, potato seeds, cabbage seeds and the sprinkler, each with its ItemId and the
    same mesh settings, so a rerun after the real mesh is imported reaches them too.
-4. L_Farm: places the three children at X 1880, Y 900 / 1000 / 1100, Z 0, yaw 180 if the map has no dispenser, and saves
-   the map.
+4. L_Farm: places missing dispensers at X 1880, Y 900 / 1000 / 1100 / 1300, Z 0, yaw 180. Keeps existing
+   dispensers, including the separately authored cleanup crop offer at Y 1200.
 
 It changes and saves those assets and the map, and nothing else. Run it again at any time, and after SM_ShopDispenser is
 imported: it only writes what differs. Every line it prints starts with "SetUpSeedShop:".
@@ -31,19 +31,23 @@ SHOP_FOLDER = "/Game/Vestige/Shops"
 SHOP_NAME = "DA_Shop_Farm"
 SHOP_CONTENT_ID = "Base.FarmShop"
 SHOP_DISPLAY_NAME = "Farm Shop"
+SPRINKLER_ITEM = "Base.Sprinkler"
 # The prices: the game designer's (Docs/GameDesign.md, section 6 and section 9, Economy), in the order a shop screen shows.
 OFFERS = [
     ("Base.TurnipSeeds", 10),
     ("Base.PotatoSeeds", 20),
     ("Base.CabbageSeeds", 40),
+    (SPRINKLER_ITEM, 500),
 ]
 
 FEEDBACK_RESPONSES = "/Game/Vestige/UI/DA_FeedbackResponses"
 TEXT_NAMESPACE = "VestigeFeedback"
+REFUSAL_TAG = "Vestige.Feedback.Shop.NotEnoughMoney"
+LEGACY_REFUSAL = "Not enough coins. These seeds cost {Price}."
 # The texts are the ones in Docs/Systems/26-Shops.md's feedback table; keep them in step.
 FEEDBACK_ROWS = {
     "Vestige.Feedback.Shop.Bought": "Bought: {Item} ×{Count} for {Price}.",
-    "Vestige.Feedback.Shop.NotEnoughMoney": "Not enough coins. These seeds cost {Price}.",
+    REFUSAL_TAG: "Not enough coins. This costs {Price}.",
 }
 
 BLUEPRINT_FOLDER = "/Game/Vestige/Blueprints"
@@ -53,6 +57,7 @@ CHILDREN = [
     ("TurnipSeeds", "Base.TurnipSeeds", 900.0),
     ("PotatoSeeds", "Base.PotatoSeeds", 1000.0),
     ("CabbageSeeds", "Base.CabbageSeeds", 1100.0),
+    ("Sprinkler", SPRINKLER_ITEM, 1300.0),
 ]
 MESH_PATH = "/Game/Vestige/Meshes/SM_ShopDispenser"
 STAND_IN_PATH = "/Engine/BasicShapes/Cube"
@@ -143,16 +148,25 @@ def set_up_shop():
         log("set the display name to " + SHOP_DISPLAY_NAME)
         changed = True
 
-    wanted = []
+    offers = list(shop.get_editor_property("offers"))
+    by_id = {id_text(offer.get_editor_property("item_id")): offer for offer in offers}
+    offers_changed = False
     for item_name, price in OFFERS:
-        offer = unreal.VestigeShopOffer()
-        offer.set_editor_property("item_id", make_id("VestigeItem", item_name))
-        offer.set_editor_property("price", price)
-        wanted.append(offer)
-    if offers_text(shop.get_editor_property("offers")) != offers_text(wanted):
+        item_id = make_id("VestigeItem", item_name)
+        offer = by_id.get(id_text(item_id))
+        if offer is None:
+            offer = unreal.VestigeShopOffer()
+            offer.set_editor_property("item_id", item_id)
+            offer.set_editor_property("price", price)
+            offers.append(offer)
+            offers_changed = True
+        elif item_name == SPRINKLER_ITEM and offer.get_editor_property("price") != price:
+            offer.set_editor_property("price", price)
+            offers_changed = True
+    if offers_changed:
         shop.modify()
-        shop.set_editor_property("offers", wanted)
-        log("set the offers to " + offers_text(wanted))
+        shop.set_editor_property("offers", offers)
+        log("set the offers to " + offers_text(offers))
         changed = True
 
     if changed:
@@ -164,18 +178,30 @@ def set_up_shop():
 def add_feedback_rows():
     asset = load(FEEDBACK_RESPONSES)
     responses = asset.get_editor_property("responses")
-    by_name = {}
-    for tag, response in responses.items():
-        by_name[str(unreal.GameplayTagLibrary.get_tag_name(tag))] = response
+    by_name = {str(unreal.GameplayTagLibrary.get_tag_name(tag)): tag for tag in responses.keys()}
     changed = False
 
     for tag_name, text in sorted(FEEDBACK_ROWS.items()):
+        key = tag_name[len("Vestige.Feedback."):]
         if tag_name in by_name:
-            if str(by_name[tag_name].get_editor_property("message")) != text:
+            tag = by_name[tag_name]
+            old_response = responses[tag]
+            old_message = str(old_response.get_editor_property("message"))
+            if tag_name == REFUSAL_TAG and old_message == LEGACY_REFUSAL:
+                # Import the whole row so its localized text identity and existing audio settings survive.
+                exported = old_response.export_text()
+                old_source = '"' + LEGACY_REFUSAL + '"'
+                if exported.count(old_source) != 1:
+                    fail("Cannot migrate the original shop refusal with its localization key intact: " + exported)
+                response = unreal.VestigeFeedbackResponse()
+                response.import_text(exported.replace(old_source, '"' + text + '"', 1))
+                responses[tag] = response
+                log("updated " + tag_name + " for seed and sprinkler offers")
+                changed = True
+            elif old_message != text:
                 unreal.log_warning("SetUpSeedShop: kept the row " + tag_name + " as it is; its text differs from the designer's")
             continue
         response = unreal.VestigeFeedbackResponse()
-        key = tag_name[len("Vestige.Feedback."):]
         response.import_text("(Message={0})".format(text_literal(TEXT_NAMESPACE, key, text)))
         responses[make_tag(tag_name)] = response
         log("added the row " + tag_name)
@@ -250,19 +276,21 @@ def compile_and_save(blueprint):
 def set_up_blueprints():
     mesh, scale, location = pick_mesh()
     parent = find_or_create_blueprint(BLUEPRINT_NAME, unreal.FarmShopDispenser)
-    set_up_id(parent, BLUEPRINT_NAME, "shop_id", make_id("VestigeShop", SHOP_CONTENT_ID))
-    set_up_mesh(parent, BLUEPRINT_NAME, mesh, scale, location)
-    compile_and_save(parent)
+    changed = set_up_id(parent, BLUEPRINT_NAME, "shop_id", make_id("VestigeShop", SHOP_CONTENT_ID))
+    changed = set_up_mesh(parent, BLUEPRINT_NAME, mesh, scale, location) or changed
+    if changed:
+        compile_and_save(parent)
 
     children = []
     for suffix, item_name, y in CHILDREN:
         name = BLUEPRINT_NAME + "_" + suffix
         child = find_or_create_blueprint(name, parent.generated_class())
-        set_up_id(child, name, "item_id", make_id("VestigeItem", item_name))
+        changed = set_up_id(child, name, "item_id", make_id("VestigeItem", item_name))
         # Set on each child too: an inherited component's value isn't always carried to an existing child by a script.
-        set_up_mesh(child, name, mesh, scale, location)
-        compile_and_save(child)
-        children.append((name, child, y))
+        changed = set_up_mesh(child, name, mesh, scale, location) or changed
+        if changed:
+            compile_and_save(child)
+        children.append((name, child, item_name, y))
     return children
 
 
@@ -270,16 +298,22 @@ def place_dispensers(children):
     if not unreal.EditorLoadingAndSavingUtils.load_map(MAP_PATH):
         fail("Can't load " + MAP_PATH)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    dispensers = [actor for actor in actors.get_all_level_actors() if isinstance(actor, unreal.FarmShopDispenser)]
-    if dispensers:
-        log("L_Farm already has {0} dispenser(s), none placed".format(len(dispensers)))
-        return
-    for name, child, y in children:
+    farm_shop = id_text(make_id("VestigeShop", SHOP_CONTENT_ID))
+    offered = {id_text(actor.get_editor_property("item_id")) for actor in actors.get_all_level_actors()
+               if isinstance(actor, unreal.FarmShopDispenser) and id_text(actor.get_editor_property("shop_id")) == farm_shop}
+    changed = False
+    for name, child, item_name, y in children:
+        if id_text(make_id("VestigeItem", item_name)) in offered:
+            continue
         dispenser = actors.spawn_actor_from_class(child.generated_class(), unreal.Vector(ROW_X, y, 0.0), ROW_ROTATION)
         if dispenser is None:
             fail("Can't spawn " + name)
         dispenser.set_actor_label(name)
         log("placed {0} at {1}".format(name, dispenser.get_actor_location()))
+        changed = True
+    if not changed:
+        log("L_Farm already has every configured dispenser")
+        return
     if not unreal.EditorLoadingAndSavingUtils.save_current_level():
         fail("Can't save " + MAP_PATH)
     log("saved " + MAP_PATH)
@@ -295,7 +329,7 @@ def print_facts(children):
         name = str(unreal.GameplayTagLibrary.get_tag_name(tag))
         if name in FEEDBACK_ROWS:
             log("fact: DA_FeedbackResponses {0} = {1}".format(name, response.export_text()))
-    for name, child, y in children:
+    for name, child, _, _ in children:
         dispenser = unreal.get_default_object(child.generated_class())
         component = dispenser.get_editor_property("dispenser_mesh")
         mesh = component.get_editor_property("static_mesh")
