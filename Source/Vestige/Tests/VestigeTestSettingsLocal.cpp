@@ -12,16 +12,19 @@ UVestigeTestSettingsLocal::UVestigeTestSettingsLocal(const FObjectInitializer& O
 void UVestigeTestSettingsLocal::SaveSettings()
 {
 	++SaveCount;
+	CallOrder.Add(TEXT("Save"));
 }
 
 void UVestigeTestSettingsLocal::ApplyDisplayNow()
 {
 	++DisplayApplyCount;
+	CallOrder.Add(TEXT("Display"));
 }
 
 void UVestigeTestSettingsLocal::ApplyGraphicsNow()
 {
 	++GraphicsApplyCount;
+	CallOrder.Add(TEXT("Graphics"));
 }
 
 #endif

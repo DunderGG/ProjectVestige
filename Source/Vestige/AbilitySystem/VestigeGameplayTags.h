@@ -293,6 +293,9 @@ namespace VestigeGameplayTags
 	/** The settings screen: closes it (gamepad B). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_SettingsBack);
 
+	/** The settings screen: applies the pending window mode and resolution (F, gamepad X). */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_SettingsApply);
+
 	/** Selects one hotbar slot (keys 1 to 9). Input_HotbarSlots lists them in slot order. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_HotbarSlot1);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_HotbarSlot2);

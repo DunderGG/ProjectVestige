@@ -154,6 +154,8 @@ namespace VestigeGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Input_Settings, "Vestige.Input.Settings", "Input: open the settings screen, and close it from the screen.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_SettingsBack, "Vestige.Input.SettingsBack", "Input: close the settings screen.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		Input_SettingsApply, "Vestige.Input.SettingsApply", "Input: apply the pending display settings on the settings screen.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_HotbarSlot1, "Vestige.Input.HotbarSlot.1", "Input: select the first hotbar slot.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_HotbarSlot2, "Vestige.Input.HotbarSlot.2", "Input: select the second hotbar slot.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_HotbarSlot3, "Vestige.Input.HotbarSlot.3", "Input: select the third hotbar slot.");

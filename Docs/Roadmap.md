@@ -378,7 +378,7 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
    - Reach the settings from the title screen and a pause menu: Escape then opens the pause menu, which links to the settings
    - Accessibility options (text size, subtitles and captions, instant dialogue text, hold-to-press alternatives)
    - Fine-grained graphics options (shadows, view distance, render scale), together with the sun step item above
-   - A confirm-and-revert timer for display changes, so a resolution or window mode the monitor can't show reverts by itself
+   - Done: window mode and resolution wait for Apply, then a 15-second Keep or Revert confirm reverts by itself (2026-12-04, asked by @DunderGG after playing it)
    - Pick the first graphics quality on a handheld (the hardware benchmark or a device profile), measured on the device
 - [ ] Add a UI designer agent (`vestige-ui-designer`) with the first menu: it designs screens and the HUD for the player (layout, readability at a distance, gamepad navigation, accessibility, the pre-war interface style in [GameDesign.md, section 12](GameDesign.md#12-presentation)) before the architect designs them in UMG and Common UI. Made like the other agents, with @DunderGG's yes on its instructions (asked by @DunderGG, 2026-11-12)
 - Moving the test keys F9 and N into a cheat manager: moved to [4.0](#40-structure-from-the-code-review), because F9 deletes the saves (code review, 2026-11-04)

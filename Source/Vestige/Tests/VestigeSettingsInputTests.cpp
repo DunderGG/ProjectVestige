@@ -17,8 +17,10 @@
 #include "InputMappingContext.h"
 #include "Player/VestigeInputConfig.h"
 #include "Player/VestigePlayerCharacter.h"
+#include "Tests/VestigeTestSettingsLocal.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeBagWidget.h"
+#include "UI/VestigeSettingButton.h"
 #include "UI/VestigeSettingRow.h"
 #include "UI/VestigeSettingsWidget.h"
 
@@ -164,6 +166,32 @@ namespace VestigeSettingsInputTests
 			&& FSlateApplication::Get().SetUserFocus(LocalPlayer->GetControllerId(), Widget);
 	}
 
+	/** Whether user 0's Slate focus is on Widget or inside it. */
+	bool IsFocused(const UWidget* Widget)
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		const TSharedPtr<SWidget> Cached = Widget ? Widget->GetCachedWidget() : nullptr;
+		if (!Cached || !LocalPlayer || !FSlateApplication::IsInitialized())
+		{
+			return false;
+		}
+		const int32 UserIndex = LocalPlayer->GetControllerId();
+		return FSlateApplication::Get().GetUserFocusedWidget(UserIndex) == Cached
+			|| FSlateApplication::Get().HasUserFocusedDescendants(Cached.ToSharedRef(), UserIndex);
+	}
+
+	/** Test settings, rooted for the length of a method, that the open screen follows instead of the engine's: a display apply never resizes the game's window. */
+	UVestigeTestSettingsLocal* MakeTestSettings()
+	{
+		UVestigeTestSettingsLocal* Test = NewObject<UVestigeTestSettingsLocal>();
+		Test->AddToRoot();
+		Test->SetToDefaults();
+		Test->SetFullscreenMode(EWindowMode::WindowedFullscreen);
+		Test->SetVSyncEnabled(true);
+		return Test;
+	}
+
 	/** Presses Key through all of Slate, as the keyboard or the pad does, so it reaches the game viewport and Common UI's router. */
 	void SendKeyDown(const FKey& Key)
 	{
@@ -195,6 +223,105 @@ namespace VestigeSettingsInputTests
 	TEST_CLASS_WITH_FLAGS(SettingsInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
 		int32 FramesWaited = 0;
+		UVestigeTestSettingsLocal* TestSettings = nullptr;
+
+		/** Opens the screen, swaps in test settings, steps the window mode to Windowed with the D-pad and waits for Apply to be enabled. */
+		void OpenWithAPendingDisplay()
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						TestSettings = MakeTestSettings();
+						FindSettings()->UseSettingsForTests(TestSettings);
+						FocusRow(EVestigeSettingRowId::WindowMode);
+					})
+				.Until(
+					TEXT("the window mode row has the focus"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::WindowMode;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Right);
+					})
+				.Until(
+					TEXT("the window mode is pending"),
+					[]()
+					{
+						return FindSettings()->HasPendingDisplay();
+					},
+					KeyTimeout);
+		}
+
+		/** Waits until the confirm is up and the focus is on Keep. */
+		void WaitForTheConfirm()
+		{
+			TestCommandBuilder
+				.Until(
+					TEXT("the confirm is up"),
+					[]()
+					{
+						return FindSettings()->IsConfirmingDisplay();
+					},
+					KeyTimeout)
+				.Until(
+					TEXT("the focus is on Keep"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetKeepButtonForTests());
+					},
+					KeyTimeout);
+		}
+
+		/** Sends Key while a change is pending and expects the test settings to have applied it once and the confirm to be up. */
+		void ExpectKeyToApply(const FKey& Key)
+		{
+			OpenWithAPendingDisplay();
+			TestCommandBuilder.Then(
+				[Key]()
+				{
+					SendKey(Key);
+				});
+			WaitForTheConfirm();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TestSettings->DisplayApplyCount == 1));
+					ASSERT_THAT(IsTrue(TestSettings->GetFullscreenMode() == EWindowMode::Windowed));
+				});
+		}
+
+		/** Starts a confirm, sends Key and expects it to revert with the screen still open. */
+		void ExpectKeyToRevert(const FKey& Key)
+		{
+			ExpectKeyToApply(EKeys::F);
+			TestCommandBuilder
+				.Then(
+					[Key]()
+					{
+						SendKey(Key);
+					})
+				.Until(
+					TEXT("the confirm ended"),
+					[]()
+					{
+						return !FindSettings()->IsConfirmingDisplay();
+					},
+					KeyTimeout);
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsSettingsOpen()));
+					ASSERT_THAT(IsTrue(TestSettings->GetFullscreenMode() == EWindowMode::WindowedFullscreen));
+				});
+		}
 
 		/** Waits for the farmer and the menu key, then closes a settings screen or bag an earlier method left open, and lets Common UI settle. */
 		void StartFromAClosedGame()
@@ -232,7 +359,21 @@ namespace VestigeSettingsInputTests
 					{
 						return !IsSettingsOpen() && !IsBagOpen();
 					},
-					SetupTimeout);
+					SetupTimeout)
+				.Then(
+					[this]()
+					{
+						// A method that swapped in test settings left them on the closed screen: the engine's settings are the default again.
+						if (UVestigeSettingsWidget* Closed = FindSettings())
+						{
+							Closed->UseSettingsForTests(nullptr);
+						}
+						if (TestSettings)
+						{
+							TestSettings->RemoveFromRoot();
+							TestSettings = nullptr;
+						}
+					});
 			WaitFrames();
 		}
 
@@ -290,6 +431,14 @@ namespace VestigeSettingsInputTests
 					FindController()->RequestSettings();
 				});
 			WaitForTheOpenScreen();
+			// The first gamepad key after a keyboard or mouse one switches Common UI's input type, and it asks for the desired focus target
+			// again (the first row) before the key does its work. A harmless pad key makes the switch first.
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::Gamepad_RightShoulder);
+				});
+			WaitFrames();
 		}
 
 		/** Sends Key from play and expects the settings to open and then, with the same key, to close. */
@@ -598,6 +747,104 @@ namespace VestigeSettingsInputTests
 					[]()
 					{
 						return !IsSettingsOpen();
+					},
+					KeyTimeout);
+		}
+
+		TEST_METHOD(FAppliesAPendingDisplay)
+		{
+			ExpectKeyToApply(EKeys::F);
+		}
+
+		TEST_METHOD(GamepadXAppliesAPendingDisplay)
+		{
+			ExpectKeyToApply(EKeys::Gamepad_FaceButton_Left);
+		}
+
+		TEST_METHOD(EnterOnKeepKeeps)
+		{
+			ExpectKeyToApply(EKeys::F);
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKeyDown(EKeys::Enter);
+					});
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKeyUp(EKeys::Enter);
+					})
+				.Until(
+					TEXT("Enter on Keep ended the confirm"),
+					[]()
+					{
+						return !FindSettings()->IsConfirmingDisplay();
+					},
+					KeyTimeout);
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					// Kept: no revert, and the mode stays.
+					ASSERT_THAT(IsTrue(IsSettingsOpen()));
+					ASSERT_THAT(IsTrue(TestSettings->GetFullscreenMode() == EWindowMode::Windowed));
+					ASSERT_THAT(IsFalse(TestSettings->HasUnkeptDisplay()));
+					ASSERT_THAT(IsTrue(TestSettings->DisplayApplyCount == 1));
+				});
+		}
+
+		TEST_METHOD(GamepadBRevertsDuringTheConfirm)
+		{
+			ExpectKeyToRevert(EKeys::Gamepad_FaceButton_Right);
+		}
+
+		TEST_METHOD(EscapeRevertsDuringTheConfirmAndTheScreenStaysOpen)
+		{
+			ExpectKeyToRevert(EKeys::Escape);
+		}
+
+		TEST_METHOD(TheDpadDownReachesApplyWhileAChangeIsPending)
+		{
+			OpenWithAPendingDisplay();
+			// Windowed enables the resolution row, so the way down is Resolution, V-sync, Apply.
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Down);
+					})
+				.Until(
+					TEXT("the focus reached the resolution row"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::Resolution;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Down);
+					})
+				.Until(
+					TEXT("the focus reached V-sync"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::VSync;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Down);
+					})
+				.Until(
+					TEXT("the focus reached Apply"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetApplyButtonForTests());
 					},
 					KeyTimeout);
 		}

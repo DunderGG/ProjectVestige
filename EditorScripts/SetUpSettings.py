@@ -5,7 +5,7 @@ r"""The settings screen's data step (Docs/Systems/17-Settings.md, Docs/Systems/0
 
 Run headless with the editor closed and VestigeEditor built, after SetUpVolumeBuses.py. Order:
 
-  1. The widgets WBP_SettingArrow, WBP_SettingRow and WBP_Settings are made once by the headless commandlet method of
+  1. The widgets WBP_SettingArrow, WBP_SettingRow, WBP_SettingButton and WBP_Settings are made once by the headless commandlet method of
      Docs/Systems/06-UserInterface.md, and DA_InputConfig_Menu's entry (a struct array Python can't edit) with them, by importing it as text.
   2. This script, from the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH (it sets the widgets' class
      defaults, so it needs step 1; run it before step 1 and then again after it if the widgets don't exist yet):
@@ -15,8 +15,8 @@ Run headless with the editor closed and VestigeEditor built, after SetUpVolumeBu
             -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 
-Makes IA_Settings and IA_SettingsBack, IMC_Menu and IMC_Settings and an empty DA_InputConfig_Menu, and sets the class defaults of
-WBP_SettingRow, WBP_Settings, BP_HUD and BP_PlayerController. Safe to run again: it skips what exists and writes what differs.
+Makes IA_Settings, IA_SettingsBack and IA_SettingsApply, IMC_Menu and IMC_Settings and an empty DA_InputConfig_Menu, and sets the class defaults of
+WBP_SettingRow, WBP_SettingButton, WBP_Settings, BP_HUD and BP_PlayerController. Safe to run again: it skips what exists and writes what differs.
 Writes its log to Saved/SetUpSettings.log.
 """
 import os
@@ -140,6 +140,7 @@ def set_defaults(blueprint_path, values):
 try:
     settings_action = make_action('IA_Settings', 'Vestige.Input.Settings', 'Settings', 'Settings')
     back_action = make_action('IA_SettingsBack', 'Vestige.Input.SettingsBack', 'Back', 'Back')
+    apply_action = make_action('IA_SettingsApply', 'Vestige.Input.SettingsApply', 'Apply', 'Apply')
 
     # The menu key, from play (IMC_Menu, added by the player controller) and on the screen (IMC_Settings, Common UI's input mapping).
     menu_context, made = make_context('IMC_Menu')
@@ -148,6 +149,7 @@ try:
     screen_context, made = make_context('IMC_Settings')
     changed = map_keys(screen_context, settings_action, ['Escape', 'Gamepad_Special_Right'])
     changed = map_keys(screen_context, back_action, ['Gamepad_FaceButton_Right']) or changed
+    changed = map_keys(screen_context, apply_action, ['F', 'Gamepad_FaceButton_Left']) or changed
     if changed or made:
         save(screen_context)
 
@@ -160,10 +162,15 @@ try:
     else:
         config = unreal.load_asset(config_path)
 
-    if all(unreal.EditorAssetLibrary.does_asset_exist(UI + name) for name in ('WBP_SettingRow', 'WBP_Settings')):
+    if all(unreal.EditorAssetLibrary.does_asset_exist(UI + name) for name in ('WBP_SettingRow', 'WBP_SettingButton', 'WBP_Settings')):
         # The row's own look is its Highlight border (a dark panel tint, amber when focused), so its button draws nothing; the
         # arrows draw a dark box.
         set_defaults(UI + 'WBP_SettingRow', {
+            'style': make_button_style('CBS_SettingRow', None),
+            'focused_color': unreal.LinearColor(0.85, 0.6, 0.15, 0.55),
+            'unfocused_color': unreal.LinearColor(0.0, 0.0, 0.0, 0.45),
+        })
+        set_defaults(UI + 'WBP_SettingButton', {
             'style': make_button_style('CBS_SettingRow', None),
             'focused_color': unreal.LinearColor(0.85, 0.6, 0.15, 0.55),
             'unfocused_color': unreal.LinearColor(0.0, 0.0, 0.0, 0.45),
@@ -173,6 +180,7 @@ try:
             'row_class': widget_class('WBP_SettingRow'),
             'close_action': settings_action,
             'back_action': back_action,
+            'apply_action': apply_action,
             'input_mapping': screen_context,
         })
         set_defaults(BLUEPRINTS + 'BP_HUD', {'settings_widget_class': widget_class('WBP_Settings')})
