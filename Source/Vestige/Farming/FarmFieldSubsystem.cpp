@@ -16,6 +16,7 @@
 #include "Farming/FarmFieldSaveData.h"
 #include "Farming/FarmFieldSettings.h"
 #include "Farming/FarmLog.h"
+#include "Farming/FarmWaterSubsystem.h"
 #include "Misc/Guid.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Time/VestigeClockSubsystem.h"
@@ -67,6 +68,7 @@ void UFarmFieldSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	// Restoring a save finds its crops in the catalogue.
 	Catalog = Collection.InitializeDependency<UVestigeContentCatalog>();
 	Clock = Collection.InitializeDependency<UVestigeClockSubsystem>();
+	Water = Collection.InitializeDependency<UFarmWaterSubsystem>();
 	if (Clock)
 	{
 		Clock->OnNewDay.AddUObject(this, &UFarmFieldSubsystem::AdvanceFields);
@@ -228,7 +230,78 @@ void UFarmFieldSubsystem::AdvanceFields(int32 NewDay)
 		Pair.Value->AdvanceDay(NewDay, MutationSeed);
 	}
 
+	RunSprinklers();
 	OnFieldsAdvanced.Broadcast(NewDay);
+}
+
+void UFarmFieldSubsystem::RunSprinklers()
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmFieldSubsystem::RunSprinklers);
+
+	if (!Catalog || !Water || Water->GetCleanWaterLeft() == 0)
+	{
+		return;
+	}
+
+	TArray<FName> FieldIds;
+	Fields.GenerateKeyArray(FieldIds);
+	FieldIds.Sort(FNameLexicalLess());
+
+	for (const FName FieldId : FieldIds)
+	{
+		UFarmField* Field = FindField(FieldId);
+		if (Field && !Field->GetPlacements().IsEmpty())
+		{
+			const TArray<FIntPoint> Coordinates = GetSprinklerCoverage(*Field);
+			Field->WaterTiles(Coordinates,
+				[this](int32 Amount)
+				{
+					return Water->DrawCleanWater(Amount);
+				});
+			if (Water->GetCleanWaterLeft() == 0)
+			{
+				return;
+			}
+		}
+	}
+}
+
+TArray<FIntPoint> UFarmFieldSubsystem::GetSprinklerCoverage(const UFarmField& Field) const
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmFieldSubsystem::GetSprinklerCoverage);
+
+	TSet<FIntPoint> Coverage;
+	for (const TPair<FIntPoint, FName>& Placement : Field.GetPlacements())
+	{
+		const FPrimaryAssetId ItemId(UVestigeItemData::AssetType, Placement.Value);
+		const UVestigeItemData* Item = Catalog->Find<UVestigeItemData>(ItemId);
+		const UFarmPlaceableFragment* Placeable = Item ? Item->FindFragment<UFarmPlaceableFragment>() : nullptr;
+		if (!Placeable || !Placeable->WatersAtDawn())
+		{
+			continue;
+		}
+
+		const int32 Radius = Placeable->GetCoverageRadius();
+		for (int32 Y = -Radius; Y <= Radius; ++Y)
+		{
+			for (int32 X = -Radius; X <= Radius; ++X)
+			{
+				const FIntPoint Tile = Placement.Key + FIntPoint(X, Y);
+				if (Tile != Placement.Key && Field.Contains(Tile))
+				{
+					Coverage.Add(Tile);
+				}
+			}
+		}
+	}
+
+	TArray<FIntPoint> Coordinates = Coverage.Array();
+	Coordinates.Sort(
+		[](const FIntPoint& Left, const FIntPoint& Right)
+		{
+			return Left.Y == Right.Y ? Left.X < Right.X : Left.Y < Right.Y;
+		});
+	return Coordinates;
 }
 
 void UFarmFieldSubsystem::WitherOutOfSeasonCrops(const FVestigeDate& Date)

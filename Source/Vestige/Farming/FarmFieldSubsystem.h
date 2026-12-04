@@ -13,6 +13,7 @@
 struct FVestigeDate;
 class UFarmCropData;
 class UFarmField;
+class UFarmWaterSubsystem;
 class UVestigeClockSubsystem;
 class UVestigeContentCatalog;
 class UVestigeSaveRegistry;
@@ -66,8 +67,8 @@ public:
 	virtual void StartNewGame() override;
 
 	/**
-	 * Broadcast at the end of the new day, after every field has grown and its water has fallen: the place for dawn work on the
-	 * fields (Hob's watering, later the sprinkler). A listener of the clock's OnNewDay has no order against the fields.
+	 * Broadcast after every field has grown and dried and sprinklers have watered. Hob's watering listens here so it sees the
+	 * resulting tile water and remaining supply. A listener of the clock's OnNewDay has no order against the fields.
 	 */
 	FOnFarmFieldsAdvanced OnFieldsAdvanced;
 
@@ -92,6 +93,12 @@ private:
 	/** Starts a new day on every field. Bound to UVestigeClockSubsystem::OnNewDay. */
 	void AdvanceFields(int32 NewDay);
 
+	/** Waters sprinkler coverage after overnight growth and drying across every field. */
+	void RunSprinklers();
+
+	/** Unique coverage coordinates in row order, including modded sprinklers found through their item definitions. */
+	TArray<FIntPoint> GetSprinklerCoverage(const UFarmField& Field) const;
+
 	/** Withers the out-of-season crops of every field and tells the player once. Bound to UVestigeClockSubsystem::OnSeasonStarted. */
 	void WitherOutOfSeasonCrops(const FVestigeDate& Date);
 
@@ -109,6 +116,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UVestigeContentCatalog> Catalog;
+
+	UPROPERTY()
+	TObjectPtr<UFarmWaterSubsystem> Water;
 
 	UPROPERTY()
 	TObjectPtr<UVestigeSaveRegistry> SaveRegistry;

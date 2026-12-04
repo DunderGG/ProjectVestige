@@ -101,10 +101,12 @@ def set_up_item():
         changed |= update(item, "fragments", fragments + [placement])
     changed |= update(placement, "placed_mesh", mesh)
     changed |= update(placement, "coverage_radius", 1)
+    changed |= update(placement, "waters_at_dawn", True)
     if changed:
         save(item)
-    unreal.log("SetUpFarmPlacement: {} places {} with radius {}".format(
-        ITEM_ID, mesh.get_path_name(), placement.get_editor_property("coverage_radius")))
+    unreal.log("SetUpFarmPlacement: {} places {} with radius {}; waters at dawn: {}".format(
+        ITEM_ID, mesh.get_path_name(), placement.get_editor_property("coverage_radius"),
+        placement.get_editor_property("waters_at_dawn")))
     log_texture_facts(icon)
 
 

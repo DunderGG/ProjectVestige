@@ -73,6 +73,12 @@ public:
 	bool Plant(const FIntPoint& Coordinates, const UFarmCropData* Crop);
 	/** Adds the rules' StepsPerWatering to the tile's water, up to the rules' MaxLevel. */
 	bool Water(const FIntPoint& Coordinates);
+
+	/**
+	 * Waters eligible tiles from an ordered list of unique coordinates. DrawWater returns the number of units supplied
+	 * and must leave the field alone. Spends one unit per tile in order and broadcasts OnTilesChanged once if any were watered.
+	 */
+	void WaterTiles(TConstArrayView<FIntPoint> Coordinates, TFunctionRef<int32(int32)> DrawWater);
 	bool Harvest(const FIntPoint& Coordinates);
 	/** Clears a withered crop, leaving tilled soil with its water. */
 	bool ClearWithered(const FIntPoint& Coordinates);

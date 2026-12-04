@@ -2,13 +2,13 @@
 
 One of the [system guides](../Systems.md). Read [How to use this document](../Systems.md#how-to-use-this-document) first.
 
-**Status:** one-tile farm-grid placement for the vertical slice. Sprinkler operation and sale are in [Roadmap, section 4.5](../Roadmap.md#45-automation-and-selling).
+**Status:** one-tile farm-grid placement for the vertical slice. The sprinkler uses this placement path and the [dawn watering rules](24-Water.md#sprinklers-at-dawn).
 
 **References:** Epic's [Asset Management](https://dev.epicgames.com/documentation/unreal-engine/asset-management-in-unreal-engine) guide and the installed UE 5.8 `Engine/World.h` and `AssetManager.cpp`. Lyra's quick bar reads an item fragment for its equipment. Vestige uses its existing instanced item fragments and keeps the placed state with the field.
 
 **Rules**
 
-- Placeable items use `UFarmPlaceableFragment` on `UVestigeItemData` ([section 8](08-Inventory.md)). The fragment supplies a soft mesh in the `Visuals` bundle and an optional coverage radius. The content catalogue preloads the mesh. The base sprinkler item also supplies an inventory icon rendered from its prop geometry through the existing item icon pipeline. All placement reads already-loaded assets.
+- Placeable items use `UFarmPlaceableFragment` on `UVestigeItemData` ([section 8](08-Inventory.md)). The fragment supplies a soft mesh in the `Visuals` bundle and an optional coverage radius. Placeables that opt into dawn watering use the same radius for preview and operation. The content catalogue preloads the mesh. The base sprinkler item also supplies an inventory icon rendered from its prop geometry through the existing item icon pipeline. All placement reads already-loaded assets.
 - Select the object in the hotbar and aim at the neighbouring tile. A fresh press of the existing use action offers one placement. Switching to a placeable releases held farming and restores walking speed. `UFarmPlacementComponent` follows the current inventory and targeting, verifies the held slot, and coordinates the request. `AVestigePlayerCharacter` sends the press to the appropriate component. See [input](05-Input.md).
 - `UFarmField` holds a sparse map of placements keyed by tile coordinate. An unoccupied grass or empty tilled tile accepts one object and keeps its soil, water and contamination. A crop, including a withered crop, or another object blocks placement. An occupied tile blocks tilling, planting and watering. Check blocking world geometry at confirmation using the placed object's blocking profile and the mesh's simple collision bounds. A thin tolerance at the soil plane lets the supporting ground touch the object. The simple body must fit within the tile's horizontal bounds. A successful placement consumes one item from the captured slot.
 - During confirmation, record occupancy before the inventory notifies its listeners. Announce placement after consumption succeeds. If consumption fails, erase the provisional entry. View listeners can then use the field and inventory together.

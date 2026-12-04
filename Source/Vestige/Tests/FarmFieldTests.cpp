@@ -15,6 +15,9 @@
 #include "Farming/FarmFieldSettings.h"
 #include "Farming/FarmFieldSubsystem.h"
 #include "Farming/FarmGrid.h"
+#include "Farming/FarmWaterSettings.h"
+#include "Farming/FarmWaterSubsystem.h"
+#include "Misc/ScopeExit.h"
 #include "Serialization/MemoryReader.h"
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
@@ -150,6 +153,57 @@ namespace FarmFieldTests
 
 			ASSERT_THAT(IsFalse(Field.GetTile(Tile)->IsWatered()));
 			ASSERT_THAT(IsTrue(Broadcasts == 1));
+		}
+
+		TEST_METHOD(BatchWateringSkipsCappedSoilAndPublishesOnlyAfterApplyingTheSuppliedWater)
+		{
+			UFarmField& Field = MakeFieldWithRules(MakeRules(1, 1, 1));
+			const FIntPoint Capped(0, 0);
+			const FIntPoint First(1, 0);
+			const FIntPoint Second(2, 0);
+			const FIntPoint Candidates[] = {Capped, First, Second};
+			ASSERT_THAT(IsTrue(Field.Till(Capped)));
+			ASSERT_THAT(IsTrue(Field.Till(First)));
+			ASSERT_THAT(IsTrue(Field.Till(Second)));
+			ASSERT_THAT(IsTrue(Field.Water(Capped)));
+
+			int32 Requested = 0;
+			int32 Available = 1;
+			int32 Notifications = 0;
+			int32 SingleTileNotifications = 0;
+			bool bSawWetSoilAndEmptySupply = false;
+			Field.OnTilesChanged.AddLambda(
+				[&]()
+				{
+					++Notifications;
+					bSawWetSoilAndEmptySupply = Field.GetTile(First)->IsWatered() && Available == 0;
+				});
+			Field.OnTileChanged.AddLambda(
+				[&](const FIntPoint&)
+				{
+					++SingleTileNotifications;
+				});
+			const auto DrawWater = [&](int32 Amount)
+			{
+				Requested = Amount;
+				const int32 Supplied = FMath::Min(Amount, Available);
+				Available -= Supplied;
+				return Supplied;
+			};
+
+			Field.WaterTiles(Candidates, DrawWater);
+
+			ASSERT_THAT(AreEqual(Requested, 2));
+			ASSERT_THAT(AreEqual(Notifications, 1));
+			ASSERT_THAT(AreEqual(SingleTileNotifications, 0));
+			ASSERT_THAT(IsTrue(bSawWetSoilAndEmptySupply));
+			ASSERT_THAT(IsFalse(Field.GetTile(Second)->IsWatered()));
+
+			Field.WaterTiles(Candidates, DrawWater);
+
+			ASSERT_THAT(AreEqual(Requested, 1));
+			ASSERT_THAT(AreEqual(Notifications, 1));
+			ASSERT_THAT(IsFalse(Field.GetTile(Second)->IsWatered()));
 		}
 
 		TEST_METHOD(ResizingKeepsTheTilesThatFit)
@@ -640,6 +694,7 @@ namespace FarmFieldTests
 		UVestigeClockSubsystem* Clock = nullptr;
 
 		static inline const FName FarmId = TEXT("Base.Farm");
+		static inline const FName SprinklerId = TEXT("Base.Sprinkler");
 
 		BEFORE_EACH()
 		{
@@ -1177,6 +1232,170 @@ namespace FarmFieldTests
 			ASSERT_THAT(IsTrue(Clock->JumpToDay(5)));
 
 			ASSERT_THAT(IsTrue(Events == 0));
+		}
+
+		static bool InstallSprinkler(UFarmField& Field, const FIntPoint& Coordinates)
+		{
+			return Field.PlaceObject(Coordinates, SprinklerId,
+				[]
+				{
+					return true;
+				});
+		}
+
+		TEST_METHOD(ASprinklerWatersEachOfItsEightNeighborsFromTheNewDaysSupply)
+		{
+			UFarmField& Field = Fields->FindOrAddField(FarmId, FIntPoint(5, 5));
+			UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Water));
+			const int32 Supply = Water->GetCleanWaterLeft();
+			ASSERT_THAT(AreEqual(Water->DrawCleanWater(Supply), Supply));
+
+			const FIntPoint Center(2, 2);
+			ASSERT_THAT(IsTrue(InstallSprinkler(Field, Center)));
+			for (int32 Y = 0; Y < 5; ++Y)
+			{
+				for (int32 X = 0; X < 5; ++X)
+				{
+					const FIntPoint Coordinates(X, Y);
+					if (Coordinates != Center)
+					{
+						ASSERT_THAT(IsTrue(Field.Till(Coordinates)));
+					}
+				}
+			}
+
+			Clock->StartNextDay();
+
+			for (int32 Y = 0; Y < 5; ++Y)
+			{
+				for (int32 X = 0; X < 5; ++X)
+				{
+					const FIntPoint Coordinates(X, Y);
+					const bool bCovered = Coordinates != Center && FMath::Abs(X - Center.X) <= 1 && FMath::Abs(Y - Center.Y) <= 1;
+					ASSERT_THAT(IsTrue(Field.GetTile(Coordinates)->GetWaterLevel() == (bCovered ? 1 : 0), *Coordinates.ToString()));
+				}
+			}
+			ASSERT_THAT(AreEqual(Water->GetCleanWaterLeft(), Supply - 8));
+		}
+
+		TEST_METHOD(OverlappingSprinklersWaterEligibleSoilOnceAfterGrowthAndBeforeDawnListeners)
+		{
+			UFarmField& Field = Fields->FindOrAddField(FarmId, FIntPoint(4, 4));
+			UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Water));
+			const int32 Supply = Water->GetCleanWaterLeft();
+			const FIntPoint DryCrop(1, 0);
+			const FIntPoint PartlyWetAtDawn(1, 1);
+			const FIntPoint Occupied(3, 1);
+			const FIntPoint NextToUnknownPlacement(3, 2);
+			const FIntPoint Grass(0, 1);
+			ASSERT_THAT(IsTrue(InstallSprinkler(Field, FIntPoint(0, 0))));
+			ASSERT_THAT(IsTrue(InstallSprinkler(Field, FIntPoint(2, 0))));
+			ASSERT_THAT(IsTrue(Field.Till(DryCrop)));
+			ASSERT_THAT(IsTrue(Field.Plant(DryCrop, &Turnip())));
+			ASSERT_THAT(IsTrue(Field.Till(PartlyWetAtDawn)));
+			ASSERT_THAT(IsTrue(Field.Water(PartlyWetAtDawn)));
+			ASSERT_THAT(IsTrue(Field.Water(PartlyWetAtDawn)));
+			ASSERT_THAT(IsTrue(Field.Till(Occupied)));
+			ASSERT_THAT(IsTrue(Field.PlaceObject(Occupied, TEXT("Test.UnknownPlaceable"),
+				[]
+				{
+					return true;
+				})));
+			ASSERT_THAT(IsTrue(Field.Till(NextToUnknownPlacement)));
+
+			bool bWetBeforeHelp = false;
+			bool bChargedBeforeSave = false;
+			Fields->OnFieldsAdvanced.AddLambda(
+				[&](int32)
+				{
+					bWetBeforeHelp = Field.GetTile(DryCrop)->GetWaterLevel() == 1 && Water->GetCleanWaterLeft() == Supply - 2;
+				});
+			Clock->OnNewDayFinished.AddLambda(
+				[&](int32)
+				{
+					bChargedBeforeSave = Field.GetTile(PartlyWetAtDawn)->GetWaterLevel() == 2 && Water->GetCleanWaterLeft() == Supply - 2;
+				});
+
+			Clock->StartNextDay();
+
+			ASSERT_THAT(AreEqual(Field.GetTile(DryCrop)->GetGrowthDays(), 0));
+			ASSERT_THAT(AreEqual(Field.GetTile(Occupied)->GetWaterLevel(), 0));
+			ASSERT_THAT(AreEqual(Field.GetTile(NextToUnknownPlacement)->GetWaterLevel(), 0));
+			ASSERT_THAT(AreEqual(Field.GetTile(Grass)->GetWaterLevel(), 0));
+			ASSERT_THAT(IsTrue(bWetBeforeHelp));
+			ASSERT_THAT(IsTrue(bChargedBeforeSave));
+		}
+
+		TEST_METHOD(AWaterShortageUsesFieldIdThenRowAndColumnRegardlessOfCreationOrder)
+		{
+			UFarmWaterSettings* Settings = GetMutableDefault<UFarmWaterSettings>();
+			const int32 OriginalSupply = Settings->GetWellWaterPerDay();
+			ON_SCOPE_EXIT
+			{
+				Settings->SetWellWaterPerDayForTests(OriginalSupply);
+			};
+			Settings->SetWellWaterPerDayForTests(2);
+			UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Water));
+			UFarmField& LaterField = Fields->FindOrAddField(TEXT("Test.Zulu"), FIntPoint(3, 3));
+			UFarmField& EarlierField = Fields->FindOrAddField(TEXT("Test.Alpha"), FIntPoint(3, 3));
+			ASSERT_THAT(IsTrue(InstallSprinkler(LaterField, FIntPoint(1, 1))));
+			ASSERT_THAT(IsTrue(InstallSprinkler(EarlierField, FIntPoint(1, 1))));
+			const FIntPoint First(1, 0);
+			const FIntPoint Second(2, 0);
+			const FIntPoint LaterRow(0, 1);
+			ASSERT_THAT(IsTrue(LaterField.Till(First)));
+			ASSERT_THAT(IsTrue(EarlierField.Till(LaterRow)));
+			ASSERT_THAT(IsTrue(EarlierField.Till(Second)));
+			ASSERT_THAT(IsTrue(EarlierField.Till(First)));
+
+			Clock->StartNextDay();
+
+			ASSERT_THAT(AreEqual(EarlierField.GetTile(First)->GetWaterLevel(), 1));
+			ASSERT_THAT(AreEqual(EarlierField.GetTile(Second)->GetWaterLevel(), 1));
+			ASSERT_THAT(AreEqual(EarlierField.GetTile(LaterRow)->GetWaterLevel(), 0));
+			ASSERT_THAT(AreEqual(LaterField.GetTile(First)->GetWaterLevel(), 0));
+			ASSERT_THAT(AreEqual(Water->GetCleanWaterLeft(), 0));
+		}
+
+		TEST_METHOD(RestoredSprinklerWatersOnTheNextDawnAndADayJumpDoesNotReplayIt)
+		{
+			UFarmField& Field = Fields->FindOrAddField(FarmId, FIntPoint(3, 3));
+			UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Water));
+			const int32 Supply = Water->GetCleanWaterLeft();
+			const FIntPoint Soil(0, 0);
+			const FIntPoint Center(1, 1);
+			ASSERT_THAT(IsTrue(InstallSprinkler(Field, Center)));
+			ASSERT_THAT(IsTrue(Field.Till(Soil)));
+			Clock->StartNextDay();
+
+			const FVestigeSaveRecord SavedClock = Clock->WriteSaveRecord();
+			const FVestigeSaveRecord SavedFields = Fields->WriteSaveRecord();
+			const FVestigeSaveRecord SavedWater = Water->WriteSaveRecord();
+			Clock->StartNewGame();
+			Fields->StartNewGame();
+			Water->StartNewGame();
+			int32 Skipped = 0;
+			ASSERT_THAT(IsTrue(Clock->ReadSaveRecord(SavedClock, Skipped)));
+			ASSERT_THAT(IsTrue(Water->ReadSaveRecord(SavedWater, Skipped)));
+			ASSERT_THAT(IsTrue(Fields->ReadSaveRecord(SavedFields, Skipped)));
+			ASSERT_THAT(AreEqual(Skipped, 0));
+
+			const UFarmField* Restored = Fields->FindField(FarmId);
+			ASSERT_THAT(IsNotNull(Restored));
+			ASSERT_THAT(IsTrue(Restored->IsOccupied(Center)));
+			ASSERT_THAT(AreEqual(Restored->GetTile(Soil)->GetWaterLevel(), 1));
+			ASSERT_THAT(AreEqual(Water->GetCleanWaterLeft(), Supply - 1));
+
+			ASSERT_THAT(IsTrue(Clock->JumpToDay(5)));
+			ASSERT_THAT(AreEqual(Restored->GetTile(Soil)->GetWaterLevel(), 1));
+			ASSERT_THAT(AreEqual(Water->GetCleanWaterLeft(), Supply));
+			Clock->StartNextDay();
+			ASSERT_THAT(AreEqual(Restored->GetTile(Soil)->GetWaterLevel(), 1));
+			ASSERT_THAT(AreEqual(Water->GetCleanWaterLeft(), Supply - 1));
 		}
 	};
 }
