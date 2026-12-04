@@ -14,12 +14,13 @@
 
 namespace VestigeItemTexts
 {
-	FText FormatItemLabel(const FText& ItemName, const UFarmCropData* Crop, int32 Water, int32 Capacity)
+	FText FormatItemLabel(const FText& ItemName, const UFarmCropData* Crop, int32 Water, int32 Capacity, bool bDirty)
 	{
 		if (Capacity != INDEX_NONE && Water != INDEX_NONE)
 		{
-			return FText::FormatNamed(LOCTEXT("ItemWithWater", "{Item} ({Water}/{Capacity})"), TEXT("Item"), ItemName, TEXT("Water"),
-				Water, TEXT("Capacity"), Capacity);
+			const FText Pattern = bDirty ? LOCTEXT("ItemWithDirtyWater", "{Item} ({Water}/{Capacity}, dirty)")
+										 : LOCTEXT("ItemWithWater", "{Item} ({Water}/{Capacity})");
+			return FText::FormatNamed(Pattern, TEXT("Item"), ItemName, TEXT("Water"), Water, TEXT("Capacity"), Capacity);
 		}
 		if (!Crop)
 		{
@@ -46,8 +47,9 @@ namespace VestigeItemTexts
 		{
 			return FText::GetEmpty();
 		}
-		return FormatItemLabel(Item->GetDisplayName(), UFarmSeedFragment::FindCropOf(Item, Catalog), FarmWateringCan::GetWater(Inventory, Slot),
-			FarmWateringCan::GetCapacity(Item));
+		return FormatItemLabel(Item->GetDisplayName(), UFarmSeedFragment::FindCropOf(Item, Catalog),
+			FarmWateringCan::GetWater(Inventory, Slot), FarmWateringCan::GetCapacity(Item),
+			FarmWateringCan::GetWaterQuality(Inventory, Slot) == EFarmWaterQuality::Dirty);
 	}
 }
 

@@ -14,9 +14,10 @@ namespace VestigeItemTexts
 {
 	/**
 	 * ItemName, and for a seed whose crop is Crop also its days to ripen, "Cabbage Seeds (10 days to ripen)". The name alone when
-	 * Crop is null. For a water container (Capacity is not INDEX_NONE) also its water, "Watering Can (5/8)".
+	 * Crop is null. For a water container (Capacity is not INDEX_NONE) also its water and whether it is dirty.
 	 */
-	FText FormatItemLabel(const FText& ItemName, const UFarmCropData* Crop, int32 Water = INDEX_NONE, int32 Capacity = INDEX_NONE);
+	FText FormatItemLabel(
+		const FText& ItemName, const UFarmCropData* Crop, int32 Water = INDEX_NONE, int32 Capacity = INDEX_NONE, bool bDirty = false);
 
 	/** Label with the stack's count from 2, "Turnip Seeds ×9"; the label alone for a single item. */
 	FText FormatItemDetail(const FText& Label, int32 Count);

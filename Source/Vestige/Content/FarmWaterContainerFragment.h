@@ -9,7 +9,7 @@
 
 /**
  * Makes an item a water container, as the watering can is: it holds up to Capacity waterings. How much it holds now is a stat
- * of its inventory slot (Vestige.ItemStat.Water.Clean), so this fragment holds no runtime state. Systems.md, section 24.
+ * of its inventory slot, so this fragment holds no runtime state. Systems.md, section 24.
  */
 UCLASS()
 class UFarmWaterContainerFragment : public UVestigeItemFragment

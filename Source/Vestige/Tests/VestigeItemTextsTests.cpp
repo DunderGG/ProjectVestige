@@ -9,6 +9,8 @@
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
 #include "CQTest.h"
+#include "Farming/FarmWateringCan.h"
+#include "Farming/FarmWaterQuality.h"
 #include "Inventory/VestigeInventoryComponent.h"
 #include "UI/VestigeItemTexts.h"
 
@@ -124,6 +126,18 @@ namespace VestigeItemTextsTests
 
 			const FString Used = VestigeItemTexts::MakeSlotLabel(Inventory, 0, Catalog).ToString();
 			ASSERT_THAT(IsTrue(Used.StartsWith(TEXT("Watering Can (3/"))));
+		}
+
+		TEST_METHOD(TheCansLabelNamesDirtyWaterUntilItIsGone)
+		{
+			UVestigeInventoryComponent& Inventory = MakeInventoryOf({TEXT("Base.WateringCan")});
+			ASSERT_THAT(IsTrue(Inventory.SetSlotStat(0, VestigeGameplayTags::ItemStat_Water_Clean, 0)));
+			ASSERT_THAT(IsTrue(FarmWateringCan::Fill(Inventory, 0, 1, EFarmWaterQuality::Dirty) == 1));
+			ASSERT_THAT(IsTrue(VestigeItemTexts::MakeSlotLabel(Inventory, 0, Catalog).ToString() == TEXT("Watering Can (1/8, dirty)")));
+
+			ASSERT_THAT(IsTrue(FarmWateringCan::Pour(Inventory, 0)));
+
+			ASSERT_THAT(IsTrue(VestigeItemTexts::MakeSlotLabel(Inventory, 0, Catalog).ToString() == TEXT("Watering Can (0/8)")));
 		}
 	};
 }

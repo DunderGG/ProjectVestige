@@ -768,6 +768,7 @@ namespace VestigeHudWidgetTests
 				{VestigeGameplayTags::Feedback_Water_CanEmpty, NoValues},
 				{VestigeGameplayTags::Feedback_Water_CanFull, NoValues},
 				{VestigeGameplayTags::Feedback_Water_CanFilled, NoValues},
+				{VestigeGameplayTags::Feedback_Water_DirtyCanFilled, NoValues},
 				{VestigeGameplayTags::Feedback_Water_WellDry, NoValues},
 				{VestigeGameplayTags::Feedback_Water_WellRanDry, NoValues},
 				{VestigeGameplayTags::Feedback_Shipping_Shipped, ItemAndCountValues},
@@ -821,6 +822,24 @@ namespace VestigeHudWidgetTests
 					ASSERT_THAT(IsTrue(bAllowed, Entry.Key.ToString() + TEXT(" uses {") + Name + TEXT("}")));
 				}
 			}
+		}
+
+		TEST_METHOD(WaterFeedbackNamesTheRefillAndWarnsAboutContamination)
+		{
+			const UClass* GameModeClass = LoadClass<AGameModeBase>(nullptr, GameModePath);
+			ASSERT_THAT(IsNotNull(GameModeClass));
+			const UClass* HudActorClass = GameModeClass->GetDefaultObject<AGameModeBase>()->HUDClass;
+			ASSERT_THAT(IsTrue(HudActorClass && HudActorClass->IsChildOf<AVestigeHUD>()));
+			const UVestigeFeedbackResponses* Responses = HudActorClass->GetDefaultObject<AVestigeHUD>()->GetFeedbackResponses();
+			ASSERT_THAT(IsNotNull(Responses));
+			const FVestigeFeedbackResponse* Empty = Responses->FindResponse(VestigeGameplayTags::Feedback_Water_CanEmpty);
+			const FVestigeFeedbackResponse* DirtyFill = Responses->FindResponse(VestigeGameplayTags::Feedback_Water_DirtyCanFilled);
+			ASSERT_THAT(IsNotNull(Empty));
+			ASSERT_THAT(IsNotNull(DirtyFill));
+
+			ASSERT_THAT(IsTrue(Empty->Message.ToString() == TEXT("Your can is empty. Fill it at a water source.")));
+			ASSERT_THAT(IsTrue(DirtyFill->Message.ToString() == TEXT("Can filled. Dirty water contaminates soil.")));
+			ASSERT_THAT(IsNull(DirtyFill->Sound.Get()));
 		}
 
 		TEST_METHOD(TheStatusLineIsTheDateAndTheClock)

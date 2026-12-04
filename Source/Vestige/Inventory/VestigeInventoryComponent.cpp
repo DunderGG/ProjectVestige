@@ -105,8 +105,7 @@ bool UVestigeInventoryComponent::CanAddItem(const FPrimaryAssetId& ItemId, int32
 	return Item && Inventory.CanAdd(*Item, Count);
 }
 
-bool UVestigeInventoryComponent::AddItem(
-	const FPrimaryAssetId& ItemId, int32 Count, EVestigeAddReport Report, bool* bOutStartedBagStack)
+bool UVestigeInventoryComponent::AddItem(const FPrimaryAssetId& ItemId, int32 Count, EVestigeAddReport Report, bool* bOutStartedBagStack)
 {
 	if (bOutStartedBagStack)
 	{
@@ -187,16 +186,21 @@ TOptional<int32> UVestigeInventoryComponent::FindSlotStat(int32 Slot, const FGam
 
 bool UVestigeInventoryComponent::SetSlotStat(int32 Slot, const FGameplayTag& Tag, int32 Value)
 {
-	// A stat that is there with this value proves the slot and the tag are fine.
-	if (FindSlotStat(Slot, Tag) == Value)
-	{
-		return true;
-	}
-	if (!Inventory.SetStat(Slot, Tag, Value))
+	const FVestigeItemStat Stat{Tag, Value};
+	return SetSlotStats(Slot, MakeArrayView(&Stat, 1));
+}
+
+bool UVestigeInventoryComponent::SetSlotStats(int32 Slot, TConstArrayView<FVestigeItemStat> Values)
+{
+	bool bChanged = false;
+	if (!Inventory.SetStats(Slot, Values, bChanged))
 	{
 		return false;
 	}
-	OnInventoryChanged.Broadcast();
+	if (bChanged)
+	{
+		OnInventoryChanged.Broadcast();
+	}
 	return true;
 }
 

@@ -98,6 +98,9 @@ public:
 	 */
 	bool SetSlotStat(int32 Slot, const FGameplayTag& Tag, int32 Value);
 
+	/** Sets a batch atomically and broadcasts OnInventoryChanged once if any stat changed. */
+	bool SetSlotStats(int32 Slot, TConstArrayView<FVestigeItemStat> Values);
+
 	/** How many of the item the inventory holds, across all its stacks. */
 	int32 GetItemCount(const FPrimaryAssetId& ItemId) const;
 

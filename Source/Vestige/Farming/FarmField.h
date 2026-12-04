@@ -7,6 +7,7 @@
 #include "GameplayTagContainer.h"
 #include "Farming/FarmContamination.h"
 #include "Farming/FarmTileState.h"
+#include "Farming/FarmWaterQuality.h"
 #include "UObject/Object.h"
 #include "FarmField.generated.h"
 
@@ -73,6 +74,12 @@ public:
 	bool Plant(const FIntPoint& Coordinates, const UFarmCropData* Crop);
 	/** Adds the rules' StepsPerWatering to the tile's water, up to the rules' MaxLevel. */
 	bool Water(const FIntPoint& Coordinates);
+
+	/**
+	 * Waters one eligible tile, adding one contamination band if the water is dirty. Consume sees both tile changes and must
+	 * leave the field alone. If Consume refuses, the tile is restored and no change is broadcast.
+	 */
+	bool Water(const FIntPoint& Coordinates, EFarmWaterQuality Quality, TFunctionRef<bool()> Consume);
 
 	/**
 	 * Waters eligible tiles from an ordered list of unique coordinates. DrawWater returns the number of units supplied

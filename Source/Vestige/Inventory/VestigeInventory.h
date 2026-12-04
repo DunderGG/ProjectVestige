@@ -110,6 +110,9 @@ public:
 	 */
 	bool SetStat(int32 SlotIndex, const FGameplayTag& Tag, int32 Value);
 
+	/** Sets a batch together. An invalid destination or an invalid or repeated tag leaves the slot unchanged. */
+	bool SetStats(int32 SlotIndex, TConstArrayView<FVestigeItemStat> Values, bool& bOutChanged);
+
 	/** How many of Item more would fit. */
 	int32 GetRoomFor(const UVestigeItemData& Item) const;
 

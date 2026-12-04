@@ -33,7 +33,7 @@ WELL_ROTATION = unreal.Rotator(0.0, 0.0, 0.0)
 TEXT_NAMESPACE = "VestigeFeedback"
 # The texts are the game designer's (Docs/GameDesign.md, section 6, Water); keep them in step.
 FEEDBACK_ROWS = {
-    "Vestige.Feedback.Water.CanEmpty": "Your can is empty. Fill it at the well.",
+    "Vestige.Feedback.Water.CanEmpty": "Your can is empty. Fill it at a water source.",
     "Vestige.Feedback.Water.CanFull": "Your can is already full.",
     "Vestige.Feedback.Water.CanFilled": "Can filled.",
     "Vestige.Feedback.Water.WellDry": "The well is dry. It refills overnight.",

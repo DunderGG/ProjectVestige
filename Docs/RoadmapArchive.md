@@ -316,6 +316,7 @@ When working nearby:
 - [x] Radiation level on each tile: slows or stops growth, and can be cleaned
 - [x] A way to clean radiation, such as a tool, fertilizer or a crop that absorbs it
    - Done 2026-11-22 together, after design and code review by a senior Unreal C++ reviewer agent, whose approval counts as @DunderGG's, and an art review ([Systems/27-Contamination.md](Systems/27-Contamination.md)): three contamination levels on each tile (light halves growth, heavy stops it and refuses normal seeds), starting bands on `L_Farm`, Sinkwort, which grows only in contaminated soil and cleans its tile one level per harvest, and a 1 in 4 mutation of normal crops ripening on light soil, tinted with `MI_Crop_Mutated`. Built on the recommended answers of the open questions in [GameDesign.md, section 15](GameDesign.md#15-open-questions); every number is data
+- [x] Dirty water gameplay: unlimited refills at a distinct source and one contamination level per successful watering. `BP_DirtyWaterSource` is ready for [home-farm blockout placement](Roadmap.md#47-starting-and-testing-the-slice). Its final art stays with the prop art work. See the [water guide](Systems/24-Water.md) and [slice play-test](GameDesign.md#next-vertical-slice).
 
 ### 4.3 Stamina and late nights
 
