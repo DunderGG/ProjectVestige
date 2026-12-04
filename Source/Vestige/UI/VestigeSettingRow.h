@@ -45,6 +45,12 @@ public:
 	/** The text the value shows. */
 	FText GetValueText() const;
 
+#if WITH_DEV_AUTOMATION_TESTS
+	/** For tests only. Whether each arrow is enabled: the decrease arrow isn't at the first option, the increase arrow isn't at the last. */
+	bool IsDecreaseArrowEnabledForTests() const;
+	bool IsIncreaseArrowEnabledForTests() const;
+#endif
+
 	/** Broadcast with the row and the new index when a step changes the value, or ends an override. */
 	FOnVestigeSettingRowChanged OnRowChanged;
 
@@ -75,6 +81,9 @@ private:
 	TSharedPtr<SWidget> HandleNavigation(EUINavigation Direction);
 
 	void ShowSelected();
+
+	/** Greys the arrow that has nowhere to go: the decrease arrow at the first option, the increase arrow at the last, both on a disabled row. */
+	void RefreshArrows();
 	void ShowFocusLook(bool bFocused);
 
 	UPROPERTY(meta = (BindWidget))

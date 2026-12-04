@@ -81,7 +81,27 @@ FText UVestigeSettingRow::GetValueText() const
 void UVestigeSettingRow::ShowSelected()
 {
 	ValueText->SetText(Options.IsValidIndex(SelectedIndex) ? Options[SelectedIndex] : FText::GetEmpty());
+	RefreshArrows();
 }
+
+void UVestigeSettingRow::RefreshArrows()
+{
+	// A disabled button ignores clicks and draws its disabled look, as the arrows of a disabled row do.
+	DecreaseButton->SetIsEnabled(bRowEnabled && SelectedIndex > 0);
+	IncreaseButton->SetIsEnabled(bRowEnabled && SelectedIndex < Options.Num() - 1);
+}
+
+#if WITH_DEV_AUTOMATION_TESTS
+bool UVestigeSettingRow::IsDecreaseArrowEnabledForTests() const
+{
+	return DecreaseButton->GetIsEnabled();
+}
+
+bool UVestigeSettingRow::IsIncreaseArrowEnabledForTests() const
+{
+	return IncreaseButton->GetIsEnabled();
+}
+#endif
 
 void UVestigeSettingRow::ShowFocusLook(bool bFocused)
 {
