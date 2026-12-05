@@ -43,14 +43,16 @@ AFarmDirtyWaterSource::AFarmDirtyWaterSource()
 void AFarmDirtyWaterSource::GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const
 {
 	const UVestigeInventoryComponent* Inventory = UVestigeInventoryComponent::FindForPawn(Interactor);
-	if (!Inventory || FarmWateringCan::FindCanToFill(*Inventory, EFarmWaterQuality::Dirty) == INDEX_NONE)
+	const int32 Slot = Inventory ? FarmWateringCan::FindCanToFill(*Inventory, EFarmWaterQuality::Dirty) : INDEX_NONE;
+	if (Slot == INDEX_NONE)
 	{
 		return;
 	}
 
 	static const FText FillText = LOCTEXT("Fill", "Fill with dirty water (contaminates soil)");
+	static const FText HoldsCleanText = LOCTEXT("HoldsClean", "Can holds clean water: use it first");
 	FVestigeInteractionOption& FillOption = OutOptions.AddDefaulted_GetRef();
-	FillOption.Text = FillText;
+	FillOption.Text = FarmWateringCan::HoldsCleanWater(*Inventory, Slot) ? HoldsCleanText : FillText;
 	FillOption.Action = FillAction;
 }
 
@@ -65,6 +67,12 @@ void AFarmDirtyWaterSource::Interact_Implementation(AActor* Interactor, const FV
 	const int32 Slot = Inventory ? FarmWateringCan::FindCanToFill(*Inventory, EFarmWaterQuality::Dirty) : INDEX_NONE;
 	if (Slot == INDEX_NONE)
 	{
+		return;
+	}
+
+	if (FarmWateringCan::HoldsCleanWater(*Inventory, Slot))
+	{
+		UVestigeFeedbackSubsystem::Report(GetWorld(), VestigeGameplayTags::Feedback_Water_CanHoldsClean);
 		return;
 	}
 

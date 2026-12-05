@@ -414,6 +414,65 @@ namespace FarmWaterTests
 			ASSERT_THAT(IsTrue(FarmWateringCan::FindCanToFill(*Inventory) == 1));
 		}
 
+		TEST_METHOD(DirtyWaterIsRefusedByAnyCanHoldingCleanWater)
+		{
+			HoldCan(3);
+
+			ASSERT_THAT(IsTrue(FarmWateringCan::HoldsCleanWater(*Inventory, 0)));
+			ASSERT_THAT(IsTrue(FarmWateringCan::GetFillRoom(*Inventory, 0, EFarmWaterQuality::Dirty) == 0));
+			ASSERT_THAT(IsTrue(FarmWateringCan::Fill(*Inventory, 0, 5, EFarmWaterQuality::Dirty) == 0));
+			ASSERT_THAT(IsTrue(GetHeldWater() == 3));
+			ASSERT_THAT(IsTrue(FarmWateringCan::GetWaterQuality(*Inventory, 0) == EFarmWaterQuality::Clean));
+
+			HoldCan();
+
+			ASSERT_THAT(IsTrue(FarmWateringCan::HoldsCleanWater(*Inventory, 0)));
+			ASSERT_THAT(IsTrue(FarmWateringCan::GetFillRoom(*Inventory, 0, EFarmWaterQuality::Dirty) == 0));
+			ASSERT_THAT(IsTrue(FarmWateringCan::Fill(*Inventory, 0, 5, EFarmWaterQuality::Dirty) == 0));
+			ASSERT_THAT(IsTrue(GetHeldWater() == CanCapacity));
+		}
+
+		TEST_METHOD(EmptyAndDirtyCansDoNotHoldCleanWaterAndTakeDirtyWater)
+		{
+			HoldCan(0);
+
+			ASSERT_THAT(IsFalse(FarmWateringCan::HoldsCleanWater(*Inventory, 0)));
+			ASSERT_THAT(IsTrue(FarmWateringCan::GetFillRoom(*Inventory, 0, EFarmWaterQuality::Dirty) == CanCapacity));
+			ASSERT_THAT(IsTrue(FarmWateringCan::Fill(*Inventory, 0, 3, EFarmWaterQuality::Dirty) == 3));
+			ASSERT_THAT(IsFalse(FarmWateringCan::HoldsCleanWater(*Inventory, 0)));
+			ASSERT_THAT(IsTrue(FarmWateringCan::Fill(*Inventory, 0, 20, EFarmWaterQuality::Dirty) == CanCapacity - 3));
+			ASSERT_THAT(IsTrue(GetHeldWater() == CanCapacity));
+			ASSERT_THAT(IsTrue(FarmWateringCan::GetWaterQuality(*Inventory, 0) == EFarmWaterQuality::Dirty));
+		}
+
+		TEST_METHOD(AnItemThatIsntACanHoldsNoCleanWater)
+		{
+			SetBag({{0, TEXT("Base.Hoe"), 1}});
+
+			ASSERT_THAT(IsFalse(FarmWateringCan::HoldsCleanWater(*Inventory, 0)));
+			ASSERT_THAT(IsFalse(FarmWateringCan::HoldsCleanWater(*Inventory, 3)));
+		}
+
+		TEST_METHOD(TheCanToFillWithDirtyWaterSkipsCansHoldingCleanWater)
+		{
+			SetBag({{1, TEXT("Base.WateringCan"), 1}, {2, TEXT("Base.WateringCan"), 1}, {3, TEXT("Base.WateringCan"), 1}});
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(2, VestigeGameplayTags::ItemStat_Water_Clean, 3)));
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(3, VestigeGameplayTags::ItemStat_Water_Clean, 0)));
+
+			// The full clean can and the part-clean can are skipped for the empty one.
+			ASSERT_THAT(IsTrue(FarmWateringCan::FindCanToFill(*Inventory, EFarmWaterQuality::Dirty) == 3));
+
+			// A dirty can with room comes before a later empty one.
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(2, VestigeGameplayTags::ItemStat_Water_Clean, 0)));
+			ASSERT_THAT(IsTrue(FarmWateringCan::Fill(*Inventory, 2, 2, EFarmWaterQuality::Dirty) == 2));
+			ASSERT_THAT(IsTrue(FarmWateringCan::FindCanToFill(*Inventory, EFarmWaterQuality::Dirty) == 2));
+
+			// With only clean cans left it is the first can, so the source can say why.
+			SetBag({{1, TEXT("Base.WateringCan"), 1}, {2, TEXT("Base.WateringCan"), 1}});
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(2, VestigeGameplayTags::ItemStat_Water_Clean, 3)));
+			ASSERT_THAT(IsTrue(FarmWateringCan::FindCanToFill(*Inventory, EFarmWaterQuality::Dirty) == 1));
+		}
+
 		// ---- The watering ability ----
 
 		TEST_METHOD(WateringPoursOneFromTheCanInHand)
@@ -887,11 +946,12 @@ namespace FarmWaterTests
 
 		// ---- The dirty source ----
 
-		TEST_METHOD(TheDirtySourceWarnsAboutSoilAndFillsTheFirstCanWithRoomEvenWhenTheWellIsDry)
+		TEST_METHOD(TheDirtySourceWarnsAboutSoilAndFillsTheFirstEmptyCanEvenWhenTheWellIsDry)
 		{
 			AFarmDirtyWaterSource& Source = Spawner.SpawnActor<AFarmDirtyWaterSource>();
+			// The first can is new and so full of clean water; the dirty source passes it for the empty can.
 			SetBag({{0, TEXT("Base.WateringCan"), 1}, {5, TEXT("Base.WateringCan"), 1}});
-			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(5, VestigeGameplayTags::ItemStat_Water_Clean, 3)));
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(5, VestigeGameplayTags::ItemStat_Water_Clean, 0)));
 			SetSupply(0);
 			ListenToFeedback();
 			TArray<FVestigeInteractionOption> Options;
@@ -918,7 +978,7 @@ namespace FarmWaterTests
 			ASSERT_THAT(IsTrue(GetWater().GetCleanWaterLeft() == 0));
 		}
 
-		TEST_METHOD(TheDirtySourceLeavesAFullCleanCanClean)
+		TEST_METHOD(TheDirtySourceLeavesAFullCleanCanCleanAndSaysItHoldsCleanWater)
 		{
 			AFarmDirtyWaterSource& Source = Spawner.SpawnActor<AFarmDirtyWaterSource>();
 			HoldCan();
@@ -928,10 +988,64 @@ namespace FarmWaterTests
 
 			IVestigeInteractable::Execute_Interact(&Source, Farmer, FillOption);
 
-			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_CanFull}));
+			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_CanHoldsClean}));
 			ASSERT_THAT(IsTrue(GetHeldWater() == CanCapacity));
 			ASSERT_THAT(IsTrue(FarmWateringCan::GetWaterQuality(*Inventory, 0) == EFarmWaterQuality::Clean));
 			ASSERT_THAT(IsTrue(GetWater().GetCleanWaterLeft() == TestSupply));
+		}
+
+		TEST_METHOD(TheDirtySourceRefusesAPartlyCleanCanAndSaysSoInItsPrompt)
+		{
+			AFarmDirtyWaterSource& Source = Spawner.SpawnActor<AFarmDirtyWaterSource>();
+			HoldCan(3);
+			ListenToFeedback();
+			TArray<FVestigeInteractionOption> Options;
+			IVestigeInteractable::Execute_GetInteractionOptions(&Source, Farmer, Options);
+			ASSERT_THAT(IsTrue(Options.Num() == 1));
+			ASSERT_THAT(IsTrue(Options[0].Action == AFarmDirtyWaterSource::FillAction));
+			ASSERT_THAT(IsTrue(Options[0].Text.ToString() == TEXT("Can holds clean water: use it first")));
+			int32 InventoryChanges = 0;
+			const FDelegateHandle InventoryEvent = Inventory->OnInventoryChanged.AddLambda([&]() { ++InventoryChanges; });
+
+			IVestigeInteractable::Execute_Interact(&Source, Farmer, Options[0]);
+			Inventory->OnInventoryChanged.Remove(InventoryEvent);
+
+			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_CanHoldsClean}));
+			ASSERT_THAT(IsTrue(InventoryChanges == 0));
+			ASSERT_THAT(IsTrue(GetHeldWater() == 3));
+			ASSERT_THAT(IsTrue(FarmWateringCan::GetWaterQuality(*Inventory, 0) == EFarmWaterQuality::Clean));
+		}
+
+		TEST_METHOD(TheDirtySourceStillTopsUpADirtyCanAndFillsAnEmptyOne)
+		{
+			AFarmDirtyWaterSource& Source = Spawner.SpawnActor<AFarmDirtyWaterSource>();
+			HoldCan(0);
+			ASSERT_THAT(IsTrue(FarmWateringCan::Fill(*Inventory, 0, 3, EFarmWaterQuality::Dirty) == 3));
+			ListenToFeedback();
+			TArray<FVestigeInteractionOption> Options;
+			IVestigeInteractable::Execute_GetInteractionOptions(&Source, Farmer, Options);
+			ASSERT_THAT(IsTrue(Options.Num() == 1));
+			ASSERT_THAT(IsTrue(Options[0].Text.ToString() == TEXT("Fill with dirty water (contaminates soil)")));
+
+			IVestigeInteractable::Execute_Interact(&Source, Farmer, Options[0]);
+
+			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_DirtyCanFilled}));
+			ASSERT_THAT(IsTrue(GetHeldWater() == CanCapacity));
+			ASSERT_THAT(IsTrue(FarmWateringCan::GetWaterQuality(*Inventory, 0) == EFarmWaterQuality::Dirty));
+		}
+
+		TEST_METHOD(AFullDirtyCanIsStillReportedFullAtTheDirtySource)
+		{
+			AFarmDirtyWaterSource& Source = Spawner.SpawnActor<AFarmDirtyWaterSource>();
+			HoldCan(0);
+			ASSERT_THAT(IsTrue(FarmWateringCan::Fill(*Inventory, 0, CanCapacity, EFarmWaterQuality::Dirty) == CanCapacity));
+			ListenToFeedback();
+			FVestigeInteractionOption FillOption;
+			FillOption.Action = AFarmDirtyWaterSource::FillAction;
+
+			IVestigeInteractable::Execute_Interact(&Source, Farmer, FillOption);
+
+			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_CanFull}));
 		}
 
 		TEST_METHOD(TheDirtySourceOffersNothingWithoutACanAndIgnoresOtherActions)

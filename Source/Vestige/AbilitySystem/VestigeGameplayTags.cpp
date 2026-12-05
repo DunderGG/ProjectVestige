@@ -70,6 +70,8 @@ namespace VestigeGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Water_CanFilled, "Vestige.Feedback.Water.CanFilled", "Feedback: the watering can was filled.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Feedback_Water_DirtyCanFilled, "Vestige.Feedback.Water.DirtyCanFilled", "Feedback: the watering can was filled with dirty water.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		Feedback_Water_CanHoldsClean, "Vestige.Feedback.Water.CanHoldsClean", "Feedback: dirty water refused, the can holds clean water.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Water_WellDry, "Vestige.Feedback.Water.WellDry", "Feedback: the well has no water left today.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Feedback_Water_WellRanDry, "Vestige.Feedback.Water.WellRanDry", "Feedback: the well ran dry before the can was full.");

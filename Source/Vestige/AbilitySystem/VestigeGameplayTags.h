@@ -135,6 +135,9 @@ namespace VestigeGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Water_CanFilled);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Water_DirtyCanFilled);
 
+	/** The dirty water source: the can holds clean water, so dirty water is refused. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Water_CanHoldsClean);
+
 	/** The well: it has no water left today. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Water_WellDry);
 

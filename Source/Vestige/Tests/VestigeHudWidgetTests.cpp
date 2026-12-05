@@ -767,6 +767,7 @@ namespace VestigeHudWidgetTests
 				{VestigeGameplayTags::Feedback_Inventory_AddedToBag, ItemAndCountValues},
 				{VestigeGameplayTags::Feedback_Water_CanEmpty, NoValues},
 				{VestigeGameplayTags::Feedback_Water_CanFull, NoValues},
+				{VestigeGameplayTags::Feedback_Water_CanHoldsClean, NoValues},
 				{VestigeGameplayTags::Feedback_Water_CanFilled, NoValues},
 				{VestigeGameplayTags::Feedback_Water_DirtyCanFilled, NoValues},
 				{VestigeGameplayTags::Feedback_Water_WellDry, NoValues},
@@ -836,6 +837,9 @@ namespace VestigeHudWidgetTests
 			const FVestigeFeedbackResponse* DirtyFill = Responses->FindResponse(VestigeGameplayTags::Feedback_Water_DirtyCanFilled);
 			ASSERT_THAT(IsNotNull(Empty));
 			ASSERT_THAT(IsNotNull(DirtyFill));
+			const FVestigeFeedbackResponse* HoldsClean = Responses->FindResponse(VestigeGameplayTags::Feedback_Water_CanHoldsClean);
+			ASSERT_THAT(IsNotNull(HoldsClean));
+			ASSERT_THAT(IsTrue(HoldsClean->Message.ToString() == TEXT("Use up your clean water first. Dirty water would spoil it.")));
 
 			ASSERT_THAT(IsTrue(Empty->Message.ToString() == TEXT("Your can is empty. Fill it at a water source.")));
 			ASSERT_THAT(IsTrue(DirtyFill->Message.ToString() == TEXT("Can filled. Dirty water contaminates soil.")));
