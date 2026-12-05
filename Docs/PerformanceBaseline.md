@@ -1,6 +1,6 @@
 # Project Vestige performance baseline
 
-The measurements [Architecture.md, section 10](Architecture.md#measuring) asks for at the end of each milestone, against the [budget](Architecture.md#budget): the table of runs, how they are measured and what each run found. Moved from that section on 2026-11-11, unchanged.
+The measurements [Architecture.md, section 10](Architecture.md#measuring) asks for at the end of each milestone, against the [budget](Architecture.md#budget): the table of runs, how they are measured and what each run found. Moved from that section on 2026-11-11, unchanged. Since 2026-12-05 the runs are read against the measuring PC's scaled limits, and each milestone also gets rows from the laptop ([Architecture.md, section 10](Architecture.md#checking-the-budget-without-the-target-hardware)).
 
 | Date | Build | Hardware | Scene | Frame | Game thread | GPU | Worst hitch | New day |
 |---|---|---|---|---|---|---|---|---|

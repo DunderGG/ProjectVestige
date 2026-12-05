@@ -227,6 +227,14 @@ Two things stay true at the same time: designs and code follow the always-on rul
 
 A change that breaks the budget is a bug and is fixed before more features go in. If the budget itself turns out wrong, change it here and log the decision.
 
+### Checking the budget without the target hardware
+
+@DunderGG has no target-class PC (2026-12-05), so the budget is checked on the PCs he has, as scaled limits:
+
+- **The measuring PC** (@DunderGG's desktop: RTX 4070 Ti Super, Ryzen 7 9800X3D) enforces the GPU budget scaled by its speed to an RTX 2060 and then cut by a 20% margin for the error in that conversion. Published benchmarks (3DMark Time Spy graphics scores) put its GPU at about three times a 2060, so the target's 14 ms GPU frame ([Systems.md, section 29](Systems/29-Lighting.md)) is **3.7 ms** there (14 / 3 x 0.8), and each pass's share is scaled the same way in that guide's table. Its CPU is about twice a 2020 six-core per thread, so the CPU-bound limits are read at half: the game thread **5 ms**, our gameplay code **1 ms**, the new day **50 ms**, loading into the farm **5 seconds** and hitches **16 ms** (most are CPU stalls: shader and PSO compiles, streaming). Memory and video memory are compared directly. Over these limits on the measuring PC is over the budget.
+- **The laptop** (Core Ultra 7 258V with Arc 140V graphics, the hardware of current Windows handhelds, roughly half a 2060's GPU by the same benchmarks) runs the same benchmark at each milestone play-test, not more often, plugged in and in the performance power mode. At 1920x1080 High its GPU frame gives a second, independent estimate of the 2060 (about half its time). Until the rented run below, the stricter of the two estimates is the one enforced; if they disagree by more than the margin, the scale factors are looked at again here. At 1280x800 it is the handheld check, with a provisional pass ([GameDesign.md, section 14](GameDesign.md#14-decision-log)): Low holds 30 fps (33.3 ms) with no frame over 66 ms, and Medium is measured for the handheld default ([Systems.md, section 17](Systems/17-Settings.md)). A plugged-in laptop at full power runs faster than a handheld with the same chip on battery, so passing here is necessary, not sufficient. Its video memory is shared with the system, so its memory readings aren't compared with the budget. The weakest handhelds (about half this laptop's GPU) stay unmeasured.
+- **One check on real low-end hardware** before a public demo or release, on a rented cloud PC ([Roadmap.md, section 6](Roadmap.md#6-before-a-public-release)), replaces the estimates with a measurement.
+
 ### Scalability
 
 - The game runs at all four scalability levels (Low, Medium, High, Epic). The target hardware holds the budget at High; weaker machines play at Low or Medium.
@@ -262,9 +270,9 @@ What content does to performance is decided when it is made, so these apply to a
 ### Measuring
 
 - Use `stat unit`, `stat game`, `stat gpu` and Unreal Insights to find real costs, in a packaged Development build or a Standalone Game launch rather than Play in Editor ([CodingGuidelines.md, section 12.9](CodingGuidelines.md#129-measuring)).
-- At the end of each roadmap milestone, measure on the target hardware in a fixed scene (the farm at midday and at night, the sleep transition, loading in) and add a row to the baseline in [PerformanceBaseline.md](PerformanceBaseline.md). Compare with the previous row; a regression gets fixed or explained.
+- At the end of each roadmap milestone, measure on the measuring PC and the laptop against the scaled limits above, in a fixed scene (the farm at midday and at night, the sleep transition, loading in) and add a row to the baseline in [PerformanceBaseline.md](PerformanceBaseline.md). Compare with the previous row; a regression gets fixed or explained.
 
-**Latest results** (2026-11-05, after the instanced tiles; packaged Development build, off screen at 1920x1080 High, a 60 by 60 field of ripe turnips): the frame takes 5.1 ms on average (the GPU 4.6 ms) against the 16.6 ms budget, and the new day 12.6 to 13.5 ms of game thread against its 100 ms. These are from a PC with about three times the target's GPU, not from the target. Every run, how it is measured and what it found: [PerformanceBaseline.md](PerformanceBaseline.md).
+**Latest results** (2026-11-05, after the instanced tiles; packaged Development build, off screen at 1920x1080 High, a 60 by 60 field of ripe turnips): the frame takes 5.1 ms on average (the GPU 4.6 ms) against the 16.6 ms budget, and the new day 12.6 to 13.5 ms of game thread against its 100 ms. These are from a PC with about three times the target's GPU, not from the target: the GPU's 4.6 ms is over its scaled limit of 3.7 ms. Every run, how it is measured and what it found: [PerformanceBaseline.md](PerformanceBaseline.md).
 
 ## 11. Patterns borrowed from Lyra
 
