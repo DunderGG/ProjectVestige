@@ -187,7 +187,7 @@ namespace VestigeAudioTests
 			const TArray<FGameplayTag> RefusalTags = {VestigeGameplayTags::Feedback_Water_CanEmpty,
 				VestigeGameplayTags::Feedback_Inventory_Full, VestigeGameplayTags::Feedback_Farm_CantPlant,
 				VestigeGameplayTags::Feedback_Farm_OutOfSeason, VestigeGameplayTags::Feedback_Farm_NeedsContamination,
-				VestigeGameplayTags::Feedback_Farm_TooContaminated};
+				VestigeGameplayTags::Feedback_Farm_TooContaminated, VestigeGameplayTags::Feedback_Water_CanHoldsClean};
 			for (const FGameplayTag& Tag : RefusalTags)
 			{
 				const FVestigeFeedbackResponse* Response = Responses->FindResponse(Tag);

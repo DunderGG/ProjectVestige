@@ -28,7 +28,13 @@ namespace FarmWateringCan
 	/** The quality of the water in Slot. An empty or missing can has no dirty water. */
 	EFarmWaterQuality GetWaterQuality(const UVestigeInventoryComponent& Inventory, int32 Slot);
 
-	/** How much water this source can supply. Clean water replaces the full contents of a dirty can. */
+	/** True when Slot holds a can with any clean water in it. Dirty water is refused for such a can. */
+	bool HoldsCleanWater(const UVestigeInventoryComponent& Inventory, int32 Slot);
+
+	/**
+	 * How much water this source can supply. Clean water replaces the full contents of a dirty can.
+	 * Dirty water is never added to a can holding clean water, so its room is 0.
+	 */
 	int32 GetFillRoom(const UVestigeInventoryComponent& Inventory, int32 Slot, EFarmWaterQuality Quality);
 
 	/** Takes one watering's water from the can in Slot. Returns false, changing nothing, if it holds less or isn't a can. */
@@ -40,6 +46,6 @@ namespace FarmWateringCan
 	 */
 	int32 FindCanToFill(const UVestigeInventoryComponent& Inventory, EFarmWaterQuality Quality = EFarmWaterQuality::Clean);
 
-	/** Takes up to Amount from the source and returns how much it used. A dirty fill contaminates any clean water it joins. */
+	/** Takes up to Amount from the source and returns how much it used. A dirty fill into a can holding clean water adds nothing. */
 	int32 Fill(UVestigeInventoryComponent& Inventory, int32 Slot, int32 Amount, EFarmWaterQuality Quality = EFarmWaterQuality::Clean);
 }

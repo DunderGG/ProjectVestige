@@ -10,8 +10,11 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 Updates the empty-can message in place, keeping its localization key and sound, and adds a text-only
-report for a dirty fill. Saves only DA_FeedbackResponses and only when a row changes.
+report for a dirty fill, and a refusal for dirty water into a can holding clean water (the empty can's
+sound). Saves only DA_FeedbackResponses and only when a row changes.
 """
+
+import re
 
 import unreal
 
@@ -22,6 +25,8 @@ DIRTY_FILL = "Vestige.Feedback.Water.DirtyCanFilled"
 LEGACY_EMPTY_TEXT = "Your can is empty. Fill it at the well."
 EMPTY_TEXT = "Your can is empty. Fill it at a water source."
 DIRTY_FILL_TEXT = "Can filled. Dirty water contaminates soil."
+HOLDS_CLEAN = "Vestige.Feedback.Water.CanHoldsClean"
+HOLDS_CLEAN_TEXT = "Use up your clean water first. Dirty water would spoil it."
 
 
 def migrate_empty_response(response):
@@ -68,6 +73,29 @@ def main():
         changed = True
     if str(dirty_response.get_editor_property("message")) != DIRTY_FILL_TEXT or dirty_response.get_editor_property("sound") is not None:
         raise RuntimeError("Unexpected dirty fill message or sound in " + FEEDBACK_PATH)
+
+    if HOLDS_CLEAN in tags:
+        holds_response = responses[tags[HOLDS_CLEAN]]
+    else:
+        tag = unreal.GameplayTag()
+        tag.import_text('(TagName="{}")'.format(HOLDS_CLEAN))
+        if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(tag):
+            raise RuntimeError("Build VestigeEditor with " + HOLDS_CLEAN + " before running this script.")
+        # The refusal cue is the empty can's sound: copy its row and swap only the message.
+        empty_export = empty_response.export_text()
+        message_pattern = r'NSLOCTEXT\("([^"]*)",\s*"[^"]*",\s*"' + re.escape(EMPTY_TEXT) + '"\\)'
+        if len(re.findall(message_pattern, empty_export)) != 1:
+            raise RuntimeError("Cannot find the empty-can message to copy the refusal sound row from.")
+        holds_response = unreal.VestigeFeedbackResponse()
+        holds_response.import_text(
+            re.sub(message_pattern, lambda m: 'NSLOCTEXT("{}", "Water.CanHoldsClean", "{}")'.format(m.group(1), HOLDS_CLEAN_TEXT), empty_export)
+        )
+        responses[tag] = holds_response
+        changed = True
+    if str(holds_response.get_editor_property("message")) != HOLDS_CLEAN_TEXT:
+        raise RuntimeError("Unexpected can-holds-clean message in " + FEEDBACK_PATH)
+    if holds_response.get_editor_property("sound") != empty_response.get_editor_property("sound"):
+        raise RuntimeError("The can-holds-clean row must use the empty can's refusal sound.")
 
     if changed:
         asset.modify()

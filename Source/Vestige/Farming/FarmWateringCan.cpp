@@ -51,8 +51,17 @@ namespace FarmWateringCan
 			return Can.Quality == EFarmWaterQuality::Dirty && IncomingQuality == EFarmWaterQuality::Clean;
 		}
 
+		bool HoldsCleanWater(const FFarmCanContents& Can)
+		{
+			return Can.Quality == EFarmWaterQuality::Clean && Can.Water > 0;
+		}
+
 		int32 GetFillRoom(const FFarmCanContents& Can, EFarmWaterQuality IncomingQuality)
 		{
+			if (HoldsCleanWater(Can) && IncomingQuality == EFarmWaterQuality::Dirty)
+			{
+				return 0;
+			}
 			return ReplacesContents(Can, IncomingQuality) ? Can.Capacity : Can.Capacity - Can.Water;
 		}
 
@@ -83,6 +92,11 @@ namespace FarmWateringCan
 	int32 GetFillRoom(const UVestigeInventoryComponent& Inventory, int32 Slot, EFarmWaterQuality Quality)
 	{
 		return GetFillRoom(ReadCan(Inventory, Slot), Quality);
+	}
+
+	bool HoldsCleanWater(const UVestigeInventoryComponent& Inventory, int32 Slot)
+	{
+		return HoldsCleanWater(ReadCan(Inventory, Slot));
 	}
 
 	bool Pour(UVestigeInventoryComponent& Inventory, int32 Slot)
