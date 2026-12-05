@@ -1,6 +1,6 @@
 # Home farm layout plan
 
-**Status:** the plan for laying out `/Game/Maps/L_Farm` for the vertical slice (roadmap item in [Roadmap.md, section 4.7](../../Roadmap.md#47-starting-and-testing-the-slice)). Rewritten on 2026-11-25 from the plan of 2026-11-14, which came before the well, the shipping bin, the seed dispensers and the contamination bands. Extended on 2026-12-04 with the metrics, a coordinate sheet, how the blockout is built and checked, and the art pass that follows it.
+**Status:** the plan for laying out `/Game/Maps/L_Farm` for the vertical slice (roadmap item in [Roadmap.md, section 4.7](../../Roadmap.md#47-starting-and-testing-the-slice)). Rewritten on 2026-11-25 from the plan of 2026-11-14, which came before the well, the shipping bin, the seed dispensers and the contamination bands. Extended on 2026-12-04 with the metrics, a coordinate sheet, how the blockout is built and checked, and the art pass that follows it. Extended on 2026-12-05 with the full farm around this core, the land it grows into over the game ([how the farm grows](#how-the-farm-grows)); the core's layout didn't change.
 **Map:** work in `L_Farm` itself, not in a copy. Commit the map before starting, so Git is the way back.
 
 ![Top-down plan of the home farm](./HomeFarm.svg)
@@ -32,11 +32,13 @@ Distances are set in walking time, because that is what the player feels. The pl
 | Field's east edge and the well | 2 s | 9 m (decided) |
 | Well, shipping bin and dispensers | within a few steps of each other | 2 to 4 m apart (the dispensers' row counts as one stop) |
 | Farmhouse door and the well, the longest daily walk (straight across the field) | 6 s or less | 30 m or less |
-| Along the walkable farm's long side | 10 s or less | about 50 by 35 m |
+| Along the core's long side (the slice's walkable farm) | 10 s or less | about 50 by 35 m |
+| Door and the farthest tile of the largest main field (8 by 24) | about 5 s | 25 m |
+| Along the full farm's long side, once every stage is in use | about 20 s | 100 by 80 m |
 
 - **Field apron:** at least 1.5 m of flat, standable ground on every side of the field, so the player can stand outside an edge tile and target it. Check it in Play at each corner; widen it if a corner can't be targeted.
 - **Routes:** at least 2 m wide, flat, with nothing to snag the capsule (radius 42 cm).
-- **The rest is open yard.** Anything beyond the targets above is breathing room for later buildings and placement, not a destination. Keep it inside the 50 by 35 m; a bigger farm is a later decision, not something to fill now.
+- **The rest of the core is open yard.** Anything beyond the targets above is breathing room, not a destination. The parts of the core that [how the farm grows](#how-the-farm-grows) reserves (the field's southern rows, the second field's north end, the road) stay clear of blockout pieces and props.
 
 ## Metrics
 
@@ -74,8 +76,16 @@ Positions in metres from the grid's location (the field's north-west corner), ea
 | Route, field to yard | from the apron's east edge to the yard, 2 m wide, at the well's Y | |
 | Service yard | where it stands today (the well, the bin and the dispensers in a line at world X 1880) | about X 17 relative if the field's east edge is 9 m from the well, as decided |
 | Dirty-water spring | X 11, Y -3, the pool's low bank facing the field | 4.2 m from the field's north-east corner, off the field-to-yard route |
-| Walkable area | X -20 to 30, Y -12 to 23 | 50 by 35 m |
+| Walkable area | X -20 to 30, Y -12 to 23 | 50 by 35 m: the core, unchanged on 2026-12-05 |
 | Boundary | just outside the walkable area | see the boundary |
+| Full farm | X -40 to 60, Y -32 to 48 | 100 by 80 m; not built in the slice, but the Landscape covers it (see the art pass) |
+| Reserved: field rows | tiles X 0 to 8, Y 8 to 24 (apron to Y 25.5) | rows 8 to 15 inside the core (stage 1), the rest in stage 2; nothing placed in it |
+| Reserved: second field | tiles X 12 to 28, Y 17 to 33 (apron X 10.5 to 29.5, Y 15.5 to 34.5) | 16 by 16; its north end is inside the core |
+| Reserved: water and energy works | X 0 to 30, Y -30 to -14 | north of the spring |
+| Reserved: greenhouse plot | X -20 to -4, Y 26 to 42 | south-west of the farmhouse |
+| Reserved: homestead plots | X -38 to -22, Y -20 to 30 | west of the farmhouse |
+| Reserved: farm road | X 20 to 60, Y 6 to 10 | 4 m wide, behind the yard, towards the town; its first 10 m are inside the core |
+| Reserved: late plot | X 32 to 58, Y 14 to 46 | east |
 
 The sheet is the plan's best guess at fitting the targets; when the walk measurements below miss a target, move the layout and update the sheet in the same commit.
 
@@ -94,6 +104,37 @@ The sheet is the plan's best guess at fitting the targets; when the walk measure
 5. **The dirty-water spring** (north-east, nearer than the well). Place `BP_DirtyWaterSource` 3 to 5 m from the field's north-east corner, off the route to the yard. Turn the low pool bank toward the field so a player walking from the field can face the water. Keep the rocks and the trickle at the back. The contamination's cause is open in [GameDesign.md, section 15](../../GameDesign.md#15-open-questions).
 6. **The Player Start,** about 6 m out from the farmhouse wall, south-east of the door, turned towards Hob and the field's north-west corner, so Hob and the field's west part are in view and the farmhouse at the edge of the frame. Closer to the wall, the 4 m camera arm would end up against the house. Check the first view with a screenshot. It is the slice's start; the cryo-pod opening replaces it later.
 7. **The boundary.** Blocking walls all round the walkable area (scaled engine cubes, hidden in game, since a volume spawned from a script may get no brush), so the player can't leave the farm, with a custom collision preset (one commented entry in `DefaultEngine.ini`, as `VestigeInteractable` has) that blocks the pawn and ignores the camera and visibility channels, so the camera doesn't snap in near the edge; with a low visible edge in front of it (blockout ridge or fence line) so the player sees the limit before touching it. Invisible walls with nothing to show them feel like bugs.
+
+## How the farm grows
+
+@DunderGG asked on 2026-12-05 for much more space, so the field can grow over the game and later upgrades have room. The game design is [GameDesign.md, section 10](../../GameDesign.md#the-home-farms-land); this is its layout. None of it is built for the slice: the blockout, its boundary and its tests stay the core's, a scope cut for the slice.
+
+![Top-down plan of the full farm](./HomeFarmFull.svg)
+
+- **The core doesn't stretch.** The farmhouse, the field, the yard and the spring keep the positions above, so every walk in the size targets stays as it is. The new land lies around the core.
+- **The field grows south, by rows,** because the grid's anchor is its north-west corner and the contamination bands are columns: rows added at +Y keep both. East is the yard and west the farmhouse, and neither moves. At 8 by 24 the farthest tile is about 25 m (5 s) from the door. A second field of up to 16 by 16 lies south-east of the yard, its apron 1 m from the main field's, so the two aprons make a 4 m lane between the fields.
+- **Walkable from the start, cleared in stages** (2026-12-05, [GameDesign.md, section 14](../../GameDesign.md#14-decision-log)). In the full game the whole 100 by 80 m is walkable from the first day, and the reserved land is wild (rubble, stumps, overgrowth) until the player clears it; a stage is what gets cleared and usable, not where the boundary stands. What opens a stage is open in [GameDesign.md, section 15](../../GameDesign.md#15-open-questions).
+- **Where the edge is.** The boundary and its visible ridge and fence sit just outside the walkable area, as today. World positions use the grid's location in `L_Farm`, world (180, 60, -0.5) cm: X_world = 180 + 100·x, Y_world = 60 + 100·y.
+
+  | Game | Boundary encloses, relative m | World cm |
+  |---|---|---|
+  | The vertical slice (today; a scope cut for the slice) | the core, X -20 to 30, Y -12 to 23 | X -1820 to 3180, Y -1140 to 2360 |
+  | The full game, from the first day | the full farm, X -40 to 60, Y -32 to 48 | X -3820 to 6180, Y -3140 to 4860 |
+
+  The road (X 30 to 60, Y 6 to 10; world X 3180 to 6180, Y 660 to 1060) leads out through the east edge to the town once the town map exists.
+- **Stages: what is cleared,** in rough order of use. Each stage's strip spans a whole side, so the cleared land is a rectangle after every stage.
+
+  | Stage | Cleared and usable | Strip, relative m | Strip, world cm |
+  |---|---|---|---|
+  | 0, the start | the core (the slice's farm) | X -20 to 30, Y -12 to 23 | X -1820 to 3180, Y -1140 to 2360 |
+  | 1, north | the water and energy works; the field's rows to 8 by 16, inside the core | X -20 to 30, Y -32 to -12 | X -1820 to 3180, Y -3140 to -1140 |
+  | 2, south | the field's rows to 8 by 24, the second field, the greenhouse plot | X -20 to 30, Y 23 to 48 | X -1820 to 3180, Y 2360 to 4860 |
+  | 3, west | the homestead plots | X -40 to -20, Y -32 to 48 | X -3820 to -1820, Y -3140 to 4860 |
+  | 4, east | the late plot | X 30 to 60, Y -32 to 48 | X 3180 to 6180, Y -3140 to 4860 |
+
+  The road is cleared with the town map, whatever stage the farm is at.
+- **Keep the reserved land clear in the core.** Nothing in the slice (props, dressing with collision, the boundary's kit) goes on the reserved field rows, the second field's north end or the road, except the core's own edge (the boundary and its ridge and fence), which crosses them and which the full game moves out to the full farm.
+- **Not empty in the slice.** Past the core's edge the art pass shows the reserved land as overgrown, rubble-strewn ground with a ruin or two (the old homestead's outbuildings, wrecked machines): land waiting to be reclaimed. Never as blockout boxes or labelled plots.
 
 ## How the blockout is built
 
@@ -123,6 +164,7 @@ Within the budget in [Architecture.md, section 10](../../Architecture.md#10-perf
 
 - The blockout uses engine basic shapes and the two blockout material instances. No new lights except the farmhouse's one.
 - The ground beyond the boundary and the sky are the screenshot art pass's job. Keep the scenery past the edge cheap there too: low meshes, cull distances set, no foliage that sways in the distance ([Architecture.md, section 10](../../Architecture.md#10-performance-by-design)).
+- The full farm is about 4.5 times the core's ground, and the Landscape and its dead grass cover all of it. Most of it is out at 25 to 60 m from the core, so the grass's cull distance, not the area, sets its cost; dress the reserved land mostly with paint layers and a few instanced rubble and ruin meshes rather than dense grass, and measure from the core's edge looking out.
 - Check `stat unit` from the Player Start, from the farmhouse interior at night and from the farm's far corner, against the baseline. Write the numbers into the commit message.
 
 ## Build order
@@ -148,7 +190,7 @@ What is a stand-in today, and what replaces it. Each is made by the artist as a 
 | Dirty-water spring | dress the rock-lined pool where the blockout places it, soften the feeder ribbon and blend the water's edge into the rocks | the blockout spring |
 | Already final for the slice | `SM_Well`, `SM_ShippingBin`, `SM_Bed`, `SM_Sprinkler`, Hob's body | |
 
-**The ground is a Landscape.** A heightmap and paint-layer weights written by a script (flat at Z 0 over the walkable area, a low ridge at the boundary, gentle rolls out to the horizon), imported into one small Landscape with a stylized material of a few layers (dust, dead grass, path dirt, rubble) and a Landscape Grass Type on the dead-grass layer for the ground dressing. The engine instances, culls and fades that grass itself, which keeps the dressing inside the budget without a placement tool of our own; the paths are painted, not modelled. The field area stays flat and grass-free under the tiles. Rejected: a ground mesh from Blender (no paint layers or grass scattering, a re-export for every path change) and the PCG framework (a new engine framework for one small farm). Decided subject to one check: the architect confirms how a scripted heightmap and weight maps get into a Landscape in UE 5.8 (a Python import if there is one, otherwise a one-time Landscape Mode > Import by a person, written as steps) and that the Landscape Grass Type is still Epic's recommended route next to PCG. Its material and grass settings are a design for the architect and the reviewer before they are built, as anything that scatters many instances is.
+**The ground is a Landscape.** A heightmap and paint-layer weights written by a script (flat at the grid's Z, the floor's top, -0.5 cm in `L_Farm`, over the whole full farm, X -40 to 60, Y -32 to 48, so opening a stage never needs the ground re-sculpted; gentle rolls beyond it out to the horizon; the core's edge is the fence and ridge kit pieces on that flat ground, not relief in the Landscape, so moving it is a rerun of the script). **Its size:** Epic's recommended 505 by 505 vertices at the default 1 m per quad (63 quads per section, 2 by 2 sections per component, 4 by 4 components: 16 components, 504 m a side), centred on the full farm's centre (relative X 10, Y 8; world 1180, 860 cm), so its corner is at world (-24020, -24340) cm and it reaches about 200 m past the full farm on every side for the rolls out to the horizon; what stands beyond that is the backdrop plan's (`Backdrop.md` in this folder, being written separately). The game designer chose the row of Epic's table by the area to cover; the architect confirms the layout against UE 5.8's Landscape guidance and may pick the 253 by 253 row (2 by 2 components, about 75 m past the farm) if the backdrop starts closer, imported into one small Landscape with a stylized material of a few layers (dust, dead grass, path dirt, rubble) and a Landscape Grass Type on the dead-grass layer for the ground dressing. The engine instances, culls and fades that grass itself, which keeps the dressing inside the budget without a placement tool of our own; the paths are painted, not modelled. The field area stays flat and grass-free under the tiles. Rejected: a ground mesh from Blender (no paint layers or grass scattering, a re-export for every path change) and the PCG framework (a new engine framework for one small farm). Decided subject to one check: the architect confirms how a scripted heightmap and weight maps get into a Landscape in UE 5.8 (a Python import if there is one, otherwise a one-time Landscape Mode > Import by a person, written as steps) and that the Landscape Grass Type is still Epic's recommended route next to PCG. Its material and grass settings are a design for the architect and the reviewer before they are built, as anything that scatters many instances is.
 
 Ruins towards the horizon are cheap low meshes with cull distances, placed after the Landscape.
 
