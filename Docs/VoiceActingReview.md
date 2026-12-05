@@ -57,6 +57,8 @@ My recommendation: keep the audition kit, fix H1 and M1 (a small job), record th
 
 ### M1. A run that crashes halfway leaves a misleading report
 
+**Fixed 2026-12-05.** The audition clears stale reports and keeps an incomplete JSON checkpoint after each generation pass. It marks the new report complete after the requested checks and report writes finish. The standalone word checker and voice-profile tool refuse incomplete reports and continue to accept older valid reports. A model-free regression test simulates a crash in the clone pass.
+
 - **Where:** `Tools/voice_audition.py:331-342`; the warning in `Docs/VoiceActing.md:170`.
 - **What's wrong:** the run deletes the old `words.md` at the start but not the old `report.json` and `report.md`, and writes the new report only at the very end. If the second pass crashes (out of graphics memory, a driver error), all measurements from the first ten minutes are lost, and the folder holds new clips beside the previous run's report. Running the word check on that folder afterwards scores the new audio against the old scripts and rewrites the stale report as if it were current.
 - **Fix:** delete all three reports at the start of a run. Write `report.json` after each pass with `"complete": false` and set it to `true` at the end, and have the word check refuse an incomplete report. Add a test that fakes a crash in the second pass.

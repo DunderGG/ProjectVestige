@@ -653,7 +653,7 @@ def read_impostor_report(report_path, target_id):
     """The anchors (other voices' reference clips) and validation clips (their clones) of an audition report,
     as dicts {voice, path}. The target's own clips are neither. Raises InputError for a clone whose
     character has no reference in the reports given (without it its d means nothing)."""
-    report = voice_word_check.read_json(report_path, "audition report")
+    report = voice_word_check.read_completed_report(report_path)
     clips = report.get("clips") if isinstance(report, dict) else None
     if not isinstance(clips, list):
         raise InputError(f"{report_path} has no list of clips")
@@ -857,7 +857,7 @@ def prepare_lock(args):
         problems = wav_problems(args.clip)
         if problems:
             raise InputError("; ".join(problems))
-        entry = find_design_entry(voice_word_check.read_json(args.report, "audition report"), args.clip)
+        entry = find_design_entry(voice_word_check.read_completed_report(args.report), args.clip)
         instruct = rebuild_instruct(entry, voice_word_check.read_json(args.cast_sheet, "cast sheet"))
         effect = read_effect(args.effect) if args.effect else copy.deepcopy(existing["effect"] if existing else DEFAULT_EFFECT)
         profile = new_profile(args, entry, instruct, args.clip, existing, read_calibration_lines(args.calibration_lines), effect)

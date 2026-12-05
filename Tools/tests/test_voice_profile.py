@@ -700,6 +700,14 @@ class ImpostorInputTests(TempFolderCase):
         with self.assertRaisesRegex(vp.InputError, "no reference clip of them"):
             vp.impostor_inputs([path], "Hob")
 
+    def test_an_incomplete_audition_cannot_supply_anchors(self):
+        path = self.report("a", [{"file": "mia.wav", "voice": "Mia", "kind": "reference"}])
+        report = json.loads(path.read_text(encoding="utf-8"))
+        report["complete"] = False
+        path.write_text(json.dumps(report), encoding="utf-8")
+        with self.assertRaisesRegex(vp.InputError, "incomplete"):
+            vp.impostor_inputs([path], "Hob")
+
     def test_the_reference_may_come_from_another_report(self):
         clone = self.report("a", [{"file": "mia_clone.wav", "voice": "Mia", "kind": "clone"}])
         reference = self.report("b", [{"file": "mia_ref.wav", "voice": "Mia", "kind": "reference"}])

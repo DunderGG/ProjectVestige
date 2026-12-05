@@ -34,7 +34,6 @@ words.md), 2 the cast sheet, a model or a reference clip is missing or malformed
 
 import argparse
 import gc
-import json
 import os
 import re
 import sys
@@ -314,32 +313,40 @@ def write_markdown(report, path):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_reports(report, out_dir):
-    (out_dir / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    write_markdown(report, out_dir / "report.md")
-
-
 def audition(args):
     sheet, characters = check_inputs(args)
+    args.out.mkdir(parents=True, exist_ok=True)
+    with voice_word_check.lock_reports(args.out):
+        return generate_reports(args, sheet, characters)
+
+
+def generate_reports(args, sheet, characters):
+    report_path = args.out / "report.json"
+    for name in ("report.json", "report.md", "words.md"):
+        (args.out / name).unlink(missing_ok=True)
+
+    report = {"complete": False, "passes": {}, "clips": []}
+    voice_word_check.write_report(report, report_path)
+
     import torch
 
-    args.out.mkdir(parents=True, exist_ok=True)
-    stale_words = args.out / "words.md"
-    if stale_words.is_file():
-        stale_words.unlink()
-    report = {"gpu": torch.cuda.get_device_name(0), "torch": torch.__version__, "passes": {}, "clips": []}
+    report.update(gpu=torch.cuda.get_device_name(0), torch=torch.__version__)
     total_start = time.perf_counter()
     if not args.skip_design:
         design_pass(sheet, characters, args.out, report)
+        voice_word_check.write_report(report, report_path)
     if not args.skip_clone:
         clone_pass(sheet, characters, args.out, report)
+        voice_word_check.write_report(report, report_path)
     report["total_s"] = round(time.perf_counter() - total_start, 1)
-    write_reports(report, args.out)
     print(f"Made {len(report['clips'])} clips in {report['total_s']} s in {args.out}", flush=True)
-    if args.no_word_check:
-        return EXIT_PASSED
-    flagged = voice_word_check.check_folder(args.out)
-    write_markdown(voice_word_check.read_json(args.out / "report.json", "report"), args.out / "report.md")
+    flagged = []
+    if not args.no_word_check:
+        flagged = voice_word_check.check_report(report, args.out, voice_word_check.WHISPER_DIR)
+        voice_word_check.write_words_markdown(report, args.out / "words.md")
+    write_markdown(report, args.out / "report.md")
+    report["complete"] = True
+    voice_word_check.write_report(report, report_path)
     return EXIT_FLAGGED if flagged else EXIT_PASSED
 
 

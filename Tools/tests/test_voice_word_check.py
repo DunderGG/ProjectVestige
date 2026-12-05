@@ -154,6 +154,22 @@ class CheckFolderTests(unittest.TestCase):
         with self.assertRaisesRegex(check.InputError, "each with a file and a text"):
             check.check_folder(self.out_dir, self.model_dir)
 
+    def test_incomplete_report_is_rejected_before_loading_the_model(self):
+        report = {"complete": False, "clips": [{"file": "clip.wav", "text": "Morning."}]}
+        path = self.out_dir / "report.json"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        (self.out_dir / "clip.wav").write_bytes(b"")
+        (self.model_dir / "model.safetensors").write_bytes(b"")
+        argv = ["voice_word_check.py", "--out", str(self.out_dir), "--model", str(self.model_dir)]
+
+        with mock.patch.object(check, "load_recognizer") as load, mock.patch.object(check, "transcribe", return_value="Morning."):
+            with mock.patch("sys.stderr") as stderr, mock.patch("sys.stdout"), mock.patch("sys.argv", argv):
+                self.assertEqual(check.main(), check.EXIT_BAD_INPUT)
+        load.assert_not_called()
+        self.assertIn("incomplete", "".join(call.args[0] for call in stderr.write.call_args_list))
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8")), report)
+        self.assertFalse((self.out_dir / "words.md").exists())
+
     def run_check(self, clips):
         """Checks clips (file -> (script, heard)) with the model faked; returns the flagged list, the report and its clips by file."""
         self.write_report([{"file": name, "text": script} for name, (script, _) in clips.items()])
