@@ -9,14 +9,19 @@
 #include "Content/VestigeShopData.h"
 #include "CQTest.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/Level.h"
 #include "Engine/World.h"
+#include "Farming/FarmDirtyWaterSource.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmGrid.h"
+#include "Farming/FarmShippingBin.h"
 #include "Farming/FarmShopDispenser.h"
+#include "Farming/FarmWell.h"
 #include "Farming/VestigeBed.h"
 #include "GameFramework/PlayerStart.h"
 #include "Materials/Material.h"
@@ -40,6 +45,357 @@ namespace VestigeLevelTests
 			}
 		}
 		return nullptr;
+	}
+
+	// The layout tests are plain geometry over the saved map's bounds (Docs/Levels/HomeFarm/README.md, "How it is checked"): the map is
+	// loaded without a play world, so there are no traces and no physics. Lengths are centimetres.
+	constexpr double WalkSpeed = 500.0; // VestigeCharacter's MaxWalkSpeed.
+	constexpr double PawnHeight = 192.0; // The farmer's capsule is 1.92 m tall.
+	constexpr double FootClearance = 5.0; // Boxes start just above the floor, so the floor's own top never counts.
+	constexpr double CorridorHalfWidth = 100.0; // Routes are at least 2 m wide.
+	constexpr double ApronWidth = 150.0; // Flat ground kept clear on every side of the field.
+	constexpr double ApronLaneOffset = 75.0; // The middle of the apron: where a route round the field walks.
+	constexpr double FrontClearance = 150.0; // Clear ground before each service prop.
+	constexpr double CameraBoxLength = 500.0; // The 4 m camera arm plus 1 m.
+	constexpr double CameraBoxHalfWidth = 50.0;
+	constexpr double CameraBoxTop = 250.0;
+	constexpr double FarmhouseCell = 10.0;
+	constexpr double BoundaryCell = 25.0;
+
+	const TCHAR* const FloorTag = TEXT("HomeFarm.Floor");
+	const TCHAR* const WallTagPrefix = TEXT("HomeFarm.Wall.");
+	const TCHAR* const DoorTag = TEXT("Vestige.Level.FarmhouseDoor");
+	const TCHAR* const BoundaryProfile = TEXT("VestigeBoundary");
+
+	/** The component's world transform from its relative ones: a level that was loaded and never registered has no cached world transforms. */
+	FTransform WorldTransformOf(const USceneComponent& Component)
+	{
+		const USceneComponent* Parent = Component.GetAttachParent();
+		return Parent ? Component.GetRelativeTransform() * WorldTransformOf(*Parent) : Component.GetRelativeTransform();
+	}
+
+	FBox BoundsOf(const UPrimitiveComponent& Component)
+	{
+		return Component.CalcBounds(WorldTransformOf(Component)).GetBox();
+	}
+
+	/** Everything the actor's primitives cover, interaction boxes included. */
+	FBox ActorFootprint(const AActor& Actor)
+	{
+		FBox Box(ForceInit);
+		TArray<UPrimitiveComponent*> Primitives;
+		Actor.GetComponents<UPrimitiveComponent>(Primitives);
+		for (const UPrimitiveComponent* Primitive : Primitives)
+		{
+			Box += BoundsOf(*Primitive);
+		}
+		return Box.IsValid ? Box : FBox(Actor.GetActorLocation(), Actor.GetActorLocation());
+	}
+
+	bool HasTagStartingWith(const AActor& Actor, const TCHAR* Prefix)
+	{
+		return Actor.Tags.ContainsByPredicate(
+			[Prefix](const FName& Tag)
+			{
+				return Tag.ToString().StartsWith(Prefix);
+			});
+	}
+
+	FBox2D Flatten(const FBox& Box)
+	{
+		return FBox2D(FVector2D(Box.Min.X, Box.Min.Y), FVector2D(Box.Max.X, Box.Max.Y));
+	}
+
+	/** A box the farmer's body would fill standing on Floor over the footprint. */
+	FBox BodyBox(const FBox2D& Footprint, double FloorZ)
+	{
+		return FBox(FVector(Footprint.Min, FloorZ + FootClearance), FVector(Footprint.Max, FloorZ + PawnHeight));
+	}
+
+	/** A static mesh that blocks a channel, with the actor it belongs to. */
+	struct FBlocker
+	{
+		FBox Box;
+		const AActor* Owner = nullptr;
+	};
+
+	/** Every static mesh in Level that blocks Channel, except the grid's and the floor (the ground everything stands on). */
+	TArray<FBlocker> CollectBlockers(const ULevel& Level, ECollisionChannel Channel)
+	{
+		TArray<FBlocker> Blockers;
+		for (const AActor* Actor : Level.Actors)
+		{
+			if (!Actor || Actor->IsA<AFarmGrid>() || Actor->ActorHasTag(FloorTag))
+			{
+				continue;
+			}
+			TArray<UStaticMeshComponent*> Meshes;
+			Actor->GetComponents<UStaticMeshComponent>(Meshes);
+			for (const UStaticMeshComponent* Mesh : Meshes)
+			{
+				if (Mesh->GetStaticMesh() && Mesh->GetCollisionEnabled() != ECollisionEnabled::NoCollision
+					&& Mesh->GetCollisionResponseToChannel(Channel) == ECR_Block)
+				{
+					Blockers.Add({BoundsOf(*Mesh), Actor});
+				}
+			}
+		}
+		return Blockers;
+	}
+
+	/** Whether Box touches a blocker other than Ignore's; boxes that only share a face don't count. */
+	bool IsBlocked(const TArray<FBlocker>& Blockers, const FBox& Box, const AActor* Ignore = nullptr)
+	{
+		const FBox Inner = Box.ExpandBy(-1.0);
+		return Blockers.ContainsByPredicate(
+			[&Inner, Ignore](const FBlocker& Blocker)
+			{
+				return Blocker.Owner != Ignore && Blocker.Box.Intersect(Inner);
+			});
+	}
+
+	/** The 2 m wide strip along one straight leg of a route; a leg runs along one axis. */
+	FBox LegCorridor(const FVector2D& From, const FVector2D& To, double FloorZ)
+	{
+		FVector2D Low(FMath::Min(From.X, To.X), FMath::Min(From.Y, To.Y));
+		FVector2D High(FMath::Max(From.X, To.X), FMath::Max(From.Y, To.Y));
+		const bool bAlongX = FMath::Abs(To.X - From.X) >= FMath::Abs(To.Y - From.Y);
+		(bAlongX ? Low.Y : Low.X) -= CorridorHalfWidth;
+		(bAlongX ? High.Y : High.X) += CorridorHalfWidth;
+		return BodyBox(FBox2D(Low, High), FloorZ);
+	}
+
+	double RouteLength(const TArray<FVector2D>& Points)
+	{
+		double Length = 0.0;
+		for (int32 Index = 1; Index < Points.Num(); ++Index)
+		{
+			Length += FVector2D::Distance(Points[Index - 1], Points[Index]);
+		}
+		return Length;
+	}
+
+	bool RouteIsClear(const TArray<FVector2D>& Points, const TArray<FBlocker>& Blockers, const AActor* Ignore, double FloorZ)
+	{
+		for (int32 Index = 1; Index < Points.Num(); ++Index)
+		{
+			if (IsBlocked(Blockers, LegCorridor(Points[Index - 1], Points[Index], FloorZ), Ignore))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	struct FFloodResult
+	{
+		bool bEscaped = false;
+		int32 Cells = 0;
+	};
+
+	/** Fills the cells of Area that Walls leave open (a cell centre on a wall's edge is shut, so touching pieces leave no sampling gap), from Seed, and reports whether the fill reaches Area's edge. */
+	FFloodResult FloodFrom(const TArray<FBox2D>& Walls, const FBox2D& Area, const FVector2D& Seed, double Cell)
+	{
+		FFloodResult Result;
+		const int32 Width = FMath::CeilToInt(Area.GetSize().X / Cell);
+		const int32 Height = FMath::CeilToInt(Area.GetSize().Y / Cell);
+		constexpr uint8 Open = 0;
+		constexpr uint8 Blocked = 1;
+		constexpr uint8 Reached = 2;
+		TArray<uint8> State;
+		State.Init(Open, Width * Height);
+		for (int32 Y = 0; Y < Height; ++Y)
+		{
+			for (int32 X = 0; X < Width; ++X)
+			{
+				const FVector2D Centre = Area.Min + FVector2D((X + 0.5) * Cell, (Y + 0.5) * Cell);
+				State[Y * Width + X] = Walls.ContainsByPredicate(
+										   [&Centre](const FBox2D& Wall)
+										   {
+											   return Wall.IsInsideOrOn(Centre);
+										   })
+					? Blocked
+					: Open;
+			}
+		}
+
+		const FVector2D SeedOffset = (Seed - Area.Min) / Cell;
+		const FIntPoint SeedCell(FMath::FloorToInt(SeedOffset.X), FMath::FloorToInt(SeedOffset.Y));
+		if (SeedCell.X < 0 || SeedCell.Y < 0 || SeedCell.X >= Width || SeedCell.Y >= Height
+			|| State[SeedCell.Y * Width + SeedCell.X] != Open)
+		{
+			Result.bEscaped = true;
+			return Result;
+		}
+
+		TArray<FIntPoint> Pending = {SeedCell};
+		State[SeedCell.Y * Width + SeedCell.X] = Reached;
+		while (!Pending.IsEmpty())
+		{
+			const FIntPoint Current = Pending.Pop();
+			++Result.Cells;
+			Result.bEscaped |= Current.X == 0 || Current.Y == 0 || Current.X == Width - 1 || Current.Y == Height - 1;
+			for (const FIntPoint Step : {FIntPoint(1, 0), FIntPoint(-1, 0), FIntPoint(0, 1), FIntPoint(0, -1)})
+			{
+				const FIntPoint Next = Current + Step;
+				if (Next.X >= 0 && Next.Y >= 0 && Next.X < Width && Next.Y < Height && State[Next.Y * Width + Next.X] == Open)
+				{
+					State[Next.Y * Width + Next.X] = Reached;
+					Pending.Add(Next);
+				}
+			}
+		}
+		return Result;
+	}
+
+	/** What the layout tests read from the saved map. */
+	struct FFarmFacts
+	{
+		const ULevel* Level = nullptr;
+		const AFarmGrid* Grid = nullptr;
+		const APlayerStart* Start = nullptr;
+		const AVestigeNpcCharacter* Hob = nullptr;
+		const AVestigeBed* Bed = nullptr;
+		const AActor* Door = nullptr;
+		const AFarmWell* Well = nullptr;
+		const AFarmShippingBin* Bin = nullptr;
+		const AFarmDirtyWaterSource* Spring = nullptr;
+		TArray<const AFarmShopDispenser*> Dispensers;
+
+		/** Whether the map holds everything the layout tests need, exactly one Hob and one door marker included. */
+		bool Load()
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			if (!Map || !Map->PersistentLevel)
+			{
+				return false;
+			}
+			Level = Map->PersistentLevel;
+			int32 HobCount = 0;
+			int32 DoorCount = 0;
+			for (const AActor* Actor : Level->Actors)
+			{
+				if (!Actor)
+				{
+					continue;
+				}
+				const AVestigeNpcCharacter* Npc = Cast<AVestigeNpcCharacter>(Actor);
+				if (Npc && Npc->GetCharacterId() == FPrimaryAssetId(UVestigeCharacterData::AssetType, TEXT("Base.Hob")))
+				{
+					Hob = Npc;
+					++HobCount;
+				}
+				DoorCount += Actor->ActorHasTag(DoorTag) ? 1 : 0;
+				Door = Actor->ActorHasTag(DoorTag) ? Actor : Door;
+				Grid = Grid ? Grid : Cast<AFarmGrid>(Actor);
+				Start = Start ? Start : Cast<APlayerStart>(Actor);
+				Bed = Bed ? Bed : Cast<AVestigeBed>(Actor);
+				Well = Well ? Well : Cast<AFarmWell>(Actor);
+				Bin = Bin ? Bin : Cast<AFarmShippingBin>(Actor);
+				Spring = Spring ? Spring : Cast<AFarmDirtyWaterSource>(Actor);
+				if (const AFarmShopDispenser* Dispenser = Cast<AFarmShopDispenser>(Actor))
+				{
+					Dispensers.Add(Dispenser);
+				}
+			}
+			const bool bComplete =
+				HobCount == 1 && DoorCount == 1 && Grid && Start && Bed && Well && Bin && Spring && !Dispensers.IsEmpty();
+			if (!bComplete)
+			{
+				UE_LOG(LogTemp, Error,
+					TEXT("L_Farm layout facts missing: Hob %d (want 1), door markers %d (want 1), grid %d, start %d, bed %d, well %d, bin "
+						 "%d, spring %d, dispensers %d (want 1 or more)"),
+					HobCount, DoorCount, Grid != nullptr, Start != nullptr, Bed != nullptr, Well != nullptr, Bin != nullptr,
+					Spring != nullptr, Dispensers.Num());
+			}
+			return bComplete;
+		}
+
+		/** The field's footprint, from its corner tiles' centres and half a tile. */
+		FBox2D FieldBox() const
+		{
+			const FTransform First = Grid->GetTileTransform(FIntPoint(0, 0));
+			const FTransform Last = Grid->GetTileTransform(FIntPoint(Grid->GetWidth() - 1, Grid->GetWidth() - 1));
+			const double HalfTile = First.GetScale3D().X * AFarmGrid::UnscaledTileSize * 0.5;
+			return FBox2D(FVector2D(FMath::Min(First.GetLocation().X, Last.GetLocation().X) - HalfTile,
+							  FMath::Min(First.GetLocation().Y, Last.GetLocation().Y) - HalfTile),
+				FVector2D(FMath::Max(First.GetLocation().X, Last.GetLocation().X) + HalfTile,
+					FMath::Max(First.GetLocation().Y, Last.GetLocation().Y) + HalfTile));
+		}
+
+		/** The ground the farmer stands on: the grid's Z, which the floor's top follows. */
+		double FloorZ() const { return Grid->GetActorLocation().Z; }
+
+		FVector2D DoorPoint() const { return FVector2D(Door->GetActorLocation().X, Door->GetActorLocation().Y); }
+
+		/** Every service prop with its footprint and the clear strip before it: west of the yard's props, south of the spring (its low bank). */
+		struct FService
+		{
+			const AActor* Prop = nullptr;
+			FBox Footprint;
+			FBox2D Strip;
+			FVector2D Front;
+		};
+
+		TArray<FService> Services() const
+		{
+			TArray<FService> Found;
+			TArray<const AActor*> YardProps = {Well, Bin};
+			YardProps.Append(Dispensers);
+			for (const AActor* Prop : YardProps)
+			{
+				const FBox Box = ActorFootprint(*Prop);
+				Found.Add({Prop, Box, FBox2D(FVector2D(Box.Min.X - FrontClearance, Box.Min.Y), FVector2D(Box.Min.X, Box.Max.Y)),
+					FVector2D(Box.Min.X - FrontClearance, Box.GetCenter().Y)});
+			}
+			const FBox SpringBox = ActorFootprint(*Spring);
+			Found.Add({Spring, SpringBox,
+				FBox2D(FVector2D(SpringBox.Min.X, SpringBox.Max.Y), FVector2D(SpringBox.Max.X, SpringBox.Max.Y + FrontClearance)),
+				FVector2D(SpringBox.GetCenter().X, SpringBox.Max.Y + FrontClearance)});
+			return Found;
+		}
+
+		/** The walk from the field's west edge at the door's height round the apron to Front, by whichever side is clear and shorter. */
+		bool ShortestApronRoute(const TArray<FBlocker>& Blockers, const FService& Service, double& OutLength) const
+		{
+			const FBox2D Field = FieldBox();
+			const double DoorY = DoorPoint().Y;
+			const double LaneX = Field.Min.X - ApronLaneOffset;
+			bool bFound = false;
+			OutLength = TNumericLimits<double>::Max();
+			for (const double LaneY : {Field.Min.Y - ApronLaneOffset, Field.Max.Y + ApronLaneOffset})
+			{
+				const TArray<FVector2D> Points = {FVector2D(Field.Min.X, DoorY), FVector2D(LaneX, DoorY), FVector2D(LaneX, LaneY),
+					FVector2D(Service.Front.X, LaneY), Service.Front};
+				if (RouteIsClear(Points, Blockers, Service.Prop, FloorZ()))
+				{
+					OutLength = FMath::Min(OutLength, RouteLength(Points));
+					bFound = true;
+				}
+			}
+			return bFound;
+		}
+	};
+
+	/** The pawn-blocking farmhouse wall pieces. */
+	TArray<FBlocker> WallsOf(const TArray<FBlocker>& Blockers)
+	{
+		return Blockers.FilterByPredicate(
+			[](const FBlocker& Blocker)
+			{
+				return HasTagStartingWith(*Blocker.Owner, WallTagPrefix);
+			});
+	}
+
+	/** The union of the blockers' footprints on the floor plan. */
+	FBox2D PlanOf(const TArray<FBlocker>& Blockers)
+	{
+		FBox Union(ForceInit);
+		for (const FBlocker& Blocker : Blockers)
+		{
+			Union += Blocker.Box;
+		}
+		return Flatten(Union);
 	}
 
 	/** What the main map holds, read from the saved level without playing it. */
@@ -70,7 +426,7 @@ namespace VestigeLevelTests
 		}
 
 		/**
-		 * GameDesign.md, section 15, question 2's recommended bands: on the 8 by 8 field, the two lines of tiles nearest the bed
+		 * GameDesign.md, section 15, question 2's recommended bands: on the 8 by 8 field, the two lines of tiles nearest the farmhouse (and its bed)
 		 * clean, the next four lightly and the far two heavily contaminated.
 		 */
 		TEST_METHOD(TheFarmFieldStartsCleanOnTheBedsSideAndHeavyAtTheFarEdge)
@@ -105,7 +461,7 @@ namespace VestigeLevelTests
 			ASSERT_THAT(AreEqual(Counts[0], 16));
 			ASSERT_THAT(AreEqual(Counts[1], 32));
 			ASSERT_THAT(AreEqual(Counts[2], 16));
-			// On average the clean tiles are nearest the bed and the heavy ones farthest.
+			// On average the clean tiles are nearest the farmhouse's bed and the heavy ones farthest.
 			ASSERT_THAT(IsTrue(Distances[0] / Counts[0] < Distances[1] / Counts[1]));
 			ASSERT_THAT(IsTrue(Distances[1] / Counts[1] < Distances[2] / Counts[2]));
 		}
@@ -178,48 +534,340 @@ namespace VestigeLevelTests
 		}
 
 		/**
-		 * Docs/Levels/HomeFarm/README.md, item 2: Hob stands off the field's apron, in view of the Player Start. The farmhouse isn't
-		 * built yet, so the test holds the part of the plan the map can show; the layout item moves Hob beside the door and makes this test check west of the field.
+		 * Docs/Levels/HomeFarm/README.md, item 2: Hob stands west of the field beside the farmhouse door, off the field's apron, in view of
+		 * the Player Start.
 		 */
 		TEST_METHOD(HobStandsOffTheFieldInViewOfTheStart)
 		{
-			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
-			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
-			int32 HobCount = 0;
-			const AVestigeNpcCharacter* Hob = nullptr;
-			for (const AActor* Actor : Map->PersistentLevel->Actors)
-			{
-				const AVestigeNpcCharacter* Npc = Cast<AVestigeNpcCharacter>(Actor);
-				if (Npc && Npc->GetCharacterId() == FPrimaryAssetId(UVestigeCharacterData::AssetType, TEXT("Base.Hob")))
-				{
-					Hob = Npc;
-					++HobCount;
-				}
-			}
-			ASSERT_THAT(IsTrue(HobCount == 1));
-			const AFarmGrid* Grid = FindPlaced<AFarmGrid>(*Map->PersistentLevel);
-			const APlayerStart* Start = FindPlaced<APlayerStart>(*Map->PersistentLevel);
-			ASSERT_THAT(IsNotNull(Grid));
-			ASSERT_THAT(IsNotNull(Start));
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
 
-			// The field's footprint, from its corner tiles' centres and half a tile, grown by the 1.5 m apron.
-			constexpr double Apron = 150.0;
-			const FTransform First = Grid->GetTileTransform(FIntPoint(0, 0));
-			const FTransform Last = Grid->GetTileTransform(FIntPoint(Grid->GetWidth() - 1, Grid->GetWidth() - 1));
-			const double HalfTile = First.GetScale3D().X * AFarmGrid::UnscaledTileSize * 0.5;
-			const FBox2D Field(FVector2D(FMath::Min(First.GetLocation().X, Last.GetLocation().X) - HalfTile - Apron,
-								   FMath::Min(First.GetLocation().Y, Last.GetLocation().Y) - HalfTile - Apron),
-				FVector2D(FMath::Max(First.GetLocation().X, Last.GetLocation().X) + HalfTile + Apron,
-					FMath::Max(First.GetLocation().Y, Last.GetLocation().Y) + HalfTile + Apron));
-			const FVector2D HobSpot(Hob->GetActorLocation().X, Hob->GetActorLocation().Y);
-			ASSERT_THAT(IsFalse(Field.IsInside(HobSpot)));
+			const FBox2D Field = Farm.FieldBox();
+			const FVector2D HobSpot(Farm.Hob->GetActorLocation().X, Farm.Hob->GetActorLocation().Y);
+			ASSERT_THAT(IsFalse(Field.ExpandBy(ApronWidth).IsInside(HobSpot)));
+			ASSERT_THAT(IsTrue(HobSpot.X < Field.Min.X));
+			ASSERT_THAT(IsTrue(FVector2D::Distance(HobSpot, Farm.DoorPoint()) <= 300.0));
 
 			// Within 15 m of the start and 45 degrees of where it faces: in view.
-			const FVector ToHob = (Hob->GetActorLocation() - Start->GetActorLocation()) * FVector(1.0, 1.0, 0.0);
+			const FVector ToHob = (Farm.Hob->GetActorLocation() - Farm.Start->GetActorLocation()) * FVector(1.0, 1.0, 0.0);
 			ASSERT_THAT(IsTrue(ToHob.Size() <= 1500.0));
 			const double AngleDegrees =
-				FMath::RadiansToDegrees(FMath::Acos(ToHob.GetSafeNormal() | Start->GetActorForwardVector().GetSafeNormal2D()));
+				FMath::RadiansToDegrees(FMath::Acos(ToHob.GetSafeNormal() | Farm.Start->GetActorForwardVector().GetSafeNormal2D()));
 			ASSERT_THAT(IsTrue(AngleDegrees <= 45.0));
+		}
+
+		/** The farmhouse's walls are found as blocking meshes, so no later check can pass over an empty set. */
+		TEST_METHOD(TheFarmhouseIsBuiltOfBlockingWalls)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Walls = WallsOf(CollectBlockers(*Farm.Level, ECC_Pawn));
+			// A closed 6 by 8 m box in segments of at most 2 m takes at least fourteen pieces.
+			ASSERT_THAT(IsTrue(Walls.Num() >= 14));
+		}
+
+		/** Size target: the door to the field's west edge is about 1.5 s (6 to 8 m). The route starts at the door marker on the wall's outer face. */
+		TEST_METHOD(TheFieldIsAboutOneAndAHalfSecondsFromTheDoor)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Blockers = CollectBlockers(*Farm.Level, ECC_Pawn);
+			ASSERT_THAT(IsFalse(WallsOf(Blockers).IsEmpty()));
+
+			// The doorway itself is a 1.5 m choke (its own test), so the 2 m corridor starts outside it, at the marker.
+			const TArray<FVector2D> Route = {Farm.DoorPoint(), FVector2D(Farm.FieldBox().Min.X, Farm.DoorPoint().Y)};
+			const double Seconds = RouteLength(Route) / WalkSpeed;
+			ASSERT_THAT(IsTrue(Seconds >= 6.0 * 100.0 / WalkSpeed && Seconds <= 8.0 * 100.0 / WalkSpeed));
+			ASSERT_THAT(IsTrue(RouteIsClear(Route, Blockers, nullptr, Farm.FloorZ())));
+		}
+
+		/** The well stands 9 m (give or take 0.5 m) from the field's east edge, on the side away from the farmhouse. */
+		TEST_METHOD(TheWellIsNineMetresFromTheFieldsEastEdge)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const double Distance = Farm.Well->GetActorLocation().X - Farm.FieldBox().Max.X;
+			ASSERT_THAT(IsTrue(Distance >= 850.0 && Distance <= 950.0));
+		}
+
+		/** The apron around the field is flat standable ground: no blocking mesh reaches into it. */
+		TEST_METHOD(NothingBlocksTheFieldApron)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Blockers = CollectBlockers(*Farm.Level, ECC_Pawn);
+			ASSERT_THAT(IsFalse(WallsOf(Blockers).IsEmpty()));
+			ASSERT_THAT(IsFalse(IsBlocked(Blockers, BodyBox(Farm.FieldBox().ExpandBy(ApronWidth), Farm.FloorZ()))));
+		}
+
+		/** A clear 1.5 m before each service prop and the spring (the dispensers' row is five stops side by side). */
+		TEST_METHOD(EveryServicePropHasAClearFront)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Blockers = CollectBlockers(*Farm.Level, ECC_Pawn);
+			ASSERT_THAT(IsFalse(WallsOf(Blockers).IsEmpty()));
+			const TArray<FFarmFacts::FService> Services = Farm.Services();
+			ASSERT_THAT(AreEqual(Services.Num(), Farm.Dispensers.Num() + 3));
+			for (const FFarmFacts::FService& Service : Services)
+			{
+				ASSERT_THAT(IsTrue(Service.Strip.GetSize().X > 0.0 && Service.Strip.GetSize().Y > 0.0, *Service.Prop->GetName()));
+				ASSERT_THAT(IsFalse(IsBlocked(Blockers, BodyBox(Service.Strip, Farm.FloorZ()), Service.Prop), *Service.Prop->GetName()));
+			}
+		}
+
+		/** Size target: the well, the shipping bin and the dispensers' row are within a few steps (2 to 4 m) of each other. */
+		TEST_METHOD(TheWellTheBinAndTheDispensersStandWithinAFewSteps)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			double NearestDispenser = TNumericLimits<double>::Max();
+			for (const AFarmShopDispenser* Dispenser : Farm.Dispensers)
+			{
+				NearestDispenser =
+					FMath::Min(NearestDispenser, FVector::Dist2D(Farm.Bin->GetActorLocation(), Dispenser->GetActorLocation()));
+			}
+			const double WellToBin = FVector::Dist2D(Farm.Well->GetActorLocation(), Farm.Bin->GetActorLocation());
+			ASSERT_THAT(IsTrue(WellToBin >= 200.0 && WellToBin <= 400.0));
+			ASSERT_THAT(IsTrue(NearestDispenser >= 200.0 && NearestDispenser <= 400.0));
+		}
+
+		/** Size target: the longest daily walk, the door to the well straight across the field, is 6 s (30 m) or less, with its 2 m corridor clear. */
+		TEST_METHOD(TheWalkFromTheDoorToTheWellAcrossTheFieldIsSixSecondsOrLess)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Blockers = CollectBlockers(*Farm.Level, ECC_Pawn);
+			ASSERT_THAT(IsFalse(WallsOf(Blockers).IsEmpty()));
+
+			const FFarmFacts::FService Well = Farm.Services()[0];
+			ASSERT_THAT(IsTrue(Well.Prop == Farm.Well));
+			const TArray<FVector2D> Route = {Farm.DoorPoint(), FVector2D(Well.Front.X, Farm.DoorPoint().Y), Well.Front};
+			ASSERT_THAT(IsTrue(RouteLength(Route) / WalkSpeed <= 6.0));
+			ASSERT_THAT(IsTrue(RouteIsClear(Route, Blockers, Well.Prop, Farm.FloorZ())));
+		}
+
+		/** From the field's west edge round the apron, every service front is a clear walk of 6 s (30 m) or less: no route is compulsory, but each one exists. */
+		TEST_METHOD(EveryServiceFrontIsAClearWalkRoundTheApron)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Blockers = CollectBlockers(*Farm.Level, ECC_Pawn);
+			ASSERT_THAT(IsFalse(WallsOf(Blockers).IsEmpty()));
+			for (const FFarmFacts::FService& Service : Farm.Services())
+			{
+				double Length = 0.0;
+				ASSERT_THAT(IsTrue(Farm.ShortestApronRoute(Blockers, Service, Length), *Service.Prop->GetName()));
+				AddInfo(FString::Printf(TEXT("%s: %.1f m, %.1f s"), *Service.Prop->GetName(), Length / 100.0, Length / WalkSpeed));
+				ASSERT_THAT(IsTrue(Length / WalkSpeed <= 6.0, *Service.Prop->GetName()));
+			}
+		}
+
+		/** The spring is nearer the field than the well, 3 to 5 m from the field's north-east corner. */
+		TEST_METHOD(TheDirtyWaterSourceIsNearerTheFieldThanTheWell)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const FBox2D Field = Farm.FieldBox();
+			const FVector2D Corner(Field.Max.X, Field.Min.Y);
+			const FVector2D SpringSpot(Farm.Spring->GetActorLocation().X, Farm.Spring->GetActorLocation().Y);
+			const FVector2D WellSpot(Farm.Well->GetActorLocation().X, Farm.Well->GetActorLocation().Y);
+			const double SpringDistance = FVector2D::Distance(SpringSpot, Corner);
+			ASSERT_THAT(IsTrue(SpringDistance >= 300.0 && SpringDistance <= 500.0));
+			ASSERT_THAT(IsTrue(SpringDistance < FVector2D::Distance(WellSpot, Corner)));
+		}
+
+		/** The first view: a box from the Player Start back along its facing, the 4 m camera arm plus 1 m, holds no wall that blocks the camera. */
+		TEST_METHOD(TheCameraArmBehindThePlayerStartIsClear)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Blockers = CollectBlockers(*Farm.Level, ECC_Camera);
+			ASSERT_THAT(IsFalse(WallsOf(Blockers).IsEmpty()));
+
+			const FVector2D Here(Farm.Start->GetActorLocation().X, Farm.Start->GetActorLocation().Y);
+			const FVector2D Back = Here - FVector2D(Farm.Start->GetActorForwardVector()).GetSafeNormal() * CameraBoxLength;
+			const FBox2D Footprint(
+				FVector2D(FMath::Min(Here.X, Back.X) - CameraBoxHalfWidth, FMath::Min(Here.Y, Back.Y) - CameraBoxHalfWidth),
+				FVector2D(FMath::Max(Here.X, Back.X) + CameraBoxHalfWidth, FMath::Max(Here.Y, Back.Y) + CameraBoxHalfWidth));
+			const FBox ArmBox(FVector(Footprint.Min, Farm.FloorZ() + FootClearance), FVector(Footprint.Max, Farm.FloorZ() + CameraBoxTop));
+			ASSERT_THAT(IsFalse(IsBlocked(Blockers, ArmBox)));
+		}
+
+		/**
+		 * The boundary's hidden blocking walls close round the farm with no gap (a fill from the Player Start stays inside), the area is
+		 * the planned 50 by 35 m, and they block the pawn but not the camera or visibility, so the camera doesn't snap in at the edge.
+		 */
+		TEST_METHOD(TheBoundaryEnclosesTheWalkableAreaWithNoGap)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+
+			TArray<FBox2D> Walls;
+			for (const AActor* Actor : Farm.Level->Actors)
+			{
+				TArray<UStaticMeshComponent*> Meshes;
+				if (Actor)
+				{
+					Actor->GetComponents<UStaticMeshComponent>(Meshes);
+				}
+				for (const UStaticMeshComponent* Mesh : Meshes)
+				{
+					if (Mesh->GetCollisionProfileName() != BoundaryProfile)
+					{
+						continue;
+					}
+					const FBox Box = BoundsOf(*Mesh);
+					ASSERT_THAT(IsTrue(Box.GetSize().X > 0.0 && Box.GetSize().Y > 0.0 && Box.GetSize().Z > 0.0));
+					ASSERT_THAT(IsTrue(Actor->IsHidden()));
+					ASSERT_THAT(IsTrue(Mesh->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block));
+					ASSERT_THAT(IsTrue(Mesh->GetCollisionResponseToChannel(ECC_Camera) == ECR_Ignore));
+					ASSERT_THAT(IsTrue(Mesh->GetCollisionResponseToChannel(ECC_Visibility) == ECR_Ignore));
+					Walls.Add(Flatten(Box));
+				}
+			}
+			ASSERT_THAT(IsTrue(Walls.Num() >= 4));
+
+			FBox2D Area(ForceInit);
+			for (const FBox2D& Wall : Walls)
+			{
+				Area += Wall;
+			}
+			const FFloodResult Flood = FloodFrom(Walls, Area.ExpandBy(CorridorHalfWidth),
+				FVector2D(Farm.Start->GetActorLocation().X, Farm.Start->GetActorLocation().Y), BoundaryCell);
+			ASSERT_THAT(IsFalse(Flood.bEscaped));
+			const double SquareMetres = Flood.Cells * BoundaryCell * BoundaryCell / 10000.0;
+			ASSERT_THAT(IsTrue(SquareMetres >= 1700.0 && SquareMetres <= 1800.0));
+		}
+
+		/** The farmhouse is closed at every corner and round the window: with the doorway plugged, a fill from the bed stays inside. */
+		TEST_METHOD(TheFarmhouseIsClosedExceptForItsDoor)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Walls = WallsOf(CollectBlockers(*Farm.Level, ECC_Pawn));
+			ASSERT_THAT(IsFalse(Walls.IsEmpty()));
+
+			const FBox Body = BodyBox(PlanOf(Walls), Farm.FloorZ());
+			TArray<FBox2D> Solids;
+			for (const FBlocker& Wall : Walls)
+			{
+				if (Wall.Box.Max.Z > Body.Min.Z && Wall.Box.Min.Z < Body.Max.Z)
+				{
+					Solids.Add(Flatten(Wall.Box));
+				}
+			}
+			const double DoorY = Farm.DoorPoint().Y;
+			const double DoorX = Farm.DoorPoint().X;
+			Solids.Add(FBox2D(FVector2D(DoorX - 40.0, DoorY - 90.0), FVector2D(DoorX + 5.0, DoorY + 90.0)));
+
+			const FFloodResult Flood = FloodFrom(Solids, PlanOf(Walls).ExpandBy(CorridorHalfWidth),
+				FVector2D(Farm.Bed->GetActorLocation().X, Farm.Bed->GetActorLocation().Y), FarmhouseCell);
+			ASSERT_THAT(IsFalse(Flood.bEscaped));
+			ASSERT_THAT(IsTrue(Flood.Cells * FarmhouseCell * FarmhouseCell / 10000.0 >= 25.0));
+		}
+
+		/** The farmhouse's walls are at least 3 m high inside, and the doorway is a clear 1.5 m gap, not a wider hole. */
+		TEST_METHOD(TheFarmhouseWallsAreThreeMetresHighAroundADoorwayOfOneAndAHalfMetres)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Blockers = CollectBlockers(*Farm.Level, ECC_Pawn);
+			const TArray<FBlocker> Walls = WallsOf(Blockers);
+			ASSERT_THAT(IsFalse(Walls.IsEmpty()));
+			double Top = 0.0;
+			for (const FBlocker& Wall : Walls)
+			{
+				Top = FMath::Max(Top, Wall.Box.Max.Z);
+			}
+			ASSERT_THAT(IsTrue(Top - Farm.FloorZ() >= 300.0 - KINDA_SMALL_NUMBER));
+
+			const double DoorX = Farm.DoorPoint().X;
+			const double DoorY = Farm.DoorPoint().Y;
+			const FBox2D Through(FVector2D(DoorX - 40.0, DoorY - 75.0), FVector2D(DoorX + 40.0, DoorY + 75.0));
+			const FBox2D Wider(FVector2D(DoorX - 40.0, DoorY - 110.0), FVector2D(DoorX + 40.0, DoorY + 110.0));
+			ASSERT_THAT(IsFalse(IsBlocked(Blockers, BodyBox(Through, Farm.FloorZ()))));
+			ASSERT_THAT(IsTrue(IsBlocked(Blockers, BodyBox(Wider, Farm.FloorZ()))));
+		}
+
+		/** The bed is indoors and leaves a clear 5 by 5 m (the player's room to turn round), and the 2 by 2 m cryo hatch patch in the south-west corner is bare floor. */
+		TEST_METHOD(TheBedIsIndoorsWithRoomToTurnAndTheHatchPatchStaysClear)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Blockers = CollectBlockers(*Farm.Level, ECC_Pawn);
+			const TArray<FBlocker> Walls = WallsOf(Blockers);
+			ASSERT_THAT(IsFalse(Walls.IsEmpty()));
+
+			const FBox2D Plan = PlanOf(Walls);
+			const FBox BedBox = ActorFootprint(*Farm.Bed);
+			ASSERT_THAT(IsTrue(Plan.IsInside(FVector2D(Farm.Bed->GetActorLocation().X, Farm.Bed->GetActorLocation().Y))));
+			const FBox2D BedPlan = Flatten(BedBox);
+			ASSERT_THAT(IsFalse(IsBlocked(Blockers, BodyBox(BedPlan, Farm.FloorZ()), Farm.Bed)));
+
+			// Some 5 by 5 m square inside the walls is free of walls and of the bed. The interaction box counts as the bed's.
+			constexpr double Square = 500.0;
+			constexpr double Step = 25.0;
+			bool bRoomToTurn = false;
+			for (double X = Plan.Min.X; X + Square <= Plan.Max.X && !bRoomToTurn; X += Step)
+			{
+				for (double Y = Plan.Min.Y; Y + Square <= Plan.Max.Y && !bRoomToTurn; Y += Step)
+				{
+					const FBox2D Window(FVector2D(X, Y), FVector2D(X + Square, Y + Square));
+					const bool bOverlapsBed = Window.ExpandBy(-1.0).Intersect(BedPlan);
+					bRoomToTurn = !bOverlapsBed && !IsBlocked(Blockers, BodyBox(Window, Farm.FloorZ()));
+				}
+			}
+			ASSERT_THAT(IsTrue(bRoomToTurn));
+
+			// The inner faces of the west and south walls frame the south-west corner.
+			double WestFace = -TNumericLimits<double>::Max();
+			double SouthFace = TNumericLimits<double>::Max();
+			for (const FBlocker& Wall : Walls)
+			{
+				WestFace = HasTagStartingWith(*Wall.Owner, TEXT("HomeFarm.Wall.West.")) ? FMath::Max(WestFace, Wall.Box.Max.X) : WestFace;
+				SouthFace =
+					HasTagStartingWith(*Wall.Owner, TEXT("HomeFarm.Wall.South.")) ? FMath::Min(SouthFace, Wall.Box.Min.Y) : SouthFace;
+			}
+			ASSERT_THAT(IsTrue(WestFace > -TNumericLimits<double>::Max() && SouthFace < TNumericLimits<double>::Max()));
+			const FBox2D Patch(FVector2D(WestFace, SouthFace - 200.0), FVector2D(WestFace + 200.0, SouthFace));
+			ASSERT_THAT(IsFalse(IsBlocked(Blockers, BodyBox(Patch, Farm.FloorZ()))));
+			ASSERT_THAT(IsFalse(Patch.ExpandBy(-1.0).Intersect(BedPlan)));
+		}
+
+		/** The farmhouse has one point light, shadowed (a shadowless one lights the yard through the walls at night), movable, with a radius kept to the room. */
+		TEST_METHOD(TheFarmhouseHasOneShadowedMovablePointLightKeptToTheRoom)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const TArray<FBlocker> Walls = WallsOf(CollectBlockers(*Farm.Level, ECC_Pawn));
+			ASSERT_THAT(IsFalse(Walls.IsEmpty()));
+
+			const FBox2D RoomPlan = PlanOf(Walls);
+			TArray<const UPointLightComponent*> Lights;
+			for (const AActor* Actor : Farm.Level->Actors)
+			{
+				TArray<UPointLightComponent*> Found;
+				if (Actor)
+				{
+					Actor->GetComponents<UPointLightComponent>(Found);
+				}
+				for (const UPointLightComponent* Candidate : Found)
+				{
+					const FVector Spot = WorldTransformOf(*Candidate).GetLocation();
+					if (RoomPlan.IsInside(FVector2D(Spot.X, Spot.Y)))
+					{
+						Lights.Add(Candidate);
+					}
+				}
+			}
+			ASSERT_THAT(AreEqual(Lights.Num(), 1));
+			const UPointLightComponent* Light = Lights[0];
+			ASSERT_THAT(IsTrue(Light->CastShadows));
+			ASSERT_THAT(IsTrue(Light->Mobility == EComponentMobility::Movable));
+			ASSERT_THAT(IsTrue(Light->AttenuationRadius <= 600.0f));
+			const FVector LightSpot = WorldTransformOf(*Light).GetLocation();
+			ASSERT_THAT(IsTrue(PlanOf(Walls).IsInside(FVector2D(LightSpot.X, LightSpot.Y))));
 		}
 	};
 }

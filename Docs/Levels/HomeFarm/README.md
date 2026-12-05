@@ -17,7 +17,7 @@ Don't rotate or mirror these; the game's data depends on them. Directions are on
 
 - **The field stays where it is.** `BP_FarmGrid` in `L_Farm` is the anchor: yaw 0, 8 by 8 tiles of 100 cm (check the placed instance's `TileSize` in its Details panel). Everything else is placed around it. Moving the grid would move every tile's world position, and the editor scripts that set the field up (`SetUpContamination.py`, `SetUpSeedShop.py`) were run against it.
 - **The farmhouse is on the clean side, west of the field.** The contamination bands are columns: 0 and 1 clean, 2 to 5 light, 6 and 7 heavy, with the clean ones "nearest the farmhouse" ([Systems/27-Contamination.md](../../Systems/27-Contamination.md)). Column 0 is the west edge, where the bed stands today. `Vestige.Level.TheFarmFieldStartsCleanOnTheBedsSideAndHeavyAtTheFarEdge` measures from the placed bed, so it guards the move indoors.
-- **The service yard is on the heavy side, east of the field.** The well stands about 9 m from the field's nearest edge, on the far side from the farmhouse ([GameDesign.md, section 6](../../GameDesign.md#water)). The shipping bin and the seed dispensers stand in the same yard ([GameDesign.md, section 9](../../GameDesign.md#economy)). Today they are in a line at X 1880, north to south: the well, the bin, then the three dispensers 1 m apart ([Systems/24-Water.md](../../Systems/24-Water.md), [25-Selling.md](../../Systems/25-Selling.md), [26-Shops.md](../../Systems/26-Shops.md)). The blockout keeps that order and only spreads them if a front is too tight.
+- **The service yard is on the heavy side, east of the field.** The well stands about 9 m from the field's nearest edge, on the far side from the farmhouse ([GameDesign.md, section 6](../../GameDesign.md#water)). The shipping bin and the seed dispensers stand in the same yard ([GameDesign.md, section 9](../../GameDesign.md#economy)). Today they are in a line at X 1880, north to south: the well, the bin, then the five dispensers 1 m apart ([Systems/24-Water.md](../../Systems/24-Water.md), [25-Selling.md](../../Systems/25-Selling.md), [26-Shops.md](../../Systems/26-Shops.md)). The blockout keeps that order and only spreads them if a front is too tight.
 - **The bed is indoors.** The farmhouse gets a small interior with the bed in it (@DunderGG, 2026-11-25). `BP_Bed` moves inside; its sleep rule doesn't change.
 - **The whole farm is walkable, and no route is compulsory** (@DunderGG, 2026-11-14, [GameDesign.md, section 14](../../GameDesign.md#14-decision-log)).
 - **No exit.** The farm has no way off the map until the town exists.
@@ -53,11 +53,11 @@ The numbers the blockout is built to, read from the code on 2026-12-04. If one c
 | Tile | 1 m; the grid's location is the field's north-west corner, columns run east (+X) and rows south (+Y) | `AFarmGrid::GetLocalTileCenter` |
 | Doorway | 1.5 m wide, 2.2 m high | room for the farmer and Hob to pass; the camera still pulls in at the wall |
 | Walls | 25 cm thick, 3 m high inside | Lumen's coarse distance field (see the farmhouse) |
-| Grid | blockout sizes and positions in multiples of 50 cm | so the art pass's 50 cm kit fits the blockout |
+| Grid | the outer extents (farmhouse, floor, walkable area, boundary) in multiples of 50 cm; wall segments (equal parts of at most 2 m) and openings (the 1.5 m doorway centred on Y 4, the 1.2 m window) fall where the plan puts them, since 25 cm walls and those openings can't all sit on the grid | so the art pass's 50 cm kit fits the blockout's outside |
 
 ## Coordinate sheet
 
-Positions in metres from the grid's location (the field's north-west corner), east +X and south +Y. The floor's top is at the grid's Z; characters and the Player Start stand at their capsule's half-height above it (Hob about 80 cm, the farmer about 100 cm), or they spawn in the floor. The build turns them into world positions once it has read the grid's location (build order, step 3). Props that already stand in the service yard keep their world positions; the sheet only says where the rest goes around them.
+Positions in metres from the grid's location (the field's north-west corner), east +X and south +Y. The floor's top is at the grid's Z (-0.5 cm in `L_Farm`, and every blockout actor follows it); characters and the Player Start stand at their capsule's half-height above it (Hob about 80 cm, the farmer about 100 cm), or they spawn in the floor. The build turns them into world positions once it has read the grid's location (build order, step 3). Props that already stand in the service yard keep their world positions; the sheet only says where the rest goes around them.
 
 | Thing | Position | Notes |
 |---|---|---|
@@ -65,7 +65,7 @@ Positions in metres from the grid's location (the field's north-west corner), ea
 | Field apron | X -1.5 to 9.5, Y -1.5 to 9.5 | nothing placed in it |
 | Farmhouse, outside | X -13.5 to -7.5, Y 0 to 8 | 6 m east to west, 8 m north to south |
 | Farmhouse door | east wall, centred at Y 4 | 7.5 m to the field's west edge: 1.5 s |
-| Bed | inside, against the north-west corner | leaves at least 5 by 5 m clear |
+| Bed | X -12, Y 1.5, yaw 0, inside against the north-west corner (its box spans X -13.2 to -10.8, Y 0.8 to 2.2) | leaves at least 5 by 5 m clear |
 | Cryo hatch patch | inside, a clear 2 by 2 m in the south-west corner | reserved floor, nothing built |
 | Window | south wall, 1.2 m wide, sill at 1 m | daylight for the room; no glass needed in the blockout |
 | Hob's spot | X -6, Y 2, facing the Player Start | 2 m north of the door's route, off the apron |
