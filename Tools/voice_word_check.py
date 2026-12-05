@@ -34,7 +34,9 @@ import re
 import sys
 import traceback
 import unicodedata
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 PROJECT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = PROJECT / "Saved" / "VoiceAudition" / "out"
@@ -268,6 +270,7 @@ def write_words_markdown(report, path):
             lines.append(f"- Swapped: {', '.join(f'{expected} -> {actual}' for expected, actual in differences['swapped'])}")
         lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"Word check: flagged {len(check['flagged'])} of {len(report['clips'])} ({len(check['broken'])} probably broken); details in {path}", flush=True)
 
 
 def read_json(path, what):
@@ -281,9 +284,9 @@ def read_json(path, what):
 
 
 def read_report(out_dir):
-    """Reads out_dir's report.json, raising InputError unless it lists clips that all exist."""
+    """Reads a completed report, raising InputError if any listed clip is missing."""
     report_path = out_dir / "report.json"
-    report = read_json(report_path, "report")
+    report = read_completed_report(report_path)
     clips = report.get("clips") if isinstance(report, dict) else None
     if not isinstance(clips, list) or not all(isinstance(clip, dict) and isinstance(clip.get("file"), str) and isinstance(clip.get("text"), str) for clip in clips):
         raise InputError(f"{report_path} needs a list of clips, each with a file and a text")
@@ -293,16 +296,66 @@ def read_report(out_dir):
     return report
 
 
+def read_completed_report(path):
+    """Refuses audition checkpoints. Older reports and other voice tools may omit complete."""
+    report = read_json(path, "report")
+    if isinstance(report, dict) and report.get("complete", True) is not True:
+        raise InputError(f"incomplete audition report at {path}; rerun the audition")
+    return report
+
+
+def write_report(report, path):
+    """Replaces a JSON report only after its new contents have been written."""
+    stream = NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+    pending = Path(stream.name)
+    try:
+        with stream:
+            json.dump(report, stream, indent=2, ensure_ascii=False)
+        pending.replace(path)
+    finally:
+        pending.unlink(missing_ok=True)
+
+
+@contextmanager
+def lock_reports(out_dir):
+    """Serializes an audition and standalone word checks targeting the same folder."""
+    # Keep the file in place so every process locks the same file. Closing it also releases
+    # the lock when the process exits unexpectedly.
+    with (out_dir / ".report.lock").open("a+b") as lock:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as error:
+            raise InputError(f"reports in {out_dir} are already in use or could not be locked: {error}") from error
+        yield
+
+
 def require_model(model_dir):
     if not (model_dir / "model.safetensors").is_file():
         raise InputError(f"no Whisper model in {model_dir}; Tools/README.md says how to download it")
 
 
 def check_folder(out_dir, model_dir=WHISPER_DIR):
-    """Transcribes every clip in out_dir's report.json, records the results there and in words.md, and
-    returns the flagged clips' file names (verdict "listen" or "broken"). Raises InputError, before loading the model, when the report,
-    a clip or the model is missing or malformed."""
-    report = read_report(out_dir)
+    """Checks a completed report, saves the results and returns the flagged file names."""
+    if not out_dir.is_dir():
+        raise InputError(f"no report at {out_dir / 'report.json'}")
+    with lock_reports(out_dir):
+        report = read_report(out_dir)
+        flagged = check_report(report, out_dir, model_dir)
+        write_report(report, out_dir / "report.json")
+        write_words_markdown(report, out_dir / "words.md")
+        return flagged
+
+
+def check_report(report, out_dir, model_dir):
+    """Transcribes the listed clips and adds word-check results to the in-memory report."""
     require_model(model_dir)
 
     recognizer = load_recognizer(model_dir)
@@ -322,9 +375,6 @@ def check_folder(out_dir, model_dir=WHISPER_DIR):
 
     # flag_wer_above is the "probably broken" threshold; any difference at all makes a clip flagged.
     report["word_check"] = {"model": model_dir.name, "flag_wer_above": FLAG_WER, "flagged": flagged, "broken": broken}
-    (out_dir / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    write_words_markdown(report, out_dir / "words.md")
-    print(f"Word check: flagged {len(flagged)} of {len(report['clips'])} ({len(broken)} probably broken); details in {out_dir / 'words.md'}", flush=True)
     return flagged
 
 

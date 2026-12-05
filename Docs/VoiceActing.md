@@ -167,15 +167,17 @@ All in the `--out` folder:
 | `<id>_0_reference.wav` | The character's reference clip (design pass) |
 | `<id>_<n>_<mood>_design.wav` | Line *n* made from the description and the line's hint |
 | `<id>_<n>_<mood>_clone.wav` | Line *n* in the reference clip's voice |
-| `report.json` | Every measurement, below |
-| `report.md` | The same as a table, one row per clip; written after generation and again after the word check |
+| `report.json` | Every measurement and the run's completion status |
+| `report.md` | The measurements as a table, one row per clip, written at the end |
 | `words.md` | Each clip's script beside what Whisper heard, with its word error rate and the differing words; clips to listen to marked LISTEN, probably broken ones PROBABLY BROKEN |
 
-**Each run starts the reports over.** A run that passes its input checks (one that stops with exit 2 changes nothing), including one with `--only`, `--skip-design`, `--skip-clone` or `--no-word-check`, deletes an old `words.md` when it starts, overwrites WAV files of the same name as it makes them, and at the end writes `report.json` and `report.md` with only that run's clips. A run that fails during generation (exit 3) has already deleted `words.md` and overwritten some clips, but leaves the old `report.json`; rerun it before trusting the folder. Clips an earlier run made and this one didn't stay in the folder, but they drop out of the reports, and `voice_word_check.py` checks only the clips the report lists. To keep an attempt, give each attempt its own `--out` folder.
+**Each run starts the reports over.** After input validation, the audition removes the previous `report.json`, `report.md` and `words.md` before generating clips. It writes `report.json` with `"complete": false` at the start and after each generation pass, so an interruption leaves the measurements from the last finished pass available for diagnosis. It sets `"complete": true` after the selected passes, any requested word check and the Markdown reports are finished. The standalone word checker and the voice-profile tool reject incomplete audition reports. Older reports without a completion field are still accepted.
+
+An audition overwrites WAVs as it generates them and lists only that run's clips. WAVs from earlier runs stay in the folder, including references for `--skip-design`. Auditions and standalone word checks use `.report.lock` to prevent overlapping writes to the same folder. Use a separate `--out` folder for each attempt you want to keep or run concurrently.
 
 Clips are WAV, 24 kHz, mono, 16-bit, as the model makes them: no loudness matching, trimming or effects.
 
-`report.json` has `gpu`, `torch`, `passes` (each pass's model load time and peak graphics memory), `total_s`, `word_check` (the Whisper model, the "probably broken" threshold, the flagged files and the broken ones) and one entry per clip:
+`report.json` has `complete`, `gpu`, `torch`, `passes` (each pass's model load time and peak graphics memory), `total_s`, `word_check` (the Whisper model, the "probably broken" threshold, the flagged files and the broken ones) and one entry per clip:
 
 | Clip field | Meaning |
 |---|---|
@@ -314,6 +316,7 @@ The questions the design started from: 1 to 3 are settled by [GameDesign.md](Gam
 | Exit 2, "no Whisper model in ..." | Whisper isn't downloaded, or `--model` or `VESTIGE_VOICE_MODELS` is wrong. |
 | Exit 2, "no reference clip ..." | `--skip-design` needs the reference clips from an earlier design pass in the same `--out` folder. |
 | Exit 2, "clips listed in ... are missing" | A clip in `report.json` was deleted or moved. Rerun the audition, or point `--out` at the right folder. |
+| Exit 2, "incomplete audition report" | The audition stopped before it finished. Rerun the audition to produce a complete report. |
 | Exit 2, naming the cast sheet ("needs a whole-number seed", "isn't valid JSON", "more than one character with the id ...") | The cast sheet is missing a field, has a bad value or isn't valid JSON. The message names the problems it found. Duplicate ids and `--only` names are checked only once everything else is right, so fix what it names and rerun until the run starts. Compare the sheet with the example in `Tools/README.md`. |
 | Exit 2, "--only names characters that aren't in ..." | A typo in `--only`; ids are case-sensitive. |
 | Exit 3 and a Python traceback | Something failed during the run itself (a driver error, the disk full). Read the last lines of the traceback; if it's out of graphics memory, see below. |

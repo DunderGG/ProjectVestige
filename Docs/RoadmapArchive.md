@@ -117,6 +117,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Lock each character's voice to an approved profile: `Tools/voice_profile.py` (lock a designed clip, verify, calibrate a relative speaker-similarity check), `Tools/voice_lines.py` (clone a line sheet from the profile, refuse a changed reference, keep the dry take beside the versioned effect, similarity and word checks, `--reprocess`), tests, and Hob's profile in `Art/Audio/Voices/Hob/` with the `robot-v2` effect @DunderGG chose and its licensing records (2026-12-02)
 - [x] Lock Morrow's voice for devlog voice clips: profile in `Art/Audio/Voices/Morrow/` (dry, female, take B3 chosen by @DunderGG), `--effect` accepts no effect, licensing records (2026-12-02)
 - [x] A "Rules already set" list in [VoiceActing.md](VoiceActing.md) section 15 for the future in-game design: presentation plays the clips, a text fingerprint per clip, streaming, Asset Manager registration for packaging, unvoiced mod lines, captions, store disclosure, and where the chosen voices are kept safe ([M3](VoiceActingReview.md#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set))
+- [x] A run that crashes halfway leaves the old report beside new clips: delete all three reports at the start, mark `report.json` incomplete until the run ends, and have the word check refuse an incomplete one ([M1](VoiceActingReview.md#m1-a-run-that-crashes-halfway-leaves-a-misleading-report))
 
 ## 4. Milestone 2: vertical slice
 

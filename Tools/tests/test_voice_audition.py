@@ -138,5 +138,104 @@ class CheckInputsTests(unittest.TestCase):
         self.assertEqual([entry["id"] for entry in characters], ["Grower"])
 
 
+class AuditionReportTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        self.out = root / "out"
+        self.out.mkdir()
+        voices = root / "voices.json"
+        voices.write_text(json.dumps({"language": "English", "characters": [character()]}), encoding="utf-8")
+        self.args = argparse.Namespace(voices=voices, out=self.out, only=None, skip_design=False, skip_clone=False, no_word_check=False)
+        self.path = self.out / "report.json"
+        self.clip = self.out / "Grower_0_reference.wav"
+        fake_torch = mock.Mock(__version__="test", cuda=mock.Mock())
+        fake_torch.cuda.get_device_name.return_value = "test GPU"
+        patches = [
+            mock.patch.dict(sys.modules, {"torch": fake_torch}),
+            mock.patch("sys.stdout"),
+            mock.patch.object(audition, "snapshot"),
+            mock.patch.object(audition.voice_word_check, "require_model"),
+            mock.patch.object(audition, "design_pass", side_effect=self.fake_design_pass),
+        ]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_standalone_check_blocks_an_audition_to_the_same_folder(self):
+        self.clip.write_bytes(b"previous clip")
+        self.path.write_text(json.dumps({"clips": [{"file": self.clip.name, "text": "Morning."}]}), encoding="utf-8")
+        self.args.no_word_check = True
+
+        def transcribe(_, path):
+            with self.assertRaisesRegex(audition.InputError, "already in use"):
+                audition.audition(self.args)
+            self.assertEqual(path.read_bytes(), b"previous clip")
+            return "Morning."
+
+        with mock.patch.object(audition, "clone_pass"), mock.patch.object(audition.voice_word_check, "load_recognizer"), \
+                mock.patch.object(audition.voice_word_check, "transcribe", side_effect=transcribe):
+            self.assertEqual(audition.voice_word_check.check_folder(self.out), [])
+
+    def fake_design_pass(self, sheet, characters, out_dir, report):
+        self.clip.write_bytes(b"new WAV")
+        report["clips"].append({
+            "file": self.clip.name, "text": characters[0]["reference"]["text"],
+            "mood": "neutral", "seconds": 1.0, "generate_s": 1.0, "real_time_factor": 1.0,
+            "peak_dbfs": -3.0, "voiced_fraction": 0.9, "hit_cap": False,
+        })
+        report["passes"]["design"] = {"load_s": 1.0, "peak_vram_gb": 1.0}
+
+    def read_report(self):
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def test_second_pass_failure_leaves_fresh_incomplete_first_pass_report(self):
+        self.args.no_word_check = True
+        self.clip.write_bytes(b"old WAV")
+        unused_reference = self.out / "Neighbour_0_reference.wav"
+        unused_reference.write_bytes(b"saved reference")
+        self.path.write_text(json.dumps({"clips": [{"file": self.clip.name, "text": "Old script."}]}), encoding="utf-8")
+        for name in ("report.md", "words.md"):
+            (self.out / name).write_text("stale", encoding="utf-8")
+
+        with mock.patch.object(audition, "clone_pass", side_effect=RuntimeError("clone crashed")):
+            with self.assertRaisesRegex(RuntimeError, "clone crashed"):
+                audition.audition(self.args)
+
+        report = self.read_report()
+        self.assertEqual([clip["text"] for clip in report["clips"]], ["Morning."])
+        self.assertIs(report.get("complete"), False)
+        self.assertEqual(list(report["passes"]), ["design"])
+        self.assertEqual(self.clip.read_bytes(), b"new WAV")
+        self.assertEqual(unused_reference.read_bytes(), b"saved reference")
+        self.assertFalse((self.out / "report.md").exists())
+        self.assertFalse((self.out / "words.md").exists())
+
+    def test_word_check_failure_leaves_report_incomplete(self):
+        self.args.skip_clone = True
+        with mock.patch.object(audition.voice_word_check, "load_recognizer"):
+            with mock.patch.object(audition.voice_word_check, "transcribe", side_effect=RuntimeError("recognizer crashed")):
+                with self.assertRaisesRegex(RuntimeError, "recognizer crashed"):
+                    audition.audition(self.args)
+
+        report = self.read_report()
+        self.assertIs(report.get("complete"), False)
+        self.assertEqual(list(report["passes"]), ["design"])
+        self.assertFalse((self.out / "words.md").exists())
+
+    def test_completed_report_includes_optional_word_check(self):
+        self.args.skip_clone = True
+        with mock.patch.object(audition.voice_word_check, "load_recognizer"):
+            with mock.patch.object(audition.voice_word_check, "transcribe", return_value="Evening."):
+                self.assertEqual(audition.audition(self.args), audition.EXIT_FLAGGED)
+
+        report = audition.voice_word_check.read_report(self.out)
+        self.assertIs(report.get("complete"), True)
+        self.assertEqual(report["word_check"]["flagged"], [self.clip.name])
+        self.assertIn("1 flagged", (self.out / "report.md").read_text(encoding="utf-8"))
+        self.assertTrue((self.out / "words.md").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

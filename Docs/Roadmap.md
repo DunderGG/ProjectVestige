@@ -96,7 +96,6 @@ Work outside the milestones' features: the tools, the tests and the rules.
 Every finding of the [voice acting review](VoiceActingReview.md) (2026-12-02), one item each, worked through one at a time. L7, the AI voice licensing records, was done the same day with @DunderGG's yes. The review recommends deciding the first item before any fix beyond H1 and M1.
 
 - [ ] Use locked profiles in `voice_audition.py`'s clone pass (`--profiles`), so the listening reel uses each locked voice
-- [ ] A run that crashes halfway leaves the old report beside new clips: delete all three reports at the start, mark `report.json` incomplete until the run ends, and have the word check refuse an incomplete one ([M1](VoiceActingReview.md#m1-a-run-that-crashes-halfway-leaves-a-misleading-report))
 - [ ] A decision log entry for the voice audition tools (local Qwen3-TTS, the Whisper word check, pinned models, clips kept out of the repository, auditions only), linking [VoiceActing.md](VoiceActing.md) ([M2](VoiceActingReview.md#m2-no-decision-log-entry))
 - [ ] Refuse two characters whose names differ only in capitals, which overwrite each other's files on Windows, with a test ([L1](VoiceActingReview.md#low))
 - [ ] Check the language before a model loads, and refuse a non-English sheet with the word check on ([L2](VoiceActingReview.md#low))
