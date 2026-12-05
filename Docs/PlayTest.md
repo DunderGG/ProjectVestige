@@ -52,9 +52,9 @@ The farm shop sells sprinklers for 500 coins. Placed sprinklers water at dawn. S
 
 ### Dirty water, 2026-12-04
 
-See "Add a placeable dirty-water source". **For the milestone 2 play-test, after the home-farm blockout places the trough in `L_Farm`.**
+See "Add a placeable dirty-water source" and "Make the dirty-water source a spring". **For the milestone 2 play-test, after the home-farm blockout places the spring in `L_Farm`.**
 
-- [ ] **The water choice** (why a person: how the warning reads at a glance and how much the shorter walk matters). On a normal morning, walk from the field to the trough and to the well. Check whether you can tell what the trough offers and what it will do to the soil before filling. Use the dirty can and then switch back at the well. Check whether the can label and the soil's contamination cues make it clear which water you are using and why a normal crop on heavy soil has stalled.
+- [ ] **The water choice** (why a person: how the source and warning read at a glance and how much the shorter walk matters). On a normal morning, walk from the field to the spring and to the well. Check whether the rock seep reads as the pool's source from the game camera and whether the prompt makes the soil cost clear before filling. Use the dirty can and then switch back at the well. Check whether the can label and the soil's contamination cues make it clear which water you are using and why a normal crop on heavy soil has stalled.
 
 ## 3. Smoke test
 
