@@ -124,24 +124,24 @@ namespace VestigeClockTests
 			ASSERT_THAT(IsTrue(Recorder->GetEvents() == Expected));
 		}
 
-		TEST_METHOD(ClockStopsAtTheDayEnd)
-		{
-			PassHours(GameClock->GetDayEndHour());
-
-			ASSERT_THAT(IsTrue(GameClock->GetTimeOfDay() == GameClock->GetDayEndHour()));
-			ASSERT_THAT(IsFalse(GameClock->IsRunning()));
-			ASSERT_THAT(IsFalse(GameClock->IsTickable()));
-		}
-
 		TEST_METHOD(DayEndIsBroadcastOnceWhenTheClockReachesIt)
 		{
 			int32 Broadcasts = 0;
-			CountDayEnds(Broadcasts);
+			FVestigeDayEnd DayEnd;
+			CountDayEnds(Broadcasts, &DayEnd);
 
 			PassHours(GameClock->GetDayEndHour() - GameClock->GetDayStartHour() - 1.f);
 			ASSERT_THAT(IsTrue(Broadcasts == 0));
 
 			PassHours(2.f);
+			ASSERT_THAT(IsTrue(GameClock->GetTimeOfDay() == GameClock->GetDayEndHour()));
+			ASSERT_THAT(IsFalse(GameClock->IsRunning()));
+			ASSERT_THAT(IsFalse(GameClock->IsTickable()));
+			ASSERT_THAT(IsTrue(Broadcasts == 1));
+			ASSERT_THAT(IsTrue(DayEnd.Day == GameClock->GetCurrentDay()));
+			ASSERT_THAT(IsFalse(DayEnd.bEndedEarly));
+			ASSERT_THAT(IsTrue(DayEnd.TimeOfDay == GameClock->GetDayEndHour()));
+
 			PassHours(1.f);
 			ASSERT_THAT(IsTrue(Broadcasts == 1));
 		}
@@ -329,19 +329,6 @@ namespace VestigeClockTests
 			PassHours(GameClock->GetDayEndHour());
 
 			ASSERT_THAT(IsTrue(DayEnds == 1));
-		}
-
-		TEST_METHOD(ReachingTheDayEndIsNotEndingItEarly)
-		{
-			int32 DayEnds = 0;
-			FVestigeDayEnd DayEnd;
-			CountDayEnds(DayEnds, &DayEnd);
-
-			PassHours(GameClock->GetDayEndHour());
-
-			ASSERT_THAT(IsTrue(DayEnds == 1));
-			ASSERT_THAT(IsFalse(DayEnd.bEndedEarly));
-			ASSERT_THAT(IsTrue(DayEnd.TimeOfDay == GameClock->GetDayEndHour()));
 		}
 
 		TEST_METHOD(TheNewDayKnowsHowTheLastOneEnded)

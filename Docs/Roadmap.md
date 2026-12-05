@@ -89,7 +89,6 @@ Work outside the milestones' features: the tools, the tests and the rules.
    - Let a system be prototyped and played before its `Systems.md` guide; keep guide approval for adopting engine frameworks (rule 3)
    - Build what is right for the game even when it needs an editor asset; @DunderGG makes the asset or the agent writes the steps (rule 6)
    - One class prefix, `Vestige`, for new types, and no more renames of existing `Farm` classes ([L1](CodeReview.md#low))
-- [ ] There are a lot of tests. Investigate whether they are acually all needed.
 
 ### Voice acting review
 

@@ -877,9 +877,16 @@ namespace VestigeInventoryTests
 			UVestigeInventoryComponent& Component = MakeComponent(27, {&Hoe, &Seeds});
 			FillTheHotbar(Component, Hoe);
 			ListenToFeedback();
+			int32 ReportsWhenBroadcast = INDEX_NONE;
+			Component.OnInventoryChanged.AddLambda(
+				[this, &ReportsWhenBroadcast]()
+				{
+					ReportsWhenBroadcast = Reports.Num();
+				});
 
 			ASSERT_THAT(IsTrue(Component.AddItem(Seeds.GetPrimaryAssetId(), 4)));
 
+			ASSERT_THAT(IsTrue(ReportsWhenBroadcast == 0));
 			ASSERT_THAT(IsTrue(Reports.Num() == 1));
 			ASSERT_THAT(IsTrue(Reports[0].Tag == VestigeGameplayTags::Feedback_Inventory_AddedToBag));
 			ASSERT_THAT(IsTrue(GetIntArgument(Reports[0], TEXT("Count")) == 4));
@@ -921,22 +928,6 @@ namespace VestigeInventoryTests
 
 			ASSERT_THAT(IsTrue(Reports.Num() == 1));
 			ASSERT_THAT(IsTrue(GetIntArgument(Reports[0], TEXT("Count")) == 5));
-		}
-
-		TEST_METHOD(TheReportComesAfterTheChangeIsBroadcast)
-		{
-			const UVestigeItemData& Hoe = MakeItem(TEXT("Base.Hoe"), 1);
-			const UVestigeItemData& Seeds = MakeItem(TEXT("Base.Seeds"), 10);
-			UVestigeInventoryComponent& Component = MakeComponent(27, {&Hoe, &Seeds});
-			FillTheHotbar(Component, Hoe);
-			ListenToFeedback();
-			int32 ReportsWhenBroadcast = INDEX_NONE;
-			Component.OnInventoryChanged.AddLambda([this, &ReportsWhenBroadcast]() { ReportsWhenBroadcast = Reports.Num(); });
-
-			ASSERT_THAT(IsTrue(Component.AddItem(Seeds.GetPrimaryAssetId(), 2)));
-
-			ASSERT_THAT(IsTrue(ReportsWhenBroadcast == 0));
-			ASSERT_THAT(IsTrue(Reports.Num() == 1));
 		}
 
 		TEST_METHOD(ACallerThatSaysTheAddHearsWhereItWent)

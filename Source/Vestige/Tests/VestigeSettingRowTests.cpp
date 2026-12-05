@@ -64,15 +64,19 @@ namespace VestigeSettingRowTests
 
 		TEST_METHOD(AStepStopsAtTheEnds)
 		{
-			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 2, true);
-
-			// No wrap: a step right from the last option would jump the volume from 100% to 0%.
-			Row->Step(1);
-			ASSERT_THAT(IsTrue(Row->GetSelected() == 2));
-
 			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 0, true);
+			ASSERT_THAT(IsFalse(Row->IsDecreaseArrowEnabledForTests()));
+			ASSERT_THAT(IsTrue(Row->IsIncreaseArrowEnabledForTests()));
+
 			Row->Step(-1);
 			ASSERT_THAT(IsTrue(Row->GetSelected() == 0));
+
+			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 2, true);
+			ASSERT_THAT(IsTrue(Row->IsDecreaseArrowEnabledForTests()));
+			ASSERT_THAT(IsFalse(Row->IsIncreaseArrowEnabledForTests()));
+
+			Row->Step(1);
+			ASSERT_THAT(IsTrue(Row->GetSelected() == 2));
 			ASSERT_THAT(IsTrue(Heard.IsEmpty()));
 		}
 
@@ -101,6 +105,8 @@ namespace VestigeSettingRowTests
 		TEST_METHOD(ADisabledRowDoesNotStep)
 		{
 			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 1, false);
+			ASSERT_THAT(IsFalse(Row->IsDecreaseArrowEnabledForTests()));
+			ASSERT_THAT(IsFalse(Row->IsIncreaseArrowEnabledForTests()));
 
 			Row->Step(1);
 
@@ -111,32 +117,10 @@ namespace VestigeSettingRowTests
 
 			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 1, true);
 			ASSERT_THAT(IsTrue(Row->GetIsEnabled()));
+			ASSERT_THAT(IsTrue(Row->IsIncreaseArrowEnabledForTests()));
+			ASSERT_THAT(IsTrue(Row->IsDecreaseArrowEnabledForTests()));
 			Row->Step(1);
 			ASSERT_THAT(IsTrue(Row->GetSelected() == 2));
-		}
-
-		TEST_METHOD(TheFirstOptionGreysTheDecreaseArrow)
-		{
-			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 0, true);
-
-			ASSERT_THAT(IsFalse(Row->IsDecreaseArrowEnabledForTests()));
-			ASSERT_THAT(IsTrue(Row->IsIncreaseArrowEnabledForTests()));
-		}
-
-		TEST_METHOD(TheLastOptionGreysTheIncreaseArrow)
-		{
-			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 2, true);
-
-			ASSERT_THAT(IsTrue(Row->IsDecreaseArrowEnabledForTests()));
-			ASSERT_THAT(IsFalse(Row->IsIncreaseArrowEnabledForTests()));
-		}
-
-		TEST_METHOD(AMiddleOptionLeavesBothArrowsEnabled)
-		{
-			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 1, true);
-
-			ASSERT_THAT(IsTrue(Row->IsDecreaseArrowEnabledForTests()));
-			ASSERT_THAT(IsTrue(Row->IsIncreaseArrowEnabledForTests()));
 		}
 
 		TEST_METHOD(SteppingToAnEndAndAwayFollowsTheArrows)
@@ -158,33 +142,6 @@ namespace VestigeSettingRowTests
 			Row->Step(1);
 			ASSERT_THAT(IsTrue(Row->IsDecreaseArrowEnabledForTests()));
 			ASSERT_THAT(IsTrue(Row->IsIncreaseArrowEnabledForTests()));
-		}
-
-		TEST_METHOD(ADisabledRowGreysBothArrows)
-		{
-			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 1, false);
-
-			ASSERT_THAT(IsFalse(Row->IsDecreaseArrowEnabledForTests()));
-			ASSERT_THAT(IsFalse(Row->IsIncreaseArrowEnabledForTests()));
-
-			// Enabled again, a middle option gets both arrows back.
-			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 1, true);
-			ASSERT_THAT(IsTrue(Row->IsDecreaseArrowEnabledForTests()));
-			ASSERT_THAT(IsTrue(Row->IsIncreaseArrowEnabledForTests()));
-		}
-
-		TEST_METHOD(AGreyedArrowsStepGoesNowhere)
-		{
-			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 0, true);
-			ASSERT_THAT(IsFalse(Row->IsDecreaseArrowEnabledForTests()));
-			Row->Step(-1);
-			ASSERT_THAT(IsTrue(Row->GetSelected() == 0));
-
-			Row->SetupRow(0, FText::FromString(TEXT("Label")), MakeOptions(3), 2, true);
-			ASSERT_THAT(IsFalse(Row->IsIncreaseArrowEnabledForTests()));
-			Row->Step(1);
-			ASSERT_THAT(IsTrue(Row->GetSelected() == 2));
-			ASSERT_THAT(IsTrue(Heard.IsEmpty()));
 		}
 
 		TEST_METHOD(AStepClearsCustom)

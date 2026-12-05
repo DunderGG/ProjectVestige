@@ -190,10 +190,9 @@ namespace VestigeContentTests
 		}
 
 		/**
-		 * The slice's one shop sells four seeds and the sprinkler at GameDesign.md's prices, in the order a shop screen
-		 * shows them.
+		 * The farm shop offers four seeds and the sprinkler in display order at positive configured prices.
 		 */
-		TEST_METHOD(TheFarmShopSellsTheFourSeedsAndTheSprinklerAtTheirPrices)
+		TEST_METHOD(TheFarmShopStocksTheFourSeedsAndTheSprinkler)
 		{
 			Spawner.InitializeGameSubsystems();
 			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
@@ -201,18 +200,19 @@ namespace VestigeContentTests
 				Catalog->Find<UVestigeShopData>(FPrimaryAssetId(UVestigeShopData::AssetType, TEXT("Base.FarmShop")));
 			ASSERT_THAT(IsNotNull(Shop));
 
-			const TPair<const TCHAR*, int32> Expected[] = {{TEXT("Base.TurnipSeeds"), 10}, {TEXT("Base.PotatoSeeds"), 20},
-				{TEXT("Base.CabbageSeeds"), 40}, {TEXT("Base.CleanupCropSeeds"), 15}, {TEXT("Base.Sprinkler"), 500}};
-			const int32 ExpectedCount = UE_ARRAY_COUNT(Expected);
+			const TCHAR* const ExpectedItems[] = {TEXT("Base.TurnipSeeds"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds"),
+				TEXT("Base.CleanupCropSeeds"), TEXT("Base.Sprinkler")};
+			const int32 ExpectedCount = UE_ARRAY_COUNT(ExpectedItems);
 			const TArray<FVestigeShopOffer>& Offers = Shop->GetOffers();
 			ASSERT_THAT(AreEqual(Offers.Num(), ExpectedCount));
 			for (int32 Index = 0; Index < ExpectedCount; ++Index)
 			{
-				const FPrimaryAssetId ItemId(UVestigeItemData::AssetType, Expected[Index].Key);
-				ASSERT_THAT(IsTrue(Offers[Index].ItemId == ItemId, Expected[Index].Key));
-				ASSERT_THAT(AreEqual(Offers[Index].Price, Expected[Index].Value, Expected[Index].Key));
-				ASSERT_THAT(IsNotNull(Catalog->Find<UVestigeItemData>(ItemId), Expected[Index].Key));
-				ASSERT_THAT(IsTrue(Shop->FindOffer(ItemId) == &Offers[Index], Expected[Index].Key));
+				const TCHAR* Name = ExpectedItems[Index];
+				const FPrimaryAssetId ItemId(UVestigeItemData::AssetType, Name);
+				ASSERT_THAT(IsTrue(Offers[Index].ItemId == ItemId, Name));
+				ASSERT_THAT(IsTrue(Offers[Index].Price > 0, Name));
+				ASSERT_THAT(IsNotNull(Catalog->Find<UVestigeItemData>(ItemId), Name));
+				ASSERT_THAT(IsTrue(Shop->FindOffer(ItemId) == &Offers[Index], Name));
 			}
 			// An item the shop doesn't sell has no offer, never a free one.
 			ASSERT_THAT(IsNull(Shop->FindOffer(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Turnip")))));

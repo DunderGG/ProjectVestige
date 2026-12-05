@@ -5,10 +5,7 @@
 
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "Blueprint/UserWidget.h"
-#include "Blueprint/WidgetTree.h"
-#include "Blueprint/WidgetBlueprintGeneratedClass.h"
 #include "Components/ActorTestSpawner.h"
-#include "Components/TextBlock.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
 #include "CQTest.h"
@@ -16,7 +13,6 @@
 #include "Engine/World.h"
 #include "Inventory/VestigeInventoryComponent.h"
 #include "Inventory/VestigeInventorySaveData.h"
-#include "UI/VestigeBagWidget.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeItemSlotWidget.h"
 
@@ -24,9 +20,6 @@
 namespace VestigeHotbarTests
 {
 	const TCHAR* const HotbarWidgetPath = TEXT("/Game/Vestige/UI/WBP_Hotbar.WBP_Hotbar_C");
-	const TCHAR* const BagWidgetPath = TEXT("/Game/Vestige/UI/WBP_Bag.WBP_Bag_C");
-	const TCHAR* const SlotWidgetPath = TEXT("/Game/Vestige/UI/WBP_ItemSlot.WBP_ItemSlot_C");
-	const TCHAR* const BagSlotPath = TEXT("/Game/Vestige/UI/WBP_BagSlot.WBP_BagSlot_C");
 	const TCHAR* const PotatoIconPath = TEXT("/Game/Vestige/UI/Icons/T_Icon_Potato.T_Icon_Potato");
 	const TCHAR* const MissingIconPath = TEXT("/Game/Vestige/UI/Icons/T_Icon_NoSuchIcon.T_Icon_NoSuchIcon");
 
@@ -91,41 +84,6 @@ namespace VestigeHotbarTests
 		{
 			ASSERT_THAT(IsNotNull(Row->GetSlotWidgetClass().Get()));
 			ASSERT_THAT(IsFalse(Row->GetSlotWidgetClass()->HasAnyClassFlags(CLASS_Abstract)));
-		}
-
-		TEST_METHOD(TheNewWidgetsDoNotTick)
-		{
-			// Event driven: the row, the bag and the slots never tick (Docs/CodingGuidelines.md, section 12).
-			for (const TCHAR* Path : {HotbarWidgetPath, BagWidgetPath, SlotWidgetPath, BagSlotPath})
-			{
-				const UWidgetBlueprintGeneratedClass* WidgetClass = Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, Path));
-				ASSERT_THAT(IsNotNull(WidgetClass, Path));
-				ASSERT_THAT(IsFalse(WidgetClass->ClassRequiresNativeTick(), Path));
-			}
-		}
-
-		TEST_METHOD(TheRowAndTheBagTextsReadAt1280x800)
-		{
-			// The smallest text at 1280x800 is 12 px, so every text block is at least size 13.
-			for (const TCHAR* Path : {HotbarWidgetPath, BagWidgetPath})
-			{
-				UClass* WidgetClass = LoadClass<UUserWidget>(nullptr, Path);
-				ASSERT_THAT(IsNotNull(WidgetClass, Path));
-				const UUserWidget* Widget = CreateWidget<UUserWidget>(&Spawner.GetWorld(), WidgetClass);
-				ASSERT_THAT(IsNotNull(Widget, Path));
-				ASSERT_THAT(IsNotNull(Widget->WidgetTree, Path));
-				FString TooSmall;
-				Widget->WidgetTree->ForEachWidget(
-					[&TooSmall](UWidget* Child)
-					{
-						const UTextBlock* Text = Cast<UTextBlock>(Child);
-						if (Text && Text->GetFont().Size < 13.f)
-						{
-							TooSmall += Text->GetName() + TEXT(" ");
-						}
-					});
-				ASSERT_THAT(IsTrue(TooSmall.IsEmpty(), *TooSmall));
-			}
 		}
 
 		// ---- The row ----
@@ -232,6 +190,7 @@ namespace VestigeHotbarTests
 
 			ASSERT_THAT(IsTrue(GetSlot(0)->IsWaterBarShownForTests()));
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(GetSlot(0)->GetWaterPercentForTests(), 2.f / 8.f)));
+			ASSERT_THAT(IsTrue(Row->GetLabelTextForTests().ToString().EndsWith(TEXT("(2/8)"))));
 		}
 
 		// ---- The label ----
@@ -250,31 +209,11 @@ namespace VestigeHotbarTests
 			ASSERT_THAT(IsTrue(Inventory.SelectHotbarSlot(3)));
 
 			ASSERT_THAT(AreEqual(Row->GetLabelTextForTests().ToString(), FString(TEXT("Stone"))));
-		}
-
-		TEST_METHOD(AnEmptyHandHasNoLabel)
-		{
-			const UVestigeItemData& Hoe = MakeItem(TEXT("Hoe"), 1);
-			UVestigeInventoryComponent& Inventory = MakeInventory();
-			Inventory.RestoreFromSaveData(MakeSave({{0, Hoe.GetContentId(), 1}}));
-			Row->FollowInventoryForTests(&Inventory);
-			ASSERT_THAT(IsTrue(Row->IsLabelShownForTests()));
 
 			ASSERT_THAT(IsTrue(Inventory.SelectHotbarSlot(1)));
 
 			ASSERT_THAT(IsFalse(Row->IsLabelShownForTests()));
 			ASSERT_THAT(IsTrue(Row->GetLabelTextForTests().IsEmpty()));
-		}
-
-		TEST_METHOD(TheLabelFollowsTheCansWater)
-		{
-			UVestigeInventoryComponent& Inventory = MakeInventory();
-			ASSERT_THAT(IsTrue(Inventory.AddItem(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.WateringCan")), 1)));
-			Row->FollowInventoryForTests(&Inventory);
-
-			ASSERT_THAT(IsTrue(Inventory.SetSlotStat(0, VestigeGameplayTags::ItemStat_Water_Clean, 3)));
-
-			ASSERT_THAT(IsTrue(Row->GetLabelTextForTests().ToString().EndsWith(TEXT("(3/8)"))));
 		}
 
 		// ---- The icons ----

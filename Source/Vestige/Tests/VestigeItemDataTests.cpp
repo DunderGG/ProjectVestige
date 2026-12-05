@@ -10,6 +10,7 @@
 #include "Content/VestigeCalendar.h"
 #include "Content/VestigeGameData.h"
 #include "Content/VestigeItemData.h"
+#include "Content/VestigeShopData.h"
 #include "Content/VestigeToolData.h"
 #include "Content/VestigeToolFragment.h"
 #include "CQTest.h"
@@ -138,19 +139,25 @@ namespace VestigeItemDataTests
 
 		TEST_METHOD(ABasicCropSellsForAtLeastTwiceItsSeedPrice)
 		{
-			// GameDesign.md, section 9: counted per seed planted, so the crop's yield times the harvest's price against the seed
-			// price the shop will charge (10, 20 and 40, which are not item data yet).
-			const TTuple<const TCHAR*, const TCHAR*, int32> Crops[] = {
-				{TEXT("Base.Turnip"), TEXT("Base.Turnip"), 10}, {TEXT("Base.Potato"), TEXT("Base.Potato"), 20},
-				{TEXT("Base.Cabbage"), TEXT("Base.Cabbage"), 40}};
-			for (const TTuple<const TCHAR*, const TCHAR*, int32>& Entry : Crops)
+			// The rule in GameDesign.md counts revenue per seed planted at the farm shop's current price.
+			const UVestigeShopData* Shop =
+				LoadContent<UVestigeShopData>(FPrimaryAssetId(UVestigeShopData::AssetType, TEXT("Base.FarmShop")));
+			ASSERT_THAT(IsNotNull(Shop));
+			for (const TCHAR* Name : {TEXT("Base.TurnipSeeds"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds")})
 			{
-				const UVestigeItemData* Item =
-					LoadContent<UVestigeItemData>(FPrimaryAssetId(UVestigeItemData::AssetType, Entry.Get<0>()));
-				const UFarmCropData* Crop = LoadContent<UFarmCropData>(FPrimaryAssetId(UFarmCropData::AssetType, Entry.Get<1>()));
-				ASSERT_THAT(IsNotNull(Item, Entry.Get<0>()));
-				ASSERT_THAT(IsNotNull(Crop, Entry.Get<1>()));
-				ASSERT_THAT(IsTrue(Crop->GetYield() * Item->GetSellPrice() >= 2 * Entry.Get<2>(), Entry.Get<0>()));
+				const FPrimaryAssetId SeedId(UVestigeItemData::AssetType, Name);
+				const FVestigeShopOffer* Offer = Shop->FindOffer(SeedId);
+				ASSERT_THAT(IsNotNull(Offer, Name));
+				const UVestigeItemData* SeedItem = LoadContent<UVestigeItemData>(SeedId);
+				ASSERT_THAT(IsNotNull(SeedItem, Name));
+				const UFarmSeedFragment* Seed = SeedItem->FindFragment<UFarmSeedFragment>();
+				ASSERT_THAT(IsNotNull(Seed, Name));
+				const UFarmCropData* Crop = LoadContent<UFarmCropData>(Seed->GetCropId());
+				ASSERT_THAT(IsNotNull(Crop, Name));
+				const UVestigeItemData* Harvest = LoadContent<UVestigeItemData>(Crop->GetHarvestItemId());
+				ASSERT_THAT(IsNotNull(Harvest, Name));
+				const int64 Revenue = static_cast<int64>(Crop->GetYield()) * Harvest->GetSellPrice();
+				ASSERT_THAT(IsTrue(Revenue >= 2LL * Offer->Price, Name));
 			}
 		}
 

@@ -480,6 +480,7 @@ namespace VestigeDialogueTests
 		{
 			AddDialogue(TEXT("Test.Talk"), 10, {MakeLine(TEXT("One"), TEXT("one")), MakeLine(TEXT("Two"), TEXT("two"))});
 			ASSERT_THAT(IsTrue(Start()));
+			ASSERT_THAT(IsTrue(Clock->IsHeld()));
 			int32 Ended = 0;
 			Talk->OnConversationEnded.AddLambda(
 				[&Ended]()
@@ -488,9 +489,11 @@ namespace VestigeDialogueTests
 				});
 
 			Talk->EndConversation();
-			Talk->EndConversation();
-
 			ASSERT_THAT(IsFalse(Talk->IsInConversation()));
+			ASSERT_THAT(IsFalse(Clock->IsHeld()));
+			ASSERT_THAT(IsTrue(Ended == 1));
+
+			Talk->EndConversation();
 			ASSERT_THAT(IsTrue(Ended == 1));
 		}
 
@@ -581,16 +584,6 @@ namespace VestigeDialogueTests
 			ASSERT_THAT(IsTrue(Clock->IsHeld()));
 
 			Talk->Advance();
-
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-		}
-
-		TEST_METHOD(EscapeReleasesTheClock)
-		{
-			AddDialogue(TEXT("Test.Talk"), 10, {MakeLine(TEXT("One"), TEXT("one")), MakeLine(TEXT("Two"), TEXT("two"))});
-			ASSERT_THAT(IsTrue(Start()));
-
-			Talk->EndConversation();
 
 			ASSERT_THAT(IsFalse(Clock->IsHeld()));
 		}
