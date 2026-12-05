@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="640" viewBox="0 0 1000 640" role="img" aria-labelledby="t d">
+<title id="t">Home farm, the full farm and its reserved land, top-down</title>
+<desc id="d">Top-down sketch of the full home farm, north up, east = +X, at 6 pixels per metre: the 50 by 35 m core of the vertical slice in the middle with the farmhouse, the 8 by 8 field, the service yard and the spring; the full farm of 100 by 80 m around it in four stage strips (north, south, west, east); reserved land for the field's rows to the south, a second field south-east of the yard, water and energy works to the north, a greenhouse plot to the south-west, homestead plots to the west, a farm road leaving east and a late plot in the east. Positions in metres from the field's north-west corner.</desc>
+<style>text{font-family:"Segoe UI",Arial,sans-serif;fill:#263638}.h{font-size:24px;font-weight:700}.s{font-size:14px;fill:#4a5a5c}.l{font-size:13px;font-weight:700}.n{font-size:12px}.m{font-size:11px;fill:#4a5a5c}</style>
+<rect width="1000" height="640" fill="#f4f2ea"/>
+<text class="h" x="40" y="44">Home farm: the full farm (top-down)</text>
+<text class="s" x="40" y="68">The slice uses only the core. Reserved land is planned, not built. 1 square = 10 m; the plan's coordinate sheet is the measurement.</text>
+<rect x="40" y="110" width="600" height="480" fill="#cfc6ad" stroke="#5a5040" stroke-width="3" stroke-dasharray="10 6"/>
+<g stroke="#3d4a3a" stroke-opacity=".10">
+<line x1="100" y1="110" x2="100" y2="590"/><line x1="160" y1="110" x2="160" y2="590"/><line x1="220" y1="110" x2="220" y2="590"/><line x1="280" y1="110" x2="280" y2="590"/><line x1="340" y1="110" x2="340" y2="590"/><line x1="400" y1="110" x2="400" y2="590"/><line x1="460" y1="110" x2="460" y2="590"/><line x1="520" y1="110" x2="520" y2="590"/><line x1="580" y1="110" x2="580" y2="590"/>
+<line x1="40" y1="170" x2="640" y2="170"/><line x1="40" y1="230" x2="640" y2="230"/><line x1="40" y1="290" x2="640" y2="290"/><line x1="40" y1="350" x2="640" y2="350"/><line x1="40" y1="410" x2="640" y2="410"/><line x1="40" y1="470" x2="640" y2="470"/><line x1="40" y1="530" x2="640" y2="530"/>
+</g>
+<text class="m" x="290" y="104">stage 1: north</text>
+<text class="m" x="290" y="584">stage 2: south</text>
+<text class="m" x="44" y="104">stage 3: west</text>
+<text class="m" x="560" y="104">stage 4: east</text>
+<line x1="160" y1="110" x2="160" y2="590" stroke="#5a5040" stroke-opacity=".5" stroke-dasharray="4 4"/>
+<line x1="460" y1="110" x2="460" y2="590" stroke="#5a5040" stroke-opacity=".5" stroke-dasharray="4 4"/>
+<rect x="160" y="230" width="300" height="210" fill="#a9bb92" stroke="#3d4a3a" stroke-width="4"/>
+<text class="l" x="166" y="434">Core: the slice's farm, 50 x 35 m</text>
+<rect x="280" y="122" width="180" height="96" fill="#9fc3d8" fill-opacity=".55" stroke="#24527a" stroke-dasharray="6 4"/>
+<text class="l" x="288" y="142">Water and energy works</text>
+<text class="m" x="288" y="158">purifier, rain collectors, solar panels</text>
+<rect x="52" y="182" width="96" height="300" fill="#d8b48a" fill-opacity=".55" stroke="#6b4a2a" stroke-dasharray="6 4"/>
+<text class="l" x="58" y="202">Homestead</text>
+<text class="l" x="58" y="218">plots</text>
+<text class="m" x="58" y="236">workshop, storage,</text>
+<text class="m" x="58" y="250">charging station,</text>
+<text class="m" x="58" y="264">farmhands</text>
+<rect x="160" y="458" width="96" height="96" fill="#c9dca0" fill-opacity=".7" stroke="#5c7a2a" stroke-dasharray="6 4"/>
+<text class="l" x="166" y="478">Greenhouse plot</text>
+<rect x="280" y="350" width="48" height="96" fill="#8a6a48" fill-opacity=".35" stroke="#4a3626" stroke-dasharray="5 4"/>
+<line x1="280" y1="398" x2="328" y2="398" stroke="#4a3626" stroke-dasharray="2 3"/>
+<text class="m" x="232" y="372">rows to</text>
+<text class="m" x="232" y="386">8 x 16</text>
+<text class="m" x="232" y="420">then</text>
+<text class="m" x="232" y="434">8 x 24</text>
+<rect x="352" y="404" width="96" height="96" fill="#8a6a48" fill-opacity=".35" stroke="#4a3626" stroke-dasharray="5 4"/>
+<text class="l" x="358" y="470">Second field</text>
+<text class="m" x="358" y="486">up to 16 x 16</text>
+<rect x="400" y="338" width="240" height="24" fill="#d9c79f" stroke="#8a7a52" stroke-dasharray="6 4"/>
+<text class="m" x="520" y="354">farm road, to the town</text>
+<rect x="472" y="386" width="156" height="192" fill="#b8b0a0" fill-opacity=".6" stroke="#5a5a52" stroke-dasharray="6 4"/>
+<text class="l" x="480" y="408">Late plot</text>
+<text class="m" x="480" y="424">animals if they make</text>
+<text class="m" x="480" y="438">the cut, or automation</text>
+<rect x="280" y="302" width="48" height="48" fill="#7d5f4a" stroke="#4a3626" stroke-width="2"/>
+<text class="l" x="282" y="296">Field</text>
+<rect x="199" y="302" width="36" height="48" fill="#c7b59a" stroke="#4f3e2c" stroke-width="3"/>
+<rect x="233" y="321" width="4" height="10" fill="#4f3e2c"/>
+<text class="n" x="176" y="294">Farmhouse</text>
+<rect x="376" y="314" width="15" height="66" fill="#d8d3c4" stroke="#5a5a52" stroke-width="2"/>
+<circle cx="383" cy="320" r="4" fill="#58aeff" stroke="#24527a"/>
+<text class="n" x="360" y="308">Yard</text>
+<circle cx="346" cy="284" r="5" fill="#d63a9c" fill-opacity=".5" stroke="#8a1f62"/>
+<text class="m" x="354" y="282">spring</text>
+<path d="M610 210 l0 -26" stroke="#263638" stroke-width="2"/><path d="M610 186 m-6 0 l6 -10 l6 10 z" fill="#263638"/>
+<text class="l" x="604" y="226">N</text>
+<text class="l" x="670" y="130">Sizes</text>
+<text class="n" x="670" y="152">Full farm: 100 x 80 m, X -40..60, Y -32..48</text>
+<text class="n" x="670" y="172">  20 s along, about 26 s corner to corner</text>
+<text class="n" x="670" y="192">Core: 50 x 35 m, X -20..30, Y -12..23</text>
+<text class="n" x="670" y="212">  every daily walk unchanged</text>
+<text class="n" x="670" y="232">Main field: 8 x 8 now, at most 8 x 24</text>
+<text class="n" x="670" y="252">  grows south by rows (bands are columns)</text>
+<text class="n" x="670" y="272">Second field: up to 16 x 16</text>
+<text class="l" x="670" y="310">Rough order of use</text>
+<text class="n" x="670" y="332">1 North works, field to 8 x 16</text>
+<text class="n" x="670" y="352">2 South: field to 8 x 24, second</text>
+<text class="n" x="670" y="372">   field, greenhouse plot</text>
+<text class="n" x="670" y="392">3 West homestead plots</text>
+<text class="n" x="670" y="412">4 East late plot</text>
+<text class="n" x="670" y="432">Road: with the town map</text>
+<text class="l" x="670" y="470">Key</text>
+<rect x="670" y="482" width="20" height="12" fill="#a9bb92" stroke="#3d4a3a"/><text class="n" x="698" y="493">core, walkable in the slice</text>
+<rect x="670" y="502" width="20" height="12" fill="#cfc6ad" stroke="#5a5040" stroke-dasharray="3 2"/><text class="n" x="698" y="513">full farm, overgrown ground</text>
+<rect x="670" y="522" width="20" height="12" fill="#8a6a48" fill-opacity=".35" stroke="#4a3626" stroke-dasharray="3 2"/><text class="n" x="698" y="533">reserved field</text>
+<rect x="670" y="542" width="20" height="12" fill="#d8b48a" fill-opacity=".55" stroke="#6b4a2a" stroke-dasharray="3 2"/><text class="n" x="698" y="553">reserved building land</text>
+<text class="m" x="670" y="580">east = +X, south = +Y, metres from the field's NW corner</text>
+</svg>
