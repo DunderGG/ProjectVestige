@@ -164,25 +164,25 @@ The four levels the player picks in the settings ([section 17](17-Settings.md)).
 
 ### The performance budget for lighting
 
-The frame budget is [Architecture.md, section 10](../Architecture.md#budget)'s: 16.6 ms on the target at 1920x1080 High. The GPU gets about 14 ms of it, leaving room for spikes. Split by pass, as `stat gpu` (in the console while playing) or a CSV capture names them, on the target and, since the measuring PC is about three times the target's GPU (an estimate from published comparisons, not a measurement), a third of that on the measuring PC:
+The frame budget is [Architecture.md, section 10](../Architecture.md#budget)'s: 16.6 ms on the target at 1920x1080 High. The GPU gets about 14 ms of it, leaving room for spikes. Split by pass, as `stat gpu` (in the console while playing) or a CSV capture names them, on the target and on the measuring PC. The measuring PC is about three times the target's GPU (an estimate from published comparisons, not a measurement), so its limit is a third of the target's, less a 20% margin for the error in that estimate ([Architecture.md, section 10](../Architecture.md#checking-the-budget-without-the-target-hardware)):
 
 | Pass in `stat gpu` | Target (RTX 2060 class) | Measuring PC | Last measured on the measuring PC |
 |---|---|---|---|
-| Shadow depths (virtual shadow maps) | 1.8 ms | 0.60 ms | 0.68 (2026-11-05, real clock speed) |
-| Lights (direct lighting: shadow projection and filtering) | 1.2 ms | 0.40 ms | not split out yet |
-| Lumen (scene update, GI; reflections at Epic only) | 2.0 ms | 0.67 ms | about 0.6 in all (2026-11-04): 0.5 reflections, 0.1 scene update, and GI under 0.01, which is almost certainly filed under another name (`DiffuseIndirectAndAO`, `LumenScreenProbeGather`), so Lumen's GI is unmeasured |
-| Nanite and base pass (the geometry) | 2.8 ms | 0.93 ms | not split out yet |
-| Volumetric clouds | 1.5 ms | 0.50 ms | 0.74 (2026-11-05) |
-| Sky atmosphere, the sky light's real-time capture, height fog | 0.6 ms | 0.20 ms | not split out yet |
-| TSR | 2.0 ms | 0.67 ms | 0.76 (2026-11-05) |
-| Post-processing (bloom, exposure, tone mapping; SSR where it runs) | 1.1 ms | 0.37 ms | not split out yet |
-| Translucency, effects, the UI | 1.0 ms | 0.33 ms | not split out yet |
-| **GPU frame** | **14 ms** | **4.67 ms** | **4.6 ms** (2026-11-05, the 60 by 60 field, the latest); 5.7 to 6.0 ms in the earlier runs |
+| Shadow depths (virtual shadow maps) | 1.8 ms | 0.48 ms | 0.68 (2026-11-05, real clock speed) |
+| Lights (direct lighting: shadow projection and filtering) | 1.2 ms | 0.32 ms | not split out yet |
+| Lumen (scene update, GI; reflections at Epic only) | 2.0 ms | 0.53 ms | about 0.6 in all (2026-11-04): 0.5 reflections, 0.1 scene update, and GI under 0.01, which is almost certainly filed under another name (`DiffuseIndirectAndAO`, `LumenScreenProbeGather`), so Lumen's GI is unmeasured |
+| Nanite and base pass (the geometry) | 2.8 ms | 0.75 ms | not split out yet |
+| Volumetric clouds | 1.5 ms | 0.40 ms | 0.74 (2026-11-05) |
+| Sky atmosphere, the sky light's real-time capture, height fog | 0.6 ms | 0.16 ms | not split out yet |
+| TSR | 2.0 ms | 0.53 ms | 0.76 (2026-11-05) |
+| Post-processing (bloom, exposure, tone mapping; SSR where it runs) | 1.1 ms | 0.29 ms | not split out yet |
+| Translucency, effects, the UI | 1.0 ms | 0.27 ms | not split out yet |
+| **GPU frame** | **14 ms** | **3.7 ms** | **4.6 ms** (2026-11-05, the 60 by 60 field, the latest); 5.7 to 6.0 ms in the earlier runs |
 
-- **On the latest run the target is at its 14 ms with no margin left, before the blockout, the Landscape and the grass;** on the earlier 5.7 to 6.0 ms runs it was 3 to 4 ms over. Either way, everything the art pass adds has to be paid for. The clouds (0.74 against 0.50) and TSR (0.76 against 0.67) are already over their shares on the measuring PC, and the shadows slightly (0.68 against 0.60).
+- **The latest run is 0.9 ms over the measuring PC's limit** (4.6 against 3.7 ms), before the blockout, the Landscape and the grass; without the margin it would be just under the target's 14 ms (13.8). Everything the art pass adds has to be paid for on top of that. The clouds (0.74 against 0.40), TSR (0.76 against 0.53) and the shadows (0.68 against 0.48) are over their shares. Taking Lumen's reflections (about 0.5 ms) out of High, as the lighting setup does, wins back most of the overrun.
 
 - **The cut order** if the measured frame is over, cheapest loss of look first: (1) Lumen reflections at High (decided above), with SSR at High if nothing shows it; (2) the clouds' samples at High, then the cloud rendering resolution; (3) the sun's shadow resolution at High (`ResolutionLodBiasDirectional`); (4) the render resolution at High with TSR upscaling (needs a change to the settings rule in [section 17](17-Settings.md)); (5) the clouds themselves, replaced by a cheaper sky once the Is Sky problem is solved.
-- **Measure, don't estimate.** The target column is an estimate until someone runs the game on a GPU of the target's class ([Roadmap.md, section 6](../Roadmap.md#6-before-a-public-release), the baseline on target-class hardware). Until then each baseline run ([PerformanceBaseline.md](../PerformanceBaseline.md)) reads `stat gpu`'s passes against the measuring-PC column, under the names `stat gpu` shows in that build; the performance analyst agent's item ([Roadmap.md, 4.1](../Roadmap.md#41-foundations)) owns it.
+- **Measure, don't estimate.** The target column is an estimate until someone runs the game on a GPU of the target's class ([Roadmap.md, section 6](../Roadmap.md#6-before-a-public-release), the one rented low-end run). Until then the laptop's milestone runs give a second estimate, and the stricter of the two is enforced ([Architecture.md, section 10](../Architecture.md#checking-the-budget-without-the-target-hardware)), and each baseline run ([PerformanceBaseline.md](../PerformanceBaseline.md)) reads `stat gpu`'s passes against the measuring-PC column, under the names `stat gpu` shows in that build; the performance analyst agent's item ([Roadmap.md, 4.1](../Roadmap.md#41-foundations)) owns it.
 
 ## Pitfalls
 
