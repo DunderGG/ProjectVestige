@@ -56,3 +56,35 @@ def save_blend(path):
     bpy.ops.wm.save_as_mainfile(filepath=path)
     print(f"[export] wrote {path} ({os.path.getsize(path)} bytes)")
     return path
+
+# Add an export_skeletal_fbx() helper alongside export_fbx() 
+# so skeletal meshes export with their armature, zero leaf bones, and preserved UV maps
+def export_skeletal_fbx(armature_obj, mesh_obj, export_dir, asset_name=None):
+    """Exports one skeletal mesh + master Armature to <export_dir>/<asset_name>.fbx."""
+    os.makedirs(export_dir, exist_ok=True)
+    name = asset_name or mesh_obj.name
+    path = os.path.join(export_dir, name + ".fbx")
+    bpy.ops.object.select_all(action="DESELECT")
+    armature_obj.select_set(True)
+    mesh_obj.select_set(True)
+    bpy.context.view_layer.objects.active = armature_obj
+    result = bpy.ops.export_scene.fbx(
+        filepath=path,
+        use_selection=True,
+        object_types={"ARMATURE", "MESH", "EMPTY"},
+        apply_scale_options="FBX_SCALE_UNITS",
+        axis_forward="X",
+        axis_up="Z",
+        mesh_smooth_type="EDGE",
+        use_mesh_modifiers=True,
+        use_armature_deform_only=True,
+        add_leaf_bones=False,
+        bake_anim=False,
+        colors_type="NONE",
+        use_tspace=False,
+    )
+    bpy.ops.object.select_all(action="DESELECT")
+    if "FINISHED" not in result or not os.path.isfile(path):
+        raise RuntimeError(f"Skeletal FBX export failed for {name}: {result}")
+    print(f"[export] wrote {path} ({os.path.getsize(path)} bytes)")
+    return path
