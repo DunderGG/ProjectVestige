@@ -298,3 +298,79 @@ def _print_report(report, limit):
         print(f"[validate]   PROBLEM {problem}")
     if not report["problems"]:
         print("[validate]   OK")
+
+
+# Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+SKELETAL_BUDGETS = {
+    "body": 8000,
+    "hair": 3000,
+    "outfit": 6000,
+}
+
+REQUIRED_BONES = {
+    "root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head",
+    "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
+    "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
+    "thigh_l", "calf_l", "foot_l", "ball_l",
+    "thigh_r", "calf_r", "foot_r", "ball_r",
+    "hair_back_01", "hair_front_01",
+}
+
+# Add validate_skeletal_asset() 
+# so check_vestige_art.py and make_sleeper.py block bad rigs before export
+def validate_skeletal_asset(armature_obj, mesh_obj, part_kind, require_uv=True):
+    """Validates a modular Sleeper skeletal mesh against Project Vestige rules."""
+    if part_kind not in SKELETAL_BUDGETS:
+        raise ValueError(f"part_kind must be one of {sorted(SKELETAL_BUDGETS)}")
+    problems = []
+    name = mesh_obj.name
+    scene = bpy.context.scene
+    bpy.context.view_layer.update()
+
+    if not re.fullmatch(r"SK_Sleeper(_[A-Za-z0-9]+)*", name):
+        problems.append(f"{name}: must follow CodingGuidelines.md 14.2 (SK_Sleeper_...)")
+    if armature_obj.name != "Armature":
+        problems.append(f"armature must be named 'Armature' (got {armature_obj.name!r}) to avoid extra UE root bone")
+    if scene.unit_settings.system != "METRIC" or abs(scene.unit_settings.scale_length - 1.0) > 1e-9:
+        problems.append("scene units must be METRIC with scale_length = 1.0")
+
+    missing_bones = REQUIRED_BONES - {b.name for b in armature_obj.data.bones}
+    if missing_bones:
+        problems.append(f"missing required skeleton bones: {sorted(missing_bones)}")
+
+    mesh = mesh_obj.data
+    tris = sum(len(p.vertices) - 2 for p in mesh.polygons)
+    limit = SKELETAL_BUDGETS[part_kind]
+    if tris > limit:
+        problems.append(f"{name}: {tris} tris exceeds {part_kind} budget of {limit}")
+
+    if require_uv and len(mesh.uv_layers) == 0:
+        problems.append(f"{name}: missing UV map (required for cloth RGB mask / eye atlas)")
+
+    # Verify max 4 bone influences per vertex and non-zero skinning
+    unweighted = 0
+    over_limit = 0
+    for v in mesh.vertices:
+        active_groups = [g for g in v.groups if g.weight > 1e-5]
+        if len(active_groups) == 0:
+            unweighted += 1
+        elif len(active_groups) > 4:
+            over_limit += 1
+    if unweighted:
+        problems.append(f"{name}: {unweighted} vertices have zero bone weights")
+    if over_limit:
+        problems.append(f"{name}: {over_limit} vertices exceed 4 bone influences")
+
+    # Verify M_Sleeper_* material slot naming
+    if not mesh_obj.material_slots:
+        problems.append(f"{name}: has no material slots")
+    for idx, slot in enumerate(mesh_obj.material_slots):
+        if slot.material is None or not re.fullmatch(r"M_Sleeper_[A-Za-z0-9_]+", slot.material.name):
+            mat_name = slot.material.name if slot.material else None
+            problems.append(f"{name} slot {idx}: expected M_Sleeper_<Name>, got {mat_name!r}")
+
+    if problems:
+        raise ValidationError(f"{name} failed {len(problems)} skeletal check(s):\n  - " + "\n  - ".join(problems))
+    print(f"[validate] {name} ({part_kind}): {tris}/{limit} tris, {len(mesh.vertices)} verts — OK")
