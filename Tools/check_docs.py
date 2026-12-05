@@ -1,0 +1,387 @@
+# Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Check repository Markdown links with Python 3.9+ and Git.
+
+Run python Tools/check_docs.py from the checkout, or pass --root for another
+checkout. The Git index supplies the file names and their exact case. The
+checker reads the working files so it can catch errors before they are staged.
+It recognizes inline links and images, reference definitions, and HTML anchor
+and image tags. Markdown fragments match ATX and setext headings or explicit
+anchor tags. The checker uses the syntax found in this repository, with no
+network requests or full Markdown rendering.
+"""
+
+import argparse
+import bisect
+import html
+import posixpath
+import re
+import string
+import subprocess
+import sys
+import unicodedata
+from html.parser import HTMLParser
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
+
+
+# This audit intentionally links to the project's old FarmSim files.
+HISTORICAL_AUDITS = {"Docs/CodingGuidelinesAudit.md"}
+ESCAPE = re.compile(r"\\([" + re.escape(string.punctuation) + r"])")
+FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})([^\n]*)$")
+QUOTE_MARKER = re.compile(r" {0,3}>[ \t]?")
+ATX_HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]+(.*)|$)")
+SETEXT_UNDERLINE = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")
+LIST_ITEM = re.compile(r"^( {0,3})(?:[-+*]|\d+[.)])[ \t]+")
+REFERENCE = re.compile(r"^ {0,3}\[((?:\\.|[^\[\]\\\n])+)\]:", re.MULTILINE)
+LINK_TITLE = re.compile(r'''"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\)''')
+BLANK_LINE = re.compile(r"\n[ \t]*\n")
+HTML_TAG = r"""</?[A-Za-z][A-Za-z0-9-]*(?=[ \t\r\n/>])(?:[^<>'"]|"[^"]*"|'[^']*')*>"""
+INLINE_COMMENT = r"<!--(?:(?!-->|\n[ \t]*\n).)*-->"
+INLINE = re.compile(INLINE_COMMENT + "|" + ESCAPE.pattern + r"|`+|" + HTML_TAG + r"|[\[\]]", re.DOTALL)
+EXTERNAL = re.compile(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)")
+
+
+class LinkTag(HTMLParser):
+    """Read attributes from inline HTML anchors and images."""
+
+    def __init__(self):
+        super().__init__()
+        self.anchors = []
+        self.destination = None
+
+    def handle_starttag(self, tag, attributes):
+        attributes = dict(attributes)
+        if tag == "a":
+            self.anchors = [attributes[key] for key in ("id", "name") if attributes.get(key)]
+            self.destination = attributes.get("href")
+        elif tag == "img":
+            self.destination = attributes.get("src")
+
+
+def quote_content(line, limit=None):
+    depth = 0
+    position = 0
+    while (limit is None or depth < limit) and (marker := QUOTE_MARKER.match(line, position)):
+        depth += 1
+        position = marker.end()
+    return depth, line[position:]
+
+
+def indentation(line):
+    expanded = line.expandtabs(4)
+    return len(expanded) - len(expanded.lstrip(" "))
+
+
+def prose_lines(markdown):
+    """Replace code blocks with empty lines to preserve diagnostic line numbers."""
+    fence = None
+    fence_indent = 0
+    fence_quotes = 0
+    list_indent = 0
+    previous_quotes = 0
+    indented_code = False
+    previous_blank = True
+    in_comment = False
+    for line in markdown.splitlines():
+        quote_depth, content = quote_content(line, fence_quotes if fence else None)
+        indent = indentation(content)
+        if fence:
+            if quote_depth < fence_quotes or (content.strip() and indent < fence_indent):
+                fence = None
+                quote_depth, content = quote_content(line)
+                indent = indentation(content)
+            else:
+                marker = FENCE.fullmatch(content)
+                if marker and indent < fence_indent + 4 and marker[1].startswith(fence) and not marker[2].strip():
+                    fence = None
+                yield ""
+                continue
+        if quote_depth != previous_quotes:
+            list_indent = 0
+            indented_code = False
+        previous_quotes = quote_depth
+        item = LIST_ITEM.match(content)
+        if item:
+            list_indent = item.end()
+        elif content.strip() and indent < list_indent:
+            list_indent = 0
+        if content.strip():
+            indented_code = indent >= list_indent + 4 and (previous_blank or indented_code)
+        previous_blank = not content.strip()
+        block_content = content[item.end():] if item else content
+        marker = FENCE.fullmatch(block_content)
+        if in_comment or (indent < list_indent + 4 and block_content.lstrip().startswith("<!--")):
+            in_comment = "-->" not in line
+            yield ""
+        elif indented_code:
+            yield ""
+        elif marker and indent < list_indent + 4 and (marker[1][0] == "~" or "`" not in marker[2]):
+            fence = marker[1]
+            fence_indent = list_indent
+            fence_quotes = quote_depth
+            yield ""
+        else:
+            yield line
+
+
+def read_destination(text, position):
+    """Read the optional angle brackets or balanced parentheses of a destination."""
+    angled = text.startswith("<", position)
+    if angled:
+        position += 1
+    start = position
+    depth = 0
+    while position < len(text):
+        escaped = ESCAPE.match(text, position)
+        if escaped:
+            position = escaped.end()
+            continue
+        character = text[position]
+        if angled:
+            if character == ">":
+                return text[start:position], position + 1
+            if character in "\n<":
+                return None
+        elif character.isspace() or (character == ")" and depth == 0):
+            break
+        elif character == "(":
+            depth += 1
+        elif character == ")":
+            depth -= 1
+        position += 1
+    if not angled and depth == 0:
+        return text[start:position], position
+    return None
+
+
+def skip_space(text, position):
+    while position < len(text) and text[position] in " \t\n":
+        position += 1
+    return position
+
+
+def read_inline_link(text, position):
+    start = skip_space(text, position)
+    parsed = read_destination(text, start)
+    if parsed is None:
+        return None
+    destination, end = parsed
+    close = skip_space(text, end)
+    title = LINK_TITLE.match(text, close) if close > end else None
+    if title:
+        close = skip_space(text, title.end())
+    if text.startswith(")", close) and not BLANK_LINE.search(text, position, close):
+        return destination, close + 1
+    return None
+
+
+def inline_tokens(text):
+    """Yield link destinations, raw tags and spans to omit from block parsing."""
+    position = 0
+    brackets = []
+    while match := INLINE.search(text, position):
+        if BLANK_LINE.search(text, position, match.start()):
+            brackets.clear()
+        position = match.end()
+        token = match[0]
+        if token == "[":
+            brackets.append(match.start())
+        elif token == "]" and brackets:
+            start = brackets.pop()
+            if text.startswith("(", position):
+                parsed = read_inline_link(text, position + 1)
+                if parsed is not None:
+                    destination, position = parsed
+                    yield "link", start, position, (match.start(), destination)
+        elif token.startswith("<!--"):
+            yield "comment", match.start(), position, token
+        elif token.startswith("<"):
+            yield "html", match.start(), position, token
+        elif token.startswith("`"):
+            pattern = re.compile(r"(?<!`)" + token + r"(?!`)")
+            blank = BLANK_LINE.search(text, position)
+            closing = pattern.search(text, position, blank.start() if blank else len(text))
+            if closing:
+                position = closing.end()
+                yield "code", match.start(), position, token
+
+
+def headings(lines):
+    paragraph = []
+    for line in lines:
+        match = ATX_HEADING.fullmatch(line)
+        if match:
+            yield re.sub(r"[ \t]+#+[ \t]*$", "", match[1] or "")
+            paragraph.clear()
+        elif SETEXT_UNDERLINE.fullmatch(line):
+            if paragraph:
+                yield " ".join(paragraph)
+            paragraph.clear()
+        elif not line.strip() or LIST_ITEM.match(line) or line.lstrip().startswith(("<", ">", "|")):
+            paragraph.clear()
+        else:
+            paragraph.append(line.strip())
+
+
+def heading_slug(heading):
+    # Inline formatting contributes its visible text to the heading ID.
+    for kind, start, end, value in reversed(list(inline_tokens(heading))):
+        if kind == "link":
+            heading = heading[:value[0]] + heading[end:]
+        elif kind in {"html", "comment"}:
+            heading = heading[:start] + heading[end:]
+        elif kind == "code":
+            code = heading[start + len(value):end - len(value)].replace("_", "&#95;")
+            heading = heading[:start] + code + heading[end:]
+    heading = re.sub(r"(?<!\w)(_+)(\S(?:.*?\S)?)\1(?!\w)", r"\2", heading)
+    heading = html.unescape(ESCAPE.sub(r"\1", heading)).strip().lower()
+    return "".join(
+        "-" if character == " " else character
+        for character in heading
+        if character in " _-" or unicodedata.category(character)[0] in "LMN"
+    )
+
+
+def reference_destinations(prose):
+    labels = set()
+    for reference in REFERENCE.finditer(prose):
+        start = skip_space(prose, reference.end())
+        if prose.count("\n", reference.end(), start) > 1:
+            continue
+        parsed = read_destination(prose, start)
+        if parsed is None:
+            continue
+        destination, end = parsed
+        if end == start:
+            continue
+        line_end = prose.find("\n", end)
+        tail = prose[end:] if line_end == -1 else prose[end:line_end]
+        if tail.strip() and not (tail[0].isspace() and LINK_TITLE.fullmatch(tail.strip())):
+            continue
+        label = " ".join(reference[1].split()).casefold()
+        if label not in labels:
+            labels.add(label)
+            yield reference.start(), end, destination
+
+
+def markdown_details(markdown):
+    prose = "\n".join(prose_lines(markdown))
+    offsets = [match.end() for match in re.finditer("\n", prose)]
+    links = []
+    explicit_anchors = set()
+    masked = list(prose)
+    for kind, start, end, value in inline_tokens(prose):
+        if kind == "link":
+            _, destination = value
+            links.append((start, html.unescape(ESCAPE.sub(r"\1", destination))))
+        elif kind == "html":
+            tag = LinkTag()
+            tag.feed(value)
+            explicit_anchors.update(tag.anchors)
+            if tag.destination is not None:
+                links.append((start, tag.destination))
+        elif kind == "comment":
+            # Keep the offsets for reference diagnostics, then remove comments
+            # entirely when deriving heading text.
+            masked[start:end] = ["\n" if char == "\n" else "\0" for char in prose[start:end]]
+        elif "\n" in prose[start:end]:
+            masked[start:end] = ["\n" if char == "\n" else " " for char in prose[start:end]]
+
+    # Reference-style links and images share these destinations. Checking the
+    # definitions also gives a single repair location for every broken target.
+    cleaned = "".join(masked).replace("\0", " ")
+    for start, end, destination in reference_destinations(cleaned):
+        links.append((start, html.unescape(ESCAPE.sub(r"\1", destination))))
+        masked[start:end] = ["\n" if char == "\n" else " " for char in cleaned[start:end]]
+
+    heading_anchors = set()
+    for heading in headings("".join(masked).replace("\0", "").splitlines()):
+        slug = heading_slug(heading)
+        anchor = slug
+        number = 1
+        while anchor in heading_anchors:
+            anchor = f"{slug}-{number}"
+            number += 1
+        heading_anchors.add(anchor)
+    return explicit_anchors | heading_anchors, [
+        (bisect.bisect_right(offsets, offset) + 1, destination)
+        for offset, destination in sorted(links)
+    ]
+
+
+def tracked_paths(root):
+    prefix = subprocess.run(
+        ["git", "rev-parse", "--show-prefix"],
+        cwd=root,
+        capture_output=True,
+        check=True,
+    )
+    if prefix.stdout.strip():
+        raise ValueError(f"{root} is not the root of a Git checkout")
+    result = subprocess.run(
+        ["git", "-c", "core.fsmonitor=false", "ls-files", "--cached", "--full-name", "-z"],
+        cwd=root,
+        capture_output=True,
+        check=True,
+    )
+    return set(result.stdout.decode("utf-8", errors="surrogateescape").split("\0")) - {""}
+
+
+def check_repository(root):
+    files = tracked_paths(root)
+    directories = {parent.as_posix() for path in files for parent in PurePosixPath(path).parents}
+    markdown_paths = {path for path in files if PurePosixPath(path).suffix.lower() == ".md"}
+    documents = {}
+    findings = []
+    for path in sorted(markdown_paths):
+        if (root / path).is_file():
+            documents[path] = markdown_details((root / path).read_text(encoding="utf-8-sig"))
+
+    for source in sorted(markdown_paths - HISTORICAL_AUDITS):
+        if source not in documents:
+            findings.append(f"{source}:1: tracked Markdown file is missing")
+            continue
+        for line, destination in documents[source][1]:
+            if not destination or EXTERNAL.match(destination):
+                continue
+            path, _, fragment = destination.partition("#")
+            path = unquote(path.partition("?")[0])
+            if path.startswith("/"):
+                target = posixpath.normpath(path.lstrip("/"))
+            elif path:
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))
+            else:
+                target = source
+            if target in directories and (root / target).is_dir():
+                continue
+            prefix = f"{source}:{line}: {destination!r}"
+            if target not in files or path.endswith("/") or not (root / target).is_file():
+                findings.append(f"{prefix}: target does not exist")
+            elif fragment and target in documents and unquote(fragment) not in documents[target][0]:
+                findings.append(f"{prefix}: anchor does not exist in {target}")
+
+    return len(markdown_paths - HISTORICAL_AUDITS), findings
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    args = parser.parse_args()
+    try:
+        count, findings = check_repository(args.root)
+    except subprocess.CalledProcessError as error:
+        print(error.stderr.decode(errors="replace").strip(), file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as error:
+        print(f"Cannot check Markdown: {error}", file=sys.stderr)
+        return 2
+    for finding in findings:
+        print(finding)
+    print(f"Checked {count} Markdown files, found {len(findings)} broken links or missing files.")
+    return int(bool(findings))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

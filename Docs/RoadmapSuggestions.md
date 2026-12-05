@@ -590,7 +590,7 @@ flat.
 **Priority:** Medium; only after eating and hunger have a real design.
 
 **Roadmap relation:** [Survival needs](Roadmap.md#survival-needs),
-[Farming](GameDesign.md#farming),
+[Farming](GameDesign.md#6-farming),
 and [Needs](GameDesign.md#7-survival-needs).
 
 ### Missing feature
