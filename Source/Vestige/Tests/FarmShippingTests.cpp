@@ -675,20 +675,6 @@ namespace FarmShippingTests
 			return INDEX_NONE;
 		}
 
-		TEST_METHOD(SleepingSellsTheShipment)
-		{
-			SetUpPlayer(false);
-			Ship(MakeItem(TEXT("Test.Turnip"), 25), 10);
-			const int32 Before = Wallet->GetMoney();
-			SetClock(22.f);
-
-			ASSERT_THAT(IsTrue(Clock->EndDay()));
-
-			ASSERT_THAT(AreEqual(Wallet->GetMoney(), Before + 250));
-			ASSERT_THAT(IsTrue(Shipment->GetShippedStacks().IsEmpty()));
-			ASSERT_THAT(AreEqual(Clock->GetCurrentDay(), 2));
-		}
-
 		TEST_METHOD(StayingUpAllNightSellsTheShipment)
 		{
 			SetUpPlayer(false);
@@ -715,14 +701,17 @@ namespace FarmShippingTests
 			ASSERT_THAT(AreEqual(Shipment->GetShippedStacks().Num(), 1));
 		}
 
-		TEST_METHOD(TheDayReportCarriesWhatTheBinPaid)
+		TEST_METHOD(SleepingSellsTheShipmentBeforeReportingThePayout)
 		{
 			SetUpPlayer(false);
 			Ship(MakeItem(TEXT("Test.Turnip"), 25), 10);
 			const int32 Before = Wallet->GetMoney();
 			SetClock(22.f);
 
-			Clock->EndDay();
+			ASSERT_THAT(IsTrue(Clock->EndDay()));
+			ASSERT_THAT(AreEqual(Clock->GetCurrentDay(), 2));
+			ASSERT_THAT(AreEqual(Wallet->GetMoney(), Before + 250));
+			ASSERT_THAT(IsTrue(Shipment->GetShippedStacks().IsEmpty()));
 
 			const FVestigeFeedbackReport* Report = FindDayReport();
 			ASSERT_THAT(IsNotNull(Report));
@@ -734,21 +723,7 @@ namespace FarmShippingTests
 			ASSERT_THAT(AreEqual(MoneyAtTheDayReport, Before + 250));
 		}
 
-		TEST_METHOD(AMorningWithoutASaleHasAnEmptyPaidClause)
-		{
-			SetUpPlayer(false);
-			SetClock(22.f);
-
-			Clock->EndDay();
-
-			const FVestigeFeedbackReport* Report = FindDayReport();
-			ASSERT_THAT(IsNotNull(Report));
-			ASSERT_THAT(AreEqual(Report->Clauses.Num(), 1));
-			ASSERT_THAT(IsTrue(Report->Clauses[0].Argument == FName(TEXT("Paid"))));
-			ASSERT_THAT(IsFalse(Report->Clauses[0].Tag.IsValid()));
-		}
-
-		TEST_METHOD(EveryKindOfDayReportHasThePaidClause)
+		TEST_METHOD(EveryKindOfDayReportWithoutASaleHasAnEmptyPaidClause)
 		{
 			SetUpPlayer(false);
 			const int32 Days = Clock->GetCalendar().GetDaysPerSeason();
@@ -772,7 +747,8 @@ namespace FarmShippingTests
 				if (!Report.Clauses.IsEmpty())
 				{
 					ASSERT_THAT(AreEqual(Report.Clauses.Num(), 1));
-					ASSERT_THAT(AreEqual(GetPaid(Report), 0));
+					ASSERT_THAT(IsTrue(Report.Clauses[0].Argument == FName(TEXT("Paid"))));
+					ASSERT_THAT(IsFalse(Report.Clauses[0].Tag.IsValid()));
 					++DayReports;
 				}
 			}

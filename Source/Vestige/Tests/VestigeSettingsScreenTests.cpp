@@ -4,8 +4,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Blueprint/UserWidget.h"
-#include "Blueprint/WidgetBlueprintGeneratedClass.h"
-#include "Blueprint/WidgetTree.h"
 #include "CommonActivatableWidget.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/TextBlock.h"
@@ -31,41 +29,17 @@
 namespace VestigeSettingsScreenTests
 {
 	const TCHAR* const SettingsWidgetPath = TEXT("/Game/Vestige/UI/WBP_Settings.WBP_Settings_C");
-	const TCHAR* const SettingRowWidgetPath = TEXT("/Game/Vestige/UI/WBP_SettingRow.WBP_SettingRow_C");
-	const TCHAR* const SettingArrowWidgetPath = TEXT("/Game/Vestige/UI/WBP_SettingArrow.WBP_SettingArrow_C");
-	const TCHAR* const SettingButtonWidgetPath = TEXT("/Game/Vestige/UI/WBP_SettingButton.WBP_SettingButton_C");
 	const TCHAR* const HudWidgetPath = TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C");
 	const TCHAR* const GameModePath = TEXT("/Game/Vestige/Blueprints/BP_GameMode.BP_GameMode_C");
 	const TCHAR* const MenuContextPath = TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu");
 	const TCHAR* const SettingsActionPath = TEXT("/Game/Vestige/Input/IA_Settings.IA_Settings");
 	const TCHAR* const BackActionPath = TEXT("/Game/Vestige/Input/IA_SettingsBack.IA_SettingsBack");
 
-	/** Below this size a text is hard to read on the Steam Deck's 1280 x 800 screen (Docs/Systems/06-UserInterface.md). */
-	constexpr float SmallestReadableFontSize = 13.f;
-
 	/** The value of an object property of Object that the C++ keeps private, read by reflection as a Blueprint's defaults set it. */
 	template <typename T> T* ReadObjectProperty(const UObject* Object, const UClass* Owner, const TCHAR* Name)
 	{
 		const FObjectProperty* Property = FindFProperty<FObjectProperty>(Owner, Name);
 		return Property ? Cast<T>(Property->GetObjectPropertyValue_InContainer(Object)) : nullptr;
-	}
-
-	/** The smallest font size of any text block in a widget's tree, or a large number without one. */
-	float FindSmallestFontSize(const UUserWidget& Widget)
-	{
-		float Smallest = TNumericLimits<float>::Max();
-		if (Widget.WidgetTree)
-		{
-			Widget.WidgetTree->ForEachWidget(
-				[&Smallest](UWidget* Child)
-				{
-					if (const UTextBlock* Text = Cast<UTextBlock>(Child))
-					{
-						Smallest = FMath::Min(Smallest, Text->GetFont().Size);
-					}
-				});
-		}
-		return Smallest;
 	}
 
 	/** The settings screen, made on its own with test settings, and the HUD's part of it. */
@@ -205,30 +179,6 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(IsTrue(BackKeys.Contains(EKeys::Gamepad_FaceButton_Right)));
 		}
 
-		TEST_METHOD(TheTextsReadAt1280x800)
-		{
-			for (const TCHAR* Path : {SettingsWidgetPath, SettingRowWidgetPath, SettingArrowWidgetPath, SettingButtonWidgetPath})
-			{
-				UClass* WidgetClass = LoadClass<UUserWidget>(nullptr, Path);
-				ASSERT_THAT(IsNotNull(WidgetClass, Path));
-				const UUserWidget* Widget = CreateWidget<UUserWidget>(&Spawner.GetWorld(), WidgetClass);
-				ASSERT_THAT(IsNotNull(Widget, Path));
-
-				ASSERT_THAT(IsTrue(FindSmallestFontSize(*Widget) >= SmallestReadableFontSize, Path));
-			}
-		}
-
-		TEST_METHOD(TheNewWidgetsDoNotTick)
-		{
-			for (const TCHAR* Path : {SettingsWidgetPath, SettingRowWidgetPath, SettingArrowWidgetPath, SettingButtonWidgetPath})
-			{
-				const UWidgetBlueprintGeneratedClass* WidgetClass =
-					Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, Path));
-				ASSERT_THAT(IsNotNull(WidgetClass, Path));
-				ASSERT_THAT(IsFalse(WidgetClass->ClassRequiresNativeTick(), Path));
-			}
-		}
-
 		// ---- The screen ----
 
 		TEST_METHOD(TheRowsAreInOrder)
@@ -299,21 +249,15 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(IsTrue(Settings->GetVolumePercent(EVestigeVolumeCategory::Music) == 40));
 
 			// Each row sets its own category.
+			UVestigeSettingRow* Master = GetRow(EVestigeSettingRowId::MasterVolume);
+			Master->Step(1);
+			ASSERT_THAT(IsTrue(Settings->GetVolumePercent(EVestigeVolumeCategory::Master) == 100));
+			Master->Step(-1);
 			GetRow(EVestigeSettingRowId::EffectsVolume)->Step(-1);
 			GetRow(EVestigeSettingRowId::VoiceVolume)->Step(-1);
-			GetRow(EVestigeSettingRowId::MasterVolume)->Step(-1);
 			ASSERT_THAT(IsTrue(Settings->GetVolumePercent(EVestigeVolumeCategory::Effects) == 90));
 			ASSERT_THAT(IsTrue(Settings->GetVolumePercent(EVestigeVolumeCategory::Voice) == 90));
 			ASSERT_THAT(IsTrue(Settings->GetVolumePercent(EVestigeVolumeCategory::Master) == 90));
-		}
-
-		TEST_METHOD(AVolumeAtTheTopDoesNotWrap)
-		{
-			ASSERT_THAT(IsTrue(Open()));
-
-			GetRow(EVestigeSettingRowId::MasterVolume)->Step(1);
-
-			ASSERT_THAT(IsTrue(Settings->GetVolumePercent(EVestigeVolumeCategory::Master) == 100));
 		}
 
 		TEST_METHOD(AVolumeOffTheStepIsShownRoundedAndSnapsOnTheFirstStep)
@@ -397,6 +341,12 @@ namespace VestigeSettingsScreenTests
 
 			Screen->DeactivateWidget();
 			ASSERT_THAT(IsFalse(Clock->IsHeld()));
+			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
+
+			// A repeated close leaves the clock running and does not save again.
+			Screen->DeactivateWidget();
+			ASSERT_THAT(IsFalse(Clock->IsHeld()));
+			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
 		}
 
 		TEST_METHOD(TheScreenReleasesOnlyItsOwnHold)
@@ -412,19 +362,6 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(IsTrue(Clock->IsHeld()));
 			Clock->Release(TEXT("Talk"));
 			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-		}
-
-		TEST_METHOD(ClosingTwiceReleasesTheClockOnce)
-		{
-			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
-			ASSERT_THAT(IsNotNull(Clock));
-			ASSERT_THAT(IsTrue(Open()));
-
-			Screen->DeactivateWidget();
-			Screen->DeactivateWidget();
-
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
 		}
 
 		TEST_METHOD(TheResolutionRowIsDisabledInBorderless)

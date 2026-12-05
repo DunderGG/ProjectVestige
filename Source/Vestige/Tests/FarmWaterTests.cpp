@@ -978,42 +978,40 @@ namespace FarmWaterTests
 			ASSERT_THAT(IsTrue(GetWater().GetCleanWaterLeft() == 0));
 		}
 
-		TEST_METHOD(TheDirtySourceLeavesAFullCleanCanCleanAndSaysItHoldsCleanWater)
+		TEST_METHOD(TheDirtySourceRefusesCansHoldingCleanWater)
 		{
 			AFarmDirtyWaterSource& Source = Spawner.SpawnActor<AFarmDirtyWaterSource>();
-			HoldCan();
 			ListenToFeedback();
-			FVestigeInteractionOption FillOption;
-			FillOption.Action = AFarmDirtyWaterSource::FillAction;
+			// A fresh can has no saved water stat. It must still be treated as holding clean water.
+			constexpr int32 PartialCharge = 3;
+			const int32 Charges[] = {INDEX_NONE, PartialCharge};
+			for (const int32 Charge : Charges)
+			{
+				HoldCan(Charge);
+				Reports.Reset();
+				const int32 ExpectedWater = Charge == INDEX_NONE ? CanCapacity : Charge;
+				const FString Context = FString::Printf(TEXT("Clean can holding %d"), ExpectedWater);
+				TArray<FVestigeInteractionOption> Options;
+				IVestigeInteractable::Execute_GetInteractionOptions(&Source, Farmer, Options);
+				ASSERT_THAT(IsTrue(Options.Num() == 1, Context));
+				ASSERT_THAT(IsTrue(Options[0].Action == AFarmDirtyWaterSource::FillAction, Context));
+				ASSERT_THAT(IsTrue(Options[0].Text.ToString() == TEXT("Can holds clean water: use it first"), Context));
 
-			IVestigeInteractable::Execute_Interact(&Source, Farmer, FillOption);
+				int32 InventoryChanges = 0;
+				const FDelegateHandle InventoryEvent = Inventory->OnInventoryChanged.AddLambda(
+					[&]()
+					{
+						++InventoryChanges;
+					});
+				IVestigeInteractable::Execute_Interact(&Source, Farmer, Options[0]);
+				Inventory->OnInventoryChanged.Remove(InventoryEvent);
 
-			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_CanHoldsClean}));
-			ASSERT_THAT(IsTrue(GetHeldWater() == CanCapacity));
-			ASSERT_THAT(IsTrue(FarmWateringCan::GetWaterQuality(*Inventory, 0) == EFarmWaterQuality::Clean));
-			ASSERT_THAT(IsTrue(GetWater().GetCleanWaterLeft() == TestSupply));
-		}
-
-		TEST_METHOD(TheDirtySourceRefusesAPartlyCleanCanAndSaysSoInItsPrompt)
-		{
-			AFarmDirtyWaterSource& Source = Spawner.SpawnActor<AFarmDirtyWaterSource>();
-			HoldCan(3);
-			ListenToFeedback();
-			TArray<FVestigeInteractionOption> Options;
-			IVestigeInteractable::Execute_GetInteractionOptions(&Source, Farmer, Options);
-			ASSERT_THAT(IsTrue(Options.Num() == 1));
-			ASSERT_THAT(IsTrue(Options[0].Action == AFarmDirtyWaterSource::FillAction));
-			ASSERT_THAT(IsTrue(Options[0].Text.ToString() == TEXT("Can holds clean water: use it first")));
-			int32 InventoryChanges = 0;
-			const FDelegateHandle InventoryEvent = Inventory->OnInventoryChanged.AddLambda([&]() { ++InventoryChanges; });
-
-			IVestigeInteractable::Execute_Interact(&Source, Farmer, Options[0]);
-			Inventory->OnInventoryChanged.Remove(InventoryEvent);
-
-			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_CanHoldsClean}));
-			ASSERT_THAT(IsTrue(InventoryChanges == 0));
-			ASSERT_THAT(IsTrue(GetHeldWater() == 3));
-			ASSERT_THAT(IsTrue(FarmWateringCan::GetWaterQuality(*Inventory, 0) == EFarmWaterQuality::Clean));
+				ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_CanHoldsClean}, Context));
+				ASSERT_THAT(IsTrue(InventoryChanges == 0, Context));
+				ASSERT_THAT(IsTrue(GetHeldWater() == ExpectedWater, Context));
+				ASSERT_THAT(IsTrue(FarmWateringCan::GetWaterQuality(*Inventory, 0) == EFarmWaterQuality::Clean, Context));
+				ASSERT_THAT(IsTrue(GetWater().GetCleanWaterLeft() == TestSupply, Context));
+			}
 		}
 
 		TEST_METHOD(TheDirtySourceStillTopsUpADirtyCanAndFillsAnEmptyOne)

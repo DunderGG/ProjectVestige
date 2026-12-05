@@ -27,34 +27,28 @@ namespace VestigeMilestoneTests
 			ASSERT_THAT(IsNotNull(Subsystem));
 		}
 
-		TEST_METHOD(ReachingTwiceCountsOnce)
+		TEST_METHOD(ReachingANewMilestoneBroadcastsOnceAndLoadingDoesNot)
 		{
 			const FGameplayTag Harvested = VestigeGameplayTags::Milestone_Farm_Harvested;
 			ASSERT_THAT(IsFalse(Subsystem->HasReached(Harvested)));
 
-			ASSERT_THAT(IsTrue(Subsystem->Reach(Harvested)));
-			ASSERT_THAT(IsFalse(Subsystem->Reach(Harvested)));
-
-			ASSERT_THAT(IsTrue(Subsystem->HasReached(Harvested)));
-			ASSERT_THAT(IsTrue(Subsystem->GetReached().Num() == 1));
-		}
-
-		TEST_METHOD(ReachingANewMilestoneBroadcastsOnceAndLoadingDoesNot)
-		{
 			TArray<FGameplayTag> Heard;
+			bool bRecordedWhenHeard = false;
 			Subsystem->OnMilestoneReached.AddLambda(
-				[&Heard](const FGameplayTag& Milestone)
+				[this, &Heard, &bRecordedWhenHeard](const FGameplayTag& Milestone)
 				{
 					Heard.Add(Milestone);
+					bRecordedWhenHeard = Subsystem->HasReached(Milestone);
 				});
-			const FGameplayTag Harvested = VestigeGameplayTags::Milestone_Farm_Harvested;
 
 			ASSERT_THAT(IsTrue(Subsystem->Reach(Harvested)));
-			// The milestone is recorded when listeners hear of it, so they can read it.
 			ASSERT_THAT(IsTrue(Heard == TArray<FGameplayTag>{Harvested}));
+			ASSERT_THAT(IsTrue(bRecordedWhenHeard));
 			ASSERT_THAT(IsFalse(Subsystem->Reach(Harvested)));
 			ASSERT_THAT(IsFalse(Subsystem->Reach(FGameplayTag())));
 			ASSERT_THAT(IsTrue(Heard.Num() == 1));
+			ASSERT_THAT(IsTrue(Subsystem->HasReached(Harvested)));
+			ASSERT_THAT(IsTrue(Subsystem->GetReached().Num() == 1));
 
 			// A load puts back what was reached before: nothing new happened, so nothing is heard.
 			FVestigeMilestoneSaveData Data;
@@ -62,6 +56,7 @@ namespace VestigeMilestoneTests
 			int32 LeftOut = 0;
 			ASSERT_THAT(IsTrue(Subsystem->ReadSaveRecord(FVestigeSaveRecord::Write(Data), LeftOut)));
 			ASSERT_THAT(IsTrue(Subsystem->HasReached(VestigeGameplayTags::Milestone_Farm_Sold)));
+			ASSERT_THAT(IsFalse(Subsystem->HasReached(Harvested)));
 			ASSERT_THAT(IsTrue(Heard.Num() == 1));
 			Subsystem->StartNewGame();
 			ASSERT_THAT(IsTrue(Heard.Num() == 1));
@@ -96,19 +91,6 @@ namespace VestigeMilestoneTests
 
 			Subsystem->StartNewGame();
 			ASSERT_THAT(IsFalse(Subsystem->HasReached(VestigeGameplayTags::Milestone_Farm_Sold)));
-		}
-
-		TEST_METHOD(ALoadReplacesWhatWasReached)
-		{
-			Subsystem->Reach(VestigeGameplayTags::Milestone_Farm_Cleaned);
-			FVestigeMilestoneSaveData Data;
-			Data.Reached.Add(TEXT("Vestige.Milestone.Farm.Planted"));
-			int32 LeftOut = 0;
-
-			ASSERT_THAT(IsTrue(Subsystem->ReadSaveRecord(FVestigeSaveRecord::Write(Data), LeftOut)));
-
-			ASSERT_THAT(IsFalse(Subsystem->HasReached(VestigeGameplayTags::Milestone_Farm_Cleaned)));
-			ASSERT_THAT(IsTrue(Subsystem->HasReached(VestigeGameplayTags::Milestone_Farm_Planted)));
 		}
 
 		TEST_METHOD(AnUnknownSavedMilestoneIsSkipped)

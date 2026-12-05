@@ -185,24 +185,6 @@ namespace VestigeWalletTests
 			ASSERT_THAT(AreEqual(Wallet->GetMoney(), VestigeWallet::MaxMoney));
 		}
 
-		TEST_METHOD(ANewGameRestoresThePurseAndBroadcasts)
-		{
-			UVestigeWalletComponent* Wallet = SpawnPlayerState().GetWallet();
-			ASSERT_THAT(IsNotNull(Wallet));
-			ASSERT_THAT(IsTrue(Wallet->AddMoney(500)));
-			int32 Broadcasts = 0;
-			Wallet->OnMoneyChanged.AddLambda(
-				[&Broadcasts](const FVestigeMoneyChange&)
-				{
-					++Broadcasts;
-				});
-
-			Wallet->StartNewGame();
-
-			ASSERT_THAT(AreEqual(Wallet->GetMoney(), Wallet->GetStartingMoney()));
-			ASSERT_THAT(AreEqual(Broadcasts, 1));
-		}
-
 		TEST_METHOD(ThePlayerStartsWithAPurseOf100)
 		{
 			// The game mode's own player state class, so a value tuned on BP_PlayerState is seen here.
@@ -317,6 +299,9 @@ namespace VestigeWalletTests
 			int32 LeftOut = 0;
 
 			Wallet->StartNewGame();
+			ASSERT_THAT(AreEqual(Wallet->GetMoney(), Wallet->GetStartingMoney()));
+			ASSERT_THAT(AreEqual(Changes.Num(), 1));
+
 			ASSERT_THAT(IsTrue(Wallet->ReadSaveRecord(MakeRecord(250), LeftOut)));
 
 			ASSERT_THAT(AreEqual(Changes.Num(), 2));

@@ -50,6 +50,15 @@ namespace VestigeHudWidgetTests
 	const TCHAR* const MessageWidgetPath = TEXT("/Game/Vestige/UI/WBP_HudMessage.WBP_HudMessage_C");
 	const TCHAR* const GameModePath = TEXT("/Game/Vestige/Blueprints/BP_GameMode.BP_GameMode_C");
 	constexpr double Lifetime = 3.0;
+	constexpr float SmallestReadableFontSize = 13.f;
+	const TCHAR* const TextWidgetPaths[] = {
+		TEXT("/Game/Vestige/UI/WBP_Hotbar.WBP_Hotbar_C"),
+		TEXT("/Game/Vestige/UI/WBP_Bag.WBP_Bag_C"),
+		TEXT("/Game/Vestige/UI/WBP_Settings.WBP_Settings_C"),
+		TEXT("/Game/Vestige/UI/WBP_SettingRow.WBP_SettingRow_C"),
+		TEXT("/Game/Vestige/UI/WBP_SettingArrow.WBP_SettingArrow_C"),
+		TEXT("/Game/Vestige/UI/WBP_SettingButton.WBP_SettingButton_C"),
+	};
 
 	/** The text a message box shows. */
 	FText GetMessageBoxText(const UWidget* Box)
@@ -88,18 +97,47 @@ namespace VestigeHudWidgetTests
 
 		TEST_METHOD(OnlyTheMessageBoxesTick)
 		{
-			const UWidgetBlueprintGeneratedClass* HudClass =
-				Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, HudWidgetPath));
+			TArray<const TCHAR*> NonTickingPaths(TextWidgetPaths, UE_ARRAY_COUNT(TextWidgetPaths));
+			NonTickingPaths.Append(
+				{HudWidgetPath, TEXT("/Game/Vestige/UI/WBP_ItemSlot.WBP_ItemSlot_C"), TEXT("/Game/Vestige/UI/WBP_BagSlot.WBP_BagSlot_C")});
+			for (const TCHAR* Path : NonTickingPaths)
+			{
+				const UWidgetBlueprintGeneratedClass* WidgetClass =
+					Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, Path));
+				ASSERT_THAT(IsNotNull(WidgetClass, Path));
+				ASSERT_THAT(IsFalse(WidgetClass->ClassRequiresNativeTick(), Path));
+			}
+
 			const UWidgetBlueprintGeneratedClass* MessageClass =
 				Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, MessageWidgetPath));
-			ASSERT_THAT(IsNotNull(HudClass));
 			ASSERT_THAT(IsNotNull(MessageClass));
-
-			ASSERT_THAT(IsFalse(HudClass->ClassRequiresNativeTick()));
 			ASSERT_THAT(IsTrue(MessageClass->ClassRequiresNativeTick()));
 		}
 
-		TEST_METHOD(TheHudDoesNotTakeTheMouse) { ASSERT_THAT(IsTrue(Hud->GetVisibility() == ESlateVisibility::HitTestInvisible)); }
+		TEST_METHOD(TheHotbarAndMenuTextsMeetTheFontMinimum)
+		{
+			// A size of 13 keeps text at least 12 px at 1280x800.
+			for (const TCHAR* Path : TextWidgetPaths)
+			{
+				UClass* WidgetClass = LoadClass<UUserWidget>(nullptr, Path);
+				ASSERT_THAT(IsNotNull(WidgetClass, Path));
+				const UUserWidget* Widget = CreateWidget<UUserWidget>(&Spawner.GetWorld(), WidgetClass);
+				ASSERT_THAT(IsNotNull(Widget, Path));
+				ASSERT_THAT(IsNotNull(Widget->WidgetTree, Path));
+
+				FString TooSmall;
+				Widget->WidgetTree->ForEachWidget(
+					[&TooSmall](UWidget* Child)
+					{
+						const UTextBlock* Text = Cast<UTextBlock>(Child);
+						if (Text && Text->GetFont().Size < SmallestReadableFontSize)
+						{
+							TooSmall += Text->GetName() + TEXT(" ");
+						}
+					});
+				ASSERT_THAT(IsTrue(TooSmall.IsEmpty(), *FString::Printf(TEXT("%s: %s"), Path, *TooSmall)));
+			}
+		}
 
 		TEST_METHOD(EachMessageShowsInItsOwnBox)
 		{
@@ -138,15 +176,21 @@ namespace VestigeHudWidgetTests
 
 			constexpr double StartTime = 10.0;
 			MessageBox->ShowMessage(LOCTEXT("Saved", "Game saved."), StartTime, Lifetime);
-			for (const double Now : {StartTime, StartTime + VestigeHudMessageFade::FadeInSeconds / 2.0, StartTime + Lifetime / 2.0,
-					 StartTime + Lifetime - VestigeHudMessageFade::FadeOutSeconds / 2.0, StartTime + Lifetime})
-			{
-				MessageBox->UpdateOpacity(Now);
-				ASSERT_THAT(IsTrue(
-					FMath::IsNearlyEqual(MessageBox->GetRenderOpacity(), FVestigeHudMessages::GetOpacity(StartTime, Now, Lifetime))));
-			}
+
+			MessageBox->UpdateOpacity(StartTime);
+			ASSERT_THAT(IsTrue(MessageBox->GetRenderOpacity() == 0.f));
+			MessageBox->UpdateOpacity(StartTime + VestigeHudMessageFade::FadeInSeconds / 2.0);
+			const float FadingIn = MessageBox->GetRenderOpacity();
 			MessageBox->UpdateOpacity(StartTime + Lifetime / 2.0);
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(MessageBox->GetRenderOpacity(), 1.f)));
+			const float AtFullOpacity = MessageBox->GetRenderOpacity();
+			MessageBox->UpdateOpacity(StartTime + Lifetime - VestigeHudMessageFade::FadeOutSeconds / 2.0);
+			const float FadingOut = MessageBox->GetRenderOpacity();
+
+			ASSERT_THAT(IsTrue(AtFullOpacity == 1.f));
+			ASSERT_THAT(IsTrue(FadingIn > 0.f && FadingIn < AtFullOpacity));
+			ASSERT_THAT(IsTrue(FadingOut > 0.f && FadingOut < AtFullOpacity));
+			MessageBox->UpdateOpacity(StartTime + Lifetime);
+			ASSERT_THAT(IsTrue(MessageBox->GetRenderOpacity() == 0.f));
 		}
 
 		TEST_METHOD(ThePromptHidesWhenEmpty)
@@ -164,13 +208,15 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
 		}
 
-		TEST_METHOD(TheHudHidesThePromptAndHintsDuringATalk)
+		TEST_METHOD(TheHudHidesThePromptHintsAndHotbarDuringATalk)
 		{
 			const UWidget* PromptBox = Hud->GetWidgetFromName(TEXT("PromptBox"));
 			const UWidget* KeyHints = Hud->GetWidgetFromName(TEXT("KeyHintsText"));
+			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
 			const UWidget* StatusText = Hud->GetWidgetFromName(TEXT("StatusText"));
 			ASSERT_THAT(IsNotNull(PromptBox));
 			ASSERT_THAT(IsNotNull(KeyHints));
+			ASSERT_THAT(IsNotNull(Hotbar));
 			ASSERT_THAT(IsNotNull(StatusText));
 			Hud->SetPromptText(LOCTEXT("Talk", "F Talk to Hob"));
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
@@ -179,6 +225,7 @@ namespace VestigeHudWidgetTests
 
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
 			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::Collapsed));
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
 			// The clock, date and stamina stay.
 			ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed));
 
@@ -190,6 +237,7 @@ namespace VestigeHudWidgetTests
 
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
 			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() != ESlateVisibility::Collapsed));
 		}
 
 		TEST_METHOD(AnEmptyPromptStaysHiddenAfterATalk)
@@ -277,6 +325,8 @@ namespace VestigeHudWidgetTests
 
 		TEST_METHOD(TheHudIsInvisibleToTheMouseWhenActive)
 		{
+			ASSERT_THAT(IsTrue(Hud->GetVisibility() == ESlateVisibility::HitTestInvisible));
+
 			// Common UI sets the visibility again when its stack activates the widget; the Game input mode must not become a click-eater.
 			Hud->ActivateWidget();
 
@@ -888,18 +938,6 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
 			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::HitTestInvisible));
 			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::HitTestInvisible));
-		}
-
-		TEST_METHOD(ATalkHidesTheHotbarToo)
-		{
-			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
-			ASSERT_THAT(IsNotNull(Hotbar));
-
-			Hud->SetTalking(true);
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
-
-			Hud->SetTalking(false);
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() != ESlateVisibility::Collapsed));
 		}
 
 		TEST_METHOD(APartStaysHiddenWhileEitherTheTalkOrTheBagHolds)
