@@ -232,6 +232,7 @@ class ReadEffectTests(unittest.TestCase):
             self.read({"id": "nope"})
 
 
+@unittest.skipIf(numpy is None, "needs numpy and scipy")
 class EffectOutputTests(unittest.TestCase):
     def test_an_invalid_effect_is_not_applied(self):
         effect = effect_for("robot-v1")
