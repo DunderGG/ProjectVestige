@@ -114,6 +114,12 @@ def read_cast_sheet(path, only):
     duplicates = sorted({voice for voice in ids if ids.count(voice) > 1})
     if duplicates:
         raise InputError(f"{path} has more than one character with the id {', '.join(duplicates)}")
+    filename_ids = {}
+    for voice in ids:
+        name = str(voice)
+        previous = filename_ids.setdefault(name.casefold(), name)
+        if previous != name:
+            raise InputError(f"{path}: character ids {previous} and {name} differ only by case")
     unknown = sorted(set(only or []) - set(ids))
     if unknown:
         raise InputError(f"--only names characters that aren't in {path}: {', '.join(unknown)}")

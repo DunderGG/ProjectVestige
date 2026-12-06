@@ -110,7 +110,6 @@ Every finding of the [voice acting review](VoiceActingReview.md) (2026-12-02), o
 
 - [ ] Use locked profiles in `voice_audition.py`'s clone pass (`--profiles`), so the listening reel uses each locked voice
 - [ ] A decision log entry for the voice audition tools (local Qwen3-TTS, the Whisper word check, pinned models, clips kept out of the repository, auditions only), linking [VoiceActing.md](VoiceActing.md) ([M2](VoiceActingReview.md#m2-no-decision-log-entry))
-- [ ] Refuse two characters whose names differ only in capitals, which overwrite each other's files on Windows, with a test ([L1](VoiceActingReview.md#low))
 - [ ] Check the language before a model loads, and refuse a non-English sheet with the word check on ([L2](VoiceActingReview.md#low))
 - [ ] Check the model files themselves, not only their folder, and Whisper's pinned version ([L3](VoiceActingReview.md#low))
 - [ ] Always force the voice tools' offline mode on, instead of only when it isn't set ([L4](VoiceActingReview.md#low))

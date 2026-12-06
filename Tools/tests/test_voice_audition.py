@@ -114,6 +114,25 @@ class CheckInputsTests(unittest.TestCase):
         with self.assertRaisesRegex(audition.InputError, "makes nothing"):
             audition.check_inputs(self.args)
 
+    def test_case_only_ids_are_rejected_before_outputs_or_model_checks(self):
+        self.args.voices.write_text(
+            json.dumps({"language": "English", "characters": [character("Grower"), character("grower")]}),
+            encoding="utf-8",
+        )
+        self.args.only = ["Grower"]
+        self.args.out = self.folder / "new-out"
+
+        with mock.patch.object(audition, "snapshot") as snapshot, \
+                mock.patch.object(audition.voice_word_check, "require_model") as require_model, \
+                mock.patch.object(audition, "generate_reports") as generate_reports:
+            with self.assertRaisesRegex(audition.InputError, "character ids Grower and grower differ only by case"):
+                audition.audition(self.args)
+
+        snapshot.assert_not_called()
+        require_model.assert_not_called()
+        generate_reports.assert_not_called()
+        self.assertFalse(self.args.out.exists())
+
     def test_each_missing_model_is_named_before_any_loads(self):
         with self.assertRaisesRegex(audition.InputError, "no Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign revision"):
             audition.check_inputs(self.args)
