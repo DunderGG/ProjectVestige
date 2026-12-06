@@ -64,6 +64,9 @@ namespace VestigeLevelTests
 
 	const TCHAR* const FloorTag = TEXT("HomeFarm.Floor");
 	const TCHAR* const WallTagPrefix = TEXT("HomeFarm.Wall.");
+	const TCHAR* const RoofTagPrefix = TEXT("HomeFarm.Roof.");
+	const TCHAR* const EdgeTagPrefix = TEXT("HomeFarm.Edge."); // The low visible rim along the walkable area's inside.
+	const TCHAR* const BoundaryTagPrefix = TEXT("HomeFarm.Boundary.");
 	const TCHAR* const DoorTag = TEXT("Vestige.Level.FarmhouseDoor");
 	const TCHAR* const BoundaryProfile = TEXT("VestigeBoundary");
 
@@ -398,6 +401,29 @@ namespace VestigeLevelTests
 		return Flatten(Union);
 	}
 
+	/** The point lights whose position is inside the room's floor plan. */
+	TArray<const UPointLightComponent*> RoomLightsOf(const ULevel& Level, const FBox2D& RoomPlan)
+	{
+		TArray<const UPointLightComponent*> Lights;
+		for (const AActor* Actor : Level.Actors)
+		{
+			TArray<UPointLightComponent*> Found;
+			if (Actor)
+			{
+				Actor->GetComponents<UPointLightComponent>(Found);
+			}
+			for (const UPointLightComponent* Candidate : Found)
+			{
+				const FVector Spot = WorldTransformOf(*Candidate).GetLocation();
+				if (RoomPlan.IsInside(FVector2D(Spot.X, Spot.Y)))
+				{
+					Lights.Add(Candidate);
+				}
+			}
+		}
+		return Lights;
+	}
+
 	/** What the main map holds, read from the saved level without playing it. */
 	TEST_CLASS(Level, "Vestige")
 	{
@@ -696,7 +722,7 @@ namespace VestigeLevelTests
 
 		/**
 		 * The boundary's hidden blocking walls close round the farm with no gap (a fill from the Player Start stays inside), the area is
-		 * the planned 50 by 35 m, and they block the pawn but not the camera or visibility, so the camera doesn't snap in at the edge.
+		 * the planned 60 by 35 m, and they block the pawn but not the camera or visibility, so the camera doesn't snap in at the edge.
 		 */
 		TEST_METHOD(TheBoundaryEnclosesTheWalkableAreaWithNoGap)
 		{
@@ -737,7 +763,7 @@ namespace VestigeLevelTests
 				FVector2D(Farm.Start->GetActorLocation().X, Farm.Start->GetActorLocation().Y), BoundaryCell);
 			ASSERT_THAT(IsFalse(Flood.bEscaped));
 			const double SquareMetres = Flood.Cells * BoundaryCell * BoundaryCell / 10000.0;
-			ASSERT_THAT(IsTrue(SquareMetres >= 1700.0 && SquareMetres <= 1800.0));
+			ASSERT_THAT(IsTrue(SquareMetres >= 2050.0 && SquareMetres <= 2150.0, *FString::Printf(TEXT("%.1f m2"), SquareMetres)));
 		}
 
 		/** The farmhouse is closed at every corner and round the window: with the doorway plugged, a fill from the bed stays inside. */
@@ -844,23 +870,7 @@ namespace VestigeLevelTests
 			ASSERT_THAT(IsFalse(Walls.IsEmpty()));
 
 			const FBox2D RoomPlan = PlanOf(Walls);
-			TArray<const UPointLightComponent*> Lights;
-			for (const AActor* Actor : Farm.Level->Actors)
-			{
-				TArray<UPointLightComponent*> Found;
-				if (Actor)
-				{
-					Actor->GetComponents<UPointLightComponent>(Found);
-				}
-				for (const UPointLightComponent* Candidate : Found)
-				{
-					const FVector Spot = WorldTransformOf(*Candidate).GetLocation();
-					if (RoomPlan.IsInside(FVector2D(Spot.X, Spot.Y)))
-					{
-						Lights.Add(Candidate);
-					}
-				}
-			}
+			const TArray<const UPointLightComponent*> Lights = RoomLightsOf(*Farm.Level, RoomPlan);
 			ASSERT_THAT(AreEqual(Lights.Num(), 1));
 			const UPointLightComponent* Light = Lights[0];
 			ASSERT_THAT(IsTrue(Light->CastShadows));
@@ -878,30 +888,46 @@ namespace VestigeLevelTests
 			ASSERT_THAT(IsTrue(Light->AttenuationRadius > 0.0f && Light->AttenuationRadius <= FarthestCorner));
 		}
 
-		/** The farmhouse light is a warm lamp, not a white or clinical one (GameDesign.md, the farmhouse's light): red clearly above green above blue. */
+		/** The farmhouse light is a warm lamp, not a white or clinical one (Docs/Levels/HomeFarm/README.md, "The places", Light): red clearly above green above blue. */
 		TEST_METHOD(TheFarmhouseLightIsWarm)
 		{
 			FFarmFacts Farm;
 			ASSERT_THAT(IsTrue(Farm.Load()));
 			const FBox2D RoomPlan = PlanOf(WallsOf(CollectBlockers(*Farm.Level, ECC_Pawn)));
-			const UPointLightComponent* RoomLight = nullptr;
-			for (const AActor* Actor : Farm.Level->Actors)
-			{
-				TArray<UPointLightComponent*> Found;
-				if (Actor)
-				{
-					Actor->GetComponents<UPointLightComponent>(Found);
-				}
-				for (const UPointLightComponent* Candidate : Found)
-				{
-					const FVector Spot = WorldTransformOf(*Candidate).GetLocation();
-					RoomLight = RoomPlan.IsInside(FVector2D(Spot.X, Spot.Y)) ? Candidate : RoomLight;
-				}
-			}
-			ASSERT_THAT(IsNotNull(RoomLight));
-			const FColor Colour = RoomLight->LightColor;
+			const TArray<const UPointLightComponent*> Lights = RoomLightsOf(*Farm.Level, RoomPlan);
+			ASSERT_THAT(AreEqual(Lights.Num(), 1));
+			const FColor Colour = Lights[0]->LightColor;
 			ASSERT_THAT(IsTrue(Colour.R > Colour.G && Colour.G > Colour.B));
 			ASSERT_THAT(IsTrue(Colour.R >= Colour.B + 100));
+		}
+
+		/** Docs/Levels/HomeFarm/README.md: the plot behind and beside the farmhouse is reserved for it to grow into, so no mesh stands in it but the floor (and the area's own rim and boundary along its west side). */
+		TEST_METHOD(TheHousePlotBehindTheFarmhouseHoldsNothingButTheFloor)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			// The blockout's frame: its origin is the grid's, the plot is X -30 to -17.5 m, Y -6 to 14 m from it.
+			const FVector Origin = Farm.Grid->GetActorLocation();
+			const FBox2D Plot(FVector2D(Origin.X - 3000.0, Origin.Y - 600.0), FVector2D(Origin.X - 1750.0, Origin.Y + 1400.0));
+			int32 Checked = 0;
+			for (const AActor* Actor : Farm.Level->Actors)
+			{
+				// The sky lighting actor carries the sky's own meshes, far larger than the map.
+				if (!Actor || Actor->IsA<AVestigeSkyLighting>() || Actor->ActorHasTag(FloorTag) || HasTagStartingWith(*Actor, WallTagPrefix)
+					|| HasTagStartingWith(*Actor, RoofTagPrefix) || HasTagStartingWith(*Actor, EdgeTagPrefix)
+					|| HasTagStartingWith(*Actor, BoundaryTagPrefix))
+				{
+					continue;
+				}
+				TArray<UStaticMeshComponent*> Meshes;
+				Actor->GetComponents<UStaticMeshComponent>(Meshes);
+				for (const UStaticMeshComponent* Mesh : Meshes)
+				{
+					++Checked;
+					ASSERT_THAT(IsFalse(Flatten(BoundsOf(*Mesh)).Intersect(Plot.ExpandBy(-1.0)), *Actor->GetName()));
+				}
+			}
+			ASSERT_THAT(IsTrue(Checked > 0));
 		}
 	};
 }

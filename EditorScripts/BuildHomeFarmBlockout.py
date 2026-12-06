@@ -81,10 +81,10 @@ WINDOW_WIDTH_M = 1.2
 WINDOW_SILL_M = 1.0
 WINDOW_HEIGHT_M = 1.2
 
-FLOOR_X = (-21.0, 31.0)  # The walkable area plus the boundary's thickness.
+FLOOR_X = (-31.0, 31.0)  # The walkable area plus the boundary's thickness.
 FLOOR_Y = (-13.0, 24.0)
 FLOOR_THICKNESS_M = 1.0  # Its top is the grid's Z.
-WALKABLE_X = (-20.0, 30.0)  # 50 by 35 m.
+WALKABLE_X = (-30.0, 30.0)  # 60 by 35 m; the west part is the reserved house plot (X -30 to -17.5, Y -6 to 14).
 WALKABLE_Y = (-12.0, 23.0)
 BOUNDARY_THICKNESS_M = 1.0
 BOUNDARY_HEIGHT_M = 3.0
@@ -526,6 +526,8 @@ def build():
         remove_leftovers(actors, candidates)
     sync_blockout(actors, owned, pieces, mesh, materials)
     place_gameplay_actors(actors, [actor for actor in actors.get_all_level_actors()], moves)
+    # Moving or rescaling an actor from a script doesn't mark the map dirty, and a save of a clean map writes nothing.
+    unreal.EditorLevelLibrary.get_editor_world().modify(True)
     if not unreal.EditorLoadingAndSavingUtils.save_current_level():
         fail("Can't save " + MAP_PATH)
     log("saved " + MAP_PATH)

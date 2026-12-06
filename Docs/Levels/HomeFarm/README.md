@@ -32,7 +32,7 @@ Distances are set in walking time, because that is what the player feels. The pl
 | Field's east edge and the well | 2 s | 9 m (decided) |
 | Well, shipping bin and dispensers | within a few steps of each other | 2 to 4 m apart (the dispensers' row counts as one stop) |
 | Farmhouse door and the well, the longest daily walk (straight across the field) | 6 s or less | 30 m or less |
-| Along the core's long side (the slice's walkable farm) | 10 s or less | about 50 by 35 m |
+| Along the core's long side (the slice's walkable farm) | 12 s or less | about 60 by 35 m (50 by 35 m until 2026-12-06, when the west end grew to give the house room) |
 | Door and the farthest tile of the largest main field (8 by 24) | about 5 s | 25 m |
 | Along the full farm's long side, once every stage is in use | about 20 s | 100 by 80 m |
 
@@ -76,14 +76,15 @@ Positions in metres from the grid's location (the field's north-west corner), ea
 | Route, field to yard | from the apron's east edge to the yard, 2 m wide, at the well's Y | |
 | Service yard | where it stands today (the well, the bin and the dispensers in a line at world X 1880) | about X 17 relative if the field's east edge is 9 m from the well, as decided |
 | Dirty-water spring | X 11, Y -3, the pool's low bank facing the field | 4.2 m from the field's north-east corner, off the field-to-yard route |
-| Walkable area | X -20 to 30, Y -12 to 23 | 50 by 35 m: the core, unchanged on 2026-12-05 |
+| Walkable area | X -30 to 30, Y -12 to 23 | 60 by 35 m: the core; widened west by 10 m on 2026-12-06 for the house plot |
 | Boundary | just outside the walkable area | see the boundary |
 | Full farm | X -40 to 60, Y -32 to 48 | 100 by 80 m; not built in the slice, but the Landscape covers it (see the art pass) |
 | Reserved: field rows | tiles X 0 to 8, Y 8 to 24 (apron to Y 25.5) | rows 8 to 15 inside the core (stage 1), the rest in stage 2; nothing placed in it |
 | Reserved: second field | tiles X 12 to 28, Y 17 to 33 (apron X 10.5 to 29.5, Y 15.5 to 34.5) | 16 by 16; its north end is inside the core |
 | Reserved: water and energy works | X 0 to 30, Y -30 to -14 | north of the spring |
 | Reserved: greenhouse plot | X -20 to -4, Y 26 to 42 | south-west of the farmhouse |
-| Reserved: homestead plots | X -38 to -22, Y -20 to 30 | west of the farmhouse |
+| Reserved: house plot | X -30 to -17.5, Y -6 to 14 | behind and beside the farmhouse, for rooms and additions to the house; inside the core; nothing placed in it |
+| Reserved: homestead plots | X -40 to -30, Y -20 to 30 | west of the house plot |
 | Reserved: farm road | X 20 to 60, Y 6 to 10 | 4 m wide, behind the yard, towards the town; its first 10 m are inside the core |
 | Reserved: late plot | X 32 to 58, Y 14 to 46 | east |
 
@@ -118,7 +119,7 @@ The sheet is the plan's best guess at fitting the targets; when the walk measure
 
   | Game | Boundary encloses, relative m | World cm |
   |---|---|---|
-  | The vertical slice (today; a scope cut for the slice) | the core, X -20 to 30, Y -12 to 23 | X -1820 to 3180, Y -1140 to 2360 |
+  | The vertical slice (today; a scope cut for the slice) | the core, X -30 to 30, Y -12 to 23 | X -2820 to 3180, Y -1140 to 2360 |
   | The full game, from the first day | the full farm, X -40 to 60, Y -32 to 48 | X -3820 to 6180, Y -3140 to 4860 |
 
   The road (X 30 to 60, Y 6 to 10; world X 3180 to 6180, Y 660 to 1060) leads out through the east edge to the town once the town map exists.
@@ -126,14 +127,14 @@ The sheet is the plan's best guess at fitting the targets; when the walk measure
 
   | Stage | Cleared and usable | Strip, relative m | Strip, world cm |
   |---|---|---|---|
-  | 0, the start | the core (the slice's farm) | X -20 to 30, Y -12 to 23 | X -1820 to 3180, Y -1140 to 2360 |
-  | 1, north | the water and energy works; the field's rows to 8 by 16, inside the core | X -20 to 30, Y -32 to -12 | X -1820 to 3180, Y -3140 to -1140 |
-  | 2, south | the field's rows to 8 by 24, the second field, the greenhouse plot | X -20 to 30, Y 23 to 48 | X -1820 to 3180, Y 2360 to 4860 |
-  | 3, west | the homestead plots | X -40 to -20, Y -32 to 48 | X -3820 to -1820, Y -3140 to 4860 |
+  | 0, the start | the core (the slice's farm), the house plot included | X -30 to 30, Y -12 to 23 | X -2820 to 3180, Y -1140 to 2360 |
+  | 1, north | the water and energy works; the field's rows to 8 by 16, inside the core | X -30 to 30, Y -32 to -12 | X -2820 to 3180, Y -3140 to -1140 |
+  | 2, south | the field's rows to 8 by 24, the second field, the greenhouse plot | X -30 to 30, Y 23 to 48 | X -2820 to 3180, Y 2360 to 4860 |
+  | 3, west | the homestead plots | X -40 to -30, Y -32 to 48 | X -3820 to -2820, Y -3140 to 4860 |
   | 4, east | the late plot | X 30 to 60, Y -32 to 48 | X 3180 to 6180, Y -3140 to 4860 |
 
   The road is cleared with the town map, whatever stage the farm is at.
-- **Keep the reserved land clear in the core.** Nothing in the slice (props, dressing with collision, the boundary's kit) goes on the reserved field rows, the second field's north end or the road, except the core's own edge (the boundary and its ridge and fence), which crosses them and which the full game moves out to the full farm.
+- **Keep the reserved land clear in the core.** Nothing in the slice (props, dressing with collision, the boundary's kit) goes on the house plot, the reserved field rows, the second field's north end or the road, except the core's own edge (the boundary and its ridge and fence), which crosses them and which the full game moves out to the full farm.
 - **Not empty in the slice.** Past the core's edge the art pass shows the reserved land as overgrown, rubble-strewn ground with a ruin or two (the old homestead's outbuildings, wrecked machines): land waiting to be reclaimed. Never as blockout boxes or labelled plots.
 
 ## How the blockout is built
