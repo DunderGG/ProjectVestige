@@ -115,6 +115,11 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] A docs checker, `Tools/check_docs.py` (standard-library Python, so it runs anywhere, cloud threads included), run by `Tools/Verify-Vestige.ps1` (@DunderGG said yes, 2026-11-26):
    - Done 2026-12-05: `Tools/check_docs.py` checks every relative link and `#section` anchor in Git-tracked Markdown (skipping `Docs/CodingGuidelinesAudit.md`) and has unit tests in `Tools/tests/test_check_docs.py`; all four broken links reported on 2026-11-26 are fixed (`113` Markdown files checked, `0` broken links on 2026-12-05)
    - Done 2026-12-06: check tracked files under `Art/` and `Content/Vestige/` against the licensing path table and verify source SPDX identifiers. The standalone checker reports every finding. `Tools/Verify-Vestige.ps1` runs it before Unreal and warns for the three exact existing licensing gaps pending approval.
+- [x] Approve and record the origin, copyright holder and license for `Art/README.md` in the path table in [LICENSING.md](../LICENSING.md#which-license-applies-where). Once that and the separate `Tools/tests/` notice item are resolved, remove the three temporary warnings and use the strict docs check in `Tools/Verify-Vestige.ps1`.
+   - Done 2026-12-06: @DunderGG approved the documentation record. The wrapper now runs the strict checker.
+- [x] Record the missing SPDX and licensing entries for `Tools/tests/` (found in codebase review, 2026-12-05):
+   - Add the copyright and `SPDX-License-Identifier: GPL-3.0-or-later` header to `Tools/tests/test_measure_agent_tokens.py` and `Tools/tests/test_verify_vestige.py`, and cover `Tools/tests/*.py` explicitly in [LICENSING.md](../LICENSING.md#which-license-applies-where) (`Tools/*.py` today doesn't name the `tests/` subfolder)
+   - Done 2026-12-06: @DunderGG approved the notices and the path-table entry.
 
 ### Voice acting review
 

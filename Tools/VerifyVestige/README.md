@@ -12,7 +12,7 @@ From PowerShell in the project folder, with the Unreal Editor closed:
 .\Tools\Verify-Vestige.ps1 -Task my-change
 ```
 
-Normal runs need Python 3.9 or later on PATH. The docs check runs before Unreal and warns about the three existing licensing gaps recorded in the roadmap. To check all findings strictly on their own, run `python Tools/check_docs.py`.
+Normal runs need Python 3.9 or later on PATH. The docs check runs before Unreal and fails verification on broken links, uncovered licensing paths or incorrect or missing SPDX notices. Run `python Tools/check_docs.py` to check the docs on their own.
 
 | Switch | What it does |
 |---|---|

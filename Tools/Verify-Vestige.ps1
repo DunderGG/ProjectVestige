@@ -11,7 +11,7 @@ under Saved\AgentWork\<Task>\, with its logs and a structured manifest. The mani
 to the relevant working-tree and index inputs, not just HEAD.
 
 Normal runs check docs before starting Unreal. Python 3.9 or later must be on PATH.
-The three existing licensing gaps are warnings. The full report is in docs-check.log.
+Docs findings fail the run. The full report is in docs-check.log.
 
 -EvidenceOnly is a read-only lookup: it never starts Unreal, a build or a test process. It returns
 success only when a previous successful run matches the current Unreal inputs and requested gates.

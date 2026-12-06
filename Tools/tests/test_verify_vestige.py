@@ -1,3 +1,6 @@
+# Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 import hashlib
 import json
 import os
@@ -36,6 +39,7 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
             "## Which license applies where\n\n"
             "| Path | Copyright holder | License | Origin | In sold builds |\n"
             "|---|---|---|---|---|\n"
+            "| `Art/README.md` | Author | License | Origin | No |\n"
             "| `Art/Export/` | Author | License | Origin | No |\n",
             encoding="utf-8",
         )
@@ -534,7 +538,8 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
             self.assertTrue((run_directory / "build.log").is_file())
             self.assertEqual(manifest["Logs"]["DocsCheck"], "docs-check.log")
             docs_output = (run_directory / "docs-check.log").read_text(encoding="utf-8-sig")
-            self.assertIn("WARNING: Art/README.md:", docs_output)
+            self.assertIn("SPDX notices", docs_output)
+            self.assertNotIn("Art/README.md:", docs_output)
             manifests[manifest["Status"]] = (run_directory, manifest)
 
         success_directory, successful_manifest = manifests["Success"]
@@ -580,13 +585,20 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         self.assertIn(success_directory.name, current_evidence.stdout)
         self.assertNotIn(failure_directory.name, current_evidence.stdout)
 
-    def test_docs_findings_fail_normal_verification_before_starting_the_engine(self):
+    def test_missing_licensing_records_fail_verification_before_starting_the_engine(self):
         engine_root, build_script = self.create_fake_engine("Succeeded")
-        (self.project_root / "Docs" / "Guide.md").write_text(
-            "[Broken relative link](Missing.md)\n", encoding="utf-8",
+        licensing = self.project_root / "LICENSING.md"
+        licensing.write_text(
+            licensing.read_text(encoding="utf-8").replace(
+                "| `Art/README.md` | Author | License | Origin | No |\n", "",
+            ),
+            encoding="utf-8",
         )
-        (self.project_root / "Art" / "uncovered.png").write_text("asset\n", encoding="utf-8")
-        self.git("add", "Art/uncovered.png")
+        tests = self.project_root / "Tools" / "tests"
+        tests.mkdir()
+        for name in ("test_measure_agent_tokens.py", "test_verify_vestige.py"):
+            (tests / name).write_text("pass\n", encoding="utf-8")
+        self.git("add", "Tools/tests")
 
         result = self.run_verify("-BuildOnly", "-EngineRoot", str(engine_root))
 
@@ -602,8 +614,10 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         docs_output = (manifest_path.parent / manifest["Logs"]["DocsCheck"]).read_text(
             encoding="utf-8-sig",
         )
-        self.assertIn("Missing.md", docs_output)
-        self.assertIn("Art/uncovered.png:", docs_output)
+        self.assertIn("Art/README.md:", docs_output)
+        self.assertIn("Tools/tests/test_measure_agent_tokens.py:", docs_output)
+        self.assertIn("Tools/tests/test_verify_vestige.py:", docs_output)
+        self.assertNotIn("WARNING:", docs_output)
 
     def test_stopped_runs_have_unique_non_success_manifests(self):
         missing_engine = str(self.project_root / "missing-engine")

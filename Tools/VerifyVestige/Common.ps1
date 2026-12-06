@@ -57,7 +57,7 @@ function Invoke-DocsCheck([string]$ProjectRoot, [string]$Log)
 		Stop-Verify "docs checker not found: $Checker"
 	}
 	$Python = Find-DocsPython
-	& $Python -B $Checker --root $ProjectRoot --allow-known-licensing-gaps 2>&1 | Out-File -LiteralPath $Log -Encoding utf8
+	& $Python -B $Checker --root $ProjectRoot 2>&1 | Out-File -LiteralPath $Log -Encoding utf8
 	$DocsExitCode = $LASTEXITCODE
 	Write-Lines 'Docs check' (Get-Content -LiteralPath $Log)
 	if ($DocsExitCode -eq 1)

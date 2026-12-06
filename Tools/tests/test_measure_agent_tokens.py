@@ -1,3 +1,6 @@
+# Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 import contextlib
 import io
 import json

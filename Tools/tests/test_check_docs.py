@@ -65,8 +65,8 @@ class DocsCheckerTests(unittest.TestCase):
         result = self.check_docs()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def assert_reports(self, *expected, absent=(), arguments=()):
-        result = self.check_docs(*arguments)
+    def assert_reports(self, *expected, absent=()):
+        result = self.check_docs()
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 1, output)
         for location, destination in expected:
@@ -249,7 +249,7 @@ class DocsCheckerTests(unittest.TestCase):
     def test_asset_coverage_requires_a_tracked_license_table(self):
         self.write("Art/example.png", "asset\n")
         self.write_license_table("`Art/` | Author | License | Origin | No", tracked=False)
-        result = self.check_docs("--allow-known-licensing-gaps")
+        result = self.check_docs()
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn("LICENSING.md", result.stdout + result.stderr)
 
@@ -280,37 +280,31 @@ class DocsCheckerTests(unittest.TestCase):
             absent=("Source/Vestige/Core/Vestige.cpp:", "Source/Vestige/Template/VestigeCharacter.cpp:"),
         )
 
-    def test_only_exact_known_licensing_findings_become_warnings(self):
+    def test_requires_the_art_readme_record_and_both_python_test_notices(self):
         self.write_license_table("`Art/Export/` | Author | License | Origin | No")
         self.write("Art/README.md", "Project art\n")
-        for name in ("test_measure_agent_tokens.py", "test_verify_vestige.py"):
-            self.write(f"Tools/tests/{name}", "pass\n")
+        test_paths = (
+            "Tools/tests/test_measure_agent_tokens.py", "Tools/tests/test_verify_vestige.py",
+        )
+        for path in test_paths:
+            self.write(path, "pass\n")
 
         self.assert_reports(
             ("Art/README.md:", "LICENSING.md"),
             ("Tools/tests/test_measure_agent_tokens.py:", "SPDX-License-Identifier"),
             ("Tools/tests/test_verify_vestige.py:", "SPDX-License-Identifier"),
+            absent=("WARNING:",),
         )
-        result = self.check_docs("--allow-known-licensing-gaps")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        for path in (
-            "Art/README.md", "Tools/tests/test_measure_agent_tokens.py",
-            "Tools/tests/test_verify_vestige.py",
-        ):
-            self.assertIn(f"WARNING: {path}:", result.stdout + result.stderr)
+
+        self.write_license_table(
+            "`Art/README.md` | Author | License | Origin | No", tracked=False,
+        )
+        for path in test_paths:
+            self.write(path, notice("#", PLAIN_SPDX) + "pass\n", tracked=False)
+        self.assert_passes()
 
         self.write("Art/README.md", "[broken](Missing.md)\n", tracked=False)
-        self.write(
-            "Tools/tests/test_verify_vestige.py", notice("#", UNREAL_SPDX), tracked=False,
-        )
-        self.write("Tools/tests/test_new.py", "pass\n")
-        self.assert_reports(
-            ("Art/README.md:", "Missing.md"),
-            ("Tools/tests/test_verify_vestige.py:", "SPDX-License-Identifier"),
-            ("Tools/tests/test_new.py:", "SPDX-License-Identifier"),
-            absent=("WARNING: Tools/tests/test_verify_vestige.py:", "WARNING: Tools/tests/test_new.py:"),
-            arguments=("--allow-known-licensing-gaps",),
-        )
+        self.assert_reports(("Art/README.md:", "Missing.md"))
 
 
 if __name__ == "__main__":

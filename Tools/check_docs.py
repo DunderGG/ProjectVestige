@@ -61,11 +61,6 @@ EPIC_SOURCE = {
     "Source/Vestige/Template/VestigeCharacter.cpp",
     "Source/Vestige/Template/VestigeCharacter.h",
 }
-KNOWN_LICENSING_GAPS = {
-    ("Art/README.md", "coverage"),
-    ("Tools/tests/test_measure_agent_tokens.py", "missing-spdx"),
-    ("Tools/tests/test_verify_vestige.py", "missing-spdx"),
-}
 
 
 class LinkTag(HTMLParser):
@@ -482,7 +477,7 @@ def required_spdx(path):
 def spdx_finding(root, path, comment, expression):
     source = root / path
     if not source.is_file():
-        return (path, "missing-file", 1, "tracked source file is missing")
+        return f"{path}:1: tracked source file is missing"
     prefix = f"{comment} SPDX-License-Identifier:"
     with source.open(encoding="utf-8-sig") as stream:
         for line_number, line in enumerate(stream, 1):
@@ -492,8 +487,8 @@ def spdx_finding(root, path, comment, expression):
             if line.startswith(prefix):
                 if line == f"{prefix} {expression}":
                     return None
-                return (path, "wrong-spdx", line_number, f"expected SPDX-License-Identifier: {expression}")
-    return (path, "missing-spdx", 1, f"missing SPDX-License-Identifier (expected {expression})")
+                return f"{path}:{line_number}: expected SPDX-License-Identifier: {expression}"
+    return f"{path}:1: missing SPDX-License-Identifier (expected {expression})"
 
 
 def check_licensing(root, files):
@@ -506,7 +501,7 @@ def check_licensing(root, files):
         patterns = list(licensing_patterns(markdown))
         for path in scoped_paths:
             if not has_licensing_record(path, patterns):
-                findings.append((path, "coverage", 1, f"no matching path in the {LICENSING_FILE} path table"))
+                findings.append(f"{path}:1: no matching path in the {LICENSING_FILE} path table")
 
     notice_count = 0
     for path in sorted(files):
@@ -520,8 +515,6 @@ def check_licensing(root, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--allow-known-licensing-gaps", action="store_true",
-                        help="Warn about the three licensing findings awaiting maintainer approval.")
     args = parser.parse_args()
     try:
         files = tracked_paths(args.root)
@@ -536,15 +529,11 @@ def main():
     for finding in findings:
         print(finding)
     print(f"Checked {count} Markdown files, found {len(findings)} broken links or missing files.")
-    warnings = 0
-    for path, kind, line, message in licensing_findings:
-        warning = args.allow_known_licensing_gaps and (path, kind) in KNOWN_LICENSING_GAPS
-        warnings += warning
-        print(f"{'WARNING: ' if warning else ''}{path}:{line}: {message}")
-    errors = len(licensing_findings) - warnings
+    for finding in licensing_findings:
+        print(finding)
     print(f"Checked {asset_count} paths for licensing coverage and {notice_count} SPDX notices, "
-          f"found {errors} errors and {warnings} warnings.")
-    return int(bool(findings or errors))
+          f"found {len(licensing_findings)} errors.")
+    return int(bool(findings or licensing_findings))
 
 
 if __name__ == "__main__":
