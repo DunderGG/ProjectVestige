@@ -10,15 +10,19 @@ Run it from PowerShell with the Unreal editor closed. Each verification run gets
 under Saved\AgentWork\<Task>\, with its logs and a structured manifest. The manifest ties success
 to the relevant working-tree and index inputs, not just HEAD.
 
+Normal runs check docs before starting Unreal. Python 3.9 or later must be on PATH.
+The three existing licensing gaps are warnings. The full report is in docs-check.log.
+
 -EvidenceOnly is a read-only lookup: it never starts Unreal, a build or a test process. It returns
-success only when a previous successful run matches the current relevant inputs and requested gates.
+success only when a previous successful run matches the current Unreal inputs and requested gates.
+Run Tools/check_docs.py for a current docs report.
 
 The last line starts with VERIFY:. The exit code is 0 for successful verification (or matching
 evidence), 1 for failed verification/no matching evidence, and 2 when verification is stopped.
 
 This file holds the switches and the order of the steps. The steps live in modules it dot-sources from
 Tools\VerifyVestige\, which count as verification inputs like this file:
-  Common.ps1    printing, Stop-Verify (exit 2) and Fail-Verify (exit 1), the switch checks
+  Common.ps1    printing, Stop-Verify (exit 2) and Fail-Verify (exit 1), the switch and docs checks
   Engine.ps1    finding the engine install and hashing its Build.version
   Evidence.ps1  the input fingerprint, the gates, the run manifest and the evidence lookup
   Build.ps1     building one target with Build.bat and summarizing its log
@@ -199,6 +203,7 @@ if ($EvidenceOnly)
 $RunId = "$([DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ'))_$([guid]::NewGuid().ToString('N'))"
 $RunDir = Join-Path $TaskRoot $RunId
 $ManifestPath = Join-Path $RunDir 'manifest.json'
+$DocsLog = Join-Path $RunDir 'docs-check.log'
 $BuildLog = Join-Path $RunDir 'build.log'
 $TestLog = Join-Path $RunDir $(if ($Game) { 'game-tests.log' } else { 'tests.log' })
 $GameTargetLog = Join-Path $RunDir "game-target-$GameConfiguration.log"
@@ -248,6 +253,9 @@ try
 	{
 		Stop-Verify $SwitchProblem
 	}
+
+	$RunManifest.Logs.DocsCheck = Get-RelativeRunPath $RunDir $DocsLog
+	Invoke-DocsCheck $ProjectRoot $DocsLog
 
 	$ResolvedEngineRoot = Resolve-EngineRoot $EngineRoot $Uproject
 	$RunManifest.ResolvedEngineRoot = $ResolvedEngineRoot

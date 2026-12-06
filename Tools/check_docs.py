@@ -1,10 +1,10 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check repository Markdown links with Python 3.9+ and Git.
+"""Check repository Markdown links, licensing coverage and source SPDX notices.
 
-Run python Tools/check_docs.py from the checkout, or pass --root for another
-checkout. The Git index supplies the file names and their exact case. The
+Run python Tools/check_docs.py with Python 3.9+ and Git, or pass --root for
+another checkout. The Git index supplies the file names and their exact case. The
 checker reads the working files so it can catch errors before they are staged.
 It recognizes inline links and images, reference definitions, and HTML anchor
 and image tags. Markdown fragments match ATX and setext headings or explicit
@@ -22,6 +22,7 @@ import subprocess
 import sys
 import unicodedata
 from html.parser import HTMLParser
+from itertools import takewhile
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
@@ -41,6 +42,30 @@ HTML_TAG = r"""</?[A-Za-z][A-Za-z0-9-]*(?=[ \t\r\n/>])(?:[^<>'"]|"[^"]*"|'[^']*'
 INLINE_COMMENT = r"<!--(?:(?!-->|\n[ \t]*\n).)*-->"
 INLINE = re.compile(INLINE_COMMENT + "|" + ESCAPE.pattern + r"|`+|" + HTML_TAG + r"|[\[\]]", re.DOTALL)
 EXTERNAL = re.compile(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)")
+LICENSING_FILE = "LICENSING.md"
+LICENSING_HEADING = "## Which license applies where"
+LICENSING_ROOTS = ("Art/", "Content/Vestige/")
+PATH_CELL = re.compile(r"^\|\s*([^|]*?)\s*\|")
+PATH_TOKEN = re.compile(r"`([^`]+)`")
+RANGE_NAME = re.compile(r"(.*?)([0-9]+)(\.[^/]+)")
+ROW_EXCEPTION = re.compile(r"\s*\(except `([^`/]+)`, below\)$")
+PLAIN_GPL = "GPL-3.0-or-later"
+UNREAL_GPL = PLAIN_GPL + " WITH AdditionRef-Vestige-Unreal-Exception"
+# The template and mixed source files named in LICENSING.md keep Epic's notice.
+EPIC_SOURCE = {
+    "Source/Vestige.Target.cs",
+    "Source/VestigeEditor.Target.cs",
+    "Source/Vestige/Vestige.Build.cs",
+    "Source/Vestige/Core/Vestige.cpp",
+    "Source/Vestige/Core/Vestige.h",
+    "Source/Vestige/Template/VestigeCharacter.cpp",
+    "Source/Vestige/Template/VestigeCharacter.h",
+}
+KNOWN_LICENSING_GAPS = {
+    ("Art/README.md", "coverage"),
+    ("Tools/tests/test_measure_agent_tokens.py", "missing-spdx"),
+    ("Tools/tests/test_verify_vestige.py", "missing-spdx"),
+}
 
 
 class LinkTag(HTMLParser):
@@ -329,8 +354,7 @@ def tracked_paths(root):
     return set(result.stdout.decode("utf-8", errors="surrogateescape").split("\0")) - {""}
 
 
-def check_repository(root):
-    files = tracked_paths(root)
+def check_markdown(root, files):
     directories = {parent.as_posix() for path in files for parent in PurePosixPath(path).parents}
     markdown_paths = {path for path in files if PurePosixPath(path).suffix.lower() == ".md"}
     documents = {}
@@ -365,22 +389,162 @@ def check_repository(root):
     return len(markdown_paths - HISTORICAL_AUDITS), findings
 
 
+def licensing_path_cells(markdown):
+    """Yield the path column of the table under the licensing heading only."""
+    lines = iter(enumerate(prose_lines(markdown), 1))
+    for _, line in lines:
+        if line.strip() == LICENSING_HEADING:
+            break
+    section = takewhile(lambda item: not re.match(r"^#{1,2}\s", item[1]), lines)
+    for _, line in section:
+        cell = PATH_CELL.match(line)
+        if cell and cell[1] == "Path":
+            break
+    else:
+        raise ValueError(f"{LICENSING_FILE}: missing path table under {LICENSING_HEADING}")
+
+    line_number, separator = next(section, (0, ""))
+    cell = PATH_CELL.match(separator)
+    if not cell or not re.fullmatch(r":?-+:?", cell[1]):
+        raise ValueError(f"{LICENSING_FILE}:{line_number}: missing path table separator")
+    for line_number, line in section:
+        cell = PATH_CELL.match(line)
+        if not cell:
+            break
+        yield line_number, cell[1]
+
+
+def licensing_range(start, end):
+    """Compile an inclusive numeric range with equal-width endpoints."""
+    first = RANGE_NAME.fullmatch(start)
+    last = RANGE_NAME.fullmatch(end)
+    if not first or not last:
+        raise ValueError(f"invalid path range `{start}` through `{end}`")
+    prefix, lower, suffix = first.groups()
+    end_prefix, upper, end_suffix = last.groups()
+    # A shorthand end can repeat the basename or just the suffix of its stem.
+    shorthand = "/" not in end and prefix.rsplit("/", 1)[-1].endswith(end_prefix)
+    if (prefix != end_prefix and not shorthand) or suffix != end_suffix or len(lower) != len(upper) or lower > upper:
+        raise ValueError(f"invalid path range `{start}` through `{end}`")
+    return re.compile(re.escape(prefix) + rf"([0-9]{{{len(lower)}}})" + re.escape(suffix)), lower, upper
+
+
+def licensing_patterns(markdown):
+    """Read case-sensitive paths from backticks in the Path column.
+
+    A trailing slash includes descendants; * stays within a path component.
+    Padded numeric endpoints joined by "through" form an inclusive range.
+    A trailing "(except `Name`, below)" excludes that stem from its row.
+    """
+    for line, cell in licensing_path_cells(markdown):
+        exception = ROW_EXCEPTION.search(cell)
+        path_cell = cell[:exception.start()] if exception else cell
+        tokens = iter(PATH_TOKEN.finditer(path_cell))
+        token = next(tokens, None)
+        while token is not None:
+            following = next(tokens, None)
+            pattern, lower, upper = None, None, None
+            if following and path_cell[token.end():following.start()].strip() == "through":
+                if token[1].startswith(LICENSING_ROOTS):
+                    try:
+                        pattern, lower, upper = licensing_range(token[1], following[1])
+                    except ValueError as error:
+                        raise ValueError(f"{LICENSING_FILE}:{line}: {error}") from error
+                following = next(tokens, None)
+            elif token[1].startswith(LICENSING_ROOTS):
+                escaped = re.escape(token[1]).replace(r"\*", "[^/]*")
+                pattern = re.compile(escaped + (".+" if token[1].endswith("/") else ""))
+            if pattern is not None:
+                yield pattern, lower, upper, exception[1] if exception else None
+            token = following
+
+
+def has_licensing_record(path, patterns):
+    stem = PurePosixPath(path).stem
+    for pattern, lower, upper, exception in patterns:
+        match = pattern.fullmatch(path)
+        if match and stem != exception and (lower is None or lower <= match[1] <= upper):
+            return True
+    return False
+
+
+def required_spdx(path):
+    suffix = PurePosixPath(path).suffix.lower()
+    if path.startswith("Source/") and suffix in {".h", ".cpp", ".cs"} and path not in EPIC_SOURCE:
+        return "//", UNREAL_GPL
+    if path.startswith("EditorScripts/") and suffix == ".py":
+        return "#", UNREAL_GPL
+    if (path.startswith("Art/") and suffix == ".py") or (path.startswith("Tools/") and suffix in {".py", ".ps1"}):
+        return "#", PLAIN_GPL
+    return None
+
+
+def spdx_finding(root, path, comment, expression):
+    source = root / path
+    if not source.is_file():
+        return (path, "missing-file", 1, "tracked source file is missing")
+    prefix = f"{comment} SPDX-License-Identifier:"
+    with source.open(encoding="utf-8-sig") as stream:
+        for line_number, line in enumerate(stream, 1):
+            line = line.rstrip()
+            if not line.startswith(comment):
+                break
+            if line.startswith(prefix):
+                if line == f"{prefix} {expression}":
+                    return None
+                return (path, "wrong-spdx", line_number, f"expected SPDX-License-Identifier: {expression}")
+    return (path, "missing-spdx", 1, f"missing SPDX-License-Identifier (expected {expression})")
+
+
+def check_licensing(root, files):
+    scoped_paths = sorted(path for path in files if path.startswith(LICENSING_ROOTS))
+    findings = []
+    if scoped_paths:
+        if LICENSING_FILE not in files:
+            raise ValueError(f"{LICENSING_FILE}: licensing table must be tracked")
+        markdown = (root / LICENSING_FILE).read_text(encoding="utf-8-sig")
+        patterns = list(licensing_patterns(markdown))
+        for path in scoped_paths:
+            if not has_licensing_record(path, patterns):
+                findings.append((path, "coverage", 1, f"no matching path in the {LICENSING_FILE} path table"))
+
+    notice_count = 0
+    for path in sorted(files):
+        if notice := required_spdx(path):
+            notice_count += 1
+            if finding := spdx_finding(root, path, *notice):
+                findings.append(finding)
+    return len(scoped_paths), notice_count, findings
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--allow-known-licensing-gaps", action="store_true",
+                        help="Warn about the three licensing findings awaiting maintainer approval.")
     args = parser.parse_args()
     try:
-        count, findings = check_repository(args.root)
+        files = tracked_paths(args.root)
+        count, findings = check_markdown(args.root, files)
+        asset_count, notice_count, licensing_findings = check_licensing(args.root, files)
     except subprocess.CalledProcessError as error:
         print(error.stderr.decode(errors="replace").strip(), file=sys.stderr)
         return 2
     except (OSError, ValueError) as error:
-        print(f"Cannot check Markdown: {error}", file=sys.stderr)
+        print(f"Cannot use docs checker: {error}", file=sys.stderr)
         return 2
     for finding in findings:
         print(finding)
     print(f"Checked {count} Markdown files, found {len(findings)} broken links or missing files.")
-    return int(bool(findings))
+    warnings = 0
+    for path, kind, line, message in licensing_findings:
+        warning = args.allow_known_licensing_gaps and (path, kind) in KNOWN_LICENSING_GAPS
+        warnings += warning
+        print(f"{'WARNING: ' if warning else ''}{path}:{line}: {message}")
+    errors = len(licensing_findings) - warnings
+    print(f"Checked {asset_count} paths for licensing coverage and {notice_count} SPDX notices, "
+          f"found {errors} errors and {warnings} warnings.")
+    return int(bool(findings or errors))
 
 
 if __name__ == "__main__":

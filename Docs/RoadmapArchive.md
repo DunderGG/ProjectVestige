@@ -112,6 +112,9 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Audit the Vestige test suite and consolidate overlapping checks. Preserve separate checks for distinct regression paths and use configured shop prices for purchase and crop revenue tests (2026-12-05).
 - [x] Skip `EffectOutputTests` when NumPy or SciPy is missing, so `Tools/tests` can run outside the voice environment (a prerequisite for repository CI, found in codebase review, 2026-12-05).
 - [x] Archive the completed [settings menu](PlayTestArchive.md#settings-menu-2026-12-03) and [sprinkler](PlayTestArchive.md#sprinkler-2026-12-04) play-tests. Both moved to the play-test archive in `480a102` on 2026-12-06.
+- [x] A docs checker, `Tools/check_docs.py` (standard-library Python, so it runs anywhere, cloud threads included), run by `Tools/Verify-Vestige.ps1` (@DunderGG said yes, 2026-11-26):
+   - Done 2026-12-05: `Tools/check_docs.py` checks every relative link and `#section` anchor in Git-tracked Markdown (skipping `Docs/CodingGuidelinesAudit.md`) and has unit tests in `Tools/tests/test_check_docs.py`; all four broken links reported on 2026-11-26 are fixed (`113` Markdown files checked, `0` broken links on 2026-12-05)
+   - Done 2026-12-06: check tracked files under `Art/` and `Content/Vestige/` against the licensing path table and verify source SPDX identifiers. The standalone checker reports every finding. `Tools/Verify-Vestige.ps1` runs it before Unreal and warns for the three exact existing licensing gaps pending approval.
 
 ### Voice acting review
 

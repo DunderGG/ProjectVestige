@@ -27,6 +27,49 @@ function Write-Lines([string]$Title, $Lines, [int]$MaxShown = 15)
 	}
 }
 
+# A Windows Store execution alias may be listed ahead of a usable interpreter.
+function Find-DocsPython
+{
+	$Candidates = Get-Command -Name python.exe, python3.exe, py.exe -CommandType Application -All -ErrorAction SilentlyContinue
+	foreach ($Candidate in $Candidates)
+	{
+		try
+		{
+			$Probe = & $Candidate.Source -c 'import sys; print(sys.version_info >= (3, 9))' 2>$null
+			if ($LASTEXITCODE -eq 0 -and $Probe -ceq 'True')
+			{
+				return $Candidate.Source
+			}
+		}
+		catch
+		{
+			# Try the next candidate when the shell cannot launch this one.
+		}
+	}
+	Stop-Verify 'Python 3.9 or later is required on PATH to check the docs.'
+}
+
+function Invoke-DocsCheck([string]$ProjectRoot, [string]$Log)
+{
+	$Checker = Join-Path $ProjectRoot 'Tools\check_docs.py'
+	if (-not (Test-Path -LiteralPath $Checker -PathType Leaf))
+	{
+		Stop-Verify "docs checker not found: $Checker"
+	}
+	$Python = Find-DocsPython
+	& $Python -B $Checker --root $ProjectRoot --allow-known-licensing-gaps 2>&1 | Out-File -LiteralPath $Log -Encoding utf8
+	$DocsExitCode = $LASTEXITCODE
+	Write-Lines 'Docs check' (Get-Content -LiteralPath $Log)
+	if ($DocsExitCode -eq 1)
+	{
+		Fail-Verify 'the docs check failed.'
+	}
+	if ($DocsExitCode -ne 0)
+	{
+		Stop-Verify "could not run the docs check (exit code $DocsExitCode). Log: $Log"
+	}
+}
+
 # Ends the run as stopped (exit code 2): the run couldn't start, for example no engine or an open editor.
 # It throws a .NET exception tagged through its Data dictionary; the catch in Verify-Vestige.ps1 reads
 # the tag. `throw` unwinds through every function up to that catch, as in C++.

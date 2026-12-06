@@ -10,6 +10,15 @@ from pathlib import Path
 
 
 CHECKER = Path(__file__).resolve().parents[1] / "check_docs.py"
+PLAIN_SPDX = "GPL-3.0-or-later"
+UNREAL_SPDX = f"{PLAIN_SPDX} WITH AdditionRef-Vestige-Unreal-Exception"
+
+
+def notice(comment, expression):
+    return (
+        f"{comment} Copyright (C) 2026 Example Contributor.\n"
+        f"{comment} SPDX-License-Identifier: {expression}\n"
+    )
 
 
 class DocsCheckerTests(unittest.TestCase):
@@ -23,6 +32,17 @@ class DocsCheckerTests(unittest.TestCase):
         self.checker = self.root / "Tools" / "check_docs.py"
         self.checker.parent.mkdir()
         shutil.copyfile(CHECKER, self.checker)
+
+    def write_license_table(self, *rows, tracked=True, suffix=""):
+        self.write(
+            "LICENSING.md",
+            "## Which license applies where\n\n"
+            "| Path | Copyright holder | License | Origin | In sold builds |\n"
+            "|---|---|---|---|---|\n"
+            + "".join(f"| {row} |\n" for row in rows)
+            + suffix,
+            tracked=tracked,
+        )
 
     def write(self, name, contents, *, tracked=True):
         path = self.root / name
@@ -45,8 +65,8 @@ class DocsCheckerTests(unittest.TestCase):
         result = self.check_docs()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def assert_reports(self, *expected, absent=()):
-        result = self.check_docs()
+    def assert_reports(self, *expected, absent=(), arguments=()):
+        result = self.check_docs(*arguments)
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 1, output)
         for location, destination in expected:
@@ -64,7 +84,7 @@ class DocsCheckerTests(unittest.TestCase):
             '[root](../README.md) [docs](/Docs/) [code](../Tools/example.py "Code")\n',
         )
         self.write("README.md", '[guide](Docs/Guide.md?plain=1)\n')
-        self.write("Tools/example.py", "pass\n")
+        self.write("Tools/example.py", notice("#", PLAIN_SPDX) + "pass\n")
         self.assert_passes()
 
     def test_resolves_markdown_headings_and_explicit_anchor_ids(self):
@@ -89,6 +109,7 @@ class DocsCheckerTests(unittest.TestCase):
             "![image][map]\n\n[map]: <Art/Farm Map.png> \"Farm map\"\n",
         )
         self.write("Docs/Notes(2026).md", "# Notes\n")
+        self.write_license_table("`Art/Farm Map.png` | Author | License | Origin | No")
         self.write("Art/Farm Map.png", "placeholder\n")
         self.assert_passes()
 
@@ -164,6 +185,132 @@ class DocsCheckerTests(unittest.TestCase):
         self.assert_passes()
         self.write("README.md", "[local draft](Docs/Untracked.md)\n", tracked=False)
         self.assert_reports(("README.md:1:", "Docs/Untracked.md"))
+
+    def test_scopes_coverage_to_case_sensitive_paths_in_the_path_column(self):
+        self.write_license_table(
+            "`Art/Export/*.png`, `Content/Vestige/` | Author | License | `Art/origin.png` | No",
+            suffix="\n## Other records\n\n"
+            "| Path | Copyright holder | License | Origin | In sold builds |\n"
+            "|---|---|---|---|---|\n"
+            "| `Art/elsewhere.png` | Author | License | Origin | No |\n",
+        )
+        for path in (
+            "Art/Export/covered.png", "Content/Vestige/Nested/mesh.uasset",
+            "Content/Template/asset.uasset", "Art/Export/case.PNG",
+            "Art/Export/Nested/deep.png", "Art/origin.png", "Art/elsewhere.png",
+        ):
+            self.write(path, "asset\n")
+        self.write("Art/untracked.png", "asset\n", tracked=False)
+
+        self.assert_reports(
+            ("Art/Export/case.PNG:", "LICENSING.md"),
+            ("Art/Export/Nested/deep.png:", "LICENSING.md"),
+            ("Art/origin.png:", "LICENSING.md"),
+            ("Art/elsewhere.png:", "LICENSING.md"),
+            absent=("covered.png:", "mesh.uasset:", "asset.uasset:", "untracked.png:"),
+        )
+
+    def test_covers_padded_ranges_including_shorthand_endpoints(self):
+        self.write_license_table(
+            "`Art/Export/Wind_01.wav` through `Art/Export/Wind_03.wav` and "
+            "`Art/Export/Owl_04.wav` through `_06.wav` | Author | License | Origin | No"
+        )
+        for path in (
+            "Wind_01.wav", "Wind_02.wav", "Wind_03.wav", "Wind_04.wav", "Wind_2.wav",
+            "Owl_04.wav", "Owl_05.wav", "Owl_06.wav",
+        ):
+            self.write(f"Art/Export/{path}", "asset\n")
+        self.assert_reports(
+            ("Art/Export/Wind_04.wav:", "LICENSING.md"),
+            ("Art/Export/Wind_2.wav:", "LICENSING.md"),
+            absent=("Wind_01.wav:", "Wind_02.wav:", "Wind_03.wav:",
+                    "Owl_04.wav:", "Owl_05.wav:", "Owl_06.wav:"),
+        )
+
+    def test_excluded_blueprint_requires_its_own_row(self):
+        generic_row = (
+            "`Content/Vestige/` (except `BP_PlayerCharacter`, below) "
+            "| Author | License | Origin | Yes"
+        )
+        blueprint = "Content/Vestige/Blueprints/BP_PlayerCharacter.uasset"
+        self.write_license_table(generic_row)
+        self.write(blueprint, "asset\n")
+        self.write("Content/Vestige/Blueprints/BP_PlayerCharacterPreview.uasset", "asset\n")
+        self.assert_reports(
+            (f"{blueprint}:", "LICENSING.md"),
+            absent=("BP_PlayerCharacterPreview.uasset:",),
+        )
+
+        self.write_license_table(
+            generic_row, f"`{blueprint}` | Epic Games | License | Origin | Yes", tracked=False,
+        )
+        self.assert_passes()
+
+    def test_asset_coverage_requires_a_tracked_license_table(self):
+        self.write("Art/example.png", "asset\n")
+        self.write_license_table("`Art/` | Author | License | Origin | No", tracked=False)
+        result = self.check_docs("--allow-known-licensing-gaps")
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("LICENSING.md", result.stdout + result.stderr)
+
+    def test_checks_required_spdx_expressions_and_exact_epic_exemptions(self):
+        self.write_license_table("`Art/` | Author | License | Origin | No")
+        for path, comment, expression in (
+            ("Source/Vestige/Feature.cpp", "//", UNREAL_SPDX),
+            ("Source/Vestige/Feature.h", "//", UNREAL_SPDX),
+            ("Source/Vestige/Feature.Build.cs", "//", UNREAL_SPDX),
+            ("EditorScripts/Fixture.py", "#", UNREAL_SPDX),
+            ("Art/Blender/Fixture.py", "#", PLAIN_SPDX),
+            ("Tools/Fixture.ps1", "#", PLAIN_SPDX),
+            ("Tools/tests/test_fixture.py", "#", PLAIN_SPDX),
+        ):
+            self.write(path, notice(comment, expression))
+        epic_header = "// Copyright Epic Games, Inc. All Rights Reserved.\n"
+        self.write("Source/Vestige/Core/Vestige.cpp", epic_header)
+        self.write("Source/Vestige/Template/VestigeCharacter.cpp", epic_header)
+        self.assert_passes()
+
+        self.write("Source/Vestige/Feature.h", notice("//", PLAIN_SPDX), tracked=False)
+        self.write("Tools/Fixture.ps1", notice("#", UNREAL_SPDX), tracked=False)
+        self.write("Source/Vestige/Template/NewFixture.cpp", epic_header)
+        self.assert_reports(
+            ("Source/Vestige/Feature.h:", UNREAL_SPDX),
+            ("Tools/Fixture.ps1:", "SPDX-License-Identifier"),
+            ("Source/Vestige/Template/NewFixture.cpp:", "SPDX-License-Identifier"),
+            absent=("Source/Vestige/Core/Vestige.cpp:", "Source/Vestige/Template/VestigeCharacter.cpp:"),
+        )
+
+    def test_only_exact_known_licensing_findings_become_warnings(self):
+        self.write_license_table("`Art/Export/` | Author | License | Origin | No")
+        self.write("Art/README.md", "Project art\n")
+        for name in ("test_measure_agent_tokens.py", "test_verify_vestige.py"):
+            self.write(f"Tools/tests/{name}", "pass\n")
+
+        self.assert_reports(
+            ("Art/README.md:", "LICENSING.md"),
+            ("Tools/tests/test_measure_agent_tokens.py:", "SPDX-License-Identifier"),
+            ("Tools/tests/test_verify_vestige.py:", "SPDX-License-Identifier"),
+        )
+        result = self.check_docs("--allow-known-licensing-gaps")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for path in (
+            "Art/README.md", "Tools/tests/test_measure_agent_tokens.py",
+            "Tools/tests/test_verify_vestige.py",
+        ):
+            self.assertIn(f"WARNING: {path}:", result.stdout + result.stderr)
+
+        self.write("Art/README.md", "[broken](Missing.md)\n", tracked=False)
+        self.write(
+            "Tools/tests/test_verify_vestige.py", notice("#", UNREAL_SPDX), tracked=False,
+        )
+        self.write("Tools/tests/test_new.py", "pass\n")
+        self.assert_reports(
+            ("Art/README.md:", "Missing.md"),
+            ("Tools/tests/test_verify_vestige.py:", "SPDX-License-Identifier"),
+            ("Tools/tests/test_new.py:", "SPDX-License-Identifier"),
+            absent=("WARNING: Tools/tests/test_verify_vestige.py:", "WARNING: Tools/tests/test_new.py:"),
+            arguments=("--allow-known-licensing-gaps",),
+        )
 
 
 if __name__ == "__main__":

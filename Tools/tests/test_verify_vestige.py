@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -22,14 +23,30 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         self.script = self.project_root / "Tools" / "Verify-Vestige.ps1"
         self.script.parent.mkdir()
         shutil.copyfile(VERIFY_SCRIPT, self.script)
-        shutil.copytree(VERIFY_SCRIPT.parent / "VerifyVestige", self.script.parent / "VerifyVestige")
-        for directory in ("Source", "Config", "Content", "Build", "Docs"):
+        shutil.copyfile(VERIFY_SCRIPT.parent / "check_docs.py", self.script.parent / "check_docs.py")
+        shutil.copytree(
+            VERIFY_SCRIPT.parent / "VerifyVestige",
+            self.script.parent / "VerifyVestige",
+            ignore=shutil.ignore_patterns("*.md"),
+        )
+        for directory in ("Source", "Config", "Content", "Build", "Docs", "Art"):
             (self.project_root / directory).mkdir()
+        (self.project_root / "Art" / "README.md").write_text("Project art.\n", encoding="utf-8")
+        (self.project_root / "LICENSING.md").write_text(
+            "## Which license applies where\n\n"
+            "| Path | Copyright holder | License | Origin | In sold builds |\n"
+            "|---|---|---|---|---|\n"
+            "| `Art/Export/` | Author | License | Origin | No |\n",
+            encoding="utf-8",
+        )
         (self.project_root / "Vestige.uproject").write_text(
             '{"EngineAssociation":"5.8"}\n', encoding="utf-8"
         )
         (self.project_root / "Source" / "Example.cpp").write_text(
-            "int original;\n", encoding="utf-8"
+            "// Copyright (C) 2026 Example Contributor.\n"
+            "// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception\n"
+            "int original;\n",
+            encoding="utf-8",
         )
         (self.project_root / "Docs" / "Guide.md").write_text(
             "Original documentation.\n", encoding="utf-8"
@@ -55,6 +72,10 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         )
 
     def run_verify(self, *arguments):
+        environment = os.environ.copy()
+        environment["PATH"] = os.pathsep.join(
+            (str(Path(sys.executable).parent), environment.get("PATH", ""))
+        )
         return subprocess.run(
             [
                 POWERSHELL,
@@ -69,6 +90,7 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
                 *arguments,
             ],
             cwd=self.project_root,
+            env=environment,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -391,9 +413,10 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         self.make_success_manifest(fingerprint, engine_root)
 
         documentation = self.project_root / "Docs" / "Guide.md"
-        documentation.write_text("Unrelated documentation edit.\n", encoding="utf-8")
+        documentation.write_text("[Broken relative link](Missing.md)\n", encoding="utf-8")
         docs_only = lookup()
         self.assertEqual(docs_only.returncode, 0, docs_only.stdout)
+        self.assertNotIn("Missing.md", docs_only.stdout + docs_only.stderr)
 
         ignored_input.write_text("int changed_ignored;\n", encoding="utf-8")
         changed_ignored_input = lookup()
@@ -453,10 +476,13 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         unavailable_git_directory = self.project_root / ".git-unavailable"
         git_directory.rename(unavailable_git_directory)
         try:
+            # Keep Git from discovering an ancestor checkout if the fixture is inside one.
+            git_directory.write_text("gitdir: .git-missing\n", encoding="utf-8")
             failed_enumeration = self.run_verify(
                 "-EvidenceOnly", "-EngineRoot", str(engine_root)
             )
         finally:
+            git_directory.unlink(missing_ok=True)
             unavailable_git_directory.rename(git_directory)
 
         self.assertEqual(failed_enumeration.returncode, 1, failed_enumeration.stdout)
@@ -506,6 +532,9 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
             self.assertEqual(manifest["Counts"]["TestsRun"], 0)
             self.assertEqual(manifest["Logs"]["Build"], "build.log")
             self.assertTrue((run_directory / "build.log").is_file())
+            self.assertEqual(manifest["Logs"]["DocsCheck"], "docs-check.log")
+            docs_output = (run_directory / "docs-check.log").read_text(encoding="utf-8-sig")
+            self.assertIn("WARNING: Art/README.md:", docs_output)
             manifests[manifest["Status"]] = (run_directory, manifest)
 
         success_directory, successful_manifest = manifests["Success"]
@@ -550,6 +579,31 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         )
         self.assertIn(success_directory.name, current_evidence.stdout)
         self.assertNotIn(failure_directory.name, current_evidence.stdout)
+
+    def test_docs_findings_fail_normal_verification_before_starting_the_engine(self):
+        engine_root, build_script = self.create_fake_engine("Succeeded")
+        (self.project_root / "Docs" / "Guide.md").write_text(
+            "[Broken relative link](Missing.md)\n", encoding="utf-8",
+        )
+        (self.project_root / "Art" / "uncovered.png").write_text("asset\n", encoding="utf-8")
+        self.git("add", "Art/uncovered.png")
+
+        result = self.run_verify("-BuildOnly", "-EngineRoot", str(engine_root))
+
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertTrue(result.stdout.strip().splitlines()[-1].startswith("VERIFY: FAILED"), result.stdout)
+        self.assertFalse((build_script.parent / "build-started.txt").exists())
+        manifest_path, = (
+            self.project_root / "Saved" / "AgentWork" / "evidence-test"
+        ).glob("*/manifest.json")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(manifest["Status"], "Failure")
+        self.assertEqual(manifest["Counts"]["BuildTargetsRun"], 0)
+        docs_output = (manifest_path.parent / manifest["Logs"]["DocsCheck"]).read_text(
+            encoding="utf-8-sig",
+        )
+        self.assertIn("Missing.md", docs_output)
+        self.assertIn("Art/uncovered.png:", docs_output)
 
     def test_stopped_runs_have_unique_non_success_manifests(self):
         missing_engine = str(self.project_root / "missing-engine")

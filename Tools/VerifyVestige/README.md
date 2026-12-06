@@ -12,6 +12,8 @@ From PowerShell in the project folder, with the Unreal Editor closed:
 .\Tools\Verify-Vestige.ps1 -Task my-change
 ```
 
+Normal runs need Python 3.9 or later on PATH. The docs check runs before Unreal and warns about the three existing licensing gaps recorded in the roadmap. To check all findings strictly on their own, run `python Tools/check_docs.py`.
+
 | Switch | What it does |
 |---|---|
 | `-Task <name>` | Names the folder the run's evidence goes in: `Saved\AgentWork\<name>\`. Letters, digits, `-` and `_`. Default `verify`. |
@@ -22,7 +24,7 @@ From PowerShell in the project folder, with the Unreal Editor closed:
 | `-GameConfiguration <c>` | With `-GameTarget`: `Development` (default) or `Shipping`. |
 | `-EngineRoot <folder>` | Where Unreal is installed. Without it the script tries `UE_ROOT`, the Epic launcher's list, the registry and `C:\Program Files\Epic Games\UE_<version>`. |
 | `-TestTimeoutMinutes <n>` | Gives up on the tests after this long (1 to 120, default 30). |
-| `-EvidenceOnly` | Doesn't build or test. Looks for an earlier successful run that still matches the current files and the same switches. Use it with the same `-Task`, gate switches and filter as the run you're checking. |
+| `-EvidenceOnly` | Looks for earlier Unreal verification evidence that matches the current build and test inputs. Use it with the same `-Task`, gate switches and filter as the run you're checking. |
 
 `Get-Help .\Tools\Verify-Vestige.ps1 -Full` prints the same help from the script itself.
 
@@ -34,9 +36,9 @@ A few summary lines (build result, warnings in our code, tests run, passed and f
 |---|---|---|
 | `VERIFY: OK, ...` | 0 | Built, and the tests passed (or `-BuildOnly`). |
 | `VERIFY: EVIDENCE, ...` | 0 | `-EvidenceOnly` found a matching successful run. |
-| `VERIFY: FAILED, ...` | 1 | A build or a test failed, or the files changed mid-run. Look at the code. |
+| `VERIFY: FAILED, ...` | 1 | The docs check, a build or a test failed, or the build and test inputs changed mid-run. |
 | `VERIFY: NO CURRENT EVIDENCE, ...` | 1 | `-EvidenceOnly` found no matching run. It says the closest thing it found. |
-| `VERIFY: stopped, ...` | 2 | It couldn't run at all: no engine, editor open, bad switch combination, a module missing. Fix the setup, not the code. |
+| `VERIFY: stopped, ...` | 2 | It couldn't run at all, for example because Python or Unreal is missing, the editor is open or the switches are incompatible. |
 
 A switch with an invalid value (for example `-GameConfiguration Debug`) is rejected by PowerShell itself before the script starts, with its own error and no `VERIFY:` line (exit code 1 when run through `powershell -File`; none is set when run from a PowerShell prompt).
 
@@ -45,7 +47,7 @@ A switch with an invalid value (for example `-GameConfiguration Debug`) is rejec
 | File | What it holds |
 |---|---|
 | [`../Verify-Vestige.ps1`](../Verify-Vestige.ps1) | The entry script: the switches, the help text, loading the modules and the order of the steps. The only file with top-level code. |
-| [`Common.ps1`](Common.ps1) | `Write-Lines` (prints at most 15 lines of a list), `Stop-Verify` and `Fail-Verify` (end the run as stopped or failed), `Get-SwitchProblem` (switch combinations that can't work). |
+| [`Common.ps1`](Common.ps1) | `Write-Lines` (prints at most 15 lines of a list), `Stop-Verify` and `Fail-Verify` (end the run as stopped or failed), `Get-SwitchProblem` (switch combinations that can't work), and `Invoke-DocsCheck` (runs the Python checker). |
 | [`Engine.ps1`](Engine.ps1) | `Resolve-EngineRoot` (finds the Unreal install), `Get-EngineBuildIdentity` (a hash of `Engine\Build\Build.version`, so evidence from another engine build never counts). |
 | [`Evidence.ps1`](Evidence.ps1) | `Get-InputFingerprint` (one hash over every file a build or test depends on), `New-GateDescription` (what this run checks), `Save-RunManifest` (writes the run's record) and `Find-CurrentEvidence` (the `-EvidenceOnly` search). |
 | [`Build.ps1`](Build.ps1) | `Invoke-TargetBuild`: builds one target with the engine's `Build.bat`, writes the output to a log and prints the result, errors and our warnings. |
@@ -58,7 +60,7 @@ A switch with an invalid value (for example `-GameConfiguration Debug`) is rejec
 3. **`-EvidenceOnly` ends here:** fingerprint the inputs, find the engine, search earlier manifests, print the answer, exit.
 4. **Make the run's folder,** `Saved\AgentWork\<Task>\<time>_<guid>\`, and write a first manifest with status `Running`.
 5. **Fingerprint the inputs** and save them in the manifest.
-6. **Check the setup:** the switch combination, the engine, the engine's tools, and that no Unreal Editor is open. Any problem stops the run (exit 2).
+6. **Check the setup and docs.** Check the switches, run the docs checker, then check the engine, its tools and whether Unreal Editor is open. Setup problems stop the run (exit 2). New docs findings fail the run (exit 1).
 7. **Build** `VestigeEditor` (Development), then, with `-GameTarget`, the `Vestige` game target.
 8. **Test,** unless `-BuildOnly`.
 9. **Fingerprint again.** If a file or the engine changed during the run, the result can't be trusted, so it fails.
@@ -68,11 +70,11 @@ Failures travel as exceptions: `Stop-Verify` and `Fail-Verify` throw, the except
 
 ## The manifest and evidence
 
-Each run leaves `manifest.json` in its folder, beside its logs (`build.log`, `game-target-<Configuration>.log`, `tests.log` or `game-tests.log`). It records the run id, the status and exit code, start and end times, the commit, the switches, the gates, the counts (targets built, tests run, passed, failed), the input fingerprint, the engine folder and build identity, the log paths and the failure reason.
+Each run leaves `manifest.json` in its folder, beside the logs for the steps it reached (`docs-check.log`, `build.log`, `game-target-<Configuration>.log`, `tests.log` or `game-tests.log`). It records the run id, the status and exit code, start and end times, the commit, the switches, the gates, the counts (targets built, tests run, passed, failed), the input fingerprint, the engine folder and build identity, the log paths and the failure reason.
 
 The **input fingerprint** is one SHA-256 over every file a build or test depends on: `Vestige.uproject`, this script and its modules, and everything under `Source`, `Config`, `Content`, `Plugins` and `Build` (minus generated folders such as `Intermediate`). It covers committed, staged, unstaged, untracked and even git-ignored files, so it describes the files as they are on disk, not just the last commit. Documentation isn't an input, so editing a `.md` file doesn't make evidence stale.
 
-**Evidence** is an earlier successful run whose fingerprint, gates, engine build and (for test runs) timeout all match the current ones. `-EvidenceOnly` finds it without starting Unreal, so an agent can show a change was already verified instead of building again.
+**Evidence** is an earlier successful run whose fingerprint, gates, engine build and (for test runs) timeout all match the current ones. `-EvidenceOnly` finds it without starting Unreal. Run the standalone docs checker for a current docs report.
 
 ## PowerShell in five minutes
 
