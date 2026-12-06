@@ -122,6 +122,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] A "Rules already set" list in [VoiceActing.md](VoiceActing.md) section 15 for the future in-game design: presentation plays the clips, a text fingerprint per clip, streaming, Asset Manager registration for packaging, unvoiced mod lines, captions, store disclosure, and where the chosen voices are kept safe ([M3](VoiceActingReview.md#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set))
 - [x] A run that crashes halfway leaves the old report beside new clips: delete all three reports at the start, mark `report.json` incomplete until the run ends, and have the word check refuse an incomplete one ([M1](VoiceActingReview.md#m1-a-run-that-crashes-halfway-leaves-a-misleading-report))
 - [x] Refuse two characters whose names differ only in capitals, which overwrite each other's files on Windows, with a test ([L1](VoiceActingReview.md#low))
+- [x] Bring the home farm's top-down plan, [HomeFarm.svg](Levels/HomeFarm/HomeFarm.svg), in line with the committed blockout and its [coordinate sheet](Levels/HomeFarm/README.md#coordinate-sheet): five seed dispensers instead of three, the 1.5 m doorway instead of 1.2 m, the bed's place indoors (found when the farm's growth was planned, 2026-12-05), and the 10 by 10 m farmhouse, the core widened west to X -30 and the house plot (2026-12-06); [HomeFarmFull.svg](Levels/HomeFarm/HomeFarmFull.svg) too, for the house plot, the homestead plots and stage 3 moved west
 
 ## 4. Milestone 2: vertical slice
 

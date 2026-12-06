@@ -120,7 +120,6 @@ Every finding of the [voice acting review](VoiceActingReview.md) (2026-12-02), o
 - [ ] [VoiceActing.md](VoiceActing.md)'s rerun advice contradicts its own warning about overwriting the reference clip ([N2](VoiceActingReview.md#nits))
 - [ ] `Tools/README.md` says the same seed repeats a take exactly; match [VoiceActing.md](VoiceActing.md), which says it may differ on other hardware ([N3](VoiceActingReview.md#nits))
 - [ ] Import the word check module the same way in both voice test files ([N4](VoiceActingReview.md#nits))
-- [ ] Bring the home farm's top-down plan, [HomeFarm.svg](Levels/HomeFarm/HomeFarm.svg), in line with the committed blockout and its [coordinate sheet](Levels/HomeFarm/README.md#coordinate-sheet): five seed dispensers instead of three, the 1.5 m doorway instead of 1.2 m, the bed's place indoors (found when the farm's growth was planned, 2026-12-05), and the 10 by 10 m farmhouse, the core widened west to X -30 and the house plot (2026-12-06); [HomeFarmFull.svg](Levels/HomeFarm/HomeFarmFull.svg) too, for the house plot, the homestead plots and stage 3 moved west
 
 ## 4. Milestone 2: vertical slice
 
