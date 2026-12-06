@@ -562,7 +562,7 @@ namespace VestigeLevelTests
 			FFarmFacts Farm;
 			ASSERT_THAT(IsTrue(Farm.Load()));
 			const TArray<FBlocker> Walls = WallsOf(CollectBlockers(*Farm.Level, ECC_Pawn));
-			// A closed 6 by 8 m box in segments of at most 2 m takes at least fourteen pieces.
+			// A closed 10 by 10 m box in segments of at most 2 m takes at least fourteen pieces.
 			ASSERT_THAT(IsTrue(Walls.Num() >= 14));
 		}
 
@@ -865,9 +865,43 @@ namespace VestigeLevelTests
 			const UPointLightComponent* Light = Lights[0];
 			ASSERT_THAT(IsTrue(Light->CastShadows));
 			ASSERT_THAT(IsTrue(Light->Mobility == EComponentMobility::Movable));
-			ASSERT_THAT(IsTrue(Light->AttenuationRadius <= 600.0f));
 			const FVector LightSpot = WorldTransformOf(*Light).GetLocation();
 			ASSERT_THAT(IsTrue(PlanOf(Walls).IsInside(FVector2D(LightSpot.X, LightSpot.Y))));
+
+			// The radius reaches no further than the room's farthest floor corner (the walls' outer corners).
+			double FarthestCorner = 0.0;
+			for (const FVector2D& Corner : {RoomPlan.Min, RoomPlan.Max, FVector2D(RoomPlan.Min.X, RoomPlan.Max.Y),
+					 FVector2D(RoomPlan.Max.X, RoomPlan.Min.Y)})
+			{
+				FarthestCorner = FMath::Max(FarthestCorner, FVector::Dist(LightSpot, FVector(Corner, Farm.FloorZ())));
+			}
+			ASSERT_THAT(IsTrue(Light->AttenuationRadius > 0.0f && Light->AttenuationRadius <= FarthestCorner));
+		}
+
+		/** The farmhouse light is a warm lamp, not a white or clinical one (GameDesign.md, the farmhouse's light): red clearly above green above blue. */
+		TEST_METHOD(TheFarmhouseLightIsWarm)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const FBox2D RoomPlan = PlanOf(WallsOf(CollectBlockers(*Farm.Level, ECC_Pawn)));
+			const UPointLightComponent* RoomLight = nullptr;
+			for (const AActor* Actor : Farm.Level->Actors)
+			{
+				TArray<UPointLightComponent*> Found;
+				if (Actor)
+				{
+					Actor->GetComponents<UPointLightComponent>(Found);
+				}
+				for (const UPointLightComponent* Candidate : Found)
+				{
+					const FVector Spot = WorldTransformOf(*Candidate).GetLocation();
+					RoomLight = RoomPlan.IsInside(FVector2D(Spot.X, Spot.Y)) ? Candidate : RoomLight;
+				}
+			}
+			ASSERT_THAT(IsNotNull(RoomLight));
+			const FColor Colour = RoomLight->LightColor;
+			ASSERT_THAT(IsTrue(Colour.R > Colour.G && Colour.G > Colour.B));
+			ASSERT_THAT(IsTrue(Colour.R >= Colour.B + 100));
 		}
 	};
 }

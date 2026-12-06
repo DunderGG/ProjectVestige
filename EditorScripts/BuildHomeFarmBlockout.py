@@ -67,16 +67,16 @@ WELL_DISTANCE_M = 9.0
 WELL_TOLERANCE_M = 0.5
 YAW_TOLERANCE_DEGREES = 0.01
 
-FARMHOUSE_X = (-13.5, -7.5)  # Outside faces, east to west 6 m.
-FARMHOUSE_Y = (0.0, 8.0)  # North to south 8 m.
+FARMHOUSE_X = (-17.5, -7.5)  # Outside faces, east to west 10 m.
+FARMHOUSE_Y = (-1.0, 9.0)  # North to south 10 m.
 WALL_THICKNESS_M = 0.25
-WALL_HEIGHT_M = 3.0
+WALL_HEIGHT_M = 3.5
 ROOF_THICKNESS_M = 0.25
 MAX_SEGMENT_M = 2.0  # One cube stretched longer has a coarse, distorted distance field (README, "Walls").
 DOOR_Y_CENTER_M = 4.0
 DOOR_WIDTH_M = 1.5
 DOOR_HEIGHT_M = 2.2
-WINDOW_X_CENTER_M = -10.5
+WINDOW_X_CENTER_M = -12.5  # The room's middle.
 WINDOW_WIDTH_M = 1.2
 WINDOW_SILL_M = 1.0
 WINDOW_HEIGHT_M = 1.2
@@ -92,14 +92,14 @@ EDGE_WIDTH_M = 0.5
 EDGE_HEIGHT_M = 0.4  # Under the 45 cm step-up; it has no collision anyway.
 
 LIGHT_ID = "HomeFarm.Light.Farmhouse"
-LIGHT_POSITION_M = (-10.5, 4.0, 2.5)
-LIGHT_RADIUS_CM = 500.0  # Reaches the room's far corners (about 4.7 m) and no further.
-LIGHT_INTENSITY_LUMENS = 800.0  # A first guess; the test author tunes it in the midnight screenshots.
-LIGHT_COLOR_RGB = (255, 214, 170)
+LIGHT_POSITION_M = (-12.5, 4.0, 3.0)  # The room's centre.
+LIGHT_RADIUS_CM = 750.0  # Reaches the room's far corners (about 7.3 m) and no further.
+LIGHT_INTENSITY_LUMENS = 600.0  # A first guess; the test author tunes it in the midnight screenshots.
+LIGHT_COLOR_RGB = (255, 190, 130)  # A warm lamp, about 3000 K.
 DOOR_MARKER_ID = "HomeFarm.DoorMarker"
 DOOR_MARKER_X_M = FARMHOUSE_X[1]  # The east wall's outer face, on the door's centre line.
 
-BED_POSITION_M = (-12.0, 1.5)  # Inside the north-west corner. The phase 2 run logs the bed's bounds to confirm it.
+BED_POSITION_M = (-16.0, 0.5)  # Inside the north-west corner. The phase 2 run logs the bed's bounds to confirm it.
 BED_YAW = 0.0
 HOB_POSITION_M = (-6.0, 2.0)
 HOB_Z_CM = 80.0  # Capsule half-height 75 plus a margin, so Hob doesn't spawn in the floor.
@@ -412,7 +412,9 @@ def configure_light(actor, piece):
     component.set_editor_property("intensity", LIGHT_INTENSITY_LUMENS)
     component.set_editor_property("attenuation_radius", LIGHT_RADIUS_CM)
     component.set_editor_property("cast_shadows", True)
-    component.set_editor_property("light_color", unreal.Color(*LIGHT_COLOR_RGB, 255))
+    red, green, blue = LIGHT_COLOR_RGB
+    # Keywords, not positions: FColor's properties are declared B, G, R, A, so unreal.Color(red, green, blue, 255) swaps red and blue.
+    component.set_editor_property("light_color", unreal.Color(r=red, g=green, b=blue, a=255))
 
 
 def label_and_tag(actor, piece, extra_tags=()):

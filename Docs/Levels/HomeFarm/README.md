@@ -24,7 +24,7 @@ Don't rotate or mirror these; the game's data depends on them. Directions are on
 
 ## Size targets
 
-Distances are set in walking time, because that is what the player feels. The player walks at 5 m/s (`MaxWalkSpeed` 500 in `VestigeCharacter.cpp`), so 1 s is 5 m. These are recommendations, open in [GameDesign.md, section 15](../../GameDesign.md#15-open-questions) and assumed until @DunderGG has walked the blockout.
+Distances are set in walking time, because that is what the player feels. The player walks at 5 m/s (`MaxWalkSpeed` 500 in `VestigeCharacter.cpp`), so 1 s is 5 m. @DunderGG walked the blockout and they are settled ([GameDesign.md, section 14](../../GameDesign.md#14-decision-log), 2026-12-06).
 
 | Between | Target | About |
 |---|---|---|
@@ -65,11 +65,11 @@ Positions in metres from the grid's location (the field's north-west corner), ea
 |---|---|---|
 | Field | X 0 to 8, Y 0 to 8 | the anchor, unchanged |
 | Field apron | X -1.5 to 9.5, Y -1.5 to 9.5 | nothing placed in it |
-| Farmhouse, outside | X -13.5 to -7.5, Y 0 to 8 | 6 m east to west, 8 m north to south |
+| Farmhouse, outside | X -17.5 to -7.5, Y -1 to 9 | 10 by 10 m, walls 3.5 m high; enlarged westward on 2026-12-06 from 6 by 8 m after the play-test found it cramped |
 | Farmhouse door | east wall, centred at Y 4 | 7.5 m to the field's west edge: 1.5 s |
-| Bed | X -12, Y 1.5, yaw 0, inside against the north-west corner (its box spans X -13.2 to -10.8, Y 0.8 to 2.2) | leaves at least 5 by 5 m clear |
+| Bed | X -16, Y 0.5, yaw 0, inside against the north-west corner (its box spans X -17.2 to -14.8, Y -0.2 to 1.2) | leaves at least 5 by 5 m clear |
 | Cryo hatch patch | inside, a clear 2 by 2 m in the south-west corner | reserved floor, nothing built |
-| Window | south wall, 1.2 m wide, sill at 1 m | daylight for the room; no glass needed in the blockout |
+| Window | south wall, centred at X -12.5, 1.2 m wide, sill at 1 m | daylight for the room; no glass needed in the blockout |
 | Hob's spot | X -6, Y 2, facing the Player Start | 2 m north of the door's route, off the apron |
 | Player Start | X -3, Y 11, yaw -90 (facing north, -Y): Hob is then about 18 degrees left of centre and the field's north-west corner about 15 degrees right | the camera then stands at about Y 15, in open yard |
 | Route, door to field | along Y 4, 2 m wide | |
@@ -91,11 +91,11 @@ The sheet is the plan's best guess at fitting the targets; when the walk measure
 
 ## The places
 
-1. **The farmhouse** (west). A blockout box of about 8 by 6 m outside, one room inside, the door facing the field.
-   - **Inside:** the bed and room to turn around: at least 5 by 5 m clear, a ceiling at least 3 m high, and a doorway 1.5 m wide (Hob will walk through it once he has a schedule and navigation). Check that the bed's prompt is readable.
-   - **The camera:** walls and roof block the camera channel (basic shapes do by default), so the 4 m spring arm pulls the camera in close behind the player indoors. Judge in Play whether that is too cramped. If it is, make the room bigger first (6 by 6 m); hiding the roof or near walls while the player is inside is new behaviour with an owner, so it becomes a roadmap item for a design, not part of the blockout.
+1. **The farmhouse** (west). A blockout box of 10 by 10 m outside, one room inside, the door facing the field. The room is part of `L_Farm`, not a separate level (2026-12-06, [GameDesign.md, section 14](../../GameDesign.md#14-decision-log)).
+   - **Inside:** the bed and room to turn around: at least 5 by 5 m clear, a ceiling 3.5 m high, and a doorway 1.5 m wide (Hob will walk through it once he has a schedule and navigation). Check that the bed's prompt is readable.
+   - **The camera:** walls and roof block the camera channel (basic shapes do by default), so the 4 m spring arm pulls the camera in close behind the player indoors. The first 6 by 8 m room was too cramped in the play-test of 2026-12-05, so the room was made bigger; if it still is, hiding the roof or near walls while the player is inside is new behaviour with an owner, so it becomes a roadmap item for a design, not part of the blockout.
    - **Walls:** 25 cm thick, closed at every corner, and built from segments no longer than about 2 m (one cube stretched to 8 m has a coarse, distorted distance field and leaks more). Lumen here traces only the coarse global distance field (`r.Lumen.TraceMeshSDFs=0` in `DefaultEngine.ini`), so thin walls leak daylight and sky light into the room. Look at it at noon and at midnight, and once with Show > Visualize > Global Distance Field; thicken the blockout walls to 50 cm if it shows gaps.
-   - **Light:** nights are properly dark (@DunderGG's preference), so the room gets one movable point light, its radius kept to the room, shadows on (a shadowless light passes through the walls and lights the yard at night; one shadowed light is within the budget), always on and with no logic (a light that switches with the time would be a design). Check how it reads under the night exposure, and look at `stat unit` with it on.
+   - **Light:** nights are properly dark (@DunderGG's preference), so the room gets one movable point light at its centre, a warm lamp colour (about 3000 K; the first light rendered bluish-white from a red-blue swap in the script and read as clinical in the play-test), its radius kept to the room, shadows on (a shadowless light passes through the walls and lights the yard at night; one shadowed light is within the budget), always on and with no logic (a light that switches with the time would be a design). Check how it reads under the night exposure, and look at `stat unit` with it on.
    - **Daylight and exposure:** by day the room is lit by the doorway (left open: a door that opens and closes is a new actor with behaviour, so not in the slice) and the one window. Auto-exposure adapts walking in and out, which is what the dark nights rely on, so don't turn it off. If the room still reads black at noon or the yard blows out on the way back, tune it with a Post Process Volume over the interior only, overriding only the exposure's minimum and maximum brightness and its adaptation speeds, which is level content and needs no code. Never override its exposure compensation: `AVestigeSkyLighting` darkens the night through that value, and an interior override would light the room at midnight.
    - **The cryo pod comes later.** Leave a clear patch of floor where a hatch down to it can go; don't build the hatch, a basement or any other room.
 2. **Hob's spot,** beside the farmhouse door, about 2 m off the route, in view from the Player Start. It is where Hob stands when Hob isn't working, placed as `BP_Hob` itself, whose placed rotation is the facing Hob turns back to after a talk (`Vestige.Level.HobStandsOffTheFieldInViewOfTheStart` checks it; a Smart Object comes with Hob's schedule, [Systems/10-Robots.md](../../Systems/10-Robots.md)); where Hob goes during the day is his schedule's job ([Systems/10-Robots.md](../../Systems/10-Robots.md)), not the map's. Leave room for two characters to stand facing each other without blocking the door.

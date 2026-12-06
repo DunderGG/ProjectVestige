@@ -107,19 +107,19 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
         t = self.build.WALL_THICKNESS_M
         corners = [(x0 + t / 2, y0 + t / 2), (x1 - t / 2, y0 + t / 2), (x0 + t / 2, y1 - t / 2), (x1 - t / 2, y1 - t / 2)]
         for x, y in corners:
-            for z in (0.1, 1.5, 2.9):
+            for z in (0.1, 1.5, 3.4):
                 self.assertTrue(self.solid_at(("HomeFarm.Wall.",), (x, y, z)), (x, y, z))
         # Walking round the wall's centre line at 5 cm steps and at three heights finds a gap only at the two openings.
         gaps = set()
-        steps = int(round(8.0 / 0.05))
+        steps = int(round((y1 - y0) / 0.05))
         for z in (0.5, 1.5, 2.6):
             for index in range(steps + 1):
-                y = y0 + index * 0.05
+                y = min(y0 + index * 0.05, y1 - 0.001)
                 for x in (x0 + t / 2, x1 - t / 2):
                     if not self.solid_at(("HomeFarm.Wall.",), (x, y, z)):
                         gaps.add(("door" if x > x0 + 1 else "west", round(y, 2), z))
-            for index in range(int(round(6.0 / 0.05)) + 1):
-                x = x0 + index * 0.05
+            for index in range(int(round((x1 - x0) / 0.05)) + 1):
+                x = min(x0 + index * 0.05, x1 - 0.001)  # Not past the corner by float error.
                 for y in (y0 + t / 2, y1 - t / 2):
                     if not self.solid_at(("HomeFarm.Wall.",), (x, y, z)):
                         gaps.add(("window" if y > y0 + 1 else "north", round(x, 2), z))
@@ -150,8 +150,8 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
         x0, x1 = self.build.FARMHOUSE_X
         y0, y1 = self.build.FARMHOUSE_Y
         z = self.build.WALL_HEIGHT_M + 0.1
-        for index in range(61):
-            for jndex in range(81):
+        for index in range(101):
+            for jndex in range(101):
                 self.assertTrue(self.solid_at(("HomeFarm.Roof.",), (x0 + index * 0.1, y0 + jndex * 0.1, z)))
 
     def test_outer_extents_are_multiples_of_fifty_centimetres(self):
@@ -261,7 +261,7 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
         wall = next(piece for piece in self.pieces if piece.id == "HomeFarm.Wall.North.1")
         world_wall = self.build.world_piece(wall, (0.0, 0.0, 10.0))
         self.assertAlmostEqual(world_wall.size[1], 25.0)
-        self.assertAlmostEqual(world_wall.center[2], 160.0)
+        self.assertAlmostEqual(world_wall.center[2], 185.0)
 
     # Preconditions.
     def facts(self, **changes):

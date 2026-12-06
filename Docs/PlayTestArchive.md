@@ -752,3 +752,23 @@ Six of Hob's short texts now play as voice with their usual text (box or caption
 Select a sprinkler in the hotbar to preview its tile and coverage. E or gamepad X places it. See the commit "Add persistent placement on the farm grid". **For the milestone 2 play-test.**
 
 - [x] **Preview and controls** (why a person: readability at the game camera and input on a physical controller). In a test session in `L_Farm`, enter `AddItem Base.Sprinkler 2` in the console. Select a sprinkler and aim at an empty tile, a tile at the field edge, and an occupied tile after placing one. Check that the ghost, the coverage outline and the blocked mark are easy to tell apart by day and at night. Try with a gamepad and judge whether aiming and pressing X to place feel consistent with using a tool.
+
+### Settings menu, 2026-12-03
+
+Escape (gamepad Menu) opens a settings screen with four volumes, graphics quality, window mode, resolution and V-sync, in the commit "Add a settings menu with volume and display options". **For the milestone 2 play-test.** The rules (the rows and their order, clamping, saving on close, the clock held, the HUD hidden, the buses set from the volumes, the keys through Slate) are automated tests; an off-screen screenshot at 1920x1080 and 1280x800 shows the screen drawn, so only what a person must hear, see on a real monitor and feel is left. Run these in Standalone Game or the packaged game: Escape ends Play in Editor.
+
+- [x] **Listening to the volumes** (why a person: no agent can hear, and `-nosound` leaves the buses silent). Open the settings (Escape) in `L_Farm`. Check that Music changes the morning cue, Effects the tools, feedback and the farm ambience, and Voice Hob; that Master changes all of them; that 0% is silent and the 10% steps feel even (neither a jump near the top nor nothing near the bottom).
+- [x] **Display changes and the Apply step on the real monitor** (why a person: a window change on real hardware, how the 15 s revert and the screen feel at a glance). In a standalone game: stepping Window mode or Resolution changes nothing until you press Apply (F, gamepad X, or the button); Apply changes the display once and shows the Keep / Revert confirm with the countdown; Keep stays, Revert and letting the 15 s run out go back, and Escape or B reverts without closing the screen; volumes, quality and V-sync still change at once; after Keep and closing, the mode is the same after restarting. Resolution is greyed in Borderless. Look at the screen at 1280x800 too: labels readable, the focused row stands out, the confirm reads clearly.
+- [x] **Gamepad feel** (why a person: input on real hardware). Menu opens, the D-pad and the left stick move between rows and change a value (held repeat speed feels right), and B and Menu close.
+
+### Sprinkler, 2026-12-04
+
+The farm shop sells sprinklers for 500 coins. Placed sprinklers water at dawn. See "Water farm tiles with sprinklers at dawn" and "Sell sprinklers at the farm shop". **For the milestone 2 play-test.**
+
+- [x] **First sprinkler in a normal season** (why a person: whether the price feels reachable and the change to the morning routine is noticeable). Use the starting seeds and buy the first sprinkler when the purse feels ready. Place it beside growing crops and a few empty tilled tiles. On the next morning, judge whether the wet soil makes it clear which pours you can skip, and whether the saved work feels worth the coins and field space.
+
+### Dirty water, 2026-12-04
+
+See "Add a placeable dirty-water source" and "Make the dirty-water source a spring". **For the milestone 2 play-test, after the home-farm blockout places the spring in `L_Farm`.**
+
+- [x] **The water choice** (why a person: how the source and warning read at a glance and how much the shorter walk matters). On a normal morning, walk from the field to the spring and to the well. Check whether the rock seep reads as the pool's source from the game camera and whether the prompt makes the soil cost clear before filling. Use the dirty can and then switch back at the well. Check whether the can label and the soil's contamination cues make it clear which water you are using and why a normal crop on heavy soil has stalled. Then, with some clean water still in the can, face the spring: check that its prompt and its refusal read clearly and that the refusal sound fits (commit "Keep the dirty water source from spoiling clean water").
