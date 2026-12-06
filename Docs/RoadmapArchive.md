@@ -111,6 +111,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Rename the other event handlers still named for when they run (`HandleDayEnded`, `HandleHourStarted`, `HandleLineEnded`, `HandleMoneyChanged`, `HandleCountTimer`, `HandleLoaded`, the bag's `HandleSlot*` and the HUD's `HandleBag*`) for what they do ([CodingGuidelines.md, section 2.3](CodingGuidelines.md#23-case-and-wording)), leaving engine overrides alone, in a small commit of its own (found with the hint-device rename, 2026-12-02)
 - [x] Audit the Vestige test suite and consolidate overlapping checks. Preserve separate checks for distinct regression paths and use configured shop prices for purchase and crop revenue tests (2026-12-05).
 - [x] Skip `EffectOutputTests` when NumPy or SciPy is missing, so `Tools/tests` can run outside the voice environment (a prerequisite for repository CI, found in codebase review, 2026-12-05).
+- [x] Archive the completed [settings menu](PlayTestArchive.md#settings-menu-2026-12-03) and [sprinkler](PlayTestArchive.md#sprinkler-2026-12-04) play-tests. Both moved to the play-test archive in `480a102` on 2026-12-06.
 
 ### Voice acting review
 
@@ -377,7 +378,7 @@ When working nearby:
   - Done 2026-11-22: three seed dispensers beside the shipping bin sell turnip, potato and cabbage seeds (10, 20, 40), one per press, from `DA_Shop_Farm` ([section 26](Systems/26-Shops.md)); stand-in cubes until the real mesh
 - [x] Place one-tile objects on the farm grid (2026-12-04). The sprinkler is the first placeable. Its preview shows the selected tile and coverage, and the placement persists in the farm save. See the [placement guide](Systems/16-PlacingAndBuilding.md).
 - [x] A sprinkler that waters nearby tiles each morning from the farm's water store
-   - Provisional tuning on 2026-12-04. It costs 500 coins at the farm shop and waters the eight neighboring tiles in a 3 by 3 square. See [GameDesign.md, section 9](GameDesign.md#economy) and the [milestone play-test](PlayTest.md#sprinkler-2026-12-04).
+   - Provisional tuning on 2026-12-04. It costs 500 coins at the farm shop and waters the eight neighboring tiles in a 3 by 3 square. See [GameDesign.md, section 9](GameDesign.md#economy) and the [milestone play-test](PlayTestArchive.md#sprinkler-2026-12-04).
 
 ### 4.6 Interface and input
 
