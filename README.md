@@ -1,4 +1,4 @@
-<p align="center"><img src="Images/Promotional/Vestige-Social-Preview-CGPT.png" alt="Hob and the sleeper, tending the garden, while the sun rises over the robot cities" width="100%"></p>
+<p align="center"><img src="Images/Promotional/Vestige-Social-Preview-CGPT.png" alt="A caretaker robot and the sleeper, tending the garden, while the sun rises over the robot cities" width="100%"></p>
 <p align="center"><img src="Images/Promotional/Vestige-Tagline.svg" alt="One forgotten farm. One faithful robot. A whole world waiting to grow again." width="100%"></p>
 
 <h1 align="center">Project Vestige</h1>
@@ -16,8 +16,18 @@ You bring the farm back to life, help the town next door, and slowly push out in
   <a href="LICENSING.md"><img src="https://img.shields.io/badge/assets-CC%20BY--NC--SA%204.0-lightgrey" alt="Asset license: CC BY-NC-SA 4.0"></a>
   <a href="https://dunder.gg/vestige/"><img src="https://img.shields.io/badge/devlog-dunder.gg-8a5a2b" alt="Devlog"></a>
   <br>
+  <a href="https://github.com/DunderGG/ProjectVestige/actions/workflows/repo-checks.yml"><img src="https://github.com/DunderGG/ProjectVestige/actions/workflows/repo-checks.yml/badge.svg?branch=main" alt="Repository checks"></a>
   <a href="https://github.com/DunderGG/ProjectVestige/actions/workflows/whitespace-checks.yml"><img src="https://github.com/DunderGG/ProjectVestige/actions/workflows/whitespace-checks.yml/badge.svg?branch=main" alt="Whitespace checks"></a>
 </p>
+
+## 🌱 Where it stands
+
+Project Vestige is an early prototype, not yet a game you can finish. The first milestone, a small field to till, plant, water and harvest through a day and night cycle, is done. The second, a **one-season vertical slice**, is in progress:
+
+- **Playable now, in the editor:** crops that grow through a season, a well with clean and dirty water, contaminated ground that can turn a crop strange, withering, a shipping bin, a seed shop, a sprinkler, a hotbar and bag, a night sky, and a first blockout of the home farm.
+- **Still to come for the slice:** the caretaker robot's first conversations and tutorial, the screens a first-time player needs, a title screen, and a play-test with people who haven't seen the game.
+
+The town, the wasteland, building, combat and the rest of the [game design](Docs/GameDesign.md) are plans for later milestones, not features yet. The [roadmap](Docs/Roadmap.md) has the details.
 
 ## 📰 Devlog
 
@@ -25,18 +35,18 @@ Project news, progress posts and behind-the-scenes notes are on the **[Project V
 
 ## 📥 Download
 
-Project Vestige is in early-development. Release builds and playable demos are coming for Windows.
+There are no builds to download yet. Packaged Windows builds will come once the vertical slice has been play-tested; until then, the game runs from the Unreal editor (see below).
 
 ## 🚀 Getting started
 
-You need Windows 10 or 11, Unreal Engine 5.8, Git with **Git LFS**, and Visual Studio 2026 with the components in `.vsconfig` (the editor compiles the project's C++ the first time, even if you won't write code).
+You need Windows 10 or 11, Unreal Engine 5.8 (any 5.8 hotfix; development is on 5.8.4), Git with **Git LFS**, and Visual Studio 2026 (or 2022, version 17.14) with the components in `.vsconfig` (the editor compiles the project's C++ the first time, even if you won't write code).
 
 ```powershell
 git lfs install
 git clone https://github.com/DunderGG/ProjectVestige.git
 ```
 
-Then double-click `Vestige.uproject`, let Unreal build the C++ modules, open `Content/Maps/L_Farm` in the editor and press **Play**. The **[the setup guide](Docs/Setup.md)** walks through every step on a fresh PC, with troubleshooting; the controls are in **[Controls](Docs/Controls.md)**.
+Then double-click `Vestige.uproject`, let Unreal build the C++ modules, open `Content/Maps/L_Farm` in the editor and press **Play**. The **[setup guide](Docs/Setup.md)** walks through every step on a fresh PC, with troubleshooting; the controls are in **[Controls](Docs/Controls.md)**.
 
 ## 📚 Documentation
 
@@ -72,8 +82,7 @@ Contributions are welcome: gameplay code, 3D art, audio, testing, documentation 
 **David Bennehag** - [@DunderGG](https://github.com/DunderGG) - [dunder.gg](https://dunder.gg)
 
 ## 📄 License
-> Still under investigation. Any lawyers in chat? Hit me up!
 
 The repository does not use a single license for everything: project code is licensed under **GPL-3.0-or-later** with an additional permission for Unreal Engine and platform SDKs; most project assets and documentation use **CC BY-NC-SA 4.0**; Epic Games template material remains under the Unreal Engine EULA. See [LICENSING.md](LICENSING.md) for the full details and the files that each license covers.
 
-[LICENSING.md](LICENSING.md) explains what this means in practice. Contributors are listed in [CREDITS.md](CREDITS.md).
+Some images and voices are AI-generated and are licensed only as far as anyone holds rights in them. The setup hasn't been reviewed by a lawyer yet; [LICENSING.md](LICENSING.md) lists what still has to be checked before any release. Contributors are listed in [CREDITS.md](CREDITS.md).
