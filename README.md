@@ -24,14 +24,14 @@ You bring the farm back to life, help the town next door, and slowly push out in
 
 - **Bring the land back.** Poisoned soil, scarce water and harsh weather make every harvest feel earned.
 - **Old hands, new machines.** Start with rusty hand tools and work up to an automated farm.
-- **A world of robots, and rare people.** The neighbours, friends and helpers are robots, each with a history. Finding a human is an event.
+- **A world run by robots.** Your neighbours, friends and helpers are machines still doing the jobs they were given, each with a history of its own.
 - **Serious world, light touch.** The stakes are real, but the details are warm and dry-funny.
 - **Your pace.** No forced sleep and no failing out. Survival needs can be switched off.
 
 ## 📸 Screenshots
 
 <p align="center">
-  <img src="Images/Screenshots/Dawn-Sprinkler.jpg" alt="A small farm plot with rows of crops at different stages, a sprinkler in the middle and a bed at the edge" width="100%">
+  <img src="Images/Screenshots/Dawn-Sprinkler.jpg" alt="Rows of crops at different stages in tilled and watered soil, with a sprinkler in the middle" width="100%">
 </p>
 <p align="center">
   <img src="Images/Screenshots/Ripe-Crops-At-Night.jpg" alt="Ripe cabbages glowing softly at night, one of them a magenta mutation from contaminated soil" width="49%">
