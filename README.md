@@ -1,7 +1,7 @@
 <p align="center"><img src="Images/Promotional/Vestige-Social-Preview-CGPT.png" alt="A caretaker robot and the sleeper, tending the garden, while the sun rises over the robot cities" width="100%"></p>
 <p align="center"><img src="Images/Promotional/Vestige-Tagline.svg" alt="One forgotten farm. One faithful robot. A whole world waiting to grow again." width="100%"></p>
 
-<h1 align="center">Project Vestige</h1>
+<h1 align="center"><img src="Images/Promotional/Vestige-Title.svg" alt="Project Vestige" width="80%"></h1>
 
 <h3 align="center">A cozy 3D farming and life-sim game set in a retro-futuristic, post-apocalyptic world. 
 
