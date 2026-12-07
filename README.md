@@ -20,6 +20,25 @@ You bring the farm back to life, help the town next door, and slowly push out in
   <a href="https://github.com/DunderGG/ProjectVestige/actions/workflows/whitespace-checks.yml"><img src="https://github.com/DunderGG/ProjectVestige/actions/workflows/whitespace-checks.yml/badge.svg?branch=main" alt="Whitespace checks"></a>
 </p>
 
+## 🌾 What it's about
+
+- **Bring the land back.** Poisoned soil, scarce water and harsh weather make every harvest feel earned.
+- **Old hands, new machines.** Start with rusty hand tools and work up to an automated farm.
+- **A world of robots, and rare people.** The neighbours, friends and helpers are robots, each with a history. Finding a human is an event.
+- **Serious world, light touch.** The stakes are real, but the details are warm and dry-funny.
+- **Your pace.** No forced sleep and no failing out. Survival needs can be switched off.
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="Images/Screenshots/Dawn-Sprinkler.jpg" alt="A small farm plot with rows of crops at different stages, a sprinkler in the middle and a bed at the edge" width="100%">
+</p>
+<p align="center">
+  <img src="Images/Screenshots/Ripe-Crops-At-Night.jpg" alt="Ripe cabbages glowing softly at night, one of them a magenta mutation from contaminated soil" width="49%">
+  <img src="Images/Screenshots/Moonlit-Farm.jpg" alt="The moon and a sky full of stars above the dark farm before dawn" width="49%">
+</p>
+<p align="center"><sub>In-editor captures from the prototype. Most of the world is still placeholder blockout art.</sub></p>
+
 ## 🌱 Where it stands
 
 Project Vestige is an early prototype, not yet a game you can finish. The first milestone, a small field to till, plant, water and harvest through a day and night cycle, is done. The second, a **one-season vertical slice**, is in progress:
@@ -50,6 +69,11 @@ Then double-click `Vestige.uproject`, let Unreal build the C++ modules, open `Co
 
 ## 📚 Documentation
 
+Start with the [game design](Docs/GameDesign.md), the [roadmap](Docs/Roadmap.md) and the [setup guide](Docs/Setup.md).
+
+<details>
+<summary>All documents</summary>
+
 | Document | What's in it |
 |---|---|
 | [Documentation index](Docs/README.md) | Index of the project's guides, plans, reviews, and tests |
@@ -66,6 +90,8 @@ Then double-click `Vestige.uproject`, let Unreal build the C++ modules, open `Co
 | [Licensing](LICENSING.md) | Which licenses apply to code, assets, and other project material |
 | [Security policy](SECURITY.md) | How to report security problems privately |
 | [Lore](Docs/Spoilers/Lore.md) | Story and world details; **contains spoilers** |
+
+</details>
 
 ## 🧱 Built With
 
