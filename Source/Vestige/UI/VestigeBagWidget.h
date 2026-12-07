@@ -125,7 +125,8 @@ private:
 	void RefreshIcons();
 
 	/** Fills View with what SlotIndex of Followed shows. */
-	void MakeView(const UVestigeInventoryComponent& Followed, int32 SlotIndex, const TArray<FText>& HotbarKeys, FVestigeItemSlotView& OutView) const;
+	void MakeView(
+		const UVestigeInventoryComponent& Followed, int32 SlotIndex, const TArray<FText>& HotbarKeys, FVestigeItemSlotView& OutView) const;
 
 	/** Picks the slot up, or moves the picked item to it. Bound to the buttons' OnSlotPressed. */
 	void PressSlot(int32 SlotIndex);

@@ -251,7 +251,8 @@ namespace VestigeNpcTests
 		TEST_METHOD(HobWatersTheNearestDryGrowingTilesAtDawn)
 		{
 			SetUpFarm();
-			for (const FIntPoint& Tile : {FIntPoint(5, 5), FIntPoint(1, 0), FIntPoint(0, 1), FIntPoint(7, 7), FIntPoint(2, 2), FIntPoint(3, 0)})
+			for (const FIntPoint& Tile :
+				{FIntPoint(5, 5), FIntPoint(1, 0), FIntPoint(0, 1), FIntPoint(7, 7), FIntPoint(2, 2), FIntPoint(3, 0)})
 			{
 				PlantDry(Tile);
 			}

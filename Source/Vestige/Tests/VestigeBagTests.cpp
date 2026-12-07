@@ -60,7 +60,8 @@ namespace VestigeBagTests
 			Inventory = NewObject<UVestigeInventoryComponent>(&Owner);
 			Inventory->ResetForTests(27);
 			FVestigeInventorySaveData Start;
-			Start.Slots = {{0, Hoe->GetContentId(), 1}, {1, Seeds->GetContentId(), 9}, {11, Seeds->GetContentId(), 4}, {12, Can->GetContentId(), 1}};
+			Start.Slots = {
+				{0, Hoe->GetContentId(), 1}, {1, Seeds->GetContentId(), 9}, {11, Seeds->GetContentId(), 4}, {12, Can->GetContentId(), 1}};
 			ASSERT_THAT(IsTrue(Inventory->RestoreFromSaveData(Start) == 0));
 
 			// A widget finds the player through its local player's controller.
@@ -253,20 +254,24 @@ namespace VestigeBagTests
 		{
 			const UBlueprintGeneratedClass* BagClass = Cast<UBlueprintGeneratedClass>(Screen->GetClass());
 			ASSERT_THAT(IsNotNull(BagClass));
-			const FIntProperty* Priority = FindFProperty<FIntProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMappingPriority"));
+			const FIntProperty* Priority =
+				FindFProperty<FIntProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMappingPriority"));
 			ASSERT_THAT(IsNotNull(Priority));
 
-			ASSERT_THAT(IsTrue(Priority->GetPropertyValue_InContainer(Screen->GetClass()->GetDefaultObject()) == VestigeUI::ScreenInputMappingPriority));
+			ASSERT_THAT(IsTrue(
+				Priority->GetPropertyValue_InContainer(Screen->GetClass()->GetDefaultObject()) == VestigeUI::ScreenInputMappingPriority));
 			// The pawn's contexts apply at 0 and 1, so the bag's keys win the ones they share.
 			ASSERT_THAT(IsTrue(VestigeUI::ScreenInputMappingPriority > 1));
 		}
 
 		TEST_METHOD(TheBagClosesWithTheKeyThatOpensIt)
 		{
-			const UInputMappingContext* BagContext =
-				ReadObjectProperty<UInputMappingContext>(Screen->GetClass()->GetDefaultObject(), UCommonActivatableWidget::StaticClass(), TEXT("InputMapping"));
-			const UInputAction* BagAction = ReadObjectProperty<UInputAction>(Screen->GetClass()->GetDefaultObject(), UVestigeBagWidget::StaticClass(), TEXT("BagAction"));
-			const UInputAction* BackAction = ReadObjectProperty<UInputAction>(Screen->GetClass()->GetDefaultObject(), UVestigeBagWidget::StaticClass(), TEXT("BackAction"));
+			const UInputMappingContext* BagContext = ReadObjectProperty<UInputMappingContext>(
+				Screen->GetClass()->GetDefaultObject(), UCommonActivatableWidget::StaticClass(), TEXT("InputMapping"));
+			const UInputAction* BagAction = ReadObjectProperty<UInputAction>(
+				Screen->GetClass()->GetDefaultObject(), UVestigeBagWidget::StaticClass(), TEXT("BagAction"));
+			const UInputAction* BackAction = ReadObjectProperty<UInputAction>(
+				Screen->GetClass()->GetDefaultObject(), UVestigeBagWidget::StaticClass(), TEXT("BackAction"));
 			ASSERT_THAT(IsNotNull(BagContext));
 			ASSERT_THAT(IsNotNull(BagAction));
 			ASSERT_THAT(IsNotNull(BackAction));
@@ -466,13 +471,21 @@ namespace VestigeBagTests
 
 		TEST_METHOD(TheHintNamesTheNextPress)
 		{
-			ASSERT_THAT(AreEqual(UVestigeBagWidget::FormatHint(EVestigeHintDevice::Gamepad, false, FText::FromString(TEXT("Y")), FText::FromString(TEXT("B"))).ToString(),
+			ASSERT_THAT(AreEqual(UVestigeBagWidget::FormatHint(
+									 EVestigeHintDevice::Gamepad, false, FText::FromString(TEXT("Y")), FText::FromString(TEXT("B")))
+									 .ToString(),
 				FString(TEXT("A Move   B Close"))));
-			ASSERT_THAT(AreEqual(UVestigeBagWidget::FormatHint(EVestigeHintDevice::Gamepad, true, FText::FromString(TEXT("Y")), FText::FromString(TEXT("B"))).ToString(),
+			ASSERT_THAT(AreEqual(
+				UVestigeBagWidget::FormatHint(EVestigeHintDevice::Gamepad, true, FText::FromString(TEXT("Y")), FText::FromString(TEXT("B")))
+					.ToString(),
 				FString(TEXT("A Place   B Cancel"))));
-			ASSERT_THAT(AreEqual(UVestigeBagWidget::FormatHint(EVestigeHintDevice::KeyboardAndMouse, false, FText::FromString(TEXT("Tab")), FText::FromString(TEXT("Esc"))).ToString(),
+			ASSERT_THAT(AreEqual(UVestigeBagWidget::FormatHint(EVestigeHintDevice::KeyboardAndMouse, false, FText::FromString(TEXT("Tab")),
+									 FText::FromString(TEXT("Esc")))
+									 .ToString(),
 				FString(TEXT("Click Move   Tab Close"))));
-			ASSERT_THAT(AreEqual(UVestigeBagWidget::FormatHint(EVestigeHintDevice::KeyboardAndMouse, true, FText::FromString(TEXT("Tab")), FText::FromString(TEXT("Esc"))).ToString(),
+			ASSERT_THAT(AreEqual(UVestigeBagWidget::FormatHint(EVestigeHintDevice::KeyboardAndMouse, true, FText::FromString(TEXT("Tab")),
+									 FText::FromString(TEXT("Esc")))
+									 .ToString(),
 				FString(TEXT("Click Place   Esc Cancel"))));
 		}
 

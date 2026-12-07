@@ -1164,7 +1164,8 @@ namespace FarmingTests
 			const UVestigeItemData* TurnipSeeds = GetBaseItem(TurnipSeedsId().PrimaryAssetName);
 			ASSERT_THAT(IsNotNull(TurnipSeeds));
 			ASSERT_THAT(IsTrue(Catalog().AddForTests(*BeetSeeds)));
-			SetBag({{0, TurnipSeedsId().PrimaryAssetName, 3}, {1, BeetSeeds->GetContentId(), 3}, {5, TurnipSeedsId().PrimaryAssetName, 3}}, 1);
+			SetBag(
+				{{0, TurnipSeedsId().PrimaryAssetName, 3}, {1, BeetSeeds->GetContentId(), 3}, {5, TurnipSeedsId().PrimaryAssetName, 3}}, 1);
 			Grid->GetField()->Till(TargetCoordinates);
 
 			UseToolAndFinish();

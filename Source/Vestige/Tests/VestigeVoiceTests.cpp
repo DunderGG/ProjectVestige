@@ -737,10 +737,7 @@ namespace VestigeVoiceTests
 		}
 
 		/** The clip of every voiced text of Hob, loaded for the check. */
-		USoundWave* LoadWave(const FVestigeVoiceLine& Line)
-		{
-			return Cast<USoundWave>(Line.Sound.LoadSynchronous());
-		}
+		USoundWave* LoadWave(const FVestigeVoiceLine& Line) { return Cast<USoundWave>(Line.Sound.LoadSynchronous()); }
 
 		TEST_METHOD(HobsSixTextsAreVoiced)
 		{
@@ -920,20 +917,19 @@ namespace VestigeVoiceTests
 	}
 
 	/** Runs only in an off-screen game (Tools/Verify-Vestige.ps1 -Game -Filter Vestige.Voice.Wiring): the HUD needs a local player. */
-	TEST_CLASS_WITH_FLAGS(Wiring, "Vestige.Voice", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
-	{
-		TEST_METHOD(TheHudVoiceFollowsThePlayersConversation)
-		{
-			TestCommandBuilder.Until(TEXT("the HUD follows the player's conversation"),
-				[]()
-				{
-					const UVestigeVoiceComponent* HudVoice = FindHudVoice();
-					const UVestigeConversationComponent* Conversation = FindPlayerConversation();
-					return HudVoice && Conversation && HudVoice->IsFollowingForTests(*Conversation);
-				},
-				HudTimeout);
-		}
-	};
+	TEST_CLASS_WITH_FLAGS(Wiring, "Vestige.Voice", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter){
+		TEST_METHOD(TheHudVoiceFollowsThePlayersConversation){TestCommandBuilder.Until(
+			TEXT("the HUD follows the player's conversation"),
+			[]()
+			{
+				const UVestigeVoiceComponent* HudVoice = FindHudVoice();
+				const UVestigeConversationComponent* Conversation = FindPlayerConversation();
+				return HudVoice && Conversation && HudVoice->IsFollowingForTests(*Conversation);
+			},
+			HudTimeout);
+}
+}
+;
 }
 
 #endif // WITH_DEV_AUTOMATION_TESTS

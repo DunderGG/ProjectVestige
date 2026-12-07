@@ -60,7 +60,8 @@ void UVestigeSkyDomeComponent::BeginPlay()
 	if (!HasStarMaterial())
 	{
 		const UMaterialInterface* Material = GetMaterial(0);
-		VESTIGE_LOG(this, LogVestigeTime, Warning, "The material in the sky dome's slot 0 ({Material}) isn't an additive star material, so the sky has no stars.",
+		VESTIGE_LOG(this, LogVestigeTime, Warning,
+			"The material in the sky dome's slot 0 ({Material}) isn't an additive star material, so the sky has no stars.",
 			Material ? Material->GetName() : FString(TEXT("none")));
 		return;
 	}

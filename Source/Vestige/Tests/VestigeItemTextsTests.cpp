@@ -63,8 +63,8 @@ namespace VestigeItemTextsTests
 		{
 			const FText Seeds = FText::FromString(TEXT("Radish Seeds"));
 
-			ASSERT_THAT(
-				AreEqual(VestigeItemTexts::FormatItemLabel(Seeds, &MakeCrop(1)).ToString(), FString(TEXT("Radish Seeds (1 day to ripen)"))));
+			ASSERT_THAT(AreEqual(
+				VestigeItemTexts::FormatItemLabel(Seeds, &MakeCrop(1)).ToString(), FString(TEXT("Radish Seeds (1 day to ripen)"))));
 		}
 
 		TEST_METHOD(OtherItemsInHandShowTheirNameOnly)

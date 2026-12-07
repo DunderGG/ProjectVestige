@@ -54,7 +54,10 @@ namespace VestigeHobTrustTests
 		return FTextInspector::GetTableIdAndKey(Text, TableId, Key) ? FName(*Key) : NAME_None;
 	}
 
-	FGameplayTag MakeTag(const FString& Name) { return FGameplayTag::RequestGameplayTag(FName(*Name)); }
+	FGameplayTag MakeTag(const FString& Name)
+	{
+		return FGameplayTag::RequestGameplayTag(FName(*Name));
+	}
 
 	TEST_CLASS(HobTrust, "Vestige")
 	{
@@ -231,8 +234,8 @@ namespace VestigeHobTrustTests
 			for (const UVestigeContentData* Content : All)
 			{
 				const UVestigeDialogueData* Dialogue = Cast<UVestigeDialogueData>(Content);
-				if (Dialogue && Dialogue->GetSpeaker() == HobId() && Dialogue->GetDelivery() == EVestigeDialogueDelivery::Talk &&
-					Dialogue->AreConditionsMet(Context))
+				if (Dialogue && Dialogue->GetSpeaker() == HobId() && Dialogue->GetDelivery() == EVestigeDialogueDelivery::Talk
+					&& Dialogue->AreConditionsMet(Context))
 				{
 					Matching.Add(Dialogue);
 				}
@@ -462,7 +465,8 @@ namespace VestigeHobTrustTests
 
 		TEST_METHOD(AnAnsweredTopicNeverComesBack)
 		{
-			const TCHAR* const Expected[] = {TEXT("Hob.Topic.Dispensers.Open"), TEXT("Hob.Topic.FarRows.Open"), TEXT("Hob.Topic.Well.Open")};
+			const TCHAR* const Expected[] = {
+				TEXT("Hob.Topic.Dispensers.Open"), TEXT("Hob.Topic.FarRows.Open"), TEXT("Hob.Topic.Well.Open")};
 			int32 Day = 2;
 			for (const TCHAR* Topic : Expected)
 			{
@@ -528,7 +532,8 @@ namespace VestigeHobTrustTests
 					ASSERT_THAT(IsTrue(LineKey().ToString().EndsWith(TEXT(".Answer.Ask")), *Where));
 					ASSERT_THAT(AreEqual(Relationships->GetTrust(*Hob), TrustBefore + 1));
 					ASSERT_THAT(IsTrue(HasFlag(TEXT("Asked")), *Where));
-					ASSERT_THAT(IsTrue(Relationships->HasFlag(HobId(), MakeTag(FString(TEXT("Vestige.Relationship.Topic.")) + Topic.Name)), *Where));
+					ASSERT_THAT(IsTrue(
+						Relationships->HasFlag(HobId(), MakeTag(FString(TEXT("Vestige.Relationship.Topic.")) + Topic.Name)), *Where));
 					Talk->Advance();
 					ASSERT_THAT(IsFalse(Talk->IsInConversation(), *Where));
 
@@ -540,10 +545,12 @@ namespace VestigeHobTrustTests
 					// Giving the order is worth nothing, and Hob answers it differently once he is attentive.
 					ASSERT_THAT(IsTrue(StartTopic(Topic, bAttentive), *Where));
 					ASSERT_THAT(IsTrue(Reply(TEXT(".Reply.Order")), *Where));
-					ASSERT_THAT(IsTrue(LineKey().ToString().EndsWith(bAttentive ? TEXT(".Answer.OrderView") : TEXT(".Answer.Order")), *Where));
+					ASSERT_THAT(
+						IsTrue(LineKey().ToString().EndsWith(bAttentive ? TEXT(".Answer.OrderView") : TEXT(".Answer.Order")), *Where));
 					ASSERT_THAT(AreEqual(Relationships->GetTrust(*Hob), TrustBefore));
 					ASSERT_THAT(IsFalse(HasFlag(TEXT("Asked")), *Where));
-					ASSERT_THAT(IsTrue(Relationships->HasFlag(HobId(), MakeTag(FString(TEXT("Vestige.Relationship.Topic.")) + Topic.Name)), *Where));
+					ASSERT_THAT(IsTrue(
+						Relationships->HasFlag(HobId(), MakeTag(FString(TEXT("Vestige.Relationship.Topic.")) + Topic.Name)), *Where));
 					Talk->Advance();
 					ASSERT_THAT(IsFalse(Talk->IsInConversation(), *Where));
 				}
@@ -796,8 +803,9 @@ namespace VestigeHobTrustTests
 								const FVestigeDialogueContext Context =
 									MakeContext(Today, Person.bMet, Person.TalksToday, Trust, Flags, Reached, Hour);
 								const TArray<const UVestigeDialogueData*> Matching = FindHobTalks(Context);
-								const FString Where = FString::Printf(TEXT("met %d, talks %d, state bits %d, mentioned %d, trust %d, hour %.0f"),
-									Person.bMet, Person.TalksToday, Bits, MentionedDaysAgo, Trust, Hour);
+								const FString Where =
+									FString::Printf(TEXT("met %d, talks %d, state bits %d, mentioned %d, trust %d, hour %.0f"), Person.bMet,
+										Person.TalksToday, Bits, MentionedDaysAgo, Trust, Hour);
 								ASSERT_THAT(IsFalse(Matching.IsEmpty(), *Where));
 								const bool bTie = Matching.Num() > 1 && Matching[0]->GetPriority() == Matching[1]->GetPriority();
 								ASSERT_THAT(IsFalse(bTie, *Where));

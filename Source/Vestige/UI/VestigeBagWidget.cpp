@@ -49,7 +49,8 @@ void UVestigeBagWidget::NativeOnInitialized()
 	TitleText->SetText(LOCTEXT("Title", "Bag"));
 	if (!BagAction || !BackAction)
 	{
-		VESTIGE_LOG(this, LogVestige, Error, "Bag Action or Back Action isn't set on {Class}, so the bag has no keys.", GetClass()->GetName());
+		VESTIGE_LOG(
+			this, LogVestige, Error, "Bag Action or Back Action isn't set on {Class}, so the bag has no keys.", GetClass()->GetName());
 		return;
 	}
 
@@ -210,15 +211,16 @@ void UVestigeBagWidget::BuildButtons(const UVestigeInventoryComponent& Followed)
 	}
 }
 
-void UVestigeBagWidget::MakeView(const UVestigeInventoryComponent& Followed, int32 SlotIndex, const TArray<FText>& HotbarKeys,
-	FVestigeItemSlotView& OutView) const
+void UVestigeBagWidget::MakeView(
+	const UVestigeInventoryComponent& Followed, int32 SlotIndex, const TArray<FText>& HotbarKeys, FVestigeItemSlotView& OutView) const
 {
 	const FVestigeInventorySlot& InventorySlot = Followed.GetSlots()[SlotIndex];
 	OutView.Item = InventorySlot.Item.Get();
 	OutView.Count = InventorySlot.Count;
 	OutView.Water = FarmWateringCan::GetWater(Followed, SlotIndex);
 	OutView.Capacity = FarmWateringCan::GetCapacity(OutView.Item);
-	OutView.Key = SlotIndex < Followed.GetHotbarSlotCount() && HotbarKeys.IsValidIndex(SlotIndex) ? HotbarKeys[SlotIndex] : FText::GetEmpty();
+	OutView.Key =
+		SlotIndex < Followed.GetHotbarSlotCount() && HotbarKeys.IsValidIndex(SlotIndex) ? HotbarKeys[SlotIndex] : FText::GetEmpty();
 	OutView.bIconsLoading = IconLoader.IsLoading();
 }
 
@@ -239,11 +241,12 @@ void UVestigeBagWidget::RefreshSlots()
 	{
 		Items.Add(InventorySlot.Item.Get());
 	}
-	IconLoader.Keep(Items, FSimpleDelegate::CreateWeakLambda(this,
-							   [this]()
-							   {
-								   RefreshIcons();
-							   }));
+	IconLoader.Keep(Items,
+		FSimpleDelegate::CreateWeakLambda(this,
+			[this]()
+			{
+				RefreshIcons();
+			}));
 
 	const AVestigePlayerCharacter* CurrentFarmer = Farmer.Get();
 	const TArray<FText> HotbarKeys = CurrentFarmer ? CurrentFarmer->GetHotbarSlotKeys(HintDevice) : TArray<FText>();
@@ -289,8 +292,8 @@ FText UVestigeBagWidget::FormatHint(EVestigeHintDevice Device, bool bPicked, con
 	if (Device == EVestigeHintDevice::Gamepad)
 	{
 		const FText Accept = VestigeKeyHints::GetKeyName(EKeys::Gamepad_FaceButton_Bottom);
-		return FText::FormatNamed(bPicked ? LOCTEXT("PadPlaceHint", "{Accept} Place   {Back} Cancel")
-										  : LOCTEXT("PadMoveHint", "{Accept} Move   {Back} Close"),
+		return FText::FormatNamed(
+			bPicked ? LOCTEXT("PadPlaceHint", "{Accept} Place   {Back} Cancel") : LOCTEXT("PadMoveHint", "{Accept} Move   {Back} Close"),
 			TEXT("Accept"), Accept, TEXT("Back"), BackKey);
 	}
 	return bPicked ? FText::FormatNamed(LOCTEXT("KeyPlaceHint", "Click Place   {Back} Cancel"), TEXT("Back"), BackKey)

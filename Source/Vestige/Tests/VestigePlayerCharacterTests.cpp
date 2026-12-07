@@ -271,7 +271,8 @@ namespace VestigePlayerCharacterTests
 		/** A farmer from the game's Blueprint, possessed by a controller that has a BP_PlayerState, in play. */
 		AVestigePlayerCharacter& SpawnPossessedFarmer(AVestigePlayerState*& OutPlayerState)
 		{
-			UClass* PlayerStateClass = LoadClass<AVestigePlayerState>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerState.BP_PlayerState_C"));
+			UClass* PlayerStateClass =
+				LoadClass<AVestigePlayerState>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerState.BP_PlayerState_C"));
 			check(PlayerStateClass);
 			OutPlayerState = &Spawner.SpawnActor<AVestigePlayerState>(FActorSpawnParameters(), PlayerStateClass);
 			OutPlayerState->DispatchBeginPlay();
@@ -290,7 +291,11 @@ namespace VestigePlayerCharacterTests
 			AVestigePlayerState* PlayerState = nullptr;
 			AVestigePlayerCharacter& Farmer = SpawnPossessedFarmer(PlayerState);
 			int32 Requests = 0;
-			Farmer.OnBagRequested.AddLambda([&Requests]() { ++Requests; });
+			Farmer.OnBagRequested.AddLambda(
+				[&Requests]()
+				{
+					++Requests;
+				});
 
 			Farmer.RequestBag();
 
@@ -311,7 +316,11 @@ namespace VestigePlayerCharacterTests
 			ASSERT_THAT(IsNotNull(Talk));
 			ASSERT_THAT(IsTrue(Talk->StartConversation(Spawner.SpawnActor<AActor>(), *Hob)));
 			int32 Requests = 0;
-			Farmer.OnBagRequested.AddLambda([&Requests]() { ++Requests; });
+			Farmer.OnBagRequested.AddLambda(
+				[&Requests]()
+				{
+					++Requests;
+				});
 
 			Farmer.RequestBag();
 

@@ -95,7 +95,8 @@ void UVestigeHotbarWidget::AddSlotWidgets(int32 Count)
 	}
 	if (!SlotWidgetClass)
 	{
-		VESTIGE_LOG(this, LogVestige, Error, "No Slot Widget Class is set on {Class}, so the hotbar shows no slots.", GetClass()->GetName());
+		VESTIGE_LOG(
+			this, LogVestige, Error, "No Slot Widget Class is set on {Class}, so the hotbar shows no slots.", GetClass()->GetName());
 		return;
 	}
 
@@ -128,11 +129,12 @@ void UVestigeHotbarWidget::RefreshSlots()
 	{
 		Items.Add(Followed->GetSlots()[Index].Item.Get());
 	}
-	IconLoader.Keep(Items, FSimpleDelegate::CreateWeakLambda(this,
-							   [this]()
-							   {
-								   RefreshIcons();
-							   }));
+	IconLoader.Keep(Items,
+		FSimpleDelegate::CreateWeakLambda(this,
+			[this]()
+			{
+				RefreshIcons();
+			}));
 
 	const AVestigePlayerCharacter* CurrentFarmer = Farmer.Get();
 	const TArray<FText> Keys = CurrentFarmer ? CurrentFarmer->GetHotbarSlotKeys(HintDevice) : TArray<FText>();
@@ -177,8 +179,9 @@ void UVestigeHotbarWidget::RefreshSelection()
 void UVestigeHotbarWidget::RefreshLabel()
 {
 	const UVestigeInventoryComponent* Followed = Inventory.Get();
-	const FText Label = Followed ? VestigeItemTexts::MakeSlotLabel(*Followed, Followed->GetSelectedHotbarSlot(), UVestigeContentCatalog::Get(GetWorld()))
-								 : FText::GetEmpty();
+	const FText Label = Followed
+		? VestigeItemTexts::MakeSlotLabel(*Followed, Followed->GetSelectedHotbarSlot(), UVestigeContentCatalog::Get(GetWorld()))
+		: FText::GetEmpty();
 	if (!Label.EqualTo(ItemInHandText->GetText()))
 	{
 		ItemInHandText->SetText(Label);
@@ -191,7 +194,8 @@ void UVestigeHotbarWidget::RefreshStepKeys()
 	FText Previous;
 	FText Next;
 	const AVestigePlayerCharacter* CurrentFarmer = Farmer.Get();
-	const bool bShown = HintDevice == EVestigeHintDevice::Gamepad && CurrentFarmer && CurrentFarmer->GetHotbarStepKeys(HintDevice, Previous, Next);
+	const bool bShown =
+		HintDevice == EVestigeHintDevice::Gamepad && CurrentFarmer && CurrentFarmer->GetHotbarStepKeys(HintDevice, Previous, Next);
 	PreviousKeyText->SetText(Previous);
 	NextKeyText->SetText(Next);
 	const ESlateVisibility KeyVisibility = bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;

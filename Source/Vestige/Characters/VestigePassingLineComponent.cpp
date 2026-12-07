@@ -35,8 +35,8 @@ void UVestigePassingLineComponent::BeginPlay()
 
 	if (!Cast<AVestigeNpcCharacter>(GetOwner()))
 	{
-		VESTIGE_LOG(this, LogVestigeDialogue, Error, "The passing line component is on {Owner}, which isn't a character body, so it does nothing.",
-			GetNameSafe(GetOwner()));
+		VESTIGE_LOG(this, LogVestigeDialogue, Error,
+			"The passing line component is on {Owner}, which isn't a character body, so it does nothing.", GetNameSafe(GetOwner()));
 		SetGenerateOverlapEvents(false);
 		return;
 	}
@@ -90,7 +90,8 @@ void UVestigePassingLineComponent::TrySay()
 	const UWorld* World = GetWorld();
 	const APlayerController* PlayerController = World ? World->GetFirstPlayerController() : nullptr;
 	APawn* Pawn = PlayerController ? PlayerController->GetPawn() : nullptr;
-	UVestigeConversationComponent* Conversation = PlayerController ? UVestigeConversationComponent::Find(PlayerController->PlayerState) : nullptr;
+	UVestigeConversationComponent* Conversation =
+		PlayerController ? UVestigeConversationComponent::Find(PlayerController->PlayerState) : nullptr;
 	const UVestigeCharacterData* Character = Body ? Body->GetCharacterData() : nullptr;
 	if (!Pawn || !Conversation || !Character)
 	{

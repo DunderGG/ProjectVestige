@@ -146,7 +146,8 @@ namespace VestigeAudioTests
 			{
 				const FVestigeFeedbackResponse* Response = Responses->FindResponse(Tag);
 				ASSERT_THAT(IsNotNull(Response));
-				ASSERT_THAT(IsTrue(Response->Sound == StayedUp, *FString::Printf(TEXT("%s does not play S_Morning_StayedUp"), *Tag.ToString())));
+				ASSERT_THAT(
+					IsTrue(Response->Sound == StayedUp, *FString::Printf(TEXT("%s does not play S_Morning_StayedUp"), *Tag.ToString())));
 			}
 		}
 

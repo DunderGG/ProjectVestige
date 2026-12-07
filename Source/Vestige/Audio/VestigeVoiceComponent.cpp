@@ -42,12 +42,12 @@ void UVestigeVoiceComponent::Follow(UVestigeConversationComponent& InConversatio
 	{
 		return;
 	}
-	LoadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
-		MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this,
-							 [this]()
-							 {
-								 FinishLoading();
-							 }));
+	LoadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths),
+		FStreamableDelegate::CreateWeakLambda(this,
+			[this]()
+			{
+				FinishLoading();
+			}));
 }
 
 void UVestigeVoiceComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)

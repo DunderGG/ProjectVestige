@@ -458,8 +458,16 @@ namespace VestigeInventoryTests
 			ASSERT_THAT(IsFalse(Component.FindSlotStat(0, StatTag()).IsSet()));
 			int32 Broadcasts = 0;
 			int32 HandBroadcasts = 0;
-			Component.OnInventoryChanged.AddLambda([&Broadcasts]() { ++Broadcasts; });
-			Component.OnItemInHandChanged.AddLambda([&HandBroadcasts]() { ++HandBroadcasts; });
+			Component.OnInventoryChanged.AddLambda(
+				[&Broadcasts]()
+				{
+					++Broadcasts;
+				});
+			Component.OnItemInHandChanged.AddLambda(
+				[&HandBroadcasts]()
+				{
+					++HandBroadcasts;
+				});
 
 			ASSERT_THAT(IsTrue(Component.SetSlotStat(0, StatTag(), 5)));
 			ASSERT_THAT(IsTrue(Component.FindSlotStat(0, StatTag()) == 5));
@@ -583,8 +591,8 @@ namespace VestigeInventoryTests
 			ASSERT_THAT(IsNotNull(Component));
 			const TArray<FVestigeInventorySlot>& Slots = Component->GetSlots();
 			// The counts are tuning in the data and may change without a build, so only the items, their order and a count above 0 are checked.
-			const TCHAR* const Expected[] = {TEXT("Base.Hoe"), TEXT("Base.TurnipSeeds"), TEXT("Base.WateringCan"), TEXT("Base.PotatoSeeds"),
-				TEXT("Base.CabbageSeeds")};
+			const TCHAR* const Expected[] = {
+				TEXT("Base.Hoe"), TEXT("Base.TurnipSeeds"), TEXT("Base.WateringCan"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds")};
 			ASSERT_THAT(IsTrue(Slots.Num() >= static_cast<int32>(UE_ARRAY_COUNT(Expected))));
 			for (int32 Slot = 0; Slot < static_cast<int32>(UE_ARRAY_COUNT(Expected)); ++Slot)
 			{
@@ -698,7 +706,11 @@ namespace VestigeInventoryTests
 			UVestigeInventoryComponent& Component = MakeComponent(4, {&Seeds});
 			Component.RestoreFromSaveData(MakeSave({{0, Seeds.GetContentId(), 3}}));
 			int32 Broadcasts = 0;
-			Component.OnInventoryChanged.AddLambda([&Broadcasts]() { ++Broadcasts; });
+			Component.OnInventoryChanged.AddLambda(
+				[&Broadcasts]()
+				{
+					++Broadcasts;
+				});
 
 			ASSERT_THAT(IsFalse(Component.MoveStack(0, 0)));
 			ASSERT_THAT(IsFalse(Component.MoveStack(1, 2)));
@@ -717,8 +729,16 @@ namespace VestigeInventoryTests
 			Component.RestoreFromSaveData(MakeSave({{0, Seeds.GetContentId(), 3}}));
 			int32 Broadcasts = 0;
 			int32 HandBroadcasts = 0;
-			Component.OnInventoryChanged.AddLambda([&Broadcasts]() { ++Broadcasts; });
-			Component.OnItemInHandChanged.AddLambda([&HandBroadcasts]() { ++HandBroadcasts; });
+			Component.OnInventoryChanged.AddLambda(
+				[&Broadcasts]()
+				{
+					++Broadcasts;
+				});
+			Component.OnItemInHandChanged.AddLambda(
+				[&HandBroadcasts]()
+				{
+					++HandBroadcasts;
+				});
 
 			// The stack leaves the selected slot, so the hand changes too, once.
 			ASSERT_THAT(IsTrue(Component.MoveStack(0, 5)));
@@ -735,8 +755,16 @@ namespace VestigeInventoryTests
 			ASSERT_THAT(IsTrue(Component.GetSelectedHotbarSlot() == 0));
 			int32 Broadcasts = 0;
 			int32 HandBroadcasts = 0;
-			Component.OnInventoryChanged.AddLambda([&Broadcasts]() { ++Broadcasts; });
-			Component.OnItemInHandChanged.AddLambda([&HandBroadcasts]() { ++HandBroadcasts; });
+			Component.OnInventoryChanged.AddLambda(
+				[&Broadcasts]()
+				{
+					++Broadcasts;
+				});
+			Component.OnItemInHandChanged.AddLambda(
+				[&HandBroadcasts]()
+				{
+					++HandBroadcasts;
+				});
 
 			ASSERT_THAT(IsTrue(Component.MoveStack(3, 10)));
 
@@ -751,7 +779,11 @@ namespace VestigeInventoryTests
 			Component.RestoreFromSaveData(MakeSave({{10, Hoe.GetContentId(), 1}}));
 			ASSERT_THAT(IsTrue(Component.GetItemInHand() == nullptr));
 			int32 HandBroadcasts = 0;
-			Component.OnItemInHandChanged.AddLambda([&HandBroadcasts]() { ++HandBroadcasts; });
+			Component.OnItemInHandChanged.AddLambda(
+				[&HandBroadcasts]()
+				{
+					++HandBroadcasts;
+				});
 
 			ASSERT_THAT(IsTrue(Component.MoveStack(10, 0)));
 
@@ -837,7 +869,11 @@ namespace VestigeInventoryTests
 		{
 			UVestigeFeedbackSubsystem* Feedback = Spawner.GetWorld().GetSubsystem<UVestigeFeedbackSubsystem>();
 			check(Feedback);
-			Feedback->OnFeedback.AddLambda([this](const FVestigeFeedbackReport& Report) { Reports.Add(Report); });
+			Feedback->OnFeedback.AddLambda(
+				[this](const FVestigeFeedbackReport& Report)
+				{
+					Reports.Add(Report);
+				});
 		}
 
 		/** Fills the whole hotbar with Filler, which must not stack. */

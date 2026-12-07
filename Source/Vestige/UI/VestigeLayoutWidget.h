@@ -55,7 +55,8 @@ public:
 	 * As above, and InitInstance runs on the widget before the stack activates it, so a caller can bind the instance's events
 	 * before its first activation. The stack pools its widgets, so the same instance comes back and InitInstance runs again.
 	 */
-	template <typename T> T* PushToLayer(EVestigeUILayer Layer, TSubclassOf<T> WidgetClass, TIdentity_T<TFunctionRef<void(T&)>> InitInstance)
+	template <typename T>
+	T* PushToLayer(EVestigeUILayer Layer, TSubclassOf<T> WidgetClass, TIdentity_T<TFunctionRef<void(T&)>> InitInstance)
 	{
 		UCommonActivatableWidgetStack* Stack = GetLayer(Layer);
 		return Stack && WidgetClass ? Stack->AddWidget<T>(WidgetClass, InitInstance) : nullptr;

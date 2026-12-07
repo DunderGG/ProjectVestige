@@ -880,8 +880,8 @@ namespace VestigeLevelTests
 
 			// The radius reaches no further than the room's farthest floor corner (the walls' outer corners).
 			double FarthestCorner = 0.0;
-			for (const FVector2D& Corner : {RoomPlan.Min, RoomPlan.Max, FVector2D(RoomPlan.Min.X, RoomPlan.Max.Y),
-					 FVector2D(RoomPlan.Max.X, RoomPlan.Min.Y)})
+			for (const FVector2D& Corner :
+				{RoomPlan.Min, RoomPlan.Max, FVector2D(RoomPlan.Min.X, RoomPlan.Max.Y), FVector2D(RoomPlan.Max.X, RoomPlan.Min.Y)})
 			{
 				FarthestCorner = FMath::Max(FarthestCorner, FVector::Dist(LightSpot, FVector(Corner, Farm.FloorZ())));
 			}

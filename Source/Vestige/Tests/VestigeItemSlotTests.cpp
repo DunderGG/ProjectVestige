@@ -214,10 +214,7 @@ namespace VestigeItemSlotTests
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetRaiseForTests(), 0.f)));
 		}
 
-		TEST_METHOD(ASlotDoesNotTakeTheMouse)
-		{
-			ASSERT_THAT(IsTrue(SlotWidget->GetVisibility() == ESlateVisibility::HitTestInvisible));
-		}
+		TEST_METHOD(ASlotDoesNotTakeTheMouse) { ASSERT_THAT(IsTrue(SlotWidget->GetVisibility() == ESlateVisibility::HitTestInvisible)); }
 
 		TEST_METHOD(TheSlotTextsReadAt1280x800)
 		{

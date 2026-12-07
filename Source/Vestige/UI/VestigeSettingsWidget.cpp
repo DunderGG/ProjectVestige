@@ -411,8 +411,7 @@ void UVestigeSettingsWidget::SetPendingFromRow(EVestigeSettingRowId Id, int32 Se
 	// Nothing applies here: only Apply does.
 	if (Id == EVestigeSettingRowId::WindowMode)
 	{
-		PendingWindowMode =
-			VestigeSettingRows::WindowModes[FMath::Clamp(Selected, 0, UE_ARRAY_COUNT(VestigeSettingRows::WindowModes) - 1)];
+		PendingWindowMode = VestigeSettingRows::WindowModes[FMath::Clamp(Selected, 0, UE_ARRAY_COUNT(VestigeSettingRows::WindowModes) - 1)];
 		PendingResolution = Current->ChooseResolution(PendingWindowMode, PendingResolution);
 		RefreshResolutionRow();
 	}
@@ -510,11 +509,11 @@ void UVestigeSettingsWidget::StartConfirm()
 	// Real time: a world timer stops while the game is paused, and would leave the confirm up for good.
 	constexpr float OneSecond = 1.f;
 	ConfirmTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this,
-		[this](float)
-		{
-			CountDownConfirm();
-			return bConfirming;
-		}),
+															 [this](float)
+															 {
+																 CountDownConfirm();
+																 return bConfirming;
+															 }),
 		OneSecond);
 	RefreshHint();
 }
@@ -536,8 +535,8 @@ void UVestigeSettingsWidget::EndConfirm()
 
 void UVestigeSettingsWidget::UpdateConfirmText()
 {
-	ConfirmText->SetText(FText::FormatNamed(LOCTEXT("ConfirmText", "Keep these display settings? Reverting in {Seconds} s"),
-		TEXT("Seconds"), FText::AsNumber(SecondsLeft)));
+	ConfirmText->SetText(FText::FormatNamed(
+		LOCTEXT("ConfirmText", "Keep these display settings? Reverting in {Seconds} s"), TEXT("Seconds"), FText::AsNumber(SecondsLeft)));
 }
 
 void UVestigeSettingsWidget::CountDownConfirm()
@@ -568,10 +567,10 @@ FText UVestigeSettingsWidget::FormatHint(EVestigeHintDevice Device, EVestigeSett
 					: FText::FormatNamed(LOCTEXT("KeyPendingHint", "Arrows Change   {Apply} Apply   {Close} Close"), TEXT("Apply"),
 						  Keys.Apply, TEXT("Close"), Leave);
 	case EVestigeSettingsHint::Confirming:
-		return bPad ? FText::FormatNamed(LOCTEXT("PadConfirmHint", "{Accept} Keep   {Back} Revert"), TEXT("Accept"), Keys.Accept,
-						  TEXT("Back"), Leave)
-					: FText::FormatNamed(LOCTEXT("KeyConfirmHint", "{Accept} Keep   {Close} Revert"), TEXT("Accept"), Keys.Accept,
-						  TEXT("Close"), Leave);
+		return bPad ? FText::FormatNamed(
+						  LOCTEXT("PadConfirmHint", "{Accept} Keep   {Back} Revert"), TEXT("Accept"), Keys.Accept, TEXT("Back"), Leave)
+					: FText::FormatNamed(
+						  LOCTEXT("KeyConfirmHint", "{Accept} Keep   {Close} Revert"), TEXT("Accept"), Keys.Accept, TEXT("Close"), Leave);
 	case EVestigeSettingsHint::Browsing:
 		break;
 	}

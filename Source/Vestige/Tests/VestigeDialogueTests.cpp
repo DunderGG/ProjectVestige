@@ -87,10 +87,16 @@ namespace VestigeDialogueTests
 		return FTextInspector::GetTableIdAndKey(Text, TableId, Key) ? FName(*Key) : NAME_None;
 	}
 
-	FGameplayTag MakeTag(const TCHAR* Name) { return FGameplayTag::RequestGameplayTag(FName(Name)); }
+	FGameplayTag MakeTag(const TCHAR* Name)
+	{
+		return FGameplayTag::RequestGameplayTag(FName(Name));
+	}
 
 	/** A relationship flag, a tag under Vestige.Relationship. */
-	FGameplayTag MakeFlag(const TCHAR* Name) { return MakeTag(*(FString(TEXT("Vestige.Relationship.")) + Name)); }
+	FGameplayTag MakeFlag(const TCHAR* Name)
+	{
+		return MakeTag(*(FString(TEXT("Vestige.Relationship.")) + Name));
+	}
 
 	TEST_CLASS(Dialogue, "Vestige")
 	{
@@ -353,7 +359,8 @@ namespace VestigeDialogueTests
 		TEST_METHOD(ALineWithNextJumpsToThatLine)
 		{
 			AddDialogue(TEXT("Test.Talk"), 10,
-				{MakeLine(TEXT("One"), TEXT("one"), TEXT("Three")), MakeLine(TEXT("Two"), TEXT("two")), MakeLine(TEXT("Three"), TEXT("three"))});
+				{MakeLine(TEXT("One"), TEXT("one"), TEXT("Three")), MakeLine(TEXT("Two"), TEXT("two")),
+					MakeLine(TEXT("Three"), TEXT("three"))});
 			ASSERT_THAT(IsTrue(Start()));
 
 			Talk->Advance();
@@ -384,7 +391,8 @@ namespace VestigeDialogueTests
 		{
 			FVestigeDialogueLine Question = MakeLine(TEXT("Ask"), TEXT("ask"));
 			Question.Choices = {MakeChoice(TEXT("Yes"), TEXT("yes"), TEXT("YesLine")), MakeChoice(TEXT("No"), TEXT("no"), TEXT("NoLine"))};
-			AddDialogue(TEXT("Test.Talk"), 10, {Question, MakeLine(TEXT("YesLine"), TEXT("said yes")), MakeLine(TEXT("NoLine"), TEXT("said no"))});
+			AddDialogue(
+				TEXT("Test.Talk"), 10, {Question, MakeLine(TEXT("YesLine"), TEXT("said yes")), MakeLine(TEXT("NoLine"), TEXT("said no"))});
 			ASSERT_THAT(IsTrue(Start()));
 			ASSERT_THAT(IsTrue(Talk->GetChoiceTexts().Num() == 2));
 			ASSERT_THAT(IsTrue(Talk->GetChoiceTexts()[1].ToString() == TEXT("no")));
@@ -540,7 +548,8 @@ namespace VestigeDialogueTests
 		{
 			FVestigeDialogueLine Greeting;
 			Greeting.LineId = TEXT("Greet");
-			Greeting.Texts = {FText::AsCultureInvariant(TEXT("a")), FText::AsCultureInvariant(TEXT("b")), FText::AsCultureInvariant(TEXT("c"))};
+			Greeting.Texts = {
+				FText::AsCultureInvariant(TEXT("a")), FText::AsCultureInvariant(TEXT("b")), FText::AsCultureInvariant(TEXT("c"))};
 
 			// The day's first talk, on consecutive days, over more than a cycle of the pool.
 			for (int32 Day = 1; Day < 12; ++Day)
@@ -555,7 +564,8 @@ namespace VestigeDialogueTests
 		{
 			FVestigeDialogueLine Again;
 			Again.LineId = TEXT("Again");
-			Again.Texts = {FText::AsCultureInvariant(TEXT("a")), FText::AsCultureInvariant(TEXT("b")), FText::AsCultureInvariant(TEXT("c"))};
+			Again.Texts = {
+				FText::AsCultureInvariant(TEXT("a")), FText::AsCultureInvariant(TEXT("b")), FText::AsCultureInvariant(TEXT("c"))};
 			AddDialogue(TEXT("Test.Pool"), 10, {Again});
 
 			// Four talks in one day, each after the one before it.
@@ -852,7 +862,7 @@ namespace VestigeDialogueTests
 			const FGameplayTag NoSeason;
 			FVestigeDialogueContext Context = MakeContext(8.f, true, 0);
 			const auto Holds = [this, &Context](int32 Day, const FGameplayTag& Season, int32 DayOfSeason, int32 FromDay,
-				const FGameplayTag& WantedSeason, int32 FromDayOfSeason, int32 ToDayOfSeason)
+								   const FGameplayTag& WantedSeason, int32 FromDayOfSeason, int32 ToDayOfSeason)
 			{
 				UVestigeDialogueCondition_Date& Condition = Spawner.SpawnObject<UVestigeDialogueCondition_Date>();
 				Condition.SetForTests(FromDay, WantedSeason, FromDayOfSeason, ToDayOfSeason);
@@ -1187,8 +1197,8 @@ namespace VestigeDialogueTests
 			for (const UVestigeContentData* Content : All)
 			{
 				const UVestigeDialogueData* Dialogue = Cast<UVestigeDialogueData>(Content);
-				if (Dialogue && Dialogue->GetSpeaker() == HobId() && Dialogue->GetDelivery() == EVestigeDialogueDelivery::Talk &&
-					Dialogue->AreConditionsMet(Context))
+				if (Dialogue && Dialogue->GetSpeaker() == HobId() && Dialogue->GetDelivery() == EVestigeDialogueDelivery::Talk
+					&& Dialogue->AreConditionsMet(Context))
 				{
 					Matching.Add(Dialogue);
 				}
@@ -1298,7 +1308,7 @@ namespace VestigeDialogueTests
 		void AnswerEveryHobTopic()
 		{
 			for (const TCHAR* Topic : {TEXT("SeasonEnd"), TEXT("Harvest"), TEXT("Bin"), TEXT("Bloom"), TEXT("Sinkwort"), TEXT("Planting"),
-										  TEXT("Dispensers"), TEXT("FarRows"), TEXT("Well")})
+					 TEXT("Dispensers"), TEXT("FarRows"), TEXT("Well")})
 			{
 				Relationships->SetFlag(*FindHob(), MakeFlag(*(FString(TEXT("Topic.")) + Topic)), 1);
 			}
@@ -1397,8 +1407,8 @@ namespace VestigeDialogueTests
 						// The string table key is the writer's line ID, or the pool's ID with a number.
 						// A merged greeting pool has an ID of its own and keeps the writer's keys of the lines it holds.
 						const bool bMergedPool = Line.Texts.Num() > 1 && GetTableKey(Text).ToString().StartsWith(TEXT("Hob.Greet."));
-						ASSERT_THAT(IsTrue(bMergedPool || GetTableKey(Text).ToString().StartsWith(Line.LineId.ToString()),
-							*Line.LineId.ToString()));
+						ASSERT_THAT(IsTrue(
+							bMergedPool || GetTableKey(Text).ToString().StartsWith(Line.LineId.ToString()), *Line.LineId.ToString()));
 					}
 					for (const FVestigeDialogueChoice& Choice : Line.Choices)
 					{
@@ -1406,8 +1416,8 @@ namespace VestigeDialogueTests
 						ASSERT_THAT(IsTrue(Choice.Text.ToString().Len() <= VestigeDialogue::MaxReplyLength, *Choice.ReplyId.ToString()));
 						// The order reply entered a second time (for the attentive step) has an ID of its own and the first one's text.
 						const FString TextKey = GetTableKey(Choice.Text).ToString();
-						const bool bSecondOrderReply = Choice.ReplyId.ToString().EndsWith(TEXT(".Reply.OrderView")) &&
-							TextKey == Choice.ReplyId.ToString().Replace(TEXT("OrderView"), TEXT("Order"));
+						const bool bSecondOrderReply = Choice.ReplyId.ToString().EndsWith(TEXT(".Reply.OrderView"))
+							&& TextKey == Choice.ReplyId.ToString().Replace(TEXT("OrderView"), TEXT("Order"));
 						ASSERT_THAT(IsTrue(bSecondOrderReply || TextKey == Choice.ReplyId.ToString(), *Choice.ReplyId.ToString()));
 					}
 				}

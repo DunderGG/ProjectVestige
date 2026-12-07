@@ -194,7 +194,8 @@ void AVestigeSkyLighting::CheckSunSetsInAtmosphere()
 	if (!bSunSetsInAtmosphere)
 	{
 		VESTIGE_LOG(this, LogVestigeTime, Warning,
-			"The sun can't set through an atmosphere (atmosphere sun light 0: {IsAtmosphereSun}, sky atmosphere in the level: {HasAtmosphere}), so it is hidden at the shadow hand-over.",
+			"The sun can't set through an atmosphere (atmosphere sun light 0: {IsAtmosphereSun}, sky atmosphere in the level: "
+			"{HasAtmosphere}), so it is hidden at the shadow hand-over.",
 			bIsAtmosphereSun, bHasAtmosphere);
 	}
 }

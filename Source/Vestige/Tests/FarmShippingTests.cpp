@@ -261,8 +261,8 @@ namespace FarmShippingTests
 		TEST_METHOD(TheGamesSeedsAndToolsAreNotShipped)
 		{
 			UVestigeInventoryComponent& Bag = MakeBag(8);
-			const TCHAR* const Names[] = {TEXT("Base.TurnipSeeds"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds"), TEXT("Base.Hoe"),
-				TEXT("Base.WateringCan")};
+			const TCHAR* const Names[] = {
+				TEXT("Base.TurnipSeeds"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds"), TEXT("Base.Hoe"), TEXT("Base.WateringCan")};
 			for (const TCHAR* Name : Names)
 			{
 				const UVestigeItemData* Item = FindItem(Name);
@@ -430,7 +430,8 @@ namespace FarmShippingTests
 			Data.Stacks.Add({TEXT("Gone.Item"), 2});
 			Data.Stacks.Add({TEXT("Base.Cabbage"), 0});
 			Data.Stacks.Add({TEXT("Base.Turnip"), 4});
-			TestRunner->AddExpectedMessagePlain(TEXT("can't be restored"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("can't be restored"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 			int32 LeftOut = 0;
 
 			ASSERT_THAT(IsTrue(Shipment->ReadSaveRecord(FVestigeSaveRecord::Write(Data), LeftOut)));
@@ -564,7 +565,8 @@ namespace FarmShippingTests
 				ASSERT_THAT(IsTrue(Report.Tag == VestigeGameplayTags::Feedback_Shipping_NothingToShip));
 			}
 			ASSERT_THAT(IsTrue(Shipment->GetShippedStacks().IsEmpty()));
-			ASSERT_THAT(AreEqual(PlayerState->GetInventory()->GetItemCount(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Hoe"))), 1));
+			ASSERT_THAT(
+				AreEqual(PlayerState->GetInventory()->GetItemCount(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Hoe"))), 1));
 		}
 
 		TEST_METHOD(TheBinShipsOnlyTheSelectedSlot)
@@ -594,7 +596,8 @@ namespace FarmShippingTests
 
 			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
 			ASSERT_THAT(IsTrue(Shipment->GetShippedStacks().IsEmpty()));
-			ASSERT_THAT(AreEqual(PlayerState->GetInventory()->GetItemCount(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Turnip"))), 4));
+			ASSERT_THAT(
+				AreEqual(PlayerState->GetInventory()->GetItemCount(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Turnip"))), 4));
 		}
 
 		/** Stands the farmer at the offset from the bin, aiming at it, and lets the interaction scan. */
@@ -794,8 +797,7 @@ namespace FarmShippingTests
 			SetUpPlayer(false);
 			ASSERT_THAT(IsTrue(Clock->GetCalendar().GetSeasons().Num() > 1));
 			UFarmFieldSubsystem* Fields = UFarmFieldSubsystem::Get(&Spawner.GetWorld());
-			const UFarmCropData* Turnip =
-				Catalog->Find<UFarmCropData>(FPrimaryAssetId(UFarmCropData::AssetType, TEXT("Base.Turnip")));
+			const UFarmCropData* Turnip = Catalog->Find<UFarmCropData>(FPrimaryAssetId(UFarmCropData::AssetType, TEXT("Base.Turnip")));
 			ASSERT_THAT(IsNotNull(Fields));
 			ASSERT_THAT(IsNotNull(Turnip));
 			UFarmField& Field = Fields->FindOrAddField(TEXT("Base.Farm"), FIntPoint(4, 4));

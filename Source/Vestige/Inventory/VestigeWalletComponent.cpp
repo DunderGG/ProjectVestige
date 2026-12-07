@@ -62,8 +62,8 @@ bool UVestigeWalletComponent::AddMoney(int32 Amount, FGameplayTag Source)
 	const int64 Sum = static_cast<int64>(Money) + Amount;
 	if (Sum > VestigeWallet::MaxMoney)
 	{
-		VESTIGE_LOG(this, LogVestigeInventory, Warning, "Adding {Amount} to {Money} passes the limit of {Max}, so the rest is lost.", Amount,
-			Money, VestigeWallet::MaxMoney);
+		VESTIGE_LOG(this, LogVestigeInventory, Warning, "Adding {Amount} to {Money} passes the limit of {Max}, so the rest is lost.",
+			Amount, Money, VestigeWallet::MaxMoney);
 	}
 	Money = static_cast<int32>(FMath::Min<int64>(Sum, VestigeWallet::MaxMoney));
 	VESTIGE_LOG(this, LogVestigeInventory, Verbose, "Added {Amount}, so the wallet holds {Money}.", Amount, Money);
@@ -126,8 +126,8 @@ bool UVestigeWalletComponent::ReadSaveRecord(const FVestigeSaveRecord& Record, i
 	const int32 Restored = FMath::Clamp(Data.Money, 0, VestigeWallet::MaxMoney);
 	if (Restored != Data.Money)
 	{
-		VESTIGE_LOG(this, LogVestigeInventory, Warning, "The saved amount {Saved} is outside 0 to {Max}, so {Restored} is used.", Data.Money,
-			VestigeWallet::MaxMoney, Restored);
+		VESTIGE_LOG(this, LogVestigeInventory, Warning, "The saved amount {Saved} is outside 0 to {Max}, so {Restored} is used.",
+			Data.Money, VestigeWallet::MaxMoney, Restored);
 	}
 	const int32 OldMoney = Money;
 	Money = Restored;

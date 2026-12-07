@@ -37,13 +37,14 @@ namespace VestigeVoiceValidation
 		if (!FTextInspector::GetTableIdAndKey(Voice.Text, TableId, Key))
 		{
 			Context.AddError(FText::Format(
-				LOCTEXT("TextNotFromTable", "The Text of voice {0} isn't from a string table. Pick it with the string table picker."), Row));
+				LOCTEXT("TextNotFromTable", "The Text of voice {0} isn't from a string table. Pick it with the string table picker."),
+				Row));
 			return false;
 		}
 		if (SeenKeys.Contains(TPair<FName, FString>(TableId, Key)))
 		{
-			Context.AddError(FText::Format(LOCTEXT("KeyTwice", "Voice {0} voices {1}:{2}, which another voice of the set has already."), Row,
-				FText::FromName(TableId), FText::FromString(Key)));
+			Context.AddError(FText::Format(LOCTEXT("KeyTwice", "Voice {0} voices {1}:{2}, which another voice of the set has already."),
+				Row, FText::FromName(TableId), FText::FromString(Key)));
 			bValid = false;
 		}
 		SeenKeys.Add(TPair<FName, FString>(TableId, Key));

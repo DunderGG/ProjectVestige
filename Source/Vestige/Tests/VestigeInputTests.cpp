@@ -309,8 +309,10 @@ namespace VestigeInputTests
 		{
 			const AVestigePlayerController* Defaults = GetControllerDefaults();
 			ASSERT_THAT(IsNotNull(Defaults));
-			const UVestigeInputConfig* Config = ReadObjectProperty<UVestigeInputConfig>(Defaults, AVestigePlayerController::StaticClass(), TEXT("InputConfig"));
-			const UInputMappingContext* Context = ReadObjectProperty<UInputMappingContext>(Defaults, AVestigePlayerController::StaticClass(), TEXT("MenuMappingContext"));
+			const UVestigeInputConfig* Config =
+				ReadObjectProperty<UVestigeInputConfig>(Defaults, AVestigePlayerController::StaticClass(), TEXT("InputConfig"));
+			const UInputMappingContext* Context =
+				ReadObjectProperty<UInputMappingContext>(Defaults, AVestigePlayerController::StaticClass(), TEXT("MenuMappingContext"));
 			ASSERT_THAT(IsNotNull(Config));
 			ASSERT_THAT(IsNotNull(Context));
 			ASSERT_THAT(AreEqual(Config->GetPathName(), FString(TEXT("/Game/Vestige/Input/DA_InputConfig_Menu.DA_InputConfig_Menu"))));
@@ -356,8 +358,8 @@ namespace VestigeInputTests
 			const AVestigePlayerController* ControllerDefaults = GetControllerDefaults();
 			ASSERT_THAT(IsNotNull(Defaults));
 			ASSERT_THAT(IsNotNull(ControllerDefaults));
-			const UInputMappingContext* Menu =
-				ReadObjectProperty<UInputMappingContext>(ControllerDefaults, AVestigePlayerController::StaticClass(), TEXT("MenuMappingContext"));
+			const UInputMappingContext* Menu = ReadObjectProperty<UInputMappingContext>(
+				ControllerDefaults, AVestigePlayerController::StaticClass(), TEXT("MenuMappingContext"));
 			ASSERT_THAT(IsNotNull(Menu));
 
 			// The pawn's contexts and the menu's are all in force during play: a shared key would trigger both actions.

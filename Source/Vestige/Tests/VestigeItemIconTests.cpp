@@ -130,11 +130,12 @@ namespace VestigeItemIconTests
 			Loader.Keep({&Turnip, &Potato}, CountCalls());
 
 			// The same paths again, in another order and with a repeat: the call still pending is the only one, and still comes.
-			Loader.Keep({&Potato, &Turnip, &Potato}, FSimpleDelegate::CreateLambda(
-														 [this]()
-														 {
-															 ++OtherCalls;
-														 }));
+			Loader.Keep({&Potato, &Turnip, &Potato},
+				FSimpleDelegate::CreateLambda(
+					[this]()
+					{
+						++OtherCalls;
+					}));
 			ASSERT_THAT(IsTrue(Loader.IsLoading()));
 
 			TestCommandBuilder
@@ -184,11 +185,12 @@ namespace VestigeItemIconTests
 			Loader.Keep({&Turnip}, CountCalls());
 
 			// Other icons before the first request completed: only the new request calls back.
-			Loader.Keep({&Potato}, FSimpleDelegate::CreateLambda(
-									   [this]()
-									   {
-										   ++OtherCalls;
-									   }));
+			Loader.Keep({&Potato},
+				FSimpleDelegate::CreateLambda(
+					[this]()
+					{
+						++OtherCalls;
+					}));
 
 			TestCommandBuilder
 				.Until(

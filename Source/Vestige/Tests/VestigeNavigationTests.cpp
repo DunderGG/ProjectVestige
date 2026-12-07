@@ -56,7 +56,8 @@ namespace VestigeNavigationTests
 			ASSERT_THAT(IsTrue(Config->GetNavigationDirectionFromKey(MakeKeyEvent(EKeys::Gamepad_DPad_Down)) == EUINavigation::Down));
 			ASSERT_THAT(IsTrue(Config->GetNavigationActionFromKey(MakeKeyEvent(EKeys::Enter)) == EUINavigationAction::Accept));
 			ASSERT_THAT(IsTrue(Config->GetNavigationActionFromKey(MakeKeyEvent(EKeys::SpaceBar)) == EUINavigationAction::Accept));
-			ASSERT_THAT(IsTrue(Config->GetNavigationActionFromKey(MakeKeyEvent(EKeys::Virtual_Gamepad_Accept.GetVirtualKey())) == EUINavigationAction::Accept));
+			ASSERT_THAT(IsTrue(Config->GetNavigationActionFromKey(MakeKeyEvent(EKeys::Virtual_Gamepad_Accept.GetVirtualKey()))
+				== EUINavigationAction::Accept));
 		}
 
 		TEST_METHOD(ScreenKeysAreNotNavigationKeys)

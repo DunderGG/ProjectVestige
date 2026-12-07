@@ -764,12 +764,11 @@ namespace VestigeSettingsInputTests
 		TEST_METHOD(EnterOnKeepKeeps)
 		{
 			ExpectKeyToApply(EKeys::F);
-			TestCommandBuilder
-				.Then(
-					[]()
-					{
-						SendKeyDown(EKeys::Enter);
-					});
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKeyDown(EKeys::Enter);
+				});
 			WaitFrames();
 			TestCommandBuilder
 				.Then(

@@ -899,8 +899,9 @@ namespace VestigeHudWidgetTests
 		TEST_METHOD(TheStatusLineIsTheDateAndTheClock)
 		{
 			// The item in hand and the bag are the hotbar row's now: the status line holds the date and the clock only.
-			ASSERT_THAT(AreEqual(AVestigeHUD::FormatStatusLine(LOCTEXT("TestDate", "Spring, Day 3"), LOCTEXT("TestClock", "06:40")).ToString(),
-				FString(TEXT("Spring, Day 3   06:40"))));
+			ASSERT_THAT(
+				AreEqual(AVestigeHUD::FormatStatusLine(LOCTEXT("TestDate", "Spring, Day 3"), LOCTEXT("TestClock", "06:40")).ToString(),
+					FString(TEXT("Spring, Day 3   06:40"))));
 		}
 
 		TEST_METHOD(TheHudWidgetHasTheHotbar)

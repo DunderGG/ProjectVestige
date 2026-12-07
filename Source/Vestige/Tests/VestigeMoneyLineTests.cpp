@@ -280,9 +280,10 @@ namespace VestigeMoneyLineTests
 			ASSERT_THAT(AreEqual(UVestigeMoneyWidget::FormatMoney(0).ToString(), FString(TEXT("Coins 0"))));
 			// The number is written as the current culture writes it ("1,500" in English, "1 500" in Swedish), so the test
 			// doesn't hard-code a culture.
-			ASSERT_THAT(AreEqual(UVestigeMoneyWidget::FormatMoney(1500).ToString(), FString(TEXT("Coins ")) + FText::AsNumber(1500).ToString()));
 			ASSERT_THAT(
-				AreEqual(UVestigeMoneyWidget::FormatMoney(1234567).ToString(), FString(TEXT("Coins ")) + FText::AsNumber(1234567).ToString()));
+				AreEqual(UVestigeMoneyWidget::FormatMoney(1500).ToString(), FString(TEXT("Coins ")) + FText::AsNumber(1500).ToString()));
+			ASSERT_THAT(AreEqual(
+				UVestigeMoneyWidget::FormatMoney(1234567).ToString(), FString(TEXT("Coins ")) + FText::AsNumber(1234567).ToString()));
 		}
 
 		// ---- The assets ----
@@ -327,7 +328,8 @@ namespace VestigeMoneyLineTests
 		{
 			const UClass* MoneyClass = LoadClass<UVestigeMoneyWidget>(nullptr, MoneyWidgetPath);
 			ASSERT_THAT(IsNotNull(MoneyClass));
-			const FObjectProperty* SoundProperty = FindFProperty<FObjectProperty>(UVestigeMoneyWidget::StaticClass(), TEXT("CountTickSound"));
+			const FObjectProperty* SoundProperty =
+				FindFProperty<FObjectProperty>(UVestigeMoneyWidget::StaticClass(), TEXT("CountTickSound"));
 			ASSERT_THAT(IsNotNull(SoundProperty));
 
 			const USoundBase* Sound = Cast<USoundBase>(SoundProperty->GetObjectPropertyValue_InContainer(MoneyClass->GetDefaultObject()));
@@ -360,11 +362,13 @@ namespace VestigeMoneyLineTests
 			ASSERT_THAT(IsNotNull(HudLine));
 			const UClass* MoneyClass = LoadClass<UVestigeMoneyWidget>(nullptr, MoneyWidgetPath);
 			ASSERT_THAT(IsNotNull(MoneyClass));
-			const FObjectProperty* SoundProperty = FindFProperty<FObjectProperty>(UVestigeMoneyWidget::StaticClass(), TEXT("CountTickSound"));
+			const FObjectProperty* SoundProperty =
+				FindFProperty<FObjectProperty>(UVestigeMoneyWidget::StaticClass(), TEXT("CountTickSound"));
 			ASSERT_THAT(IsNotNull(SoundProperty));
 
 			const USoundBase* Sound = Cast<USoundBase>(SoundProperty->GetObjectPropertyValue_InContainer(HudLine));
-			const USoundBase* DefaultSound = Cast<USoundBase>(SoundProperty->GetObjectPropertyValue_InContainer(MoneyClass->GetDefaultObject()));
+			const USoundBase* DefaultSound =
+				Cast<USoundBase>(SoundProperty->GetObjectPropertyValue_InContainer(MoneyClass->GetDefaultObject()));
 
 			ASSERT_THAT(IsNotNull(Sound));
 			ASSERT_THAT(IsFalse(Sound->IsLooping()));
@@ -374,7 +378,8 @@ namespace VestigeMoneyLineTests
 
 		TEST_METHOD(TheMoneyLineDoesNotTick)
 		{
-			const UWidgetBlueprintGeneratedClass* MoneyClass = Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, MoneyWidgetPath));
+			const UWidgetBlueprintGeneratedClass* MoneyClass =
+				Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, MoneyWidgetPath));
 			ASSERT_THAT(IsNotNull(MoneyClass));
 
 			ASSERT_THAT(IsFalse(MoneyClass->ClassRequiresNativeTick()));

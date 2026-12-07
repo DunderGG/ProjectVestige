@@ -61,9 +61,10 @@ EDataValidationResult UVestigeFeedbackResponses::IsDataValid(FDataValidationCont
 		}
 		if (Row.Value.Sound && Row.Value.Sound->IsLooping())
 		{
-			Context.AddError(FText::Format(
-				LOCTEXT("LoopingSound", "The row for '{0}' plays '{1}', which loops. A feedback sound can't be stopped, so it must not loop."),
-				FText::FromName(Row.Key.GetTagName()), FText::FromString(GetNameSafe(Row.Value.Sound))));
+			Context.AddError(
+				FText::Format(LOCTEXT("LoopingSound",
+								  "The row for '{0}' plays '{1}', which loops. A feedback sound can't be stopped, so it must not loop."),
+					FText::FromName(Row.Key.GetTagName()), FText::FromString(GetNameSafe(Row.Value.Sound))));
 			Result = EDataValidationResult::Invalid;
 		}
 	}

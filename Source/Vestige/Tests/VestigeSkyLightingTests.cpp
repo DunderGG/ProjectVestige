@@ -188,7 +188,8 @@ namespace VestigeSkyLightingTests
 		/** The expected warning of a sky dome with no additive star material, which every test world has. */
 		void ExpectNoSkyMaterialWarning(int32 Count = 1)
 		{
-			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, Count);
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, Count);
 		}
 
 		/** The stars' strength Sky shows at Hour on the clock, after a frame that follows the clock. */
@@ -643,7 +644,8 @@ namespace VestigeSkyLightingTests
 		TEST_METHOD(WithoutAnAtmosphereTheSunHidesAtTheHandOver)
 		{
 			ExpectNoSkyMaterialWarning();
-			TestRunner->AddExpectedMessagePlain(TEXT("can't set through an atmosphere"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("can't set through an atmosphere"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			ADirectionalLight& Sun = SpawnAtmosphereSun();
 			AVestigeSkyLighting& Sky = Spawner.SpawnActor<AVestigeSkyLighting>();
 			Sky.DispatchBeginPlay();
@@ -741,10 +743,7 @@ namespace VestigeSkyLightingTests
 
 		static constexpr const TCHAR* NightSkyPath = TEXT("/Game/Vestige/Materials/MI_NightSky.MI_NightSky");
 
-		BEFORE_EACH()
-		{
-			Spawner.InitializeGameSubsystems();
-		}
+		BEFORE_EACH() { Spawner.InitializeGameSubsystems(); }
 
 		/** A sky lighting actor, begun, whose dome has no material set. */
 		UVestigeSkyDomeComponent& SpawnDome()
@@ -758,7 +757,8 @@ namespace VestigeSkyLightingTests
 
 		TEST_METHOD(StaysHiddenWithoutAStarMaterial)
 		{
-			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			UVestigeSkyDomeComponent& Dome = SpawnDome();
 			Dome.SetStarFade(1.f);
 
@@ -775,7 +775,8 @@ namespace VestigeSkyLightingTests
 
 		TEST_METHOD(TheStarFadeIsClamped)
 		{
-			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			UVestigeSkyDomeComponent& Dome = SpawnDome();
 			ASSERT_THAT(IsTrue(0.f == Dome.GetStarFade()));
 
@@ -789,7 +790,8 @@ namespace VestigeSkyLightingTests
 
 		TEST_METHOD(TheNightSkyMaterialAddsStarsBehindTheClouds)
 		{
-			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			UMaterialInterface* NightSky = LoadObject<UMaterialInterface>(nullptr, NightSkyPath);
 			ASSERT_THAT(IsNotNull(NightSky));
 			const UMaterial* Base = NightSky->GetMaterial();
@@ -821,7 +823,8 @@ namespace VestigeSkyLightingTests
 
 		TEST_METHOD(ShowsOnlyWhileTheStarsAreOut)
 		{
-			TestRunner->AddExpectedMessagePlain(TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("isn't an additive star material"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 			UMaterialInterface* NightSky = LoadObject<UMaterialInterface>(nullptr, NightSkyPath);
 			ASSERT_THAT(IsNotNull(NightSky));
 			UVestigeSkyDomeComponent& Dome = SpawnDome();

@@ -651,8 +651,9 @@ namespace VestigeSettingsScreenTests
 				FString::Printf(TEXT("D-pad Change   %s Apply   %s Close"), *X.ToString(), *B.ToString())));
 			const FText Enter = VestigeKeyHints::GetKeyName(EKeys::Enter);
 			const FText A = VestigeKeyHints::GetKeyName(EKeys::Gamepad_FaceButton_Bottom);
-			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(Keyboard, EVestigeSettingsHint::Confirming, {Escape, B, F, Enter}).ToString(),
-				FString::Printf(TEXT("%s Keep   %s Revert"), *Enter.ToString(), *Escape.ToString())));
+			ASSERT_THAT(
+				AreEqual(UVestigeSettingsWidget::FormatHint(Keyboard, EVestigeSettingsHint::Confirming, {Escape, B, F, Enter}).ToString(),
+					FString::Printf(TEXT("%s Keep   %s Revert"), *Enter.ToString(), *Escape.ToString())));
 			ASSERT_THAT(AreEqual(UVestigeSettingsWidget::FormatHint(Pad, EVestigeSettingsHint::Confirming, {Escape, B, F, A}).ToString(),
 				FString::Printf(TEXT("%s Keep   %s Revert"), *A.ToString(), *B.ToString())));
 

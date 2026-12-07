@@ -89,7 +89,9 @@ namespace VestigeBagInputTests
 		for (int32 Index = 0; Index < Buttons.Num(); ++Index)
 		{
 			const TSharedPtr<SWidget> Widget = Buttons[Index] ? Buttons[Index]->GetCachedWidget() : nullptr;
-			if (Widget && (FSlateApplication::Get().GetUserFocusedWidget(UserIndex) == Widget || FSlateApplication::Get().HasUserFocusedDescendants(Widget.ToSharedRef(), UserIndex)))
+			if (Widget
+				&& (FSlateApplication::Get().GetUserFocusedWidget(UserIndex) == Widget
+					|| FSlateApplication::Get().HasUserFocusedDescendants(Widget.ToSharedRef(), UserIndex)))
 			{
 				return Index;
 			}
@@ -136,7 +138,8 @@ namespace VestigeBagInputTests
 		void OpenTheBagWithAFocusedSlot()
 		{
 			TestCommandBuilder
-				.Until(TEXT("the farmer is in the game"),
+				.Until(
+					TEXT("the farmer is in the game"),
 					[]()
 					{
 						return FindFarmer() != nullptr;
@@ -150,7 +153,8 @@ namespace VestigeBagInputTests
 							Open->DeactivateWidget();
 						}
 					})
-				.Until(TEXT("the bag is closed"),
+				.Until(
+					TEXT("the bag is closed"),
 					[]()
 					{
 						return !IsBagOpen();
@@ -161,23 +165,29 @@ namespace VestigeBagInputTests
 					{
 						FindFarmer()->RequestBag();
 					})
-				.Until(TEXT("the bag is open"),
+				.Until(
+					TEXT("the bag is open"),
 					[]()
 					{
 						return IsBagOpen();
 					},
 					SetupTimeout)
-				.Until(TEXT("the bag's keys are mapped"),
+				.Until(
+					TEXT("the bag's keys are mapped"),
 					[]()
 					{
 						const ULocalPlayer* LocalPlayer = FindController()->GetLocalPlayer();
-						const UEnhancedInputLocalPlayerSubsystem* Input = LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
-						const FObjectProperty* Property = FindFProperty<FObjectProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMapping"));
-						const UInputMappingContext* Mapping = Property ? Cast<UInputMappingContext>(Property->GetObjectPropertyValue_InContainer(FindBag())) : nullptr;
+						const UEnhancedInputLocalPlayerSubsystem* Input =
+							LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+						const FObjectProperty* Property =
+							FindFProperty<FObjectProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMapping"));
+						const UInputMappingContext* Mapping =
+							Property ? Cast<UInputMappingContext>(Property->GetObjectPropertyValue_InContainer(FindBag())) : nullptr;
 						return Input && Mapping && Input->HasMappingContext(Mapping);
 					},
 					SetupTimeout)
-				.Until(TEXT("Common UI put the focus on a slot"),
+				.Until(
+					TEXT("Common UI put the focus on a slot"),
 					[]()
 					{
 						return FindFocusedSlot() != INDEX_NONE;
@@ -201,7 +211,8 @@ namespace VestigeBagInputTests
 					{
 						SendKey(Key);
 					})
-				.Until(TEXT("the key closed the bag"),
+				.Until(
+					TEXT("the key closed the bag"),
 					[]()
 					{
 						return !IsBagOpen();
@@ -241,7 +252,8 @@ namespace VestigeBagInputTests
 						StartSlot = 0;
 						SendKey(EKeys::Right);
 					})
-				.Until(TEXT("the focus moved to another slot"),
+				.Until(
+					TEXT("the focus moved to another slot"),
 					[this]()
 					{
 						const int32 Slot = FindFocusedSlot();

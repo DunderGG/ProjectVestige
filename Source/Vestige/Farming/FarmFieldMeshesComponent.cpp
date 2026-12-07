@@ -21,8 +21,7 @@ namespace FarmFieldMeshes
 	 */
 	TArray<float, TFixedAllocator<FarmTileLooks::NumCustomDataFloats>> ToCustomData(const FFarmTilePartLook& Look)
 	{
-		return {Look.Color.R, Look.Color.G, Look.Color.B, Look.Water, Look.Contamination, Look.RipeGlow,
-		        Look.MutatedGlow};
+		return {Look.Color.R, Look.Color.G, Look.Color.B, Look.Water, Look.Contamination, Look.RipeGlow, Look.MutatedGlow};
 	}
 }
 

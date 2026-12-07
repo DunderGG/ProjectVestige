@@ -322,7 +322,8 @@ namespace VestigeDialogueBoxTests
 		TEST_METHOD(TheBoxContextOutranksThePawns)
 		{
 			// Read by reflection: the priority is a protected setting of Common UI's activatable widget.
-			const FIntProperty* BoxPriority = FindFProperty<FIntProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMappingPriority"));
+			const FIntProperty* BoxPriority =
+				FindFProperty<FIntProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMappingPriority"));
 			ASSERT_THAT(IsNotNull(BoxPriority));
 			const int32 Priority = BoxPriority->GetPropertyValue_InContainer(Box->GetClass()->GetDefaultObject());
 			ASSERT_THAT(IsTrue(Priority == VestigeUI::ScreenInputMappingPriority));

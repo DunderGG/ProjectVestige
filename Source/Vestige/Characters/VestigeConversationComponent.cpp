@@ -341,8 +341,8 @@ const UVestigeDialogueData* UVestigeConversationComponent::ChooseDialogue(
 	for (const UVestigeContentData* Content : All)
 	{
 		const UVestigeDialogueData* Candidate = Cast<UVestigeDialogueData>(Content);
-		if (!Candidate || Candidate->GetDelivery() != Delivery || Candidate->GetSpeaker() != SpeakerId ||
-			!Candidate->AreConditionsMet(Context))
+		if (!Candidate || Candidate->GetDelivery() != Delivery || Candidate->GetSpeaker() != SpeakerId
+			|| !Candidate->AreConditionsMet(Context))
 		{
 			continue;
 		}

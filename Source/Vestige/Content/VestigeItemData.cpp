@@ -42,7 +42,8 @@ EDataValidationResult UVestigeItemData::IsDataValid(FDataValidationContext& Cont
 	if (Icon.IsNull())
 	{
 		// Valid: the slot shows the item's name instead. A warning, so a mod's item without art is still allowed.
-		Context.AddWarning(LOCTEXT("NoIcon", "Icon is empty, so the item's slot shows its name. Set a 128 by 128 texture from Content/Vestige/UI/Icons."));
+		Context.AddWarning(
+			LOCTEXT("NoIcon", "Icon is empty, so the item's slot shows its name. Set a 128 by 128 texture from Content/Vestige/UI/Icons."));
 	}
 
 	TSet<const UClass*> FragmentClasses;

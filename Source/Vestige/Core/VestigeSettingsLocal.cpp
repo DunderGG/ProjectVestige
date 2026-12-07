@@ -120,7 +120,8 @@ void UVestigeSettingsLocal::ApplyDisplay(EWindowMode::Type Mode, FIntPoint Resol
 	SetFullscreenMode(Mode);
 	SetScreenResolution(Chosen);
 	ApplyDisplayNow();
-	VESTIGE_LOG(this, LogVestigeSettings, Log, "Applied {Mode} at {Width} x {Height}; waiting for a keep.", GetModeName(Mode), Chosen.X, Chosen.Y);
+	VESTIGE_LOG(
+		this, LogVestigeSettings, Log, "Applied {Mode} at {Width} x {Height}; waiting for a keep.", GetModeName(Mode), Chosen.X, Chosen.Y);
 }
 
 void UVestigeSettingsLocal::KeepDisplay()

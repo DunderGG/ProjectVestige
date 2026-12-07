@@ -395,7 +395,11 @@ namespace VestigeCheatManagerTests
 			AVestigePlayerCharacter* Farmer = nullptr;
 			UVestigeCheatManager* Cheats = SpawnCheatsWithFarmer(PlayerState, Farmer);
 			int32 Requests = 0;
-			Farmer->OnBagRequested.AddLambda([&Requests]() { ++Requests; });
+			Farmer->OnBagRequested.AddLambda(
+				[&Requests]()
+				{
+					++Requests;
+				});
 
 			Cheats->OpenBag();
 

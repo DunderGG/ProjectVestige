@@ -483,8 +483,9 @@ namespace FarmFieldMeshesTests
 
 		static float MutatedGlowOf(const TArray<float>& CustomData)
 		{
-			return CustomData.IsValidIndex(FarmTileLooks::MutatedGlowCustomDataIndex) ? CustomData[FarmTileLooks::MutatedGlowCustomDataIndex]
-																					  : -1.f;
+			return CustomData.IsValidIndex(FarmTileLooks::MutatedGlowCustomDataIndex)
+				? CustomData[FarmTileLooks::MutatedGlowCustomDataIndex]
+				: -1.f;
 		}
 
 		/** Restores a ripe, mutated crop of the test crop at Coordinates, as a save would. */
@@ -561,18 +562,21 @@ namespace FarmFieldMeshesTests
 		{
 			UClass* GridClass = LoadClass<AFarmGrid>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_FarmGrid.BP_FarmGrid_C"));
 			ASSERT_THAT(IsNotNull(GridClass));
-			const UMaterialInstance* Mutated = Cast<UMaterialInstance>(GetDefault<AFarmGrid>(GridClass)->GetMeshes()->GetLookSettings().MutatedCropMaterial);
+			const UMaterialInstance* Mutated =
+				Cast<UMaterialInstance>(GetDefault<AFarmGrid>(GridClass)->GetMeshes()->GetLookSettings().MutatedCropMaterial);
 			if (!Mutated)
 			{
 				return; // No mutated material yet; the test below reports that.
 			}
 			for (const FVectorParameterValue& Parameter : Mutated->VectorParameterValues)
 			{
-				ASSERT_THAT(IsFalse(Parameter.ParameterInfo.Name.ToString().Contains(TEXT("Glow")), *Parameter.ParameterInfo.Name.ToString()));
+				ASSERT_THAT(
+					IsFalse(Parameter.ParameterInfo.Name.ToString().Contains(TEXT("Glow")), *Parameter.ParameterInfo.Name.ToString()));
 			}
 			for (const FScalarParameterValue& Parameter : Mutated->ScalarParameterValues)
 			{
-				ASSERT_THAT(IsFalse(Parameter.ParameterInfo.Name.ToString().Contains(TEXT("Glow")), *Parameter.ParameterInfo.Name.ToString()));
+				ASSERT_THAT(
+					IsFalse(Parameter.ParameterInfo.Name.ToString().Contains(TEXT("Glow")), *Parameter.ParameterInfo.Name.ToString()));
 			}
 		}
 
