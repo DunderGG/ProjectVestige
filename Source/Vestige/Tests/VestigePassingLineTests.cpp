@@ -622,13 +622,13 @@ namespace VestigePassingLineTests
 			SetUpHob(FarPlace);
 			Reach(VestigeGameplayTags::Milestone_Farm_Harvested);
 
-			Earshot->TrySay();
+			Earshot->SayToPlayerInEarshot();
 
 			ASSERT_THAT(IsFalse(Talk->IsSayingPassingLine()));
 			ASSERT_THAT(IsTrue(Started == 0));
 			// Nothing was used up: the line is still due when the farmer comes closer.
 			Farmer->SetActorLocation(NearPlace);
-			Earshot->TrySay();
+			Earshot->SayToPlayerInEarshot();
 			ASSERT_THAT(IsTrue(PassingKey() == TEXT("Hob.Passing.Harvest")));
 		}
 
@@ -656,7 +656,7 @@ namespace VestigePassingLineTests
 
 			Reach(VestigeGameplayTags::Milestone_Farm_Harvested);
 
-			// Not at once: the try waits for the tick, so two milestones of one action can be told apart.
+			// Not at once: the say waits for the tick, so two milestones of one action can be told apart.
 			ASSERT_THAT(IsFalse(Talk->IsSayingPassingLine()));
 			TickTimers(0.01f);
 			ASSERT_THAT(IsTrue(PassingKey() == TEXT("Hob.Passing.Harvest")));
@@ -679,13 +679,13 @@ namespace VestigePassingLineTests
 		{
 			SetUpHob(NearPlace);
 			const double Quiet = UVestigeDialogueSettings::Get().GetPassingQuietAfterTalkSeconds();
-			// The late line is due by the hour and no milestone, so no try waits for the tick and only the quiet's timer can say it.
+			// The late line is due by the hour and no milestone, so no say waits for the tick and only the quiet's timer can say it.
 			SetClock(2, 25.f);
 			ASSERT_THAT(IsTrue(Talk->StartConversation(*HobBody, *Hob)));
 			Talk->EndConversation();
 
-			// Refused for the quiet: nothing is said, and one try is kept for when it is over.
-			Earshot->TrySay();
+			// Refused for the quiet: nothing is said, and one say is kept for when it is over.
+			Earshot->SayToPlayerInEarshot();
 			ASSERT_THAT(IsFalse(Talk->IsSayingPassingLine()));
 			ASSERT_THAT(IsTrue(Talk->GetPassingQuietSecondsLeft() > 0.0));
 
@@ -715,7 +715,7 @@ namespace VestigePassingLineTests
 			Reach(VestigeGameplayTags::Milestone_Farm_Harvested);
 			ASSERT_THAT(IsNull(HobController->GetFocusActor()));
 
-			Earshot->TrySay();
+			Earshot->SayToPlayerInEarshot();
 
 			ASSERT_THAT(IsTrue(Talk->IsSayingPassingLine()));
 			ASSERT_THAT(IsTrue(HobController->GetFocusActor() == Farmer));
@@ -732,7 +732,7 @@ namespace VestigePassingLineTests
 		{
 			SetUpHob(FVector(0.f, 500.f, 0.f), true);
 			Reach(VestigeGameplayTags::Milestone_Farm_Harvested);
-			Earshot->TrySay();
+			Earshot->SayToPlayerInEarshot();
 			ASSERT_THAT(IsTrue(Talk->IsSayingPassingLine()));
 
 			// The farmer talks to him: the line ends, and the talk's turning (not the line's end) has him.
@@ -759,7 +759,7 @@ namespace VestigePassingLineTests
 			TestRunner->AddExpectedMessagePlain(TEXT("isn't a character body"), ELogVerbosity::Error);
 
 			Plain.DispatchBeginPlay();
-			Component->TrySay();
+			Component->SayToPlayerInEarshot();
 
 			ASSERT_THAT(IsFalse(Component->GetGenerateOverlapEvents()));
 			ASSERT_THAT(IsFalse(Talk->IsSayingPassingLine()));

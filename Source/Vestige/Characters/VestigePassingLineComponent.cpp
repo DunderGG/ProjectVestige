@@ -44,7 +44,7 @@ void UVestigePassingLineComponent::BeginPlay()
 	OnComponentBeginOverlap.AddDynamic(this, &UVestigePassingLineComponent::SayToArrivingPlayer);
 	if (UVestigeMilestoneSubsystem* MilestoneSubsystem = UVestigeMilestoneSubsystem::Get(GetWorld()))
 	{
-		MilestoneSubsystem->OnMilestoneReached.AddUObject(this, &UVestigePassingLineComponent::ScheduleTry);
+		MilestoneSubsystem->OnMilestoneReached.AddUObject(this, &UVestigePassingLineComponent::ScheduleSay);
 		MilestoneSource = MilestoneSubsystem;
 	}
 	if (UVestigeClockSubsystem* ClockSubsystem = UVestigeClockSubsystem::Get(GetWorld()))
@@ -52,7 +52,7 @@ void UVestigePassingLineComponent::BeginPlay()
 		ClockSubsystem->OnHourStarted.AddWeakLambda(this,
 			[this](int32 /* Hour */)
 			{
-				TrySay();
+				SayToPlayerInEarshot();
 			});
 		ClockSource = ClockSubsystem;
 	}
@@ -80,11 +80,11 @@ void UVestigePassingLineComponent::EndPlay(const EEndPlayReason::Type EndPlayRea
 	{
 		World->GetTimerManager().ClearTimer(QuietTimer);
 	}
-	bTryScheduled = false;
+	bSayScheduled = false;
 	Super::EndPlay(EndPlayReason);
 }
 
-void UVestigePassingLineComponent::TrySay()
+void UVestigePassingLineComponent::SayToPlayerInEarshot()
 {
 	AVestigeNpcCharacter* Body = Cast<AVestigeNpcCharacter>(GetOwner());
 	const UWorld* World = GetWorld();
@@ -115,11 +115,12 @@ void UVestigePassingLineComponent::TrySay()
 		return;
 	}
 
-	// Refused for the quiet after a talk: tries once more when it is over, if the player is still in earshot then.
+	// Refused for the quiet after a talk: asks again when it is over, if the player is still in earshot then.
 	const double QuietLeft = Conversation->GetPassingQuietSecondsLeft();
 	if (QuietLeft > 0.0)
 	{
-		World->GetTimerManager().SetTimer(QuietTimer, this, &UVestigePassingLineComponent::TrySay, static_cast<float>(QuietLeft));
+		World->GetTimerManager().SetTimer(
+			QuietTimer, this, &UVestigePassingLineComponent::SayToPlayerInEarshot, static_cast<float>(QuietLeft));
 	}
 }
 
@@ -129,24 +130,24 @@ void UVestigePassingLineComponent::SayToArrivingPlayer(UPrimitiveComponent* Over
 	const APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	if (OtherActor && PlayerController && OtherActor == PlayerController->GetPawn())
 	{
-		TrySay();
+		SayToPlayerInEarshot();
 	}
 }
 
-void UVestigePassingLineComponent::ScheduleTry(const FGameplayTag& Milestone)
+void UVestigePassingLineComponent::ScheduleSay(const FGameplayTag& Milestone)
 {
-	if (bTryScheduled || !GetWorld())
+	if (bSayScheduled || !GetWorld())
 	{
 		return;
 	}
-	bTryScheduled = true;
-	GetWorld()->GetTimerManager().SetTimerForNextTick(this, &UVestigePassingLineComponent::RunScheduledTry);
+	bSayScheduled = true;
+	GetWorld()->GetTimerManager().SetTimerForNextTick(this, &UVestigePassingLineComponent::RunScheduledSay);
 }
 
-void UVestigePassingLineComponent::RunScheduledTry()
+void UVestigePassingLineComponent::RunScheduledSay()
 {
-	bTryScheduled = false;
-	TrySay();
+	bSayScheduled = false;
+	SayToPlayerInEarshot();
 }
 
 void UVestigePassingLineComponent::TurnHome()

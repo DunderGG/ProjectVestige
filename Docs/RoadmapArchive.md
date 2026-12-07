@@ -131,6 +131,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
    - The Unreal build and Vestige suite continue to run locally.
 - [x] Wrap `AVestigeSkyLighting::SetWorldParametersForTests` (`Source/Vestige/Time/VestigeSkyLighting.h`) in `#if WITH_DEV_AUTOMATION_TESTS`: every other `*ForTests` helper in `Source/Vestige/` is guarded so it stays out of Shipping builds (found in codebase review, 2026-12-05)
 - [x] Turn off shadow casting on `HeldTool` (`HeldTool->SetCastShadow(false)`) in `AVestigePlayerCharacter`'s constructor (`Source/Vestige/Player/VestigePlayerCharacter.cpp`), matching the rule for small cosmetic meshes ([CodingGuidelines.md, section 12.5](CodingGuidelines.md#125-components-and-rendering-from-code); found in codebase review, 2026-12-05)
+- [x] Rename `UVestigePassingLineComponent::TrySay`, `ScheduleTry` and `RunScheduledTry` without the `Try` prefix ([CodingGuidelines.md, section 2.3](CodingGuidelines.md#23-case-and-wording)), in a small commit of its own (code review of the handler rename, 2026-12-02)
 
 ### Voice acting review
 

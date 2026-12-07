@@ -37,7 +37,7 @@ public:
 	UVestigePassingLineComponent();
 
 	/** Asks for a line now, from the player in earshot. Public so a test needs no event. Also called by the clock's OnHourStarted. */
-	void TrySay();
+	void SayToPlayerInEarshot();
 
 protected:
 	/** Listens for the events that make a line due. Logs an error and listens to nothing when the owner isn't a character body. */
@@ -52,11 +52,11 @@ private:
 	void SayToArrivingPlayer(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp,
 		int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
-	/** Tries on the next tick, once however many are asked in the frame. Bound to the milestone subsystem's OnMilestoneReached. */
-	void ScheduleTry(const FGameplayTag& Milestone);
+	/** Says on the next tick, once however many are asked in the frame. Bound to the milestone subsystem's OnMilestoneReached. */
+	void ScheduleSay(const FGameplayTag& Milestone);
 
-	/** Runs the scheduled try. */
-	void RunScheduledTry();
+	/** Runs the scheduled say. */
+	void RunScheduledSay();
 
 	/** Turns the body back to its place when the line it said has ended and no talk has it. Bound to OnPassingLineEnded. */
 	void TurnHome();
@@ -67,9 +67,9 @@ private:
 	/** The component whose line end is listened to, so EndPlay unbinds from the same one. */
 	TWeakObjectPtr<UVestigeConversationComponent> ListenedConversation;
 
-	/** The one-shot try for the end of the quiet after a talk. */
+	/** The one-shot say for the end of the quiet after a talk. */
 	FTimerHandle QuietTimer;
 
-	/** Whether a try is waiting for the next tick. */
-	bool bTryScheduled = false;
+	/** Whether a say is waiting for the next tick. */
+	bool bSayScheduled = false;
 };

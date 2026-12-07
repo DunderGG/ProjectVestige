@@ -55,7 +55,6 @@ All its items are done and listed in [RoadmapArchive.md](RoadmapArchive.md#2-mil
 
 Work outside the milestones' features: the tools, the tests and the rules.
 
-- [ ] Rename `UVestigePassingLineComponent::TrySay`, `ScheduleTry` and `RunScheduledTry` without the `Try` prefix ([CodingGuidelines.md, section 2.3](CodingGuidelines.md#23-case-and-wording)), in a small commit of its own (code review of the handler rename, 2026-12-02)
 - [ ] Record the shop cues and the harvest sound in an off-screen game and compare them with their WAVs, as the payout tick was ([14-Audio.md](Systems/14-Audio.md)): a short, bright one-shot can lose its ring to the project's codec; move one to PCM only where the recording shows the codec's error (found while fixing the payout tick, 2026-11-30)
 - [ ] Move the helper functions the set-up scripts copy across `EditorScripts/` into shared modules in `EditorScripts/`, as the art scripts share `Art/Blender/vestige_art/` (code review of the farm action sounds, 2026-11-29; expanded in codebase review, 2026-12-05):
    - Audio helpers (`import_wave`, `set_up_wave`, sound-class and loading-behaviour setup, saving only what differs) are copied across `SetUpAudio.py`, `SetUpShopPurchaseAudio.py`, `SetUpFarmActionAudio.py`, `SetUpDaytimeAmbience.py`, `SetUpFarmMusic.py`, `SetUpVoices.py` and `SetUpMoneyLine.py`
