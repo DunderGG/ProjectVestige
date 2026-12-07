@@ -65,8 +65,10 @@ public:
 	/** The material parameter collection (MPC_World) that gets NightFade, or nullptr if none is set. */
 	const UMaterialParameterCollection* GetWorldParameters() const { return WorldParameters; }
 
+#if WITH_DEV_AUTOMATION_TESTS
 	/** Sets the collection for a test, which has no placed actor to set it on. Call before the actor begins play. */
 	void SetWorldParametersForTests(UMaterialParameterCollection* InWorldParameters) { WorldParameters = InWorldParameters; }
+#endif
 
 protected:
 	virtual void BeginPlay() override;

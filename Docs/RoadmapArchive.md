@@ -129,6 +129,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
    - Changed C++ lines checked against the pull request base or the push's previous tip with clang-format 22.1.3. Epic's template is excluded under the existing formatting guidelines.
    - Git LFS pointer coverage follows committed attributes and checks the tip and pushed or proposed commits.
    - The Unreal build and Vestige suite continue to run locally.
+- [x] Wrap `AVestigeSkyLighting::SetWorldParametersForTests` (`Source/Vestige/Time/VestigeSkyLighting.h`) in `#if WITH_DEV_AUTOMATION_TESTS`: every other `*ForTests` helper in `Source/Vestige/` is guarded so it stays out of Shipping builds (found in codebase review, 2026-12-05)
 
 ### Voice acting review
 
