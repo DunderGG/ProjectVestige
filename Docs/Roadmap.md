@@ -275,6 +275,7 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 ### The farmer
 
 - [ ] A player character more appealing than the Unreal template's mannequin, in the game's style (@DunderGG, 2026-11-25): a concept with the game designer, then a rigged mesh by the artist and its animations (idle, walk, run, jump, tool uses). A large job, so it comes after the slice play-test. A cheap stopgap before then, if screenshots need it: a restyle of the mannequin (our materials and colours, a hat or overalls as attached meshes) that keeps its skeleton and animations
+- [ ] Character creation between New game and the first morning: the player's name and look (skin, hairstyle, hair and eye colour, outfit with tints, presets), as content mods can extend and saved with the game. Proposal in [CharacterCreation.md](CharacterCreation.md), revised 2026-12-07; it needs the character above, the title screen ([4.7](#47-starting-and-testing-the-slice)) and the full design flow before any code. `Art/Blender/make_sleeper.py`, committed with the first draft, gets its art review then
 
 ### Seasons and weather
 
@@ -404,6 +405,7 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 - [ ] Final names for the game, the world, the town, the coin, the caretaker and the robot makers
 - [ ] A lawyer's check of the licensing setup
 - [ ] Packaged builds and store pages
+   - An on-screen keyboard for typing on a handheld PC (the player's name in [character creation](CharacterCreation.md#14-screen-and-controls)): Unreal's own does nothing on Windows, so it is the store's, through its SDK, a new dependency for @DunderGG's yes
 - [ ] Add a release engineer agent (`vestige-release`) before the first public build: it packages and checks builds (cook warnings, Shipping-only problems, save compatibility, the licensing files that must ship with the build) and keeps the release checklist. Made like the other agents, with @DunderGG's yes on its instructions (asked by @DunderGG, 2026-11-12)
 
 ## 7. Open decisions

@@ -1,289 +1,114 @@
-# Project Vestige — Character Creation & Sleeper Design
+# Character creation
 
-**Target Location:** `C:\Projects\ProjectVestige\Docs\CharacterCreation.md`  
-**Status:** Design & Technical Investigation (Revised)  
-**Target Milestone:** Post-Milestone 2 (Vertical Slice Follow-up)  
+**Status:** a design proposal, not approved and not slice work. It belongs to [Roadmap.md, section 5, "The farmer"](Roadmap.md#the-farmer), after the slice play-test: the vertical slice ([GameDesign.md, section 13](GameDesign.md#next-vertical-slice)) keeps the template mannequin and starts a new game from the title screen with no creator. When the item starts, it runs the full flow (Lane C: new classes, new data asset types and a new save record): the game designer settles section 1, the writer the texts, the architect turns section 2 into a system guide in `Docs/Systems/` with its decision log entries, and the reviewer approves that guide before any code. The art in section 3 goes through the artist and the art reviewer.
 
----
+Revised 2026-12-07 from a first draft written outside the project's workflow. What changed and why is in [GameDesign.md, section 14](GameDesign.md#14-decision-log).
 
-## 1. Scope & Game Design
+## 1. Game design
 
-### 1.1 Narrative & Aesthetic Alignment
-* **The Sleeper:** In *Project Vestige*, the protagonist ("the sleeper") is a young adult with no fixed canonical gender, name, or background specifics beyond waking up to tend the farm.
-* **Tone & Visual Identity:** Cozy, grounded, and stylized. Customization options should feel warm, practical, and fitting for a rural/agricultural setting rather than high-fantasy or overly modern streetwear.
-* **V1 Philosophy ("Cozy & Immediate"):** Players should be able to jump into the game within 60–90 seconds using curated presets or quick tweaks, while still feeling personal ownership over their character.
+### 1.1 What it is for
 
-### 1.2 V1 Feature Scope (Minimum Viable Creator)
-All V1 options map 1:1 to `FVestigePlayerAppearance` and `UVestigeContentData` assets so there is zero discrepancy between design tables and C++ structs:
+- The player character is a young adult whose name and look the player chooses. The game never fixes their gender, so no text needs one: the interface says "you", and characters use the player's name or "they".
+- The creator sits between **New game** on the title screen and the first morning on the farm. It should take a minute or two: a player who doesn't care picks a preset and goes; a player who does care can make the character their own.
+- The options fit the game's look ([GameDesign.md, section 12](GameDesign.md#12-presentation)): stylized, practical, work clothes for a farm, nothing fantastical or fashionable.
+- **Lore hook:** how the creator is framed in the fiction, and the texts it shows, are the writer's ([Spoilers/](Spoilers/Lore.md)). This document doesn't fix them.
 
-| Category | V1 Options | Data Representation & Notes |
-| :--- | :--- | :--- |
-| **Name** | Text input (1–16 chars) | Default fallback `"Rowan"`. Trims leading/trailing whitespace; rejects blank/whitespace-only strings. |
-| **Body Silhouette** | 3 Base Silhouettes | `Body_Compact`, `Body_Balanced`, `Body_Broad`. Shares single skeleton `SK_Sleeper` so all animations work without retargeting. |
-| **Skin Tone** | 10 Curated Swatches | `Skin_01`–`Skin_10` in `DA_Palette_Skin`. Drives `SkinBaseColor` (`PrimaryColor`) and `SkinShadowTint` (`SecondaryColor`). |
-| **Hairstyle** | 6–8 Modular Meshes | `Hair_ShortCrop`, `Hair_MessyBob`, `Hair_TiedBun`, `Hair_ShortCurls`, `Hair_ShoulderLength`, `Hair_BraidedCrown`. Hat-safe scalp caps. |
-| **Hair Color** | 10 Curated Swatches | `HairColor_*` in `DA_Palette_Hair`. Drives `HairRootColor` (`PrimaryColor`) and `HairTipColor` (`SecondaryColor`). |
-| **Eye Style** | 3 Eye Shapes | `EyeStyle_Round`, `EyeStyle_Almond`, `EyeStyle_Soft` in `DA_Palette_EyeStyles` (drives UV atlas offset `(U, V)` on the head eye material). |
-| **Eye Color** | 6 Iris Colors | `EyeColor_Hazel`, `EyeColor_Brown`, `EyeColor_Green`, `EyeColor_Blue`, `EyeColor_Amber`, `EyeColor_Grey` in `DA_Palette_Eyes`. |
-| **Starting Outfit** | 3–4 Farmer Presets + Tints | `Outfit_FarmOveralls`, `Outfit_WorkTunic`, `Outfit_QuiltedVest` + `OutfitPrimaryColorId` & `OutfitSecondaryColorId` from `DA_Palette_Outfit`. |
-| **Presets & Randomize** | 4–6 Full Presets + Randomize | Curated `UVestigeCharacterPresetData` assets + smart randomize (rolls valid IDs from registered palettes/parts). |
+### 1.2 First version
 
-### 1.3 Name Validation, Localization & Display Rules
-* **Character Rules:** 1 to 16 printable Unicode characters (`FString::TrimStartAndEnd()`). Control characters and newline characters are stripped on input.
-* **Empty / Invalid Fallback:** If the player leaves the input empty or whitespace-only, confirming automatically substitutes `"Rowan"` (localized default `LOCTEXT("DefaultSleeperName", "Rowan")`).
-* **UI & Dialogue Truncation Safety:** Save slot cards, HUD headers, and NPC dialogue speaker/token substitutions (`{PlayerName}`) must support 16-character wide glyphs (e.g., `"WWWWWWWWWWWWWWWW"`) at 1280×800 without clipping or wrapping awkwardly.
+Every option is content (section 2.1), so the counts are starting numbers, not limits in code.
 
-### 1.4 Deferred to V2+ (Out of Scope for V1)
-* Separate Tops, Bottoms, Footwear, and Headwear slots (unlockable/craftable wardrobe items in-game).
-* Facial hair, freckles, scars, and glasses/accessories.
-* Voice pitch / emote grunts (if player vocalizations are added later).
-* In-game mirror/wardrobe furniture piece (`BP_Wardrobe`) allowing appearance changes after Day 1.
+| Choice | First version | Notes |
+|---|---|---|
+| Name | Text field, 1 to 16 characters | Starts filled with a suggested name; see 1.3 |
+| Skin tone | 8 swatches | |
+| Hairstyle | 4 meshes | Each with a scalp cap, so skin never shows through |
+| Hair colour | 8 swatches | |
+| Eye colour | 6 swatches | |
+| Outfit | 2 work outfits | Each tinted with two cloth swatches (main and trim) from one shared set of 8 |
+| Presets | 4 complete looks, and Randomize | Randomize picks only from options that exist and leaves the name alone |
 
-### 1.5 UX & Handheld PC (1280×800) Design Rules
-* **Layout:** Split-screen layout optimized for 16:10 (1280×800) Steam Deck / handheld targets:
-  * **Left/Center (55%):** Live 3D turntable stage with the Sleeper standing on a small diorama patch of farm soil, soft directional lighting, and right-stick/mouse-drag rotation + zoom toggle (`Full Body` vs. `Portrait`).
-  * **Right (45%):** Clean tabbed panel (`Presets`, `Body & Face`, `Hair`, `Outfit`, `Confirm`) with large, legible swatch grids (minimum 44×44 px touch/cursor targets).
-* **Navigation & Input Edge Cases:**
-  * Full gamepad parity: `LB`/`RB` switch category tabs, `D-Pad`/`Left Stick` navigate swatches, `Y`/`Triangle` triggers Randomize, `Start`/`Menu` jumps to the `Confirm` tab.
-  * **Virtual Keyboard:** Focusing the name `EditableTextBox` via gamepad or Steam Deck automatically invokes `FSlateApplication::Get().ShowVirtualKeyboard(...)` when running on handheld/controller input.
-  * **Cancel / Back Confirmation:** Pressing `Back`/`B` prompts *"Discard changes and return to Title Screen?"* if the draft differs from the initial preset, preventing accidental loss of edits.
+Deliberately left out of the first version, because each multiplies the art and the testing:
 
----
+- **Body builds.** The first draft had three bodies, but every outfit then has to be fitted, weighted and checked on each one. The first version has one body. Builds come later as morph targets shared by the body and every outfit, so a new outfit is fitted once.
+- **Eye shapes**, facial hair, freckles, glasses and other accessories.
+- **Hair that moves** (extra bones driven per frame): a per-frame cost for a small effect; later, once measured on a handheld.
+- Separate clothing slots (tops, bottoms, shoes, hats), and changing the look after the first day (a mirror or wardrobe in the house). Both need clothing as items first.
 
-## 2. Technical Architecture (Unreal Engine 5)
+### 1.3 The name
 
-### 2.1 Data-Driven Customization Assets (`Content/Vestige/Character/`)
-Following Project Vestige's data-driven architecture (`UVestigeContentData` scanned by `UVestigeAssetManager`), all selectable options are defined as Data Assets rather than hardcoded arrays or enums.
+- The field starts filled with a suggested name. **Suggest** steps through a short list of suggested names, written by the writer and stored as data, so a player with only a gamepad never has to type.
+- Up to 16 characters; leading and trailing spaces are trimmed and control characters removed as the player types. Start is unavailable while the name is blank, so the game never silently picks a name for the player.
+- The name is the player's own text, stored as an `FString` and shown with `FText::AsCultureInvariant`. Dialogue puts it in with a named argument (`{PlayerName}`) in `FText::Format` ([Systems/18-Localization.md](Systems/18-Localization.md)), and lines that use it are written so nothing has to agree with the player's gender in a translation.
+- Every place that shows the name (dialogue, the creator, and the save list once save slots carry a summary, [Roadmap.md, section 6](Roadmap.md#6-before-a-public-release)) fits 16 wide characters at 1280x800 without clipping. A name in a script the game's font lacks is a font fallback question for localization, not for the creator.
 
-```cpp
-// Source/Vestige/Character/VestigeCustomizationTypes.h
+### 1.4 Screen and controls
 
-UENUM(BlueprintType)
-enum class EVestigeAppearancePartSlot : uint8
-{
-    BodyType,
-    Hairstyle,
-    Outfit
-};
+- At 1280x800 and 16:10 (the handheld target in [GameDesign.md, section 14](GameDesign.md#14-decision-log), 2026-11-26): the character on a small lit stage on the left, about 55% of the screen, and tabbed choices on the right (Presets, Face, Hair, Outfit), with swatches at least 44 pixels and text at least 12 pixels tall there.
+- The right stick or a mouse drag turns the character; one button toggles full body and close-up.
+- Gamepad: LB and RB change tabs, the D-pad or left stick moves between options, A chooses, Y randomizes, X suggests a name, Menu goes to Start. B goes back, and asks "Discard this character and go back?" only when something was changed.
+- **Typing on a gamepad.** Unreal's `ShowVirtualKeyboard` does nothing on Windows, so a handheld PC has no on-screen keyboard unless the game asks the platform for one (on Steam, its floating keyboard through the Steamworks SDK). That is a new dependency and a store decision, so it waits for the store integration ([Roadmap.md, section 6](Roadmap.md#6-before-a-public-release)); until then **Suggest** covers a player without a keyboard.
 
-UENUM(BlueprintType)
-enum class EVestigePaletteType : uint8
-{
-    SkinTone,
-    HairColor,
-    EyeColor,
-    OutfitCloth
-};
+## 2. Technical outline
 
-USTRUCT(BlueprintType)
-struct FVestigeColorSwatch
-{
-    GENERATED_BODY()
+A starting point for the architect, checked against [Architecture.md](Architecture.md) and the system guides; not an approved design. Class names are proposals.
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-    FName SwatchId;
+### 2.1 Content
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-    FText DisplayName;
+The options are content discovered by the Asset Manager, each with its own `ContentId`, so a mod adds a hairstyle or a colour by adding one asset ([Architecture.md, sections 5 and 12](Architecture.md#5-data-and-content)). The first draft kept each colour set as one asset with an array of swatches; that left a swatch with no content ID of its own and let a mod add colours only by replacing the whole set, so it was dropped.
 
-    // Skin: Base | Hair: Root | Eyes: Outer Iris | Cloth: Fabric Tint
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-    FLinearColor PrimaryColor = FLinearColor::White;
+- **`UVestigeAppearancePartData`**, primary asset type `VestigeAppearancePart`: one mesh option (`Base.ShortCrop`, `Base.FarmOveralls`). Its slot is an `enum class` (hair, outfit), since the slots are the fixed mesh components on the body ([Architecture.md, section 12](Architecture.md#rules-from-now-on), rule 2). Display name (`FText`), icon and skeletal mesh as soft references in an asset bundle of their own (`Appearance`), never in `Visuals`, which the content catalogue preloads for every definition for the whole game and would keep every hairstyle and outfit, mods' included, in memory; and whether it takes a trim colour.
+- **`UVestigeAppearanceColorData`**, type `VestigeAppearanceColor`: one swatch (`Base.SkinTone03`, `Base.Chestnut`), with a display name, two colours (main and secondary: skin base and shadow, hair root and tip, iris outer and inner, cloth main and trim) and its category as a gameplay tag (`Vestige.Appearance.Color.Skin`, `.Hair`, `.Eye`, `.Cloth`), an open-ended grouping that mods can extend.
+- **`UVestigeAppearancePresetData`**, type `VestigeAppearancePreset`: a complete look without a name. As data that names content, each field is an `FPrimaryAssetId` with `meta = (AllowedTypes = "...")`, checked in `IsDataValid` with `FindContentReferenceError` and against the field's slot or colour category ([Architecture.md, section 5](Architecture.md#5-data-and-content)).
+- The suggested names (1.3) are a small list of `FText` in data, probably in the global game data (`UVestigeGameData`); the architect decides.
+- Each option has an `int32 SortOrder` for its place in the creator (so a palette runs light to dark, not alphabetically), with the content ID breaking ties so the order is repeatable.
 
-    // Skin: Subsurface/Shadow | Hair: Tip | Eyes: Inner Ring | Cloth: Seam/Accent
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-    FLinearColor SecondaryColor = FLinearColor::White;
-};
+### 2.2 The saved look
 
-USTRUCT(BlueprintType)
-struct FVestigeEyeStyleOption
-{
-    GENERATED_BODY()
+- **What is saved:** a plain struct, `FVestigeAppearanceSaveData`: the name (`FString`) and one content ID (`FName`) for each choice: hairstyle, outfit, skin, hair, eye, cloth main and cloth trim. Each field's type is fixed, so the bare `ContentId` is enough.
+- **Who owns it:** the look belongs to one save, not to the player's machine, so it is per-player state that outlives the pawn: a component on the player state (`Player/`), registered with `UVestigeSaveRegistry` in `BeginPlay`, as a world owner, under a key such as `Base.Appearance` ([Systems/01-Saving.md](Systems/01-Saving.md)). The first draft added a game-instance "profile" subsystem with its own serialization and slot handling; the save registry already carries every owner's record across `OpenLevel` and writes the two alternating slots, so a second path for one record would duplicate it. Settings that are the same for every save stay in the settings system.
+- **An unknown ID** (a removed mod), or one of the wrong slot or colour category, falls back to that choice's first option in creator order, with a logged warning, and the player is told some content couldn't be found ([Architecture.md, section 12](Architecture.md#rules-from-now-on), rule 6), so the character is never missing a mesh.
+- **Starting a new game.** Start runs the save system's New game ([Systems/01-Saving.md](Systems/01-Saving.md)), then writes the `Base.Appearance` record into the emptied registry snapshot (`FVestigeSaveRecord::Write`) before opening `L_Farm`, so the component restores it as it would a loaded save. The save system lives below `Player/` and can't name the appearance struct, so New game needs a way to accept records handed to it; the architect designs that. With no record, the component starts from the first preset. Nothing is written to disk while the player is in the creator, and going back discards the choice. The first save is the day-1 save written once `L_Farm` has begun play ([Roadmap.md, 4.7](Roadmap.md#47-starting-and-testing-the-slice)); the first draft wrote it from the menu before the farm's world existed, which can't hold the fields, the clock or the inventory.
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-    FName EyeStyleId;
+### 2.3 Showing the look
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-    FText DisplayName;
+- One component that applies a look to meshes (`UVestigeAppearanceMeshComponent` in `Player/`, presentation, no rules), used both by the player character and by the creator's preview actor, so the two can't drift apart.
+- It drives the hair and outfit meshes from the body with a leader pose, creates its four dynamic material instances (skin, hair, eyes, cloth) once, and on a change sets only their parameters; after a mesh swap it sets its instances on the new mesh's slots again. A leader pose shares bones, not morph targets, so the later body builds must set the build's morph target on every part.
+- Meshes load **asynchronously**, only the chosen look's, with the component's own `RequestAsyncLoad` handle, cancelling a handle it replaces, as the item icon loader does ([Systems/02-Content.md](Systems/02-Content.md)); the old mesh stays until the new one is in, and nothing loads synchronously during play. The creator loads a tab's option icons while that tab is open. No tick.
+- **Material parameters:** `M_Sleeper_Skin` (`SkinBaseColor`, `SkinShadowTint`), `M_Sleeper_Hair` (`HairRootColor`, `HairTipColor`), `M_Sleeper_Eyes` (`IrisOuterColor`, `IrisInnerColor`) and `M_Sleeper_Cloth` (an RGB mask: R the main cloth, G the trim, B fixed leather and brass; `ClothPrimaryColor`, `ClothSecondaryColor`).
 
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-    FVector2D AtlasUVOffset = FVector2D::ZeroVector;
-};
-```
+### 2.4 The screen
 
-#### Data Asset Definitions
-1. **`UVestigeAppearancePartData` (inherits `UVestigeContentData`):**
-   * `FPrimaryAssetType`: `AppearancePart`
-   * Properties: `PartId` (`FName`), `DisplayName` (`FText`), `Slot` (`EVestigeAppearancePartSlot`), `Icon` (`TSoftObjectPtr<UTexture2D>`), `SkeletalMesh` (`TSoftObjectPtr<USkeletalMesh>`), `bSupportsSecondaryColor` (`bool`).
-2. **`UVestigeAppearancePaletteData` (inherits `UVestigeContentData`):**
-   * `FPrimaryAssetType`: `AppearancePalette`
-   * Properties: `PaletteType` (`EVestigePaletteType`), `Swatches` (`TArray<FVestigeColorSwatch>`).
-   * Assets: `DA_Palette_Skin`, `DA_Palette_Hair`, `DA_Palette_Eyes`, `DA_Palette_Outfit`.
-3. **`UVestigeEyeStyleSetData` (inherits `UVestigeContentData`):**
-   * `FPrimaryAssetType`: `EyeStyleSet`
-   * Properties: `EyeStyles` (`TArray<FVestigeEyeStyleOption>`) stored in `DA_EyeStyles_Default`.
-4. **`UVestigeCharacterPresetData` (inherits `UVestigeContentData`):**
-   * `FPrimaryAssetType`: `CharacterPreset`
-   * Bundles a complete `FVestigePlayerAppearance` struct (`PlayerName` ignored when applying a preset over an already-typed name) for quick-select presets.
-
----
-
-### 2.2 Runtime Appearance Struct & Save Persistence (`Save/`)
-
-#### Appearance Data Struct
-```cpp
-USTRUCT(BlueprintType)
-struct FVestigePlayerAppearance
-{
-    GENERATED_BODY()
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FString PlayerName = TEXT("Rowan");
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FName BodyTypeId = TEXT("Body_Balanced");
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FName HairstyleId = TEXT("Hair_ShortCrop");
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FName OutfitId = TEXT("Outfit_FarmOveralls");
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FName SkinToneId = TEXT("Skin_03");
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FName HairColorId = TEXT("HairColor_Chestnut");
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FName EyeStyleId = TEXT("EyeStyle_Round");
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FName EyeColorId = TEXT("EyeColor_Hazel");
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FName OutfitPrimaryColorId = TEXT("Cloth_Teal");
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
-    FName OutfitSecondaryColorId = TEXT("Cloth_Cream");
-};
-```
-
-#### Draft Staging, Save-Slot Ordering & `OpenLevel` Persistence
-Because `OpenLevel` destroys the active `AGameMode` and `APawn`, player profile data lives in a `UGameInstanceSubsystem` implementing `IVestigeSaveable`:
-
-* **Subsystem:** `UVestigePlayerProfileSubsystem : public UGameInstanceSubsystem, public IVestigeSaveable`
-* **Save Owner Key:** `Base.PlayerProfile` (registered with `UVestigeSaveRegistry`).
-* **Serialization:** Uses `FObjectAndNameAsStringProxyArchive` (matching the alternating save slot architecture `Farm` / `Farm2`).
-* **Validation on Load:** If a loaded save references a removed/modded `PartId` or `SwatchId` that no longer exists in `UVestigeAssetManager`, `ValidateAndSanitizeAppearance()` falls back to the default ID for that field and logs a warning rather than leaving an invisible mesh.
-* **Strict New-Game Lifecycle (No Partial Saves):**
-  1. **Title Screen -> New Game:** Selects the target save slot (`Farm` or `Farm2`), initializes a transient `DraftAppearance` inside `UVestigePlayerProfileSubsystem` from the first preset, and pushes `W_CharacterCreator`. **No save file is written yet.**
-  2. **Editing in Creator:** UI edits mutate only `DraftAppearance` and refresh `BP_CharacterPreviewActor`. Backing out discards `DraftAppearance` cleanly without touching disk saves.
-  3. **Confirm ("Start Farm"):**
-     1. Sanitizes `DraftAppearance.PlayerName` and validates all IDs.
-     2. Commits `DraftAppearance` to `ActiveAppearance` in `UVestigePlayerProfileSubsystem`.
-     3. Initializes Day-1 world state and writes the initial save synchronously to the target slot (`Farm` / `Farm2`).
-     4. **Only after save write succeeds**, calls `UGameplayStatics::OpenLevel(this, FName("L_Farm"))`.
-  4. **Level Load (`L_Farm`):** `AVestigePlayerCharacter::BeginPlay()` reads `ActiveAppearance` from `UVestigePlayerProfileSubsystem` and passes it to `UVestigeAppearanceComponent::ApplyAppearance()`.
-
----
-
-### 2.3 Shared `UVestigeAppearanceComponent` & Modular Mesh Setup
-To prevent visual drift between the Character Creator preview and the in-world character, both `AVestigePlayerCharacter` and `BP_CharacterPreviewActor` attach **`UVestigeAppearanceComponent`**:
-
-* **Component Responsibilities (`UVestigeAppearanceComponent : public UActorComponent`):**
-  * `InitializeMeshReferences(USkeletalMeshComponent* InBodyMesh, USkeletalMeshComponent* InHairMesh, USkeletalMeshComponent* InOutfitMesh)`: Stores component pointers and binds `InHairMesh->SetLeaderPoseComponent(InBodyMesh)` and `InOutfitMesh->SetLeaderPoseComponent(InBodyMesh)`.
-  * `ApplyAppearance(const FVestigePlayerAppearance& Appearance)`:
-    1. Resolves `UVestigeAppearancePartData` assets via `UVestigeAssetManager` and assigns `USkeletalMesh` assets to `BodyMesh`, `HairMesh`, and `OutfitMesh`.
-    2. Creates/caches Dynamic Material Instances (`MID_Skin`, `MID_Hair`, `MID_Eyes`, `MID_Outfit`) and applies palette colors and eye atlas UV offsets.
-    3. Broadcasts `OnAppearanceApplied` delegate so UI or gameplay systems can react if needed.
-* **Material Parameter Contract:**
-  * `M_Sleeper_Skin`: Vector parameters `SkinBaseColor` (`PrimaryColor`) and `SkinShadowTint` (`SecondaryColor`).
-  * `M_Sleeper_Hair`: Vector parameters `HairRootColor` (`PrimaryColor`) and `HairTipColor` (`SecondaryColor`).
-  * `M_Sleeper_Eyes`: Vector parameters `IrisOuterColor` (`PrimaryColor`), `IrisInnerColor` (`SecondaryColor`), and Scalar parameters `EyeAtlasOffsetU`, `EyeAtlasOffsetV`.
-  * `M_Sleeper_Cloth`: RGB mask texture (`R` = Primary fabric, `G` = Secondary trim/straps, `B` = Fixed leather/brass details) driven by Vector parameters `ClothPrimaryColor` and `ClothSecondaryColor`.
-
----
-
-### 2.4 Common UI Flow (`UI/`)
+- A Common UI activatable widget on the menu's stack ([Systems/06-UserInterface.md](Systems/06-UserInterface.md)), with the menu's input config.
+- The stage is part of the title screen's own small map, which has its own game mode and loads nothing from the farm ([Systems/20-MapsAndMenus.md](Systems/20-MapsAndMenus.md)). So the preview actor is a light actor with the mesh component, never the player's Blueprint. A camera on the stage is blended to with `SetViewTargetWithBlend`; the stage's lights are measured with the menu on the handheld target.
 
 ```text
-[Title Screen Widget]
-       │
-       ├──► "Continue" ──► Load Latest Slot (Farm / Farm2) ──► OpenLevel(L_Farm)
-       │
-       └──► "New Game" ──► Init DraftAppearance ──► Push W_CharacterCreator (Menu Layer)
-                                                           │
-                                                           ├──► Live Updates via UVestigeAppearanceComponent
-                                                           ├──► "Back" (Confirm Discard if Dirty) ──► Pop Widget
-                                                           │
-                                                           └──► "Start Farm" ──► Commit ActiveAppearance
-                                                                                      │
-                                                                                      ▼
-                                                                             Write & Verify Day-1 Save
-                                                                                      │
-                                                                                      ▼
-                                                                               OpenLevel(L_Farm)
+Title screen ── Continue ──► load the newest save ──► L_Farm
+     │
+     └── New game ──► Character creator ── Back (confirm if changed) ──► Title screen
+                              │
+                              └── Start ──► new game with the chosen look ──► L_Farm ──► day-1 save
 ```
 
-* **Widget Class:** `UVestigeCharacterCreatorWidget : public UCommonActivatableWidget`
-* **Input Config:** Uses `DA_InputConfig_Menu` / `IMC_Menu` when pushed onto `UVestigeLayoutWidget`'s Menu Layer.
-* **Preview Stage:** A closed studio sub-level or isolated room (`Z = -5000` in `L_MainMenu`) containing `BP_CharacterPreviewActor`, three-point warm cozy lighting, and a dedicated camera actor blended via `APlayerController::SetViewTargetWithBlend` (zero render-target aliasing and full Lumen/shadow fidelity).
+### 2.5 Tests
 
----
+Planned with the design: the save struct round trip, an unknown ID falling back, a blank name refused and a long name cut to 16, Randomize choosing only existing options, a preset leaving the name alone, and the player character and the preview actor giving the same meshes and parameters for the same look. The creator's keys run in the off-screen game run like the other input areas ([Docs/CodingGuidelines.md](CodingGuidelines.md), section 13).
 
-## 3. Art & Rigging Pipeline in Blender (`Art/Blender/vestige_art/`)
+## 3. Art
 
-### 3.1 Master Rig & Proportions (`SK_Sleeper`)
-To prevent animation divergence and keep the `Art/Blender/vestige_art/` pipeline deterministic:
+Made by the artist with the scripts in `Art/Blender/` and reviewed by the art reviewer, following the art pipeline in [CONTRIBUTING.md](../CONTRIBUTING.md) (export *Forward: X*, *Up: Z*, *Apply Scalings: FBX Units Scale*). The character concept comes first, with the game designer ([Roadmap.md, "The farmer"](Roadmap.md#the-farmer)).
 
-* **Target Proportions:** Stylized ~5.5 to 6 heads tall (slightly larger head and hands than realistic proportions so farming tools and facial expressions read clearly at third-person camera distance and on 1280×800 screens).
-* **Single Master Armature (`SK_Sleeper`):**
-  * Uses UE5-compatible core bone names (`root`, `pelvis`, `spine_01`–`spine_03`, `neck_01`, `head`, `clavicle_l/r`, `upperarm_l/r`, `lowerarm_l/r`, `hand_l/r`, `thigh_l/r`, `calf_l/r`, `foot_l/r`, `ball_l/r`) plus tool grip sockets (`hand_r_tool`, `hand_l_tool`).
-  * All body silhouettes (`Body_Compact`, `Body_Balanced`, `Body_Broad`) are skinned to the **exact same bone hierarchy and rest-pose joint positions**. Silhouette differences are sculpted in mesh volume only so `ABP_Sleeper` and farming tool montages work across every body type without retargeting offsets.
-  * **Secondary Hair Bones:** Include `hair_back_01`, `hair_back_02`, and `hair_front_01` parented to `head`, driven in `ABP_Sleeper` by a lightweight `AnimDynamics` node for subtle movement bounce.
+- **Proportions:** stylized, about 5.5 to 6 heads tall, with slightly larger head and hands so tools and faces read at the third-person camera's distance on a 1280x800 screen.
+- **Skeleton:** one skeleton of our own, `SK_Sleeper`, with the bone names of Unreal's mannequin (`root`, `pelvis`, `spine_01` to `spine_03`, `neck_01`, `head`, the arms and legs) and a tool socket on each hand. Its proportions differ from the mannequin's, so the template's animations are retargeted with the IK Retargeter until our own animations exist; they don't play on it unchanged.
+- **Parts:** the body mesh holds only skin that can show, so it never pokes through an outfit in a tool swing; every outfit meets the same collar loop at the base of the neck; every hairstyle has a scalp cap just outside the skull; weights come from the body, at most four bones a vertex.
+- **Triangle budgets:** body and head about 8,000, a hairstyle about 3,000, an outfit about 6,000; the art reviewer checks them against the handheld measurement.
+- **Names:** `SK_Sleeper` for the skeleton, `SKM_Sleeper_Body`, `SKM_Sleeper_Hair_<Name>`, `SKM_Sleeper_Outfit_<Name>`, exported to `Art/Export/Characters/`.
 
-### 3.2 Modular Mesh Cutting & Seam Rules
-To eliminate gaps, clipping, or Z-fighting between interchangeable parts:
-* **Head & Neck Seam:** Fixed collar ring at the base of the neck (`Z = 132.0 cm` in UE scale, 16-vertex loop). Every outfit's collar sits cleanly over or meets this exact loop.
-* **Body Under-Mesh:** Base body meshes only include visible skin regions (head, neck, forearms/hands, and calves/ankles if exposed) or use a shared hidden-face mask so torso/leg geometry never pokes through outfits during extreme tool-swing poses.
-* **Scalp Cap:** Every hairstyle includes a fitted inner scalp cap offset `2.0 mm` outside the skull surface to prevent skin poking through hair parts.
-* **Weight Transfer:** Transfer skin weights from the master `SK_Sleeper` reference body using *Data Transfer (Nearest Face Interpolated)*, followed by *Normalize All* and clamping to at most 4 bone influences per vertex.
+`Art/Blender/make_sleeper.py` was committed on 2026-12-05 with the first draft, outside the art pipeline: its file names (`SK_Sleeper_Hair_...`) differ from the ones above and it hasn't had an art review. The artist reviews and adjusts it when the item starts.
 
-### 3.3 `vestige_art` Python Automation & UE5 Import Settings
-Extend `Art/Blender/vestige_art/` with `Art/Blender/make_sleeper.py` and validation rules in `vestige_art/validate.py`:
+## 4. Order of work
 
-1. **Blender FBX Export Settings (enforced by `vestige_art/export.py`):**
-   * Scene Unit Scale: `0.01` with `Apply Scalings = FBX Units Scale` (exports clean `1.0` cm scale in UE5).
-   * Forward Axis: `-Y` (or `+X` matching existing `FarmAssets.blend` convention), Up Axis: `+Z`.
-   * Armature object named `Armature` with `Add Leaf Bones = False` and `Only Deform Bones = True`.
-2. **Automated Export Naming Convention (`Art/Export/Characters/`):**
-   * `SK_Sleeper.fbx` (Master Skeleton + Reference Mesh)
-   * `SKM_Sleeper_Body_<Variant>.fbx` (e.g., `SKM_Sleeper_Body_Balanced.fbx`)
-   * `SKM_Sleeper_Hair_<Variant>.fbx` (e.g., `SKM_Sleeper_Hair_ShortCrop.fbx`)
-   * `SKM_Sleeper_Outfit_<Variant>.fbx` (e.g., `SKM_Sleeper_Outfit_FarmOveralls.fbx`)
-3. **Validation Checks (`check_vestige_art.py`):**
-   * Verify armature name is `Armature` and object transforms are applied (`scale == (1, 1, 1)`).
-   * Verify every vertex has at most 4 bone weights and total weight sums to `1.0`.
-   * Verify material slot names match UE material slots (`M_Sleeper_Skin`, `M_Sleeper_Hair`, `M_Sleeper_Eyes`, `M_Sleeper_Cloth`).
-   * Verify triangle budgets:
-     * Base Body + Head: at most 8,000 tris
-     * Hairstyle: at most 3,000 tris
-     * Outfit: at most 6,000 tris
-
----
-
-## 4. Implementation Phases & Acceptance Criteria
-
-1. **Phase 1 — Blender Master Rig & Base Mesh:**
-   * **Deliverables:** `SK_Sleeper`, `SKM_Sleeper_Body_Balanced`, `SKM_Sleeper_Outfit_FarmOveralls`, and `SKM_Sleeper_Hair_ShortCrop` exported via `make_sleeper.py` and passing `check_vestige_art.py`.
-   * **Done Criteria:** Imported into UE5 with zero skeleton warnings, replacing `SKM_Manny_Simple` on `BP_PlayerCharacter` while existing locomotion and farming tool montages play without wrist/neck detachment.
-2. **Phase 2 — Core C++ Data & Component Layer:**
-   * **Deliverables:** `FVestigePlayerAppearance`, `UVestigeAppearancePartData`, `UVestigeAppearancePaletteData`, `UVestigeEyeStyleSetData`, `UVestigePlayerProfileSubsystem` (`IVestigeSaveable`), and `UVestigeAppearanceComponent`.
-   * **Done Criteria:** Automated test verifies `Base.PlayerProfile` round-trips through `FObjectAndNameAsStringProxyArchive` across `Farm` / `Farm2` save slots, falls back safely on missing IDs, and applies identical meshes/MIDs on both preview and player actors.
-3. **Phase 3 — Character Creator UI & Level Flow:**
-   * **Deliverables:** Preview studio stage, `UVestigeCharacterCreatorWidget` (`UCommonActivatableWidget`), and Main Menu **New Game** routing.
-   * **Done Criteria:** Full gamepad-only flow at 1280×800 creates a named character, writes a verified Day-1 save only on confirmation, opens `L_Farm` with the chosen appearance intact, and discards uncommitted edits cleanly on cancel.
-4. **Phase 4 — V1 Content Expansion:**
-   * **Deliverables:** Remaining 2 body silhouettes (`Compact`, `Broad`), 5–7 additional hairstyles, 2–3 additional outfits, full palettes, and 4–6 presets.
-   * **Done Criteria:** Every combination of body silhouette, hairstyle, and outfit passes a visual seam/clipping check in the creator turntable across idle, walk, and tool-use preview animations.
+1. **Design and writing:** the character concept, the final option lists and presets (game designer); the suggested names and the creator's texts (writer).
+2. **Base art:** the skeleton, the body, one hairstyle and one outfit, imported and retargeted, replacing the mannequin on the player character with locomotion and tool animations playing cleanly.
+3. **Code:** the data asset types, the saved look and its owner, and the mesh component, with the tests in 2.5.
+4. **The creator:** the screen, the stage and the new-game hand-off, played with a gamepad alone at 1280x800.
+5. **Content:** the rest of the options and the presets, each hairstyle and outfit checked in idle, walk and tool poses.
