@@ -19,12 +19,12 @@ Art/Export/S_Farm_*.wav files exist.
 3. MSS_Farm_Till and MSS_Farm_Water, MetaSound sources in the same folder, built with the MetaSound builder: a
    WaveAsset array graph input "Sounds" holding the takes, a Random Get (WaveAsset:Array) node (No Repeats 1, Seed -1,
    Enable Shared State on, the default Shared State Behavior) triggered by On Play, and a mono Wave Player that plays the
-   pick once and finishes the source. A graph that differs from that is rebuilt over the asset.
+   pick once and finishes the source. The take list can be updated in place.
 4. MSS_Farm_ClearWithered, a MetaSound source in the same folder: a WaveAsset graph input "Sound" holding
    S_Farm_Harvest, a mono Wave Player (Pitch Shift -4 semitones) triggered by On Play, and a One-Pole Low Pass Filter
    (Cutoff Frequency 2,000 Hz) between the player and the output; the player's On Finished finishes the source. The
    harvest, duller and slower, with no second layer: none of the CC0 sources in Art/Audio/Sources is a dry rustle. A
-   graph that differs from that is rebuilt over the asset.
+   legacy graph can update the wave in place. A fresh graph also exposes pitch and cutoff as inputs.
 5. MSS_Farm_Plant randomly picks one of the four till takes without immediate repeats. The picked index supplies
    the start time, pitch shift and gain for its filtered soil tail. Graph inputs are updated in place.
 6. MSS_Farm_Till, MSS_Farm_Plant, MSS_Farm_Water, S_Farm_Harvest and MSS_Farm_ClearWithered: sound class SCL_Effects, concurrency
@@ -33,12 +33,16 @@ Art/Export/S_Farm_*.wav files exist.
    of the engine's GameplayCueNotify_Burst, each with its GameplayCue.Farm.* tag and one Burst Sound, its action's sound, with the
    default spawn condition and placement (always, at the cue's location, not attached).
 
-It changes and saves those assets and nothing else. Run it again at any time: it only writes what differs. Every line it
+Existing MetaSound structures are checked before any asset is changed. For a structural change, deliberately delete the
+named MetaSound in the editor and rerun with the editor closed. The script recreates the source and restores its farm
+cue reference. A rerun only saves what differs. Every line it
 prints starts with "SetUpFarmActionAudio:"; the lines starting "SetUpFarmActionAudio: fact:" are what Unreal made.
 """
 
 import os
 import re
+from collections import Counter
+from functools import cache
 
 import unreal
 
@@ -90,6 +94,9 @@ FLOAT_ARRAY_TYPE = "Float:Array"
 # play poorly.
 CLEAR_PITCH_SHIFT_SEMITONES = -4.0
 CLEAR_CUTOFF_HZ = 2000.0
+CLEAR_PITCH = "Pitch Shift"
+CLEAR_CUTOFF = "Cutoff Frequency"
+LITERALS = unreal.MetasoundFrontendLiteralBlueprintAccess
 NOTIFIES = (
     ("GCN_Farm_Till", "GameplayCue.Farm.Till", FARMING_FOLDER + "/" + TILL_METASOUND),
     ("GCN_Farm_Plant", "GameplayCue.Farm.Plant", FARMING_FOLDER + "/" + PLANT_METASOUND),
@@ -305,53 +312,18 @@ def build_randomizer(name, waves):
     return builder
 
 
-def document_text(metasound):
-    return metasound.get_editor_property("root_metasound_document").export_text()
+def clear_tuning_inputs():
+    return (
+        (CLEAR_PITCH, LITERALS.create_float_meta_sound_literal(CLEAR_PITCH_SHIFT_SEMITONES)),
+        (CLEAR_CUTOFF, LITERALS.create_float_meta_sound_literal(CLEAR_CUTOFF_HZ)),
+    )
 
 
-def describe_graph(metasound):
-    """Returns the facts about the graph that SetUpFarmActionAudio promises, read from the saved document."""
-    builder, result = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem).find_or_begin_building(metasound)
-    check_result(result, "open a builder on " + metasound.get_name())
-    facts = {}
-    default, result = builder.get_graph_input_default(SOUNDS_INPUT)
-    facts["sounds"] = [] if result != unreal.MetaSoundBuilderResult.SUCCEEDED else [
-        wave.get_path_name() for wave in
-        unreal.MetasoundFrontendLiteralBlueprintAccess.get_object_array_value_from_literal(default)[0]]
-    text = document_text(metasound)
-    facts["random_get"] = 'Name="Random Get",Variant="{0}"'.format(WAVE_ARRAY_TYPE) in text
-    facts["wave_player"] = 'Name="Wave Player",Variant="Mono"' in text
-    facts["random_get_literals"] = node_literals(text, "Random Get")
-    return facts
-
-
-def node_literals(text, node_name):
-    """Returns the input literals of the graph's node of that name, read from the document's text. The graph's node is
-    the one with InputLiterals; the dependency list repeats only its class interface."""
-    node = text[text.find("Nodes=("):]
-    node = node[node.find('Name="{0}"'.format(node_name)):]
-    literals = node[node.find("InputLiterals=("):node.find(",Style=")]
-    return sorted(re.findall(r"Value=\((Type=\w+,As\w+=\([^()]*\))\)", literals))
-
-
-def float_literals(literals):
-    return [float(value) for value in re.findall(r"Type=Float,AsFloat=\(([^()]*)\)", " ".join(literals))]
-
-
-def graph_is_current(metasound, waves):
-    facts = describe_graph(metasound)
-    expected = [wave.get_path_name() for wave in waves]
-    expected_literals = sorted(["Type=Integer,AsInteger=({0})".format(RANDOM_NO_REPEATS),
-                                "Type=Integer,AsInteger=({0})".format(RANDOM_SEED), "Type=Boolean,AsBoolean=(True)"])
-    return facts["sounds"] == expected and facts["random_get"] and facts["wave_player"] and \
-        facts["random_get_literals"] == expected_literals
-
-
-def build_clear_withered(name, wave):
+def build_clear_withered(wave, legacy=False):
     """Returns a source builder holding the clear withered graph: the wave pitched down and low-passed."""
     subsystem = unreal.get_engine_subsystem(unreal.MetaSoundBuilderSubsystem)
     builder, on_play, on_finished, audio_outs, result = subsystem.create_source_builder(
-        name + "_Builder", unreal.MetaSoundOutputAudioFormat.MONO, True)
+        CLEAR_METASOUND + "_Builder", unreal.MetaSoundOutputAudioFormat.MONO, True)
     check_result(result, "create a source builder")
     if len(audio_outs) != 1:
         fail("A mono source builder gave {0} audio outputs".format(len(audio_outs)))
@@ -365,12 +337,14 @@ def build_clear_withered(name, wave):
     low_pass, result = builder.add_node_by_class_name(class_name(LOW_PASS_CLASS))
     check_result(result, "add the One-Pole Low Pass Filter node")
 
-    check_result(builder.set_node_input_default(find_input(builder, player, "Pitch Shift"),
-                                                literals.create_float_meta_sound_literal(CLEAR_PITCH_SHIFT_SEMITONES)),
-                 "set Pitch Shift")
-    check_result(builder.set_node_input_default(find_input(builder, low_pass, "Cutoff Frequency"),
-                                                literals.create_float_meta_sound_literal(CLEAR_CUTOFF_HZ)),
-                 "set Cutoff Frequency")
+    for (name, literal), node in zip(clear_tuning_inputs(), (player, low_pass)):
+        target = find_input(builder, node, name)
+        if legacy:
+            check_result(builder.set_node_input_default(target, literal), "set " + name)
+        else:
+            source, result = builder.add_graph_input_node(name, "Float", literal)
+            check_result(result, "add the graph input " + name)
+            connect(builder, source, target, name)
 
     connect(builder, on_play, find_input(builder, player, "Play"), "On Play to Play")
     connect(builder, sound, find_input(builder, player, "Wave Asset"), "Sound to Wave Asset")
@@ -379,29 +353,6 @@ def build_clear_withered(name, wave):
     connect(builder, find_output(builder, low_pass, "Out"), audio_outs[0], "the filter's Out to the output")
     connect(builder, find_output(builder, player, "On Finished"), on_finished, "On Finished to the source's On Finished")
     return builder
-
-
-def describe_clear_graph(metasound):
-    """Returns the facts about the clear withered graph that SetUpFarmActionAudio promises."""
-    builder, result = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem).find_or_begin_building(metasound)
-    check_result(result, "open a builder on " + metasound.get_name())
-    facts = {"sound": None}
-    default, result = builder.get_graph_input_default(SOUND_INPUT)
-    if result == unreal.MetaSoundBuilderResult.SUCCEEDED:
-        wave = unreal.MetasoundFrontendLiteralBlueprintAccess.get_object_value_from_literal(default)[0]
-        facts["sound"] = wave.get_path_name() if wave else None
-    text = document_text(metasound)
-    facts["wave_player"] = 'Name="Wave Player",Variant="Mono"' in text
-    facts["low_pass"] = 'Name="One-Pole Low Pass Filter",Variant="Audio"' in text
-    facts["pitch_shift"] = float_literals(node_literals(text, "Wave Player"))
-    facts["cutoff"] = float_literals(node_literals(text, "One-Pole Low Pass Filter"))
-    return facts
-
-
-def clear_graph_is_current(metasound, wave):
-    facts = describe_clear_graph(metasound)
-    return facts["sound"] == wave.get_path_name() and facts["wave_player"] and facts["low_pass"] and \
-        facts["pitch_shift"] == [CLEAR_PITCH_SHIFT_SEMITONES] and facts["cutoff"] == [CLEAR_CUTOFF_HZ]
 
 
 def plant_tuning_inputs():
@@ -471,106 +422,183 @@ def build_plant(waves):
     return builder
 
 
-def set_up_plant(waves):
-    if len(waves) != len(PLANT_TUNING):
-        fail("Planting needs one set of tuning values for each till take")
+# The frontend graph's nodes and edges are serialized but are not exposed by the Python builder.
+GUID = r"[0-9A-F]{32}"
+NODE_HEADER = re.compile(rf'\(ID=({GUID}),ClassID=({GUID}),Name="([^"]*)",Interface=')
+CLASS_HEADER = re.compile(rf'\(ID=({GUID}),Metadata=\(ClassName=\(([^)]*)\),((?:Version=\([^)]*\),)?Type=\w+)')
+EDGE = re.compile(rf'FromNodeID=({GUID}),FromVertexID=({GUID}),ToNodeID=({GUID}),ToVertexID=({GUID})')
+VERTEX = re.compile(rf'Name="([^"]*)",TypeName="([^"]*)",VertexID=({GUID})')
+NODE_LITERAL = re.compile(rf'\(VertexID=({GUID}),Value=\(')
+INTERFACE_VERSION = re.compile(r'\(Name="[^"]*",Number=\([^)]*\)\)')
+INPUT_TEMPLATE = 'Namespace="UE",Name="Input",Variant="Template"'
 
-    path = FARMING_FOLDER + "/" + PLANT_METASOUND
+
+def graph_structure(metasound):
+    """Describe the node classes, fixed literals, and pin-to-pin routing independent of GUIDs and layout."""
+    document = metasound.get_editor_property("root_metasound_document")
+    pages = document.get_editor_property("root_graph").get_editor_property("paged_graphs")
+    if len(pages) != 1:
+        raise ValueError("unexpected MetaSound page count")
+
+    text = document.export_text()
+    interface_text = text.split(",Interfaces=(", 1)[1].split("),RootGraph=", 1)[0]
+    interfaces = tuple(sorted(INTERFACE_VERSION.findall(interface_text)))
+    if INTERFACE_VERSION.sub("", interface_text).strip(","):
+        raise ValueError("unexpected interface export")
+
+    _, dependencies = text.split(",Subgraphs=,Dependencies=", 1)
+    page = pages[0].export_text()
+    if ",Variables=(" in page or ",Template=None," not in dependencies:
+        raise ValueError("unexpected MetaSound variables or document template")
+
+    classes = {guid: (name, version_and_type) for guid, name, version_and_type in CLASS_HEADER.findall(dependencies)}
+    nodes = {}
+    vertices = {}
+    rewrites = set()
+    for graph_node in pages[0].get_editor_property("nodes"):
+        node = graph_node.export_text()
+        header = NODE_HEADER.match(node)
+        if not header:
+            raise ValueError("unexpected node export")
+        guid, class_id, name = header.groups()
+        node_class = classes[class_id]
+        if node_class[0] == INPUT_TEMPLATE:
+            rewrites.add(guid)
+        properties = node[header.end():].split(",Style=", 1)[0]
+        properties = properties.removesuffix(",ClassInterfaceOverride=None").removesuffix(",Configuration=None")
+        if ",Configuration=" in properties or ",ClassInterfaceOverride=" in properties:
+            raise ValueError("unexpected node configuration or interface override")
+
+        interface, _, literals = properties.partition(",InputLiterals=(")
+        pins = {pin_id: (pin_name, data_type) for pin_name, data_type, pin_id in VERTEX.findall(interface)}
+        literal_parts = NODE_LITERAL.split(literals.removesuffix(")"))
+        if literal_parts[0] or (literals and len(literal_parts) == 1):
+            raise ValueError("unexpected node literal export")
+        fixed = []
+        for pin_id, value in zip(literal_parts[1::2], literal_parts[2::2]):
+            value = value.removesuffix(",")
+            if not value.endswith("))"):
+                raise ValueError("unterminated node literal")
+            fixed.append((pins[pin_id], value[:-2]))
+
+        nodes[guid] = (name, node_class, tuple(sorted(fixed)))
+        vertices[guid] = pins
+
+    incoming = {guid: [] for guid in nodes}
+    for source, source_pin, target, target_pin in EDGE.findall(page):
+        incoming[target].append((vertices[target][target_pin], source, vertices[source][source_pin]))
+
+    @cache
+    def resolve(guid):
+        # BuildToAsset inserts a pass-through for each displayed graph input. A transient builder's graph has direct
+        # edges, so compare the routing on either side of those editor-only nodes.
+        edges = tuple(sorted((target_pin, resolve(source), source_pin) for target_pin, source, source_pin in incoming[guid]))
+        return nodes[guid], edges
+
+    for template in rewrites:
+        if nodes[template][2] or len(incoming[template]) != 1:
+            raise ValueError("unexpected graph input template")
+
+    for target, edges in incoming.items():
+        for index, (target_pin, source, source_pin) in enumerate(edges):
+            if source not in rewrites:
+                continue
+            (_, upstream, upstream_pin), = incoming[source]
+            if upstream in rewrites or nodes[upstream][1][1] != "Type=Input" or source_pin[1] != upstream_pin[1]:
+                raise ValueError("unexpected graph input routing")
+            incoming[target][index] = target_pin, upstream, upstream_pin
+
+    return interfaces, Counter(resolve(guid) for guid in nodes if guid not in rewrites)
+
+
+def graph_structure_matches(saved, expected):
+    try:
+        expected_structure = graph_structure(expected)
+    except (IndexError, KeyError, ValueError, RecursionError) as error:
+        fail("Can't inspect the temporary graph " + expected.get_name() + ": " + str(error))
+    try:
+        return graph_structure(saved) == expected_structure
+    except (IndexError, KeyError, ValueError, RecursionError):
+        return False
+
+
+def transient_source(builder, name):
+    transient = builder.build_new_meta_sound(name)
+    # The builder returns the document interface. Look up the UObject to read its source properties.
+    source = unreal.find_object(None, transient.get_path_name()) if transient else None
+    if not isinstance(source, unreal.MetaSoundSource):
+        fail("Can't inspect the temporary graph for " + name)
+    return source
+
+
+def check_existing_graphs(graphs):
+    """Validate all saved graphs before importing waves or saving any asset."""
+    existing = {}
+    for name, build, placeholder, _ in graphs:
+        path = FARMING_FOLDER + "/" + name
+        if not unreal.EditorAssetLibrary.does_asset_exist(path):
+            continue
+        metasound = load(path)
+        if not isinstance(metasound, unreal.MetaSoundSource):
+            fail(path + " isn't a MetaSound source")
+        expected = transient_source(build(placeholder), name + "_Expected")
+        legacy = False
+        if not graph_structure_matches(metasound, expected):
+            if name == CLEAR_METASOUND:
+                old_clear = transient_source(build_clear_withered(None, legacy=True), name + "_Legacy")
+                legacy = graph_structure_matches(metasound, old_clear)
+            if not legacy:
+                fail(path + " differs from the script's graph. To rebuild it, delete this MetaSound in the editor, "
+                     "close the editor and rerun the script. It will recreate the asset and restore its farm cue reference.")
+        existing[name] = (metasound, legacy)
+    return existing
+
+
+def set_up_graph(name, build, waves, existing, inputs):
+    """Create missing assets or update the graph inputs that differ."""
+    path = FARMING_FOLDER + "/" + name
     editor = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem)
-    if not unreal.EditorAssetLibrary.does_asset_exist(path):
-        _, result = editor.build_to_asset(build_plant(waves), METASOUND_AUTHOR, PLANT_METASOUND, FARMING_FOLDER)
+    if existing is None:
+        _, result = editor.build_to_asset(build(waves), METASOUND_AUTHOR, name, FARMING_FOLDER)
         check_result(result, "build " + path)
         metasound = load(path)
+        log("built " + path)
         save(metasound)
-    else:
-        metasound = load(path)
-    if not isinstance(metasound, unreal.MetaSoundSource):
-        fail(path + " isn't a MetaSound source")
+        return metasound
 
+    metasound, legacy = existing
     builder, result = editor.find_or_begin_building(metasound)
     check_result(result, "open a builder on " + path)
-    graph = document_text(metasound)
-    classes = (RANDOM_GET_CLASS, WAVE_PLAYER_CLASS, LOW_PASS_CLASS, MULTIPLY_CLASS,
-               ("Array", "Get", TIME_ARRAY_TYPE), ("Array", "Get", FLOAT_ARRAY_TYPE))
-    if not all('Name="{0}",Variant="{1}"'.format(name, variant) in graph for _, name, variant in classes) or \
-            "UE.Source.OneShot" not in graph:
-        fail(path + " has a different graph. Restore its committed asset before running this script.")
-
-    literals = unreal.MetasoundFrontendLiteralBlueprintAccess
-    default, result = builder.get_graph_input_default(SOUNDS_INPUT)
-    check_result(result, "read the planting Sounds input")
-    saved_waves, result = literals.get_object_array_value_from_literal(default)
-    check_result(result, "read the planting waves")
     changed = False
-    if list(saved_waves) != waves:
-        check_result(builder.set_graph_input_default(SOUNDS_INPUT, literals.create_object_array_meta_sound_literal(waves)),
-                     "set the planting Sounds input")
-        changed = True
-    for name, _, values in plant_tuning_inputs():
-        default, result = builder.get_graph_input_default(name)
-        check_result(result, "read the planting " + name + " input")
-        saved, result = literals.get_float_array_value_from_literal(default)
-        if result == unreal.MetaSoundBuilderResult.SUCCEEDED and len(saved) == len(values) and all(
-                abs(actual - expected) <= 1e-6 for actual, expected in zip(saved, values)):
+    for input_name, literal in inputs(waves, legacy):
+        saved, result = builder.get_graph_input_default(input_name)
+        check_result(result, "read the graph input " + input_name)
+        if saved.export_text() == literal.export_text():
             continue
-        check_result(builder.set_graph_input_default(name, literals.create_float_array_meta_sound_literal(values)),
-                     "set the planting " + name + " input")
-        changed = True
-    default, result = builder.get_graph_input_default(PLANT_CUTOFF)
-    check_result(result, "read the planting cutoff input")
-    cutoff, result = literals.get_float_value_from_literal(default)
-    check_result(result, "read the planting cutoff value")
-    if cutoff != PLANT_CUTOFF_HZ:
-        check_result(builder.set_graph_input_default(PLANT_CUTOFF, literals.create_float_meta_sound_literal(PLANT_CUTOFF_HZ)),
-                     "set the planting cutoff")
+        check_result(builder.set_graph_input_default(input_name, literal), "set the graph input " + input_name)
+        log(name + " updated " + input_name)
         changed = True
     if changed:
         metasound.modify()
         save(metasound)
-    for wave, (start, pitch, gain) in zip(waves, PLANT_TUNING):
-        log("fact: {0} uses {1}, start {2:g} s, pitch {3:g} st, gain {4:g} dB, low-pass {5:g} Hz".format(
-            PLANT_METASOUND, wave.get_name(), start, pitch, gain, PLANT_CUTOFF_HZ))
+    else:
+        log(name + " already has its graph and inputs")
     return metasound
 
 
-def set_up_metasound(name, waves):
-    return set_up_graph(name, lambda: build_randomizer(name, waves),
-                        lambda metasound: graph_is_current(metasound, waves))
+def randomizer_inputs(waves, legacy):
+    return [(SOUNDS_INPUT, LITERALS.create_object_array_meta_sound_literal(waves))]
 
 
-def set_up_clear_withered(wave):
-    metasound = set_up_graph(CLEAR_METASOUND, lambda: build_clear_withered(CLEAR_METASOUND, wave),
-                             lambda asset: clear_graph_is_current(asset, wave))
-    facts = describe_clear_graph(metasound)
-    log("fact: {0} sound {1}, wave player {2}, low pass {3}, pitch shift {4} st, cutoff {5} Hz".format(
-        CLEAR_METASOUND, facts["sound"], facts["wave_player"], facts["low_pass"], facts["pitch_shift"],
-        facts["cutoff"]))
-    return metasound
+def plant_inputs(waves, legacy):
+    return randomizer_inputs(waves, legacy) + [
+        (name, LITERALS.create_float_array_meta_sound_literal(values)) for name, _, values in plant_tuning_inputs()
+    ] + [(PLANT_CUTOFF, LITERALS.create_float_meta_sound_literal(PLANT_CUTOFF_HZ))]
 
 
-def set_up_graph(name, build, is_current):
-    """Makes or rebuilds the MetaSound source of that name; build returns its builder, is_current checks the asset."""
-    path = FARMING_FOLDER + "/" + name
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        metasound = load(path)
-        if is_current(metasound):
-            log(name + " already has its graph")
-            return metasound
-        builder = build()
-        builder.build_and_overwrite_meta_sound(metasound)
-        log("rebuilt the graph of " + path)
-        save(metasound)
-        return metasound
-    builder = build()
-    made, result = unreal.get_editor_subsystem(unreal.MetaSoundEditorSubsystem).build_to_asset(
-        builder, METASOUND_AUTHOR, name, FARMING_FOLDER)
-    check_result(result, "build " + path)
-    metasound = load(path)
-    if not isinstance(metasound, unreal.MetaSoundSource):
-        fail(path + " isn't a MetaSound source")
-    log("built " + path)
-    save(metasound)
-    return metasound
+def clear_inputs(wave, legacy):
+    sound = ((SOUND_INPUT, LITERALS.create_object_meta_sound_literal(wave)),)
+    return sound if legacy else sound + clear_tuning_inputs()
 
 
 def set_mix(sound, effects, concurrency, attenuation):
@@ -647,18 +675,26 @@ def set_up_notify(name, tag_name, sound_path):
 
 
 def main():
+    if len(TILL_TAKES) != len(PLANT_TUNING):
+        fail("Planting needs one set of tuning values for each till take")
+    graphs = (
+        (TILL_METASOUND, lambda waves: build_randomizer(TILL_METASOUND, waves), [], randomizer_inputs),
+        (PLANT_METASOUND, build_plant, [], plant_inputs),
+        (WATER_METASOUND, lambda waves: build_randomizer(WATER_METASOUND, waves), [], randomizer_inputs),
+        (CLEAR_METASOUND, build_clear_withered, None, clear_inputs),
+    )
+    existing = check_existing_graphs(graphs)
+
     effects = load(EFFECTS_CLASS)
     concurrency = set_up_concurrency()
     attenuation = set_up_attenuation()
     till_waves = [set_up_wave(name, effects) for name in TILL_TAKES]
     water_waves = [set_up_wave(name, effects) for name in WATER_TAKES]
     harvest = set_up_wave(HARVEST_WAVE, effects)
-    till = set_up_metasound(TILL_METASOUND, till_waves)
-    plant = set_up_plant(till_waves)
-    water = set_up_metasound(WATER_METASOUND, water_waves)
-    clear_withered = set_up_clear_withered(harvest)
-    for sound in (till, plant, water, harvest, clear_withered):
-        set_mix(sound, effects, concurrency, attenuation)
+    for (name, build, _, inputs), waves in zip(graphs, (till_waves, till_waves, water_waves, harvest)):
+        metasound = set_up_graph(name, build, waves, existing.get(name), inputs)
+        set_mix(metasound, effects, concurrency, attenuation)
+    set_mix(harvest, effects, concurrency, attenuation)
     for name, tag_name, sound_path in NOTIFIES:
         set_up_notify(name, tag_name, sound_path)
     log("done")
