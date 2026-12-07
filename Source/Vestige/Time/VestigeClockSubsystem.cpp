@@ -116,11 +116,15 @@ int32 UVestigeClockSubsystem::GetSaveVersion() const
 
 FVestigeSaveRecord UVestigeClockSubsystem::WriteSaveRecord() const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeClockSubsystem::WriteSaveRecord);
+
 	return FVestigeSaveRecord::Write(GetSaveData());
 }
 
 bool UVestigeClockSubsystem::ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeClockSubsystem::ReadSaveRecord);
+
 	FVestigeClockSaveData Data;
 	if (!Record.Read(Data))
 	{

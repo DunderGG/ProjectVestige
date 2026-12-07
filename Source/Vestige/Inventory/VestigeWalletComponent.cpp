@@ -10,6 +10,7 @@
 #include "GameFramework/PlayerState.h"
 #include "Inventory/VestigeInventoryLog.h"
 #include "Inventory/VestigeWalletSaveData.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 UVestigeWalletComponent::UVestigeWalletComponent()
 {
@@ -104,6 +105,8 @@ int32 UVestigeWalletComponent::GetSaveVersion() const
 
 FVestigeSaveRecord UVestigeWalletComponent::WriteSaveRecord() const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeWalletComponent::WriteSaveRecord);
+
 	FVestigeWalletSaveData Data;
 	Data.Money = Money;
 	return FVestigeSaveRecord::Write(Data);
@@ -111,6 +114,8 @@ FVestigeSaveRecord UVestigeWalletComponent::WriteSaveRecord() const
 
 bool UVestigeWalletComponent::ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeWalletComponent::ReadSaveRecord);
+
 	FVestigeWalletSaveData Data;
 	if (!Record.Read(Data))
 	{

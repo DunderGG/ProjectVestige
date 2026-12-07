@@ -17,6 +17,7 @@
 #include "GameplayEffect.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Time/VestigeClockSubsystem.h"
 
 namespace VestigeRest
@@ -115,11 +116,15 @@ int32 UVestigeRestComponent::GetSaveVersion() const
 
 FVestigeSaveRecord UVestigeRestComponent::WriteSaveRecord() const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeRestComponent::WriteSaveRecord);
+
 	return FVestigeSaveRecord::Write(GetSaveData());
 }
 
 bool UVestigeRestComponent::ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeRestComponent::ReadSaveRecord);
+
 	FVestigeRestSaveData Data;
 	if (!Record.Read(Data))
 	{

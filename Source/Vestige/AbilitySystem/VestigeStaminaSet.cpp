@@ -8,6 +8,7 @@
 #include "AbilitySystemComponent.h"
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "GameFramework/Actor.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 namespace VestigeStamina
 {
@@ -55,6 +56,8 @@ int32 UVestigeStaminaSet::GetSaveVersion() const
 
 FVestigeSaveRecord UVestigeStaminaSet::WriteSaveRecord() const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeStaminaSet::WriteSaveRecord);
+
 	FVestigeStaminaSaveData Data;
 	if (const UAbilitySystemComponent* AbilitySystem = GetOwningAbilitySystemComponent())
 	{
@@ -65,6 +68,8 @@ FVestigeSaveRecord UVestigeStaminaSet::WriteSaveRecord() const
 
 bool UVestigeStaminaSet::ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeStaminaSet::ReadSaveRecord);
+
 	FVestigeStaminaSaveData Data;
 	if (!Record.Read(Data))
 	{

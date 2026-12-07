@@ -9,6 +9,7 @@
 #include "Farming/FarmLog.h"
 #include "Farming/FarmWaterSaveData.h"
 #include "Farming/FarmWaterSettings.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Time/VestigeClockSubsystem.h"
 
 UFarmWaterSubsystem* UFarmWaterSubsystem::Get(const UWorld* World)
@@ -74,6 +75,8 @@ int32 UFarmWaterSubsystem::GetSaveVersion() const
 
 FVestigeSaveRecord UFarmWaterSubsystem::WriteSaveRecord() const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmWaterSubsystem::WriteSaveRecord);
+
 	FFarmWaterSaveData Data;
 	Data.Day = Store.GetDay();
 	Data.CleanWaterDrawn = Store.GetDrawn();
@@ -82,6 +85,8 @@ FVestigeSaveRecord UFarmWaterSubsystem::WriteSaveRecord() const
 
 bool UFarmWaterSubsystem::ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmWaterSubsystem::ReadSaveRecord);
+
 	FFarmWaterSaveData Data;
 	if (!Record.Read(Data))
 	{

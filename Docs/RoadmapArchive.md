@@ -120,6 +120,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Record the missing SPDX and licensing entries for `Tools/tests/` (found in codebase review, 2026-12-05):
    - Add the copyright and `SPDX-License-Identifier: GPL-3.0-or-later` header to `Tools/tests/test_measure_agent_tokens.py` and `Tools/tests/test_verify_vestige.py`, and cover `Tools/tests/*.py` explicitly in [LICENSING.md](../LICENSING.md#which-license-applies-where) (`Tools/*.py` today doesn't name the `tests/` subfolder)
    - Done 2026-12-06: @DunderGG approved the notices and the path-table entry.
+- [x] Add missing `TRACE_CPUPROFILER_EVENT_SCOPE` scopes to the remaining save and load functions ([CodingGuidelines.md, section 12.8](CodingGuidelines.md#128-instrument-the-expensive-parts); found in codebase review, 2026-12-05): `UVestigeSaveSubsystem`, `UVestigeSaveRegistry` and `UFarmFieldSubsystem` have them, while `WriteSaveRecord`/`ReadSaveRecord` on `UVestigeRelationshipComponent`, `UVestigeMilestoneSubsystem` and `UFarmShippingSubsystem` (which loop over saved records), as well as `UVestigeInventoryComponent`, `UVestigeClockSubsystem`, `UVestigeRestComponent`, `UVestigeWalletComponent`, `UFarmWaterSubsystem` and `UVestigeStaminaSet`, do not
 
 ### Voice acting review
 

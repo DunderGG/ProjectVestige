@@ -12,6 +12,7 @@
 #include "Core/VestigeSaveRegistry.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 UVestigeRelationshipComponent::UVestigeRelationshipComponent()
 {
@@ -128,6 +129,8 @@ int32 UVestigeRelationshipComponent::GetSaveVersion() const
 
 FVestigeSaveRecord UVestigeRelationshipComponent::WriteSaveRecord() const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeRelationshipComponent::WriteSaveRecord);
+
 	// A character is written when met, with trust earned or with a flag set.
 	TSet<FPrimaryAssetId> Written(Met);
 	for (const TPair<FPrimaryAssetId, int32>& Entry : EarnedTrust)
@@ -175,6 +178,8 @@ FVestigeSaveRecord UVestigeRelationshipComponent::WriteSaveRecord() const
 
 bool UVestigeRelationshipComponent::ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeRelationshipComponent::ReadSaveRecord);
+
 	FVestigeRelationshipSaveData Data;
 	if (!Record.Read(Data))
 	{

@@ -144,6 +144,8 @@ int32 UFarmShippingSubsystem::GetSaveVersion() const
 
 FVestigeSaveRecord UFarmShippingSubsystem::WriteSaveRecord() const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmShippingSubsystem::WriteSaveRecord);
+
 	FFarmShippingSaveData Data;
 	Data.Stacks.Reserve(Shipment.Num());
 	for (const FVestigeItemStack& Stack : Shipment)
@@ -155,6 +157,8 @@ FVestigeSaveRecord UFarmShippingSubsystem::WriteSaveRecord() const
 
 bool UFarmShippingSubsystem::ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmShippingSubsystem::ReadSaveRecord);
+
 	FFarmShippingSaveData Data;
 	if (!Record.Read(Data))
 	{

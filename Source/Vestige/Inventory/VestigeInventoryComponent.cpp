@@ -14,6 +14,7 @@
 #include "GameplayTagsManager.h"
 #include "Inventory/VestigeInventoryLog.h"
 #include "Inventory/VestigeInventorySaveData.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 UVestigeInventoryComponent::UVestigeInventoryComponent()
 {
@@ -61,11 +62,15 @@ int32 UVestigeInventoryComponent::GetSaveVersion() const
 
 FVestigeSaveRecord UVestigeInventoryComponent::WriteSaveRecord() const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeInventoryComponent::WriteSaveRecord);
+
 	return FVestigeSaveRecord::Write(GetSaveData());
 }
 
 bool UVestigeInventoryComponent::ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeInventoryComponent::ReadSaveRecord);
+
 	FVestigeInventorySaveData Data;
 	if (!Record.Read(Data))
 	{

@@ -8,6 +8,7 @@
 #include "Core/VestigeSaveRegistry.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 UVestigeMilestoneSubsystem* UVestigeMilestoneSubsystem::Get(const UWorld* World)
 {
@@ -71,6 +72,8 @@ int32 UVestigeMilestoneSubsystem::GetSaveVersion() const
 
 FVestigeSaveRecord UVestigeMilestoneSubsystem::WriteSaveRecord() const
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeMilestoneSubsystem::WriteSaveRecord);
+
 	FVestigeMilestoneSaveData Data;
 	Data.Reached.Reserve(Reached.Num());
 	for (const FGameplayTag& Milestone : Reached)
@@ -89,6 +92,8 @@ FVestigeSaveRecord UVestigeMilestoneSubsystem::WriteSaveRecord() const
 
 bool UVestigeMilestoneSubsystem::ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeMilestoneSubsystem::ReadSaveRecord);
+
 	FVestigeMilestoneSaveData Data;
 	if (!Record.Read(Data))
 	{
