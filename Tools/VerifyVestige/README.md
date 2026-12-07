@@ -25,6 +25,8 @@ Normal runs need Python 3.9 or later on PATH. The docs check runs before Unreal 
 | `-EngineRoot <folder>` | Where Unreal is installed. Without it the script tries `UE_ROOT`, the Epic launcher's list, the registry and `C:\Program Files\Epic Games\UE_<version>`. |
 | `-TestTimeoutMinutes <n>` | Gives up on the tests after this long (1 to 120, default 30). |
 | `-EvidenceOnly` | Looks for earlier Unreal verification evidence that matches the current build and test inputs. Use it with the same `-Task`, gate switches and filter as the run you're checking. |
+| `-RepoChecksOnly` | Runs the four [pre-push repository checks](../README.md#repository-checks-before-pushing) without opening Unreal or creating an Unreal evidence manifest. |
+| `-RepoBase <ref>` | Changes the comparison base for `-RepoChecksOnly`. |
 
 `Get-Help .\Tools\Verify-Vestige.ps1 -Full` prints the same help from the script itself.
 
@@ -34,9 +36,9 @@ A few summary lines (build result, warnings in our code, tests run, passed and f
 
 | Last line | Exit code | Meaning |
 |---|---|---|
-| `VERIFY: OK, ...` | 0 | Built, and the tests passed (or `-BuildOnly`). |
+| `VERIFY: OK, ...` | 0 | The requested verification passed. |
 | `VERIFY: EVIDENCE, ...` | 0 | `-EvidenceOnly` found a matching successful run. |
-| `VERIFY: FAILED, ...` | 1 | The docs check, a build or a test failed, or the build and test inputs changed mid-run. |
+| `VERIFY: FAILED, ...` | 1 | A repository check, build or test failed, or the build and test inputs changed mid-run. |
 | `VERIFY: NO CURRENT EVIDENCE, ...` | 1 | `-EvidenceOnly` found no matching run. It says the closest thing it found. |
 | `VERIFY: stopped, ...` | 2 | It couldn't run at all, for example because Python or Unreal is missing, the editor is open or the switches are incompatible. |
 

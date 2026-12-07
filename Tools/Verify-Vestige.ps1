@@ -13,6 +13,8 @@ to the relevant working-tree and index inputs, not just HEAD.
 Normal runs check docs before starting Unreal. Python 3.9 or later must be on PATH.
 Docs findings fail the run. The full report is in docs-check.log.
 
+-RepoChecksOnly runs the GitHub repository checks locally without starting Unreal.
+
 -EvidenceOnly is a read-only lookup: it never starts Unreal, a build or a test process. It returns
 success only when a previous successful run matches the current Unreal inputs and requested gates.
 Run Tools/check_docs.py for a current docs report.
@@ -57,6 +59,12 @@ Stops the test run after this many minutes and counts it as a failure.
 Look for matching successful evidence without changing files or starting Unreal. Use the same gate
 switches, filter and -Task value as the run being checked.
 
+.PARAMETER RepoChecksOnly
+Run the documentation, standalone Python, C++ formatting and Git LFS pointer checks without Unreal.
+
+.PARAMETER RepoBase
+Compare with this Git ref in -RepoChecksOnly. The default is the merge base of origin/main and HEAD.
+
 .EXAMPLE
 .\Tools\Verify-Vestige.ps1 -Task crops-stage-days
 
@@ -83,29 +91,45 @@ switches, filter and -Task value as the run being checked.
 # PowerShell parses them, so `-Filter Vestige.Bag` sets $Filter. [switch] is a flag that is $true when
 # given. The [Validate...] attributes reject a bad value before the script starts, with PowerShell's
 # own error and no VERIFY: line (exit code 1 when run through `powershell -File`).
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Unreal')]
 param(
+	[Parameter(ParameterSetName = 'Unreal')]
 	[ValidatePattern('^[A-Za-z0-9_-]+$')]
 	[string]$Task = 'verify',
 
+	[Parameter(ParameterSetName = 'Unreal')]
 	[ValidatePattern('^[A-Za-z0-9_.]+$')]
 	[string]$Filter = 'Vestige',
 
+	[Parameter(ParameterSetName = 'Unreal')]
 	[switch]$BuildOnly,
 
+	[Parameter(ParameterSetName = 'Unreal')]
 	[switch]$Game,
 
+	[Parameter(ParameterSetName = 'Unreal')]
 	[switch]$GameTarget,
 
+	[Parameter(ParameterSetName = 'Unreal')]
 	[ValidateSet('Development', 'Shipping')]
 	[string]$GameConfiguration = 'Development',
 
+	[Parameter(ParameterSetName = 'Unreal')]
 	[string]$EngineRoot,
 
+	[Parameter(ParameterSetName = 'Unreal')]
 	[ValidateRange(1, 120)]
 	[int]$TestTimeoutMinutes = 30,
 
-	[switch]$EvidenceOnly
+	[Parameter(ParameterSetName = 'Unreal')]
+	[switch]$EvidenceOnly,
+
+	[Parameter(Mandatory, ParameterSetName = 'Repository')]
+	[switch]$RepoChecksOnly,
+
+	[Parameter(ParameterSetName = 'Repository')]
+	[ValidateNotNullOrEmpty()]
+	[string]$RepoBase
 )
 
 # Step 1: load the modules. `. <path>` ("dot-sourcing") runs a file inside this script's own scope, like
@@ -135,6 +159,43 @@ foreach ($ModuleName in @('Common', 'Engine', 'Evidence', 'Build', 'Tests'))
 # Step 2: work out the paths and gather the switches into one record. Functions in the modules get
 # what they need as arguments, never by reading these variables directly.
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
+if ($PSCmdlet.ParameterSetName -eq 'Repository')
+{
+	if (-not $RepoChecksOnly)
+	{
+		Write-Output 'VERIFY: stopped, -RepoBase needs -RepoChecksOnly.'
+		exit 2
+	}
+	try
+	{
+		$Python = Find-DocsPython
+		$Arguments = @('-B', (Join-Path $PSScriptRoot 'check_repo.py'), 'all')
+		if ($RepoBase)
+		{
+			$Arguments += "--base=$RepoBase"
+		}
+		& $Python @Arguments
+		$RepoExitCode = $LASTEXITCODE
+		if ($RepoExitCode -eq 0)
+		{
+			Write-Output 'VERIFY: OK, repository checks passed.'
+			exit 0
+		}
+		if ($RepoExitCode -eq 1)
+		{
+			Write-Output 'VERIFY: FAILED, repository checks found problems.'
+			exit 1
+		}
+		Write-Output "VERIFY: stopped, could not run repository checks (exit code $RepoExitCode)."
+		exit 2
+	}
+	catch
+	{
+		Write-Output "VERIFY: stopped, could not run repository checks: $($_.Exception.Message)"
+		exit 2
+	}
+}
+
 $Uproject = Join-Path $ProjectRoot 'Vestige.uproject'
 $TaskRoot = Join-Path $ProjectRoot "Saved\AgentWork\$Task"
 # $PSBoundParameters holds only the switches actually typed, so this tells "-GameConfiguration

@@ -123,6 +123,12 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Add missing `TRACE_CPUPROFILER_EVENT_SCOPE` scopes to the remaining save and load functions ([CodingGuidelines.md, section 12.8](CodingGuidelines.md#128-instrument-the-expensive-parts); found in codebase review, 2026-12-05): `UVestigeSaveSubsystem`, `UVestigeSaveRegistry` and `UFarmFieldSubsystem` have them, while `WriteSaveRecord`/`ReadSaveRecord` on `UVestigeRelationshipComponent`, `UVestigeMilestoneSubsystem` and `UFarmShippingSubsystem` (which loop over saved records), as well as `UVestigeInventoryComponent`, `UVestigeClockSubsystem`, `UVestigeRestComponent`, `UVestigeWalletComponent`, `UFarmWaterSubsystem` and `UVestigeStaminaSet`, do not
 - [x] Make `SetUpFarmActionAudio.py`'s MetaSound rebuild path work: `build_and_overwrite_meta_sound` refuses a saved asset and changes nothing, so a changed take, node or setting is never written. Do as `SetUpMoneyLine.py` does (tuning values as graph inputs, a structural change stops and asks for the asset to be deleted first) ([14-Audio.md](Systems/14-Audio.md); found while making the payout tick, 2026-11-29)
 - [x] Reformat the existing C++ formatting drift in `Source/Vestige/` before enabling `git clang-format --diff` in CI. Done 2026-12-07 with Visual Studio's `clang-format` `22.1.3`: formatted 42 of 365 files (16 non-test files, 25 test files and `Core/Vestige.cpp`, the Epic template file kept in `Core/`). The scan excluded `Template/` and found zero remaining files with drift (codebase review, 2026-12-05, originally found 41).
+- [x] Add [repository checks](../.github/workflows/repo-checks.yml) beside the whitespace workflow. Approved by @DunderGG on 2026-11-26 and implemented on 2026-12-07. Runs on pull requests and pushes to `main`. Run `.\Tools\Verify-Vestige.ps1 -RepoChecksOnly` locally before pushing.
+   - Strict Markdown links, licensing coverage and SPDX notices through `Tools/check_docs.py`.
+   - Dependency-free `EditorScripts/Tests` and `Tools/tests` discovery on a standard Windows runner so the PowerShell fixtures run.
+   - Changed C++ lines checked against the pull request base or the push's previous tip with clang-format 22.1.3. Epic's template is excluded under the existing formatting guidelines.
+   - Git LFS pointer coverage follows committed attributes and checks the tip and pushed or proposed commits.
+   - The Unreal build and Vestige suite continue to run locally.
 
 ### Voice acting review
 

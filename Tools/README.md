@@ -17,6 +17,12 @@ Scripts that run from a terminal on the developer's PC, **outside the Unreal Edi
 
 Each script's header comment has its full options.
 
+## Repository checks before pushing
+
+Run `.\Tools\Verify-Vestige.ps1 -RepoChecksOnly` after committing locally. It runs the same strict docs check, both dependency-free Python suites, changed-line C++ format check and Git LFS pointer check as [the GitHub workflow](../.github/workflows/repo-checks.yml). Python 3.9 or later and Git LFS must be on PATH. The format check uses clang-format 22.1.3 from PATH or the Visual Studio LLVM tools. Set `$env:CLANG_FORMAT` to the formatter's full path if needed.
+
+The local comparison starts at the merge base of `origin/main` and `HEAD`. Use `-RepoBase <ref>` to choose another base. The format check includes staged and unstaged changes to tracked source and excludes the Epic template. The LFS check reads the committed files and attributes at `HEAD` and checks the incoming commit range. In GitHub Actions the checks compare with the PR base or the branch tip immediately before the push.
+
 ## Voice tools setup
 
 The voice tools need an NVIDIA graphics card with about 5 GB of its memory free (a run peaked at 4.4 GiB as PyTorch counts it, `peak_vram_gb` in `report.json`; only one model is loaded at a time) and about 10 GB of disk for the models. They run in their own Python, so PyTorch stays out of the system one. Install PyTorch first, from PyTorch's CUDA index, or pip installs the build without graphics card support:
