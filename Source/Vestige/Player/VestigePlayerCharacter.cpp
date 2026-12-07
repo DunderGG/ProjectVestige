@@ -63,6 +63,7 @@ AVestigePlayerCharacter::AVestigePlayerCharacter(const FObjectInitializer& Objec
 	HeldTool->SetMobility(EComponentMobility::Movable);
 	HeldTool->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	HeldTool->SetGenerateOverlapEvents(false);
+	HeldTool->SetCastShadow(false);
 }
 
 UAbilitySystemComponent* AVestigePlayerCharacter::GetAbilitySystemComponent() const

@@ -130,6 +130,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
    - Git LFS pointer coverage follows committed attributes and checks the tip and pushed or proposed commits.
    - The Unreal build and Vestige suite continue to run locally.
 - [x] Wrap `AVestigeSkyLighting::SetWorldParametersForTests` (`Source/Vestige/Time/VestigeSkyLighting.h`) in `#if WITH_DEV_AUTOMATION_TESTS`: every other `*ForTests` helper in `Source/Vestige/` is guarded so it stays out of Shipping builds (found in codebase review, 2026-12-05)
+- [x] Turn off shadow casting on `HeldTool` (`HeldTool->SetCastShadow(false)`) in `AVestigePlayerCharacter`'s constructor (`Source/Vestige/Player/VestigePlayerCharacter.cpp`), matching the rule for small cosmetic meshes ([CodingGuidelines.md, section 12.5](CodingGuidelines.md#125-components-and-rendering-from-code); found in codebase review, 2026-12-05)
 
 ### Voice acting review
 
