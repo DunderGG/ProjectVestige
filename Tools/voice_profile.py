@@ -258,7 +258,7 @@ def effect_problems(effect, rate=REFERENCE_RATE):
     problems = key_problems(effect, EFFECT_KEYS, "effect")
     if problems:
         return problems
-    if effect["id"] not in EFFECT_PARAMS:
+    if not isinstance(effect["id"], str) or effect["id"] not in EFFECT_PARAMS:
         return [f"effect.id {effect['id']!r} isn't an effect this code knows ({', '.join(EFFECT_PARAMS)})"]
     if not is_whole(effect["version"]) or effect["version"] < 1:
         problems.append("effect.version must be a whole number of at least 1")

@@ -10,8 +10,8 @@ not game audio: an AI voice in the game needs @DunderGG's yes and its licensing 
 
 Two passes. The design pass (the VoiceDesign model) makes a reference clip per character from the
 character's description, then each line from the description plus a delivery hint. The clone pass (the
-Base model) reads each line again in the voice of the character's saved reference clip, which keeps one
-voice across lines. A seed per clip makes a rerun repeat it.
+Base model) reads each line again using the character's saved reference clip or a locked profile
+selected with --profiles. A seed per clip makes a rerun repeat it.
 
 The cast sheet is a JSON file of characters, each with an id, a seed, a description, a reference line
 and the lines to read (format in Tools/README.md). It quotes the game's dialogue, which is a spoiler, so
@@ -23,21 +23,24 @@ Run it from the project folder with the voice tools' Python (setup in Tools/READ
     ... --voices <file>     the cast sheet (default Saved/VoiceAudition/voices.json)
     ... --out <folder>      where the clips, report.json and report.md go (default Saved/VoiceAudition/out)
     ... --only Grower       only these characters (ids from the cast sheet)
-    ... --skip-design       reuse the reference clips already in --out and only clone
+    ... --profiles <folder>  clone from a locked profile for each selected character
+    ... --skip-design       only clone, from --profiles or the reference clips in --out
     ... --skip-clone        only the design pass
     ... --no-word-check     skip the Whisper check
 
 Exit codes: 0 no clip was flagged (or the word check was skipped), 1 a clip was flagged (any word differs; listen to it in
-words.md), 2 the cast sheet, a model or a reference clip is missing or malformed, 3 the run itself failed
+words.md), 2 the cast sheet, a model, a profile or a reference clip is missing or malformed, 3 the run itself failed
 (the error is printed above).
 """
 
 import argparse
 import gc
+import hashlib
 import os
 import re
 import sys
 import time
+from io import BytesIO
 from pathlib import Path
 
 import voice_profile
@@ -83,9 +86,10 @@ def line_problems(label, number, line):
 def character_problems(number, character):
     if not isinstance(character, dict):
         return [f"character {number} isn't an object"]
-    label = character["id"] if isinstance(character.get("id"), str) else f"character {number}"
+    voice = character.get("id")
+    label = voice if isinstance(voice, str) else f"character {number}"
     problems = [f"{label} needs a description"] if missing_text(character, ["description"]) else []
-    if not FILE_NAME_PART.fullmatch(str(character.get("id", ""))):
+    if not isinstance(voice, str) or not FILE_NAME_PART.fullmatch(voice):
         problems.append(f"{label} needs an id of letters, digits, _ or -")
     if not isinstance(character.get("seed"), int) or isinstance(character.get("seed"), bool):
         problems.append(f"{label} needs a whole-number seed")
@@ -130,22 +134,45 @@ def reference_path(out_dir, voice):
     return out_dir / f"{voice}_0_reference.wav"
 
 
+def load_locked_profiles(root, characters):
+    """Keep the validated reference bytes for the clone pass, even if a profile is replaced meanwhile."""
+    profiles = {}
+    for character in characters:
+        voice = character["id"]
+        folder = root / voice
+        try:
+            profile = voice_profile.load_profile(folder)
+            if profile["id"] != voice:
+                raise InputError(f"{folder} holds profile {profile['id']}, but the cast sheet selects {voice}")
+            reference = folder / profile["reference"]["file"]
+            wav_bytes = reference.read_bytes()
+        except OSError as error:
+            raise InputError(f"cannot read locked profile at {folder}: {error}") from error
+        if hashlib.sha256(wav_bytes).hexdigest() != profile["reference"]["sha256"]:
+            raise InputError(f"{reference} changed while validating profile {voice}")
+        profiles[voice] = (profile, wav_bytes)
+    return profiles
+
+
 def check_inputs(args):
-    """Checks everything the run needs before any model loads; returns the sheet and the characters."""
+    """Checks inputs before any model loads; returns the sheet, selected cast and their locked profiles."""
     if args.skip_design and args.skip_clone:
         raise InputError("--skip-design with --skip-clone makes nothing")
+    if args.profiles is not None and args.skip_clone:
+        raise InputError("--profiles requires the clone pass and cannot be used with --skip-clone")
     sheet, characters = read_cast_sheet(args.voices, args.only)
+    profiles = load_locked_profiles(args.profiles, characters) if args.profiles is not None else {}
     if not args.skip_design:
         snapshot(DESIGN_MODEL)
     if not args.skip_clone:
         snapshot(BASE_MODEL)
     if not args.no_word_check:
         voice_word_check.require_model(voice_word_check.WHISPER_DIR)
-    if args.skip_design:
+    if args.skip_design and args.profiles is None:
         missing = [str(reference_path(args.out, character["id"])) for character in characters if not reference_path(args.out, character["id"]).is_file()]
         if missing:
             raise InputError(f"no reference clips {', '.join(missing)}; run the design pass first")
-    return sheet, characters
+    return sheet, characters, profiles
 
 
 def max_tokens_for(text):
@@ -265,38 +292,51 @@ def design_pass(sheet, characters, out_dir, report):
     free_gpu_memory()
 
 
-def clone_character(tts, sheet, character, reference, out_dir, report):
+def clone_character(tts, sheet, character, reference, out_dir, report, profile):
     voice = character["id"]
-    prompt = tts.create_voice_clone_prompt(ref_audio=reference, ref_text=character["reference"]["text"], x_vector_only_mode=False)
+    reference_text = profile["reference"]["text"] if profile is not None else character["reference"]["text"]
+    language = profile["language"] if profile is not None else sheet["language"]
+    generation = profile["generation"] if profile is not None else voice_profile.DEFAULT_GENERATION
+    prompt = tts.create_voice_clone_prompt(ref_audio=reference, ref_text=reference_text, x_vector_only_mode=False)
     for index, line in enumerate(character["lines"], start=1):
         seed = character["seed"] + CLONE_SEED_OFFSET + index
         cap = max_tokens_for(line["text"])
-        wav, sample_rate, seconds = timed(tts.generate_voice_clone, seed, text=line["text"], language=sheet["language"], voice_clone_prompt=prompt, max_new_tokens=cap, **voice_profile.DEFAULT_GENERATION)
+        wav, sample_rate, seconds = timed(tts.generate_voice_clone, seed, text=line["text"], language=language, voice_clone_prompt=prompt, max_new_tokens=cap, **generation)
         path = out_dir / f"{voice}_{index}_{line['mood']}_clone.wav"
         save(path, wav, sample_rate)
         clip = {"voice": voice, "kind": "clone", "mood": line["mood"], "text": line["text"], "source": line["source"], "seed": seed}
+        if profile is not None:
+            clip.update(profile_version=profile["version"], profile_sha256=profile["reference"]["sha256"])
         record(report, clip, path, wav, sample_rate, seconds, cap)
 
 
-def clone_pass(sheet, characters, out_dir, report):
-    """Clones from the saved reference clips, so a run with --skip-design clones from the same input."""
-    references = load_references(characters, out_dir)
+def clone_pass(sheet, characters, out_dir, report, profiles):
+    """Clones from locked profiles when selected, or the audition's saved reference clips."""
+    references = load_references(characters, out_dir, profiles)
     tts, load_s = load(BASE_MODEL)
     for character in characters:
-        print(f"[clone] {character['id']}", flush=True)
-        clone_character(tts, sheet, character, references[character["id"]], out_dir, report)
+        voice = character["id"]
+        profile = profiles[voice][0] if profiles else None
+        print(f"[clone] {voice}", flush=True)
+        clone_character(tts, sheet, character, references[voice], out_dir, report, profile)
     report["passes"]["clone"] = pass_stats(load_s)
     del tts
     free_gpu_memory()
 
 
-def load_references(characters, out_dir):
+def load_references(characters, out_dir, profiles):
     import soundfile
 
     references = {}
     for character in characters:
-        wav, sample_rate = soundfile.read(str(reference_path(out_dir, character["id"])), dtype="float32")
-        references[character["id"]] = (wav, sample_rate)
+        voice = character["id"]
+        if profiles:
+            _, wav_bytes = profiles[voice]
+            audio = BytesIO(wav_bytes)
+        else:
+            audio = str(reference_path(out_dir, voice))
+        wav, sample_rate = soundfile.read(audio, dtype="float32")
+        references[voice] = (wav, sample_rate)
     return references
 
 
@@ -320,13 +360,13 @@ def write_markdown(report, path):
 
 
 def audition(args):
-    sheet, characters = check_inputs(args)
+    sheet, characters, profiles = check_inputs(args)
     args.out.mkdir(parents=True, exist_ok=True)
     with voice_word_check.lock_reports(args.out):
-        return generate_reports(args, sheet, characters)
+        return generate_reports(args, sheet, characters, profiles)
 
 
-def generate_reports(args, sheet, characters):
+def generate_reports(args, sheet, characters, profiles):
     report_path = args.out / "report.json"
     for name in ("report.json", "report.md", "words.md"):
         (args.out / name).unlink(missing_ok=True)
@@ -342,7 +382,7 @@ def generate_reports(args, sheet, characters):
         design_pass(sheet, characters, args.out, report)
         voice_word_check.write_report(report, report_path)
     if not args.skip_clone:
-        clone_pass(sheet, characters, args.out, report)
+        clone_pass(sheet, characters, args.out, report, profiles)
         voice_word_check.write_report(report, report_path)
     report["total_s"] = round(time.perf_counter() - total_start, 1)
     print(f"Made {len(report['clips'])} clips in {report['total_s']} s in {args.out}", flush=True)
@@ -361,7 +401,8 @@ def main():
     parser.add_argument("--voices", type=Path, default=DEFAULT_VOICES, help="Cast sheet (JSON)")
     parser.add_argument("--out", type=Path, default=voice_word_check.DEFAULT_OUT, help="Output folder")
     parser.add_argument("--only", nargs="*", help="Character ids to audition (default: all)")
-    parser.add_argument("--skip-design", action="store_true", help="Reuse the reference clips in --out and only clone")
+    parser.add_argument("--profiles", type=Path, help="Folder of locked profiles for the selected characters")
+    parser.add_argument("--skip-design", action="store_true", help="Only clone, from --profiles or the reference clips in --out")
     parser.add_argument("--skip-clone", action="store_true", help="Only run the design pass")
     parser.add_argument("--no-word-check", action="store_true", help="Skip the Whisper word check")
     args = parser.parse_args()

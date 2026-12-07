@@ -137,8 +137,9 @@ $LASTEXITCODE
 | `--voices <file>` | The cast sheet (default `Saved/VoiceAudition/voices.json`) |
 | `--out <folder>` | Where clips and reports go (default `Saved/VoiceAudition/out`); existing files of the same name are overwritten and the reports start over ([section 8](#8-what-a-run-writes)) |
 | `--only <id> <id>` | Only these characters |
-| `--skip-design` | Reuse the reference clips already in `--out` and run only the clone pass |
-| `--skip-clone` | Run only the design pass. Together with `--skip-design` it is an error (exit 2), since nothing would be made |
+| `--profiles <folder>` | Clone each selected character from its locked profile in `<folder>/<Id>/` ([section 17](#17-locked-voice-profiles)) |
+| `--skip-design` | Run only the clone pass, using `--profiles` if supplied or the reference clips already in `--out` |
+| `--skip-clone` | Run only the design pass. Combining this with `--skip-design` or `--profiles` is an error (exit 2) |
 | `--no-word-check` | Skip Whisper |
 
 To check clips again without generating them: `C:\Tools\qwen3-tts\.venv\Scripts\python.exe Tools/voice_word_check.py --out <folder>`. Its `--model <folder>` picks another Whisper folder. Run on its own, it updates `report.json` and `words.md`; `report.md` is rewritten only by the audition.
@@ -149,7 +150,7 @@ To check clips again without generating them: `C:\Tools\qwen3-tts\.venv\Scripts\
 |---|---|
 | `0` | No clip was flagged, or the word check was skipped with `--no-word-check` |
 | `1` | At least one clip was flagged (any word differs): listen to it, see `words.md` |
-| `2` | Missing or malformed input: the cast sheet, a model, `report.json`, a clip or a reference clip. The message names what's wrong. The audition checks its inputs before loading a model, so this comes at once |
+| `2` | Missing or malformed input: the cast sheet, a model, a locked profile, `report.json`, a clip or a reference clip. The message names what's wrong. The audition checks its inputs before loading a model, so this comes at once |
 | `3` | Anything else went wrong during the run; Python's error and traceback are printed |
 
 **Before it starts**, the audition deletes a `words.md` left in `--out` by an earlier run, so a stale word check can't be read as this run's.
@@ -196,7 +197,7 @@ Clips are WAV, 24 kHz, mono, 16-bit, as the model makes them: no loudness matchi
 The two passes answer different questions.
 
 - **A design clip** is made from the description and the line's hint alone. It follows the hint well, but every design clip is a fresh guess at the voice: two lines of one character can sound like two different people. Design clips show whether the description is right.
-- **A clone clip** is read in the voice of the character's reference clip, so all of a character's clones sound like one person. The clone pass always reads the reference clip from its saved WAV file, never from memory, so a clone-only run (`--skip-design`) and a full run clone from the same thing. Qwen3-TTS's clone call takes no delivery instruction, so `voice_audition.py` doesn't pass the hint to it: a clone's mood comes from the words and from the reference clip's manner. Clone clips show whether the voice holds up across moods.
+- **A clone clip** is read in the voice of the character's reference clip, so all of a character's clones sound like one person. The clone pass reads the saved audition WAV or the locked profile's WAV when `--profiles` is supplied. Qwen3-TTS's clone call takes no delivery instruction, so `voice_audition.py` doesn't pass the hint to it: a clone's mood comes from the words and from the reference clip's manner. Clone clips show whether the voice holds up across moods.
 
 For the game, the plan is the clone path: choose a reference clip, then read every line of that character from it. Whether clones carry enough emotion for the sad or excited lines is one of the things the audition is for. If they don't, options to try are a reference clip per mood, or design clips for a few strong lines.
 
@@ -333,6 +334,8 @@ Design clips invent a new voice each time ([section 9](#9-designed-and-cloned-vo
 **What a profile is.** A folder `<profiles>/<Id>/` with three files. `profile.json` is the voice: the id, a `version`, a `status` (`provisional` until @DunderGG listens and a person edits `status` and `provenance.approved_by`; `approved` needs the name), the reference's transcript and SHA-256, the Base model's pinned revision, all nine sampling settings written out (so neither the model's own files nor the library's fallbacks decide anything), the seed scheme, the effect, the calibration sentences and the provenance (the VoiceDesign revision, the full instruct text and the seed the reference was designed with). `reference.wav` is the designed clip, mono, 24 kHz, 3 to 15 s, always dry and never edited or processed. `check.json` is the similarity check calibrated at lock (derived data). The folder is `Art/Audio/Voices` (@DunderGG approved committing Hob's reference and its licensing records on 2026-12-02); `--profiles <folder>` points the tools elsewhere, for example at a profile that isn't approved yet. Any change to the reference, model, dtype or settings is a new `version` (`lock --new-version`), because it is a different voice. Cloning is always ICL mode (reference clip plus its transcript), never speaker embedding alone.
 
 **Locking.** `Tools/voice_profile.py lock` takes a designed clip that an audition report lists (kind `reference` or `design`; a clip with no such record is refused, so a reference is always designed from a description, never a recording), rebuilds the instruct from the cast sheet, checks the clip's words against its transcript and refuses on any difference (Whisper sometimes mishears the slurred ending of a good clip; after listening, `--accept-reference-words` locks it anyway and prints the difference), clones the calibration sentences from it, scores them and writes the three files. `Tools/voice_profile.py verify` checks every profile and hash without a model; a Git LFS pointer instead of the audio fails with "run `git lfs pull`".
+
+**Auditioning locked voices.** Use `Tools/voice_audition.py --voices <cast sheet> --profiles <folder> --skip-design` for a clone-only reel. Add `--only <Id>` to select a character from a larger cast sheet. Every selected character needs a valid profile with the matching id and reference hash. Provisional profiles can be heard for review. The audition uses each profile's reference WAV, transcript, language and sampling settings, and keeps the audition's per-clip seeds. It writes dry clips and records `profile_version` and `profile_sha256` for each clone in `report.json`. Omit `--skip-design` to generate design clips alongside the locked clones.
 
 **Making lines.** `Tools/voice_lines.py --profile <Id> --lines <sheet>` clones each line of a line sheet (`{"profile": "Hob", "lines": [{"id": "Hob.Greet.Morning.1", "text": ..., "source": ..., "take": 1}]}`, kept under `Saved/` because it is a spoiler) with the profile's settings and a seed from the profile id, line id and take, so a line keeps its seed when the sheet is reordered and a retake bumps `take`. It refuses a profile whose reference hash differs. Each line gives `S_Voice_<Id>_<Line_Id>.wav` (processed, the import candidate) and `..._dry.wav` beside it; a profile with no effect writes only the plain file. The report has the seed, profile version, effect id and version, similarity, the word check and a short hash of the reference's codec codes (a drift between machines would show there). Bit-exact repeats need the same graphics card and PyTorch; the kept WAV is what counts.
 
