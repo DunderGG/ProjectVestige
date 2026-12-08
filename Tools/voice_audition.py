@@ -154,6 +154,32 @@ def load_locked_profiles(root, characters):
     return profiles
 
 
+WORD_CHECK_LANGUAGE = "english"
+
+
+def model_languages(folder):
+    """The languages a Qwen3-TTS snapshot accepts, read from its config as the library does. Raises InputError."""
+    config = voice_word_check.read_json(folder / "config.json", "model config")
+    try:
+        ids = config["talker_config"]["codec_language_id"]
+    except (KeyError, TypeError) as error:
+        raise InputError(f"{folder / 'config.json'} lists no languages") from error
+    return {"auto"} | {language.lower() for language in ids if "dialect" not in language}
+
+
+def check_languages(languages, model_folders, word_check):
+    """Refuses a language a selected model can't speak, or one the English-only word check can't hear."""
+    for folder in model_folders:
+        supported = model_languages(folder)
+        unsupported = sorted({language for language in languages if language.lower() not in supported})
+        if unsupported:
+            raise InputError(f"language {', '.join(unsupported)} isn't one {folder.parent.parent.name} speaks ({', '.join(sorted(supported))})")
+    if word_check:
+        other = sorted({language for language in languages if language.lower() != WORD_CHECK_LANGUAGE})
+        if other:
+            raise InputError(f"the word check hears English only, but the language is {', '.join(other)}; use --no-word-check")
+
+
 def check_inputs(args):
     """Checks inputs before any model loads; returns the sheet, selected cast and their locked profiles."""
     if args.skip_design and args.skip_clone:
@@ -162,10 +188,13 @@ def check_inputs(args):
         raise InputError("--profiles requires the clone pass and cannot be used with --skip-clone")
     sheet, characters = read_cast_sheet(args.voices, args.only)
     profiles = load_locked_profiles(args.profiles, characters) if args.profiles is not None else {}
+    model_folders = []
     if not args.skip_design:
-        snapshot(DESIGN_MODEL)
+        model_folders.append(snapshot(DESIGN_MODEL))
     if not args.skip_clone:
-        snapshot(BASE_MODEL)
+        model_folders.append(snapshot(BASE_MODEL))
+    languages = {sheet["language"]} | {profile["language"] for profile, _ in profiles.values()}
+    check_languages(languages, model_folders, not args.no_word_check)
     if not args.no_word_check:
         voice_word_check.require_model(voice_word_check.WHISPER_DIR)
     if args.skip_design and args.profiles is None:

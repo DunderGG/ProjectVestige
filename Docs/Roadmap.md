@@ -83,7 +83,6 @@ Work outside the milestones' features: the tools, the tests and the rules.
 
 Every finding of the [voice acting review](VoiceActingReview.md) (2026-12-02), one item each, worked through one at a time. L7, the AI voice licensing records, was done the same day with @DunderGG's yes. The review recommends deciding the first item before any fix beyond H1 and M1.
 
-- [ ] Check the language before a model loads, and refuse a non-English sheet with the word check on ([L2](VoiceActingReview.md#low))
 - [ ] Check the model files themselves, not only their folder, and Whisper's pinned version ([L3](VoiceActingReview.md#low))
 - [ ] Always force the voice tools' offline mode on, instead of only when it isn't set ([L4](VoiceActingReview.md#low))
 - [ ] Stop false word-check flags from ordinals, decimals, years, money and "OK"/"okay", and narrow the document's claim to whole numbers ([L5](VoiceActingReview.md#low))

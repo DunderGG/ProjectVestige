@@ -97,7 +97,7 @@ The cast sheet is a JSON file listing the characters to audition. Its format, wi
 
 | Field | Used for |
 |---|---|
-| `language` | The language every line is read in (`"English"`) |
+| `language` | The language every line is read in (`"English"`). Checked before any model loads against the languages the models list; the word check hears English only, so another language needs `--no-word-check` |
 | `characters[].id` | File names and `--only`; unique; letters, digits, `_` and `-` only |
 | `characters[].seed` | The random seed, a whole number: the same seed and settings give the same take ([section 12](#12-repeating-a-take)) |
 | `characters[].description` | The voice itself: what the VoiceDesign model is asked to sound like |

@@ -107,7 +107,10 @@ class CheckInputsTests(unittest.TestCase):
 
     def add_model(self, model):
         repo, revision = model
-        (self.hub / ("models--" + repo.replace("/", "--")) / "snapshots" / revision).mkdir(parents=True)
+        folder = self.hub / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
+        folder.mkdir(parents=True)
+        config = {"talker_config": {"codec_language_id": {"english": 1, "german": 2, "beijing_dialect": 3}}}
+        (folder / "config.json").write_text(json.dumps(config), encoding="utf-8")
 
     def add_whisper(self):
         self.whisper.mkdir()
@@ -150,6 +153,23 @@ class CheckInputsTests(unittest.TestCase):
         _, characters, _ = audition.check_inputs(self.args)
         self.assertEqual([entry["id"] for entry in characters], ["Grower"])
 
+    def test_language_is_checked_against_the_models_and_the_word_check_before_any_loads(self):
+        self.add_model(audition.DESIGN_MODEL)
+        self.add_model(audition.BASE_MODEL)
+        self.add_whisper()
+        sheet = json.loads(self.args.voices.read_text(encoding="utf-8"))
+        sheet["language"] = "Klingon"
+        self.args.voices.write_text(json.dumps(sheet), encoding="utf-8")
+        with self.assertRaisesRegex(audition.InputError, "language Klingon isn't one"):
+            audition.check_inputs(self.args)
+        sheet["language"] = "German"
+        self.args.voices.write_text(json.dumps(sheet), encoding="utf-8")
+        with self.assertRaisesRegex(audition.InputError, "word check hears English only"):
+            audition.check_inputs(self.args)
+        self.args.no_word_check = True
+        _, characters, _ = audition.check_inputs(self.args)
+        self.assertEqual([entry["id"] for entry in characters], ["Grower"])
+
     def test_cloning_alone_needs_the_saved_reference_clips(self):
         self.add_model(audition.BASE_MODEL)
         self.args.skip_design = True
@@ -186,6 +206,7 @@ class ProfileAuditionTests(unittest.TestCase):
         patches.enter_context(mock.patch("sys.stdout", new_callable=io.StringIO))
         patches.enter_context(mock.patch("sys.stderr", self.stderr))
         self.snapshot = patches.enter_context(mock.patch.object(audition, "snapshot"))
+        patches.enter_context(mock.patch.object(audition, "model_languages", return_value={"auto", "english", "french"}))
         self.load = patches.enter_context(mock.patch.object(audition, "load", return_value=(self.tts, 0.0)))
         patches.enter_context(mock.patch.object(audition, "save", side_effect=self.save_fake_clip))
         patches.enter_context(mock.patch.object(audition, "measure", return_value={
@@ -340,6 +361,7 @@ class AuditionReportTests(unittest.TestCase):
             mock.patch.dict(sys.modules, {"torch": fake_torch}),
             mock.patch("sys.stdout"),
             mock.patch.object(audition, "snapshot"),
+            mock.patch.object(audition, "model_languages", return_value={"auto", "english"}),
             mock.patch.object(audition.voice_word_check, "require_model"),
             mock.patch.object(audition, "design_pass", side_effect=self.fake_design_pass),
         ]
