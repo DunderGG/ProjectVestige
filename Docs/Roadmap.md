@@ -100,7 +100,6 @@ Every finding of the [voice acting review](VoiceActingReview.md) (2026-12-02), o
 - [ ] Move the first audition out of `Saved/AgentWork/`, which gets cleared, and point [VoiceActing.md](VoiceActing.md) there ([L8](VoiceActingReview.md#low))
 - [ ] `report.md` says GB for GiB, and its free-memory figure leaves out some memory ([N1](VoiceActingReview.md#nits))
 - [ ] [VoiceActing.md](VoiceActing.md)'s rerun advice contradicts its own warning about overwriting the reference clip ([N2](VoiceActingReview.md#nits))
-- [ ] `Tools/README.md` says the same seed repeats a take exactly; match [VoiceActing.md](VoiceActing.md), which says it may differ on other hardware ([N3](VoiceActingReview.md#nits))
 - [ ] Import the word check module the same way in both voice test files ([N4](VoiceActingReview.md#nits))
 
 ## 4. Milestone 2: vertical slice

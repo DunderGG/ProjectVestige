@@ -41,7 +41,7 @@ $env:HF_HOME = "C:\Tools\qwen3-tts\models"
 C:\Tools\qwen3-tts\.venv\Scripts\python.exe -c "from huggingface_hub import snapshot_download as get; get('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign', revision='5ecdb67327fd37bb2e042aab12ff7391903235d3'); get('Qwen/Qwen3-TTS-12Hz-1.7B-Base', revision='fd4b254389122332181a7c3db7f27e918eec64e3'); get('openai/whisper-large-v3-turbo', revision='41f01f3fe87f28c78e2fbf8b568835947dd65ed9', local_dir=r'C:\Tools\qwen3-tts\models\whisper-large-v3-turbo', allow_patterns=['*.json', '*.txt', 'model.safetensors'])"
 ```
 
-The cast sheet is a JSON file. Each character needs a unique `id` (used in file names), a `seed` (the same seed repeats the same take), a `description` of the voice, a `reference` line to make the voice from and the `lines` to read, each with a `mood` (used in file names), a delivery `hint`, its `text` and a `source` naming where the text comes from. Real dialogue is a spoiler, so a cast sheet of it lives under `Saved/`; the clips' reports quote it too. For example:
+The cast sheet is a JSON file. Each character needs a unique `id` (used in file names), a `seed` (on the same machine and software the same seed repeats the same take; other hardware can change it slightly, see [Docs/VoiceActing.md, section 12](../Docs/VoiceActing.md#12-repeating-a-take)), a `description` of the voice, a `reference` line to make the voice from and the `lines` to read, each with a `mood` (used in file names), a delivery `hint`, its `text` and a `source` naming where the text comes from. Real dialogue is a spoiler, so a cast sheet of it lives under `Saved/`; the clips' reports quote it too. For example:
 
 ```json
 {
