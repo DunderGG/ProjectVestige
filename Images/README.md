@@ -1,4 +1,4 @@
-<p align="center"><img src="ConceptArt/project-vestige-art-reel-claude.gif" alt="Hob and the sleeper, tending the garden, while the sun rises over the robot cities" width="100%"></p>
+<p align="center"><a href="ConceptArt/project-vestige-art-reel-claude.mp4"><img src="ConceptArt/project-vestige-art-reel-poster-claude.jpg" alt="Hob and the sleeper, tending the garden, while the sun rises over the robot cities (click to play the reel)" width="100%"></a></p>
 
 # Images
 
