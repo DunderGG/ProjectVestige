@@ -42,6 +42,9 @@ PROJECT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = PROJECT / "Saved" / "VoiceAudition" / "out"
 MODELS = Path(os.environ.get("VESTIGE_VOICE_MODELS", r"C:\Tools\qwen3-tts\models"))
 WHISPER_DIR = MODELS / "whisper-large-v3-turbo"
+WHISPER_REVISION = "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"  # the revision Tools/README.md downloads
+WHISPER_FILES = ("model.safetensors", "config.json", "preprocessor_config.json", "tokenizer.json")
+DOWNLOAD_METADATA = Path(".cache") / "huggingface" / "download"  # where a local_dir download records each file's revision
 WHISPER_SAMPLE_RATE = 16000
 FLAG_WER = 0.15  # a word error rate over this means the clip is probably broken
 MAX_JOIN_WORDS = 4  # the most words a spelling join ("any one", "micro fissures") spans
@@ -337,9 +340,28 @@ def lock_reports(out_dir):
         yield
 
 
+def require_files(folder, names, what):
+    """Raises InputError naming each file that is missing or empty, so a half-finished download fails before loading."""
+    bad = [name for name in names if not (folder / name).is_file() or (folder / name).stat().st_size == 0]
+    if bad:
+        raise InputError(f"{what} in {folder} is missing or has empty {', '.join(bad)}; Tools/README.md says how to download it")
+
+
+def downloaded_revision(model_dir, name):
+    """The revision a Hugging Face local_dir download recorded for a file, or None."""
+    try:
+        return (model_dir / DOWNLOAD_METADATA / f"{name}.metadata").read_text(encoding="utf-8").splitlines()[0].strip()
+    except (OSError, IndexError):
+        return None
+
+
 def require_model(model_dir):
-    if not (model_dir / "model.safetensors").is_file():
+    if not (model_dir / "model.safetensors").exists():
         raise InputError(f"no Whisper model in {model_dir}; Tools/README.md says how to download it")
+    require_files(model_dir, WHISPER_FILES, "the Whisper model")
+    revision = downloaded_revision(model_dir, "model.safetensors")
+    if revision != WHISPER_REVISION:
+        raise InputError(f"the Whisper model in {model_dir} is revision {revision or 'unknown'}, not the pinned {WHISPER_REVISION}; Tools/README.md says how to download it")
 
 
 def check_folder(out_dir, model_dir=WHISPER_DIR):

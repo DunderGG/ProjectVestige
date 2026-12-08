@@ -315,6 +315,8 @@ The questions the design started from: 1 to 3 are settled by [GameDesign.md](Gam
 | Exit 3 and "Torch not compiled with CUDA enabled" | PyTorch was installed without graphics card support; the tools always run on the graphics card. Uninstall `torch` from the voice tools' Python and install it again from PyTorch's CUDA index, as `Tools/README.md` shows. |
 | Exit 2, "no Qwen/... revision ... in ..." | The model isn't downloaded at the pinned revision, or `VESTIGE_VOICE_MODELS` points at the wrong folder. |
 | Exit 2, "no Whisper model in ..." | Whisper isn't downloaded, or `--model` or `VESTIGE_VOICE_MODELS` is wrong. |
+| Exit 2, "... is missing or has empty ..." | A model's download stopped part way. Run the download in `Tools/README.md` again. |
+| Exit 2, "the Whisper model ... is revision ..., not the pinned ..." | Whisper was downloaded at another revision, or without `local_dir`, which records it. Run the download in `Tools/README.md` again. |
 | Exit 2, "no reference clip ..." | `--skip-design` needs the reference clips from an earlier design pass in the same `--out` folder. |
 | Exit 2, "clips listed in ... are missing" | A clip in `report.json` was deleted or moved. Rerun the audition, or point `--out` at the right folder. |
 | Exit 2, "incomplete audition report" | The audition stopped before it finished. Rerun the audition to produce a complete report. |

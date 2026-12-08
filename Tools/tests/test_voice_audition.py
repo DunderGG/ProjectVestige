@@ -19,6 +19,7 @@ if str(TOOLS) not in sys.path:
 
 import voice_audition as audition
 from Tools.tests.test_voice_profile import valid_profile, write_reference
+from Tools.tests.test_voice_word_check import write_fake_whisper
 
 
 def character(voice="Grower", seed=7, lines=None):
@@ -110,11 +111,13 @@ class CheckInputsTests(unittest.TestCase):
         folder = self.hub / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
         folder.mkdir(parents=True)
         config = {"talker_config": {"codec_language_id": {"english": 1, "german": 2, "beijing_dialect": 3}}}
+        for name in audition.voice_profile.QWEN_FILES:
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_bytes(b"x")
         (folder / "config.json").write_text(json.dumps(config), encoding="utf-8")
 
     def add_whisper(self):
-        self.whisper.mkdir()
-        (self.whisper / "model.safetensors").write_bytes(b"")
+        write_fake_whisper(self.whisper)
 
     def test_both_skip_flags_make_nothing(self):
         self.args.skip_design = self.args.skip_clone = True
@@ -152,6 +155,15 @@ class CheckInputsTests(unittest.TestCase):
         self.add_whisper()
         _, characters, _ = audition.check_inputs(self.args)
         self.assertEqual([entry["id"] for entry in characters], ["Grower"])
+
+    def test_a_half_downloaded_model_is_named_before_any_loads(self):
+        self.add_model(audition.DESIGN_MODEL)
+        self.add_model(audition.BASE_MODEL)
+        self.add_whisper()
+        repo, revision = audition.BASE_MODEL
+        (self.hub / ("models--" + repo.replace("/", "--")) / "snapshots" / revision / "speech_tokenizer" / "model.safetensors").unlink()
+        with self.assertRaisesRegex(audition.InputError, "missing or has empty speech_tokenizer/model.safetensors"):
+            audition.check_inputs(self.args)
 
     def test_language_is_checked_against_the_models_and_the_word_check_before_any_loads(self):
         self.add_model(audition.DESIGN_MODEL)

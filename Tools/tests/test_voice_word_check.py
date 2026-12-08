@@ -11,6 +11,16 @@ from unittest import mock
 from Tools import voice_word_check as check
 
 
+def write_fake_whisper(model_dir, revision=check.WHISPER_REVISION):
+    """A Whisper folder that passes require_model: every needed file, and the download's revision record."""
+    model_dir.mkdir(parents=True, exist_ok=True)
+    for name in check.WHISPER_FILES:
+        (model_dir / name).write_bytes(b"x")
+    metadata = model_dir / check.DOWNLOAD_METADATA
+    metadata.mkdir(parents=True, exist_ok=True)
+    (metadata / "model.safetensors.metadata").write_text(f"{revision}\nhash\n0\n", encoding="utf-8")
+
+
 class WordsTests(unittest.TestCase):
     def test_numbers_match_their_spoken_words(self):
         self.assertEqual(check.words("sixty-five"), check.words("65"))
@@ -154,12 +164,23 @@ class CheckFolderTests(unittest.TestCase):
         with self.assertRaisesRegex(check.InputError, "each with a file and a text"):
             check.check_folder(self.out_dir, self.model_dir)
 
+    def test_a_half_downloaded_or_unpinned_whisper_is_refused(self):
+        write_fake_whisper(self.model_dir)
+        (self.model_dir / "tokenizer.json").write_bytes(b"")
+        with self.assertRaisesRegex(check.InputError, "missing or has empty tokenizer.json"):
+            check.require_model(self.model_dir)
+        write_fake_whisper(self.model_dir, revision="0" * 40)
+        with self.assertRaisesRegex(check.InputError, "not the pinned"):
+            check.require_model(self.model_dir)
+        write_fake_whisper(self.model_dir)
+        check.require_model(self.model_dir)
+
     def test_incomplete_report_is_rejected_before_loading_the_model(self):
         report = {"complete": False, "clips": [{"file": "clip.wav", "text": "Morning."}]}
         path = self.out_dir / "report.json"
         path.write_text(json.dumps(report), encoding="utf-8")
         (self.out_dir / "clip.wav").write_bytes(b"")
-        (self.model_dir / "model.safetensors").write_bytes(b"")
+        write_fake_whisper(self.model_dir)
         argv = ["voice_word_check.py", "--out", str(self.out_dir), "--model", str(self.model_dir)]
 
         with mock.patch.object(check, "load_recognizer") as load, mock.patch.object(check, "transcribe", return_value="Morning."):
@@ -173,7 +194,7 @@ class CheckFolderTests(unittest.TestCase):
     def run_check(self, clips):
         """Checks clips (file -> (script, heard)) with the model faked; returns the flagged list, the report and its clips by file."""
         self.write_report([{"file": name, "text": script} for name, (script, _) in clips.items()])
-        (self.model_dir / "model.safetensors").write_bytes(b"")
+        write_fake_whisper(self.model_dir)
         heard = {name: said for name, (_, said) in clips.items()}
         with mock.patch.object(check, "load_recognizer"), mock.patch.object(check, "transcribe", side_effect=lambda _, path: heard[path.name]), mock.patch("sys.stdout"):
             flagged = check.check_folder(self.out_dir, self.model_dir)
@@ -182,7 +203,7 @@ class CheckFolderTests(unittest.TestCase):
 
     def run_main(self, script, heard):
         self.write_report([{"file": "clip.wav", "text": script}])
-        (self.model_dir / "model.safetensors").write_bytes(b"")
+        write_fake_whisper(self.model_dir)
         argv = ["voice_word_check.py", "--out", str(self.out_dir), "--model", str(self.model_dir)]
         with mock.patch.object(check, "load_recognizer"), mock.patch.object(check, "transcribe", return_value=heard), mock.patch("sys.stdout"), mock.patch("sys.argv", argv):
             return check.main()

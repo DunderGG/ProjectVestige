@@ -166,12 +166,16 @@ CHECK_KEYS = {"schema", "rule", "encoder", "base_revision", "profile_version", "
 # --- Small helpers -------------------------------------------------------------------------------------
 
 
+QWEN_FILES = ("config.json", "model.safetensors", "speech_tokenizer/config.json", "speech_tokenizer/model.safetensors")
+
+
 def snapshot(model, hub=None):
     """The pinned revision's folder in the Hugging Face cache under VESTIGE_VOICE_MODELS."""
     repo, revision = model
     path = (hub or HUB) / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
     if not path.is_dir():
         raise InputError(f"no {repo} revision {revision} in {hub or HUB}; Tools/README.md says how to download it")
+    voice_word_check.require_files(path, QWEN_FILES, f"{repo} revision {revision}")
     return path
 
 
