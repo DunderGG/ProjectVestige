@@ -90,7 +90,6 @@ Every finding of the [voice acting review](VoiceActingReview.md) (2026-12-02), o
 - [ ] Stop false word-check flags from ordinals, decimals, years, money and "OK"/"okay", and narrow the document's claim to whole numbers ([L5](VoiceActingReview.md#low))
 - [ ] Tests for the audition's main run, its length cap maths and its report writing, with the slow parts faked ([L6](VoiceActingReview.md#low))
 - [ ] Move the first audition out of `Saved/AgentWork/`, which gets cleared, and point [VoiceActing.md](VoiceActing.md) there ([L8](VoiceActingReview.md#low))
-- [ ] `report.md` says GB for GiB, and its free-memory figure leaves out some memory ([N1](VoiceActingReview.md#nits))
 - [ ] Import the word check module the same way in both voice test files ([N4](VoiceActingReview.md#nits))
 
 ## 4. Milestone 2: vertical slice

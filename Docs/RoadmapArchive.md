@@ -154,6 +154,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Use locked profiles in `voice_audition.py`'s clone pass (`--profiles`), so the listening reel uses each locked voice
 - [x] `Tools/README.md` says the same seed repeats a take exactly; match [VoiceActing.md](VoiceActing.md), which says it may differ on other hardware ([N3](VoiceActingReview.md#nits))
 - [x] [VoiceActing.md](VoiceActing.md)'s rerun advice contradicts its own warning about overwriting the reference clip ([N2](VoiceActingReview.md#nits))
+- [x] `report.md` says GB for GiB, and its free-memory figure leaves out some memory ([N1](VoiceActingReview.md#nits))
 
 ## 4. Milestone 2: vertical slice
 

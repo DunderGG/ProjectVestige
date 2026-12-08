@@ -25,7 +25,7 @@ The local comparison starts at the merge base of `origin/main` and `HEAD`. Use `
 
 ## Voice tools setup
 
-The voice tools need an NVIDIA graphics card with about 5 GB of its memory free (a run peaked at 4.4 GiB as PyTorch counts it, `peak_vram_gb` in `report.json`; only one model is loaded at a time) and about 10 GB of disk for the models. They run in their own Python, so PyTorch stays out of the system one. Install PyTorch first, from PyTorch's CUDA index, or pip installs the build without graphics card support:
+The voice tools need an NVIDIA graphics card with about 6 GB of its memory free (a run peaked at 4.4 GiB as PyTorch counts it, plus the CUDA context and PyTorch's cache it leaves out; `peak_vram_gb` in `report.json`; only one model is loaded at a time) and about 10 GB of disk for the models. They run in their own Python, so PyTorch stays out of the system one. Install PyTorch first, from PyTorch's CUDA index, or pip installs the build without graphics card support:
 
 ```powershell
 py install 3.12

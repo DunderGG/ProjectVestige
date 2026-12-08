@@ -341,7 +341,7 @@ def load_references(characters, out_dir, profiles):
 
 
 def write_markdown(report, path):
-    passes = ", ".join(f"{name} load {stats['load_s']} s, peak VRAM {stats['peak_vram_gb']} GB" for name, stats in report["passes"].items())
+    passes = ", ".join(f"{name} load {stats['load_s']} s, peak VRAM {stats['peak_vram_gb']} GiB allocated" for name, stats in report["passes"].items())
     flagged = report.get("word_check", {}).get("flagged", [])
     lines = [
         "# Voice audition",

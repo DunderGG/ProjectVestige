@@ -87,7 +87,7 @@ The models folder can be moved: set the environment variable `VESTIGE_VOICE_MODE
 
 The exact commands are in [Tools/README.md, "Voice tools setup"](../Tools/README.md#voice-tools-setup). In short:
 
-- **Hardware:** an NVIDIA graphics card with about 5 GB of its memory free. On an RTX 4070 Ti SUPER a run peaked at 4.4 GiB as PyTorch counts it (`peak_vram_gb` in `report.json`, also shown in `report.md`); close the Unreal editor if memory is short. About 10 GB of disk for the models.
+- **Hardware:** an NVIDIA graphics card with about 6 GB of its memory free. On an RTX 4070 Ti SUPER a run peaked at 4.4 GiB as PyTorch counts it (`peak_vram_gb` in `report.json`, also shown in `report.md`), which leaves out the CUDA context and PyTorch's cached memory, often another half GiB or more; close the Unreal editor if memory is short. About 10 GB of disk for the models.
 - **Python:** a separate Python 3.12 in `C:\Tools\qwen3-tts\.venv`, so PyTorch and its many packages stay out of the system Python. PyTorch is installed first from PyTorch's CUDA package index; otherwise pip installs a build that can't use the graphics card. Then `qwen-tts`, which brings its own pinned Transformers.
 - **Models:** downloaded once at pinned revisions. `voice_audition.py` loads Qwen3-TTS only from the pinned revision's folder, so a model update upstream can't silently change the voices. Both tools set `HF_HUB_OFFLINE`, so a run never downloads anything.
 
