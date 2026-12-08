@@ -33,6 +33,7 @@ import os
 import re
 
 import unreal
+from EditorScripts import Shared
 
 TABLE_PATH = "/Game/Vestige/Dialogue/ST_Dialogue"
 TABLE_ID = TABLE_PATH + ".ST_Dialogue"
@@ -102,33 +103,23 @@ STEP_PRIORITIES = {"Memory": 90, "WouldLike": 85, "AttentiveAsked": 81, "Attenti
 
 
 def log(message):
-    unreal.log("SetUpHobTrust: " + message)
+    Shared.log("SetUpHobTrust", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpHobTrust: " + message)
-    raise RuntimeError(message)
+    Shared.fail("SetUpHobTrust", message)
 
 
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+    return Shared.load(path, fail)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log, fail)
 
 
 def make_tag(name):
-    tag = unreal.GameplayTag()
-    tag.import_text('(TagName="{0}")'.format(name))
-    if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(tag):
-        fail("The tag manager doesn't know " + name + "; build VestigeEditor first")
-    return tag
+    return Shared.make_tag(name, unreal.GameplayTagLibrary.is_gameplay_tag_valid, fail)
 
 
 def text(key):

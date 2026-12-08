@@ -45,6 +45,7 @@ from collections import Counter
 from functools import cache
 
 import unreal
+from EditorScripts import Shared
 
 MIX_FOLDER = "/Game/Vestige/Audio/Mix"
 FARMING_FOLDER = "/Game/Vestige/Audio/Farming"
@@ -108,25 +109,19 @@ REIMPORT = os.environ.get("VESTIGE_REIMPORT_AUDIO") == "1"
 
 
 def log(message):
-    unreal.log("SetUpFarmActionAudio: " + message)
+	Shared.log("SetUpFarmActionAudio", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpFarmActionAudio: " + message)
-    raise RuntimeError(message)
+	Shared.fail("SetUpFarmActionAudio", message)
 
 
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+	return Shared.load(path, fail)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+	Shared.save(asset, log, fail)
 
 
 def make_directory(path):
@@ -149,10 +144,7 @@ def find_or_create(name, folder, asset_class, factory):
 
 def set_if_different(target, name, value):
     """Sets one property and returns whether it changed."""
-    if target.get_editor_property(name) == value:
-        return False
-    target.set_editor_property(name, value)
-    return True
+    return Shared.set_property_if_different(target, name, value)
 
 
 def check_result(result, what):
@@ -210,36 +202,22 @@ def set_up_attenuation():
 # Waves ----------------------------------------------------------------------------------------------------------------
 
 def import_wave(name):
-    path = FARMING_FOLDER + "/" + name
-    if unreal.EditorAssetLibrary.does_asset_exist(path) and not REIMPORT:
-        return load(path)
     source_file = os.path.join(EXPORT_FOLDER, name + ".wav")
-    if not os.path.isfile(source_file):
+    path = FARMING_FOLDER + "/" + name
+    if (REIMPORT or not unreal.EditorAssetLibrary.does_asset_exist(path)) and not os.path.isfile(source_file):
         fail("Can't find " + source_file + "; run Art/Audio/prepare_farm_recordings.py first")
-    make_directory(FARMING_FOLDER)
-    task = unreal.AssetImportTask()
-    task.set_editor_property("filename", source_file)
-    task.set_editor_property("destination_path", FARMING_FOLDER)
-    task.set_editor_property("destination_name", name)
-    task.set_editor_property("automated", True)
-    task.set_editor_property("replace_existing", True)
-    task.set_editor_property("replace_existing_settings", True)
-    task.set_editor_property("save", True)
-    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    wave = unreal.EditorAssetLibrary.load_asset(path)
-    if wave is None or not isinstance(wave, unreal.SoundWave):
-        fail("Importing " + source_file + " didn't give a SoundWave at " + path)
-    log("imported " + path)
-    return wave
+    return Shared.import_wave(name, FARMING_FOLDER, source_file, REIMPORT, log, fail, log_existing=False)
 
 
 def set_up_wave(name, effects):
     wave = import_wave(name)
-    changed = set_if_different(wave, "sound_class_object", effects)
-    changed = set_if_different(wave, "loading_behavior", unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD) or changed
-    changed = set_if_different(wave, "looping", False) or changed
+    changes = Shared.set_properties_if_different(wave, (
+        ("sound_class_object", effects),
+        ("loading_behavior", unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD),
+        ("looping", False),
+    ))
+    changed = bool(changes)
     if changed:
-        wave.modify()
         save(wave)
     log("fact: {0} {1}, {2} channel(s), {3:.3f} s, looping {4}, class {5}, loading {6}".format(
         name, wave.get_class().get_name(), wave.get_editor_property("num_channels"), wave.get_editor_property("duration"),

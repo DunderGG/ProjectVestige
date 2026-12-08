@@ -17,6 +17,7 @@ import math
 import os
 
 import unreal
+from EditorScripts import Shared
 
 
 AUDIO_FOLDER = "/Game/Vestige/Audio"
@@ -28,13 +29,11 @@ SOURCE_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", WAVE_NAM
 
 
 def log(message):
-    unreal.log("SetUpFarmMusic: " + message)
+    Shared.log("SetUpFarmMusic", message)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        raise RuntimeError("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log)
 
 
 def set_up_music_class():
@@ -75,13 +74,7 @@ def set_up_wave(music):
         if not unreal.EditorAssetLibrary.does_directory_exist(MUSIC_FOLDER):
             if not unreal.EditorAssetLibrary.make_directory(MUSIC_FOLDER):
                 raise RuntimeError("Can't create " + MUSIC_FOLDER)
-        task = unreal.AssetImportTask()
-        task.set_editor_property("filename", SOURCE_FILE)
-        task.set_editor_property("destination_path", MUSIC_FOLDER)
-        task.set_editor_property("destination_name", WAVE_NAME)
-        task.set_editor_property("automated", True)
-        task.set_editor_property("replace_existing", True)
-        task.set_editor_property("replace_existing_settings", True)
+        task = Shared.create_asset_import_task(SOURCE_FILE, MUSIC_FOLDER, WAVE_NAME, save=False)
         unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
         wave = unreal.EditorAssetLibrary.load_asset(path)
         if wave not in task.get_objects():
@@ -106,11 +99,7 @@ def set_up_wave(music):
         ("sound_asset_compression_type", unreal.SoundAssetCompressionType.PROJECT_DEFINED),
         ("attenuation_settings", None),
     )
-    changes = [(name, value) for name, value in settings if wave.get_editor_property(name) != value]
-    if changes:
-        wave.modify()
-        for name, value in changes:
-            wave.set_editor_property(name, value)
+    changes = Shared.set_properties_if_different(wave, settings)
     for name, value in settings:
         if wave.get_editor_property(name) != value:
             raise RuntimeError(f"Can't set {path} {name} to {value}")

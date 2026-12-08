@@ -132,6 +132,10 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Wrap `AVestigeSkyLighting::SetWorldParametersForTests` (`Source/Vestige/Time/VestigeSkyLighting.h`) in `#if WITH_DEV_AUTOMATION_TESTS`: every other `*ForTests` helper in `Source/Vestige/` is guarded so it stays out of Shipping builds (found in codebase review, 2026-12-05)
 - [x] Turn off shadow casting on `HeldTool` (`HeldTool->SetCastShadow(false)`) in `AVestigePlayerCharacter`'s constructor (`Source/Vestige/Player/VestigePlayerCharacter.cpp`), matching the rule for small cosmetic meshes ([CodingGuidelines.md, section 12.5](CodingGuidelines.md#125-components-and-rendering-from-code); found in codebase review, 2026-12-05)
 - [x] Rename `UVestigePassingLineComponent::TrySay`, `ScheduleTry` and `RunScheduledTry` without the `Try` prefix ([CodingGuidelines.md, section 2.3](CodingGuidelines.md#23-case-and-wording)), in a small commit of its own (code review of the handler rename, 2026-12-02)
+- [x] Move the helper functions the set-up scripts copy across `EditorScripts/` into shared modules in `EditorScripts/`, as the art scripts share `Art/Blender/vestige_art/` (code review of the farm action sounds, 2026-11-29; expanded in codebase review, 2026-12-05):
+   - Audio helpers (`import_wave`, `set_up_wave`, sound-class and loading-behaviour setup, saving only what differs) are copied across `SetUpAudio.py`, `SetUpShopPurchaseAudio.py`, `SetUpFarmActionAudio.py`, `SetUpDaytimeAmbience.py`, `SetUpFarmMusic.py`, `SetUpVoices.py` and `SetUpMoneyLine.py`
+   - General Editor script helpers are also duplicated across most scripts (`save` 22 times, `log` 24 times, `fail` 16 times, `load` 15 times, `make_tag` 10 times, plus `make_action` and `map_keys` in the input scripts)
+   - Update [EditorScripts/README.md](../EditorScripts/README.md) at the same time: its table is missing rows for `SetUpDaytimeAmbience.py`, `SetUpFarmMusic.py`, `SetUpFarmPlacement.py`, `SetUpVoices.py` and `Tests/test_build_home_farm_blockout.py`
 
 ### Voice acting review
 

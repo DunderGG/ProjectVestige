@@ -29,6 +29,7 @@ prints starts with "SetUpAudio:".
 import os
 
 import unreal
+from EditorScripts import Shared
 
 MIX_FOLDER = "/Game/Vestige/Audio/Mix"
 WATER_FOLDER = "/Game/Vestige/Audio/Water"
@@ -83,25 +84,19 @@ REIMPORT_WELL_SPLASH = os.environ.get("VESTIGE_REIMPORT_WELL_SPLASH") == "1"
 
 
 def log(message):
-    unreal.log("SetUpAudio: " + message)
+	Shared.log("SetUpAudio", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpAudio: " + message)
-    raise RuntimeError(message)
+	Shared.fail("SetUpAudio", message)
 
 
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+	return Shared.load(path, fail)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+	Shared.save(asset, log, fail)
 
 
 def make_sound_class(name):
@@ -139,44 +134,17 @@ def set_up_sound_classes():
 
 
 def import_wave(name, destination_path, source_file, reimport):
-    path = destination_path + "/" + name
-    if unreal.EditorAssetLibrary.does_asset_exist(path) and not reimport:
-        log(path + " exists")
-        return load(path)
-    if not os.path.isfile(source_file):
-        fail("Can't find " + source_file)
-    if not unreal.EditorAssetLibrary.does_directory_exist(destination_path):
-        unreal.EditorAssetLibrary.make_directory(destination_path)
-    task = unreal.AssetImportTask()
-    task.set_editor_property("filename", source_file)
-    task.set_editor_property("destination_path", destination_path)
-    task.set_editor_property("destination_name", name)
-    task.set_editor_property("automated", True)
-    task.set_editor_property("replace_existing", True)
-    task.set_editor_property("replace_existing_settings", True)
-    task.set_editor_property("save", True)
-    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    wave = unreal.EditorAssetLibrary.load_asset(path)
-    if wave is None or not isinstance(wave, unreal.SoundWave) or wave not in task.get_objects():
-        fail("Importing " + source_file + " didn't give a SoundWave at " + path)
-    log("imported " + path)
-    return wave
+	return Shared.import_wave(name, destination_path, source_file, reimport, log, fail, True)
 
 
 def set_up_wave(name, destination_path, source_file, effects, reimport=REIMPORT):
     wave = import_wave(name, destination_path, source_file, reimport)
-    wave.modify()
-    changed = False
-    if wave.get_editor_property("sound_class_object") != effects:
-        wave.set_editor_property("sound_class_object", effects)
-        changed = True
-    retain = unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD
-    if wave.get_editor_property("loading_behavior") != retain:
-        wave.set_editor_property("loading_behavior", retain)
-        changed = True
-    if wave.get_editor_property("looping"):
-        wave.set_editor_property("looping", False)
-        changed = True
+    changes = Shared.set_properties_if_different(wave, (
+        ("sound_class_object", effects),
+        ("loading_behavior", unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD),
+        ("looping", False),
+    ))
+    changed = bool(changes)
     if changed:
         save(wave)
     else:
@@ -193,11 +161,7 @@ def log_wave(wave):
 
 
 def make_tag(name):
-    tag = unreal.GameplayTag()
-    tag.import_text('(TagName="{0}")'.format(name))
-    if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(tag):
-        fail("The tag manager doesn't know " + name + "; build VestigeEditor first")
-    return tag
+	return Shared.make_tag(name, unreal.GameplayTagLibrary.is_gameplay_tag_valid, fail)
 
 
 def set_feedback_sounds(sounds_and_tags):

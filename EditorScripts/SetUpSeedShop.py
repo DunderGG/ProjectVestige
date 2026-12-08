@@ -26,6 +26,7 @@ imported: it only writes what differs. Every line it prints starts with "SetUpSe
 """
 
 import unreal
+from EditorScripts import Shared
 
 SHOP_FOLDER = "/Game/Vestige/Shops"
 SHOP_NAME = "DA_Shop_Farm"
@@ -73,33 +74,23 @@ ROW_ROTATION = unreal.Rotator(0.0, 0.0, 180.0)
 
 
 def log(message):
-    unreal.log("SetUpSeedShop: " + message)
+    Shared.log("SetUpSeedShop", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpSeedShop: " + message)
-    raise RuntimeError(message)
+    Shared.fail("SetUpSeedShop", message)
 
 
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+    return Shared.load(path, fail)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log, fail)
 
 
 def make_tag(name):
-    tag = unreal.GameplayTag()
-    tag.import_text('(TagName="{0}")'.format(name))
-    if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(tag):
-        fail("The tag manager doesn't know " + name + "; build VestigeEditor first")
-    return tag
+    return Shared.make_tag(name, unreal.GameplayTagLibrary.is_gameplay_tag_valid, fail)
 
 
 def text_literal(namespace, key, source):

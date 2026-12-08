@@ -26,6 +26,7 @@ It changes and saves those assets and the map, and nothing else. Every line it p
 import math
 
 import unreal
+from EditorScripts import Shared
 
 MATERIAL_FOLDER = "/Game/Vestige/Materials"
 CHARACTER_FOLDER = "/Game/Vestige/Characters"
@@ -63,25 +64,19 @@ PARTS = [
 
 
 def log(message):
-    unreal.log("SetUpHobBody: " + message)
+    Shared.log("SetUpHobBody", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpHobBody: " + message)
-    raise RuntimeError(message)
+    Shared.fail("SetUpHobBody", message)
 
 
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+    return Shared.load(path, fail)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log, fail)
 
 
 def set_up_eyes():

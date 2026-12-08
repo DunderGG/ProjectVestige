@@ -21,6 +21,7 @@ Writes its log to Saved/SetUpSettings.log.
 """
 import os
 import unreal
+from EditorScripts import Shared
 
 LOG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'Saved', 'SetUpSettings.log')
 lines = []
@@ -38,31 +39,15 @@ BLUEPRINTS = '/Game/Vestige/Blueprints/'
 
 
 def make_key(name):
-    key = unreal.Key()
-    key.set_editor_property('key_name', name)
-    return key
+	return Shared.make_key(name)
 
 
 def save(asset):
-    unreal.EditorAssetLibrary.save_loaded_asset(asset, False)
-    log('saved', asset.get_path_name())
+	Shared.save(asset, log, check_result=False)
 
 
 def make_action(name, mappable_name, display_name, description):
-    path = INPUT + name
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        log(name, 'exists')
-        return unreal.load_asset(path)
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
-    action = tools.create_asset(name, INPUT[:-1], unreal.InputAction, unreal.InputAction_Factory())
-    action.set_editor_property('value_type', unreal.InputActionValueType.BOOLEAN)
-    action.set_editor_property('action_description', description)
-    settings = unreal.new_object(unreal.PlayerMappableKeySettings, outer=action)
-    settings.set_editor_property('name', mappable_name)
-    settings.set_editor_property('display_name', display_name)
-    action.set_editor_property('player_mappable_key_settings', settings)
-    save(action)
-    return action
+	return Shared.make_input_action(name, INPUT, mappable_name, display_name, description, log, save)
 
 
 def has_mapping(context, action, key_name):
@@ -73,15 +58,7 @@ def has_mapping(context, action, key_name):
 
 
 def map_keys(context, action, key_names):
-    changed = False
-    for key_name in key_names:
-        if has_mapping(context, action, key_name):
-            log(context.get_name(), action.get_name(), key_name, 'already mapped')
-            continue
-        context.map_key(action, make_key(key_name))
-        log(context.get_name(), 'maps', action.get_name(), 'to', key_name)
-        changed = True
-    return changed
+	return Shared.map_input_keys(context, action, key_names, has_mapping, make_key, log)
 
 
 def make_context(name):

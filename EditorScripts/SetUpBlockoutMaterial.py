@@ -30,6 +30,7 @@ and it ends with the facts of what it made.
 """
 
 import unreal
+from EditorScripts import Shared
 
 MATERIAL_FOLDER = "/Game/Vestige/Materials"
 MATERIAL_NAME = "M_Blockout"
@@ -61,12 +62,11 @@ ASSETS = unreal.EditorAssetLibrary
 
 
 def log(message):
-    unreal.log("SetUpBlockoutMaterial: " + message)
+    Shared.log("SetUpBlockoutMaterial", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpBlockoutMaterial: " + message)
-    raise RuntimeError(message)
+    Shared.fail("SetUpBlockoutMaterial", message)
 
 
 def srgb_to_linear(hex_color):
@@ -96,9 +96,7 @@ def load_or_create(name, asset_class, factory):
 
 
 def save(asset):
-    if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log, fail)
 
 
 class Graph:

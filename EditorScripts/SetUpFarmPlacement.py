@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import unreal
+from EditorScripts import Shared
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ImportItemIcons import DESTINATION, SOURCE, import_texture, log_texture_facts
@@ -36,17 +37,16 @@ FEEDBACK_ROWS = {
 }
 
 
+def log(message):
+	Shared.log("SetUpFarmPlacement", message)
+
+
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        raise RuntimeError("Can't load " + path)
-    return asset
+	return Shared.load(path)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        raise RuntimeError("Can't save " + asset.get_path_name())
-    unreal.log("SetUpFarmPlacement: saved " + asset.get_path_name())
+	Shared.save(asset, log)
 
 
 def update(asset, property_name, value):

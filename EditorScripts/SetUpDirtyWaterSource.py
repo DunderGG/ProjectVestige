@@ -16,6 +16,7 @@ import os
 import sys
 
 import unreal
+from EditorScripts import Shared
 
 sys.dont_write_bytecode = True  # Leave the project tree free of __pycache__.
 sys.path.append(os.path.join(unreal.Paths.project_dir(), "Art", "Blender"))
@@ -55,20 +56,15 @@ WATER_COMPONENTS = {part[0] for part in WATER_PARTS}
 
 
 def log(message):
-    unreal.log(f"SetUpDirtyWaterSource: {message}")
+    Shared.log("SetUpDirtyWaterSource", message)
 
 
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        raise RuntimeError(f"Can't load {path}")
-    return asset
+	return Shared.load(path)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        raise RuntimeError(f"Can't save {asset.get_path_name()}")
-    log(f"saved {asset.get_path_name()}")
+	Shared.save(asset, log)
 
 
 def get_or_create(folder, name, asset_class, factory):

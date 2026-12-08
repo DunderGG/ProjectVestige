@@ -39,6 +39,7 @@ import math
 import os
 
 import unreal
+from EditorScripts import Shared
 
 TEXTURE_FOLDER = "/Game/Vestige/Textures"
 MATERIAL_FOLDER = "/Game/Vestige/Materials"
@@ -78,25 +79,19 @@ ASSETS = unreal.EditorAssetLibrary
 
 
 def log(message):
-    unreal.log("SetUpNightSky: " + message)
+    Shared.log("SetUpNightSky", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpNightSky: " + message)
-    raise RuntimeError(message)
+    Shared.fail("SetUpNightSky", message)
 
 
 def load(path):
-    asset = ASSETS.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+    return Shared.load(path, fail)
 
 
 def save(asset):
-    if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log, fail)
 
 
 def import_texture():

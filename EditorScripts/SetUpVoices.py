@@ -31,6 +31,7 @@ import os
 import wave as wave_file
 
 import unreal
+from EditorScripts import Shared
 
 CHARACTER = os.environ.get("VESTIGE_VOICE_CHARACTER", "Hob")
 TABLE_ID = "/Game/Vestige/Dialogue/ST_Dialogue.ST_Dialogue"
@@ -52,25 +53,19 @@ DURATION_TOLERANCE_SECONDS = 0.001
 
 
 def log(message):
-    unreal.log("SetUpVoices: " + message)
+	Shared.log("SetUpVoices", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpVoices: " + message)
-    raise RuntimeError(message)
+	Shared.fail("SetUpVoices", message)
 
 
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+	return Shared.load(path, fail)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+	Shared.save(asset, log, fail)
 
 
 def make_directory(path):
@@ -93,10 +88,7 @@ def find_or_create(name, folder, asset_class, factory):
 
 def set_if_different(target, name, value):
     """Sets one property and returns whether it changed."""
-    if target.get_editor_property(name) == value:
-        return False
-    target.set_editor_property(name, value)
-    return True
+    return Shared.set_property_if_different(target, name, value)
 
 
 def path_of(asset):
@@ -179,14 +171,7 @@ def import_wave(name):
             return wave
         log(name + "'s WAV changed length; importing it again")
     make_directory(CLIP_FOLDER)
-    task = unreal.AssetImportTask()
-    task.set_editor_property("filename", source_file)
-    task.set_editor_property("destination_path", CLIP_FOLDER)
-    task.set_editor_property("destination_name", name)
-    task.set_editor_property("automated", True)
-    task.set_editor_property("replace_existing", True)
-    task.set_editor_property("replace_existing_settings", True)
-    task.set_editor_property("save", True)
+    task = Shared.create_asset_import_task(source_file, CLIP_FOLDER, name)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     wave = unreal.EditorAssetLibrary.load_asset(path)
     if wave is None or not isinstance(wave, unreal.SoundWave):
@@ -199,10 +184,13 @@ def import_wave(name):
 
 def set_up_wave(name, voice_class, attenuation):
     wave = import_wave(name)
-    changed = set_if_different(wave, "sound_class_object", voice_class)
-    changed = set_if_different(wave, "attenuation_settings", attenuation) or changed
-    changed = set_if_different(wave, "loading_behavior", unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD) or changed
-    changed = set_if_different(wave, "looping", False) or changed
+    changes = Shared.set_properties_if_different(wave, (
+        ("sound_class_object", voice_class),
+        ("attenuation_settings", attenuation),
+        ("loading_behavior", unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD),
+        ("looping", False),
+    ))
+    changed = bool(changes)
     if wave.get_editor_property("concurrency_set"):
         wave.set_editor_property("concurrency_set", [])
         changed = True
@@ -210,7 +198,6 @@ def set_up_wave(name, voice_class, attenuation):
         wave.set_editor_property("subtitles", [])
         changed = True
     if changed:
-        wave.modify()
         save(wave)
     else:
         log(name + " already has its settings")

@@ -44,6 +44,7 @@ WBP_Hud. Writes its log to Saved/SetUpMoneyLine.log.
 import os
 import re
 import unreal
+from EditorScripts import Shared
 
 LOG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'Saved', 'SetUpMoneyLine.log')
 lines = []
@@ -109,8 +110,7 @@ def tree_of(path):
 
 
 def save(asset):
-    unreal.EditorAssetLibrary.save_loaded_asset(asset, False)
-    log('saved', asset.get_path_name())
+	Shared.save(asset, log, check_result=False)
 
 
 def compile_clean(blueprint):

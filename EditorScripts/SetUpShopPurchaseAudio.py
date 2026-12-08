@@ -20,6 +20,7 @@ Every line it prints starts with "SetUpShopPurchaseAudio:".
 import os
 
 import unreal
+from EditorScripts import Shared
 
 
 SOUND_NAME = "S_Shop_InsufficientFunds"
@@ -32,27 +33,19 @@ REIMPORT = os.environ.get("VESTIGE_REIMPORT_SHOP_FUNDS") == "1"
 
 
 def log(message):
-    unreal.log("SetUpShopPurchaseAudio: " + message)
+	Shared.log("SetUpShopPurchaseAudio", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpShopPurchaseAudio: " + message)
-    raise RuntimeError(message)
+	Shared.fail("SetUpShopPurchaseAudio", message)
 
 
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+	return Shared.load(path, fail)
 
 
 def make_tag(name):
-    tag = unreal.GameplayTag()
-    tag.import_text('(TagName="{0}")'.format(name))
-    if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(tag):
-        fail("The tag manager doesn't know " + name + "; build VestigeEditor first")
-    return tag
+	return Shared.make_tag(name, unreal.GameplayTagLibrary.is_gameplay_tag_valid, fail)
 
 
 def set_feedback_sound(sound):
@@ -80,28 +73,7 @@ def set_feedback_sound(sound):
 
 
 def import_wave():
-    path = SOUND_FOLDER + "/" + SOUND_NAME
-    if unreal.EditorAssetLibrary.does_asset_exist(path) and not REIMPORT:
-        log(path + " exists")
-        return load(path)
-    if not os.path.isfile(SOUND_SOURCE):
-        fail("Can't find " + SOUND_SOURCE)
-    if not unreal.EditorAssetLibrary.does_directory_exist(SOUND_FOLDER):
-        unreal.EditorAssetLibrary.make_directory(SOUND_FOLDER)
-    task = unreal.AssetImportTask()
-    task.set_editor_property("filename", SOUND_SOURCE)
-    task.set_editor_property("destination_path", SOUND_FOLDER)
-    task.set_editor_property("destination_name", SOUND_NAME)
-    task.set_editor_property("automated", True)
-    task.set_editor_property("replace_existing", True)
-    task.set_editor_property("replace_existing_settings", True)
-    task.set_editor_property("save", True)
-    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    wave = unreal.EditorAssetLibrary.load_asset(path)
-    if wave is None or not isinstance(wave, unreal.SoundWave):
-        fail("Importing " + SOUND_SOURCE + " didn't give a SoundWave at " + path)
-    log("imported " + path)
-    return wave
+	return Shared.import_wave(SOUND_NAME, SOUND_FOLDER, SOUND_SOURCE, REIMPORT, log, fail)
 
 
 effects = load(SOUND_CLASS_PATH)
@@ -109,24 +81,14 @@ if not isinstance(effects, unreal.SoundClass):
     fail(SOUND_CLASS_PATH + " isn't a SoundClass")
 
 sound = import_wave()
-sound.modify()
-changed = False
-if sound.get_editor_property("sound_class_object") != effects:
-    sound.set_editor_property("sound_class_object", effects)
-    changed = True
-if sound.get_editor_property("loading_behavior") != unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD:
-    sound.set_editor_property("loading_behavior", unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD)
-    changed = True
-if sound.get_editor_property("looping"):
-    sound.set_editor_property("looping", False)
-    changed = True
-if sound.get_editor_property("attenuation_settings") is not None:
-    sound.set_editor_property("attenuation_settings", None)
-    changed = True
+changed = bool(Shared.set_properties_if_different(sound, (
+    ("sound_class_object", effects),
+    ("loading_behavior", unreal.SoundWaveLoadingBehavior.RETAIN_ON_LOAD),
+    ("looping", False),
+    ("attenuation_settings", None),
+)))
 if changed:
-    if not unreal.EditorAssetLibrary.save_loaded_asset(sound, only_if_is_dirty=False):
-        fail("Can't save " + sound.get_path_name())
-    log("saved " + sound.get_path_name())
+	Shared.save(sound, log, fail)
 
 duration = sound.get_editor_property("duration")
 channels = sound.get_editor_property("num_channels")

@@ -25,6 +25,7 @@ Every line it prints starts with "SetUpShippingBin:". The WBP_Hud MoneyText is a
 import re
 
 import unreal
+from EditorScripts import Shared
 
 ITEM_FOLDER = "/Game/Vestige/Items/"
 # The sell prices: the game designer's (Docs/GameDesign.md, section 6 and section 9, Economy). 0 means the bin won't take it.
@@ -66,33 +67,23 @@ BIN_ROTATION = unreal.Rotator(0.0, 0.0, 180.0)
 
 
 def log(message):
-    unreal.log("SetUpShippingBin: " + message)
+    Shared.log("SetUpShippingBin", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpShippingBin: " + message)
-    raise RuntimeError(message)
+    Shared.fail("SetUpShippingBin", message)
 
 
 def load(path):
-    asset = unreal.EditorAssetLibrary.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+    return Shared.load(path, fail)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log, fail)
 
 
 def make_tag(name):
-    tag = unreal.GameplayTag()
-    tag.import_text('(TagName="{0}")'.format(name))
-    if not unreal.GameplayTagLibrary.is_gameplay_tag_valid(tag):
-        fail("The tag manager doesn't know " + name + "; build VestigeEditor first")
-    return tag
+    return Shared.make_tag(name, unreal.GameplayTagLibrary.is_gameplay_tag_valid, fail)
 
 
 def text_literal(namespace, key, source):

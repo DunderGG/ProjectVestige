@@ -17,6 +17,7 @@ It never makes a sound class: SetUpAudio.py, SetUpDaytimeAmbience.py and SetUpFa
 """
 
 import unreal
+from EditorScripts import Shared
 
 
 MIX_FOLDER = "/Game/Vestige/Audio/Mix"
@@ -40,13 +41,11 @@ CLASS_BUSES = {
 
 
 def log(message):
-    unreal.log("SetUpVolumeBuses: " + message)
+    Shared.log("SetUpVolumeBuses", message)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        raise RuntimeError("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log)
 
 
 def make_bus(name, parameter):

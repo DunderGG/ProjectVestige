@@ -35,6 +35,7 @@ import re
 import sys
 
 import unreal
+from EditorScripts import Shared
 
 PROJECT_DIR = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 EXPORT_DIR = os.path.join(PROJECT_DIR, "Art", "Export")
@@ -54,7 +55,7 @@ from vestige_art.palette import PALETTE, PREFIX, hex_to_linear  # noqa: E402
 
 
 def log(message):
-    unreal.log("ImportProp: " + message)
+    Shared.log("ImportProp", message)
 
 
 def warn(message):
@@ -62,14 +63,11 @@ def warn(message):
 
 
 def fail(message):
-    unreal.log_error("ImportProp: " + message)
-    raise RuntimeError(message)
+    Shared.fail("ImportProp", message)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log, fail)
 
 
 def asset_name_from_arguments():

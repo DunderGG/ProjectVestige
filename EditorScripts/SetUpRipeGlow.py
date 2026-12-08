@@ -38,6 +38,7 @@ Every line it prints starts with "SetUpRipeGlow:", and it ends with the facts of
 """
 
 import unreal
+from EditorScripts import Shared
 
 MATERIAL_FOLDER = "/Game/Vestige/Materials"
 COLLECTION_NAME = "MPC_World"
@@ -80,12 +81,11 @@ ASSETS = unreal.EditorAssetLibrary
 
 
 def log(message):
-    unreal.log("SetUpRipeGlow: " + message)
+    Shared.log("SetUpRipeGlow", message)
 
 
 def fail(message):
-    unreal.log_error("SetUpRipeGlow: " + message)
-    raise RuntimeError(message)
+    Shared.fail("SetUpRipeGlow", message)
 
 
 def srgb_to_linear(hex_color):
@@ -108,16 +108,11 @@ def emissive_plan(current_input_is_glow, glow_feeds_current_input, has_other_inp
 
 
 def load(path):
-    asset = ASSETS.load_asset(path)
-    if asset is None:
-        fail("Can't load " + path)
-    return asset
+    return Shared.load(path, fail)
 
 
 def save(asset):
-    if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
-        fail("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log, fail)
 
 
 def create(name, asset_class, factory):

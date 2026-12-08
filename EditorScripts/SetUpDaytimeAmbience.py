@@ -18,6 +18,7 @@ Set VESTIGE_REIMPORT_AUDIO=1 to reimport the selected WAVs.
 import os
 
 import unreal
+from EditorScripts import Shared
 
 
 AUDIO_FOLDER = "/Game/Vestige/Audio"
@@ -34,13 +35,11 @@ OWL_ONLY = os.environ.get("VESTIGE_OWL_ONLY") == "1"
 
 
 def log(message):
-    unreal.log("SetUpDaytimeAmbience: " + message)
+    Shared.log("SetUpDaytimeAmbience", message)
 
 
 def save(asset):
-    if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
-        raise RuntimeError("Can't save " + asset.get_path_name())
-    log("saved " + asset.get_path_name())
+    Shared.save(asset, log)
 
 
 def set_up_ambience_class():
@@ -80,14 +79,7 @@ def import_wave(name, ambience):
         if not os.path.isfile(source_file):
             prepare_script = "prepare_owl_ambience.py" if OWL_ONLY else "prepare_daytime_ambience.py"
             raise RuntimeError(f"Can't find {source_file}. Run Art/Audio/{prepare_script} first.")
-        task = unreal.AssetImportTask()
-        task.set_editor_property("filename", source_file)
-        task.set_editor_property("destination_path", AMBIENCE_FOLDER)
-        task.set_editor_property("destination_name", name)
-        task.set_editor_property("automated", True)
-        task.set_editor_property("replace_existing", True)
-        task.set_editor_property("replace_existing_settings", True)
-        task.set_editor_property("save", True)
+        task = Shared.create_asset_import_task(source_file, AMBIENCE_FOLDER, name)
         unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
         wave = unreal.EditorAssetLibrary.load_asset(path)
         if wave not in task.get_objects():
@@ -105,12 +97,8 @@ def import_wave(name, ambience):
         ("sound_asset_compression_type", unreal.SoundAssetCompressionType.PROJECT_DEFINED),
         ("attenuation_settings", None),
     )
-    changes = [(property_name, value) for property_name, value in settings
-               if wave.get_editor_property(property_name) != value]
+    changes = Shared.set_properties_if_different(wave, settings)
     if changes:
-        wave.modify()
-        for property_name, value in changes:
-            wave.set_editor_property(property_name, value)
         save(wave)
     log(
         f"{name}: {wave.get_editor_property('num_channels')} channel(s), "

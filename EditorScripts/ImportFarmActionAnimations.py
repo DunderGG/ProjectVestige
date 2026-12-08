@@ -30,6 +30,7 @@ import os
 import sys
 
 import unreal
+from EditorScripts import Shared
 
 PROJECT_DIR = unreal.Paths.project_dir()
 FOLDER = "/Game/Vestige/Animations/FarmActions"
@@ -44,12 +45,11 @@ ROTATION_TOLERANCE = 1e-7          # 1 - |dot| of the two quaternions
 
 
 def log(message):
-    unreal.log("ImportFarmActionAnimations: " + message)
+    Shared.log("ImportFarmActionAnimations", message)
 
 
 def fail(message):
-    unreal.log_error("ImportFarmActionAnimations: " + message)
-    raise RuntimeError(message)
+    Shared.fail("ImportFarmActionAnimations", message)
 
 
 def sequence_name_from_arguments():

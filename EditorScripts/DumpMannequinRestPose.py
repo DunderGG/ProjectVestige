@@ -21,6 +21,7 @@ import json
 import os
 
 import unreal
+from EditorScripts import Shared
 
 PROJECT_DIR = unreal.Paths.project_dir()
 MESH = "/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple"
@@ -29,8 +30,7 @@ OUTPUT = os.path.join(PROJECT_DIR, "Art", "Blender", "data", "mannequin_rest_pos
 
 
 def fail(message):
-    unreal.log_error("DumpMannequinRestPose: " + message)
-    raise RuntimeError(message)
+    Shared.fail("DumpMannequinRestPose", message)
 
 
 def main():
