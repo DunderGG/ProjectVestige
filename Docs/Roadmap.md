@@ -169,7 +169,7 @@ The code changes that the slice's content depends on. Doing them first means add
 ### 4.3 Stamina and late nights
 
 - [ ] Starting stamina from data instead of the constant in `UVestigeStaminaSet` (`VestigeStamina::StartingMaxStamina`), once a second kind of character (a robot) needs other numbers or tuning needs it without a build: for example a starting-values effect granted by the ability set, or Epic's attribute table (`UAttributeSet::InitFromMetaDataTable`). The global game data (`DA_GameData`) can name a starting-values effect
-- [ ] When tools get animations, a use's time comes from its montage, played at half speed at zero stamina, instead of `UseSeconds` alone (Systems.md, section 9)
+- [ ] When tools get animations, the montage is fitted to the use's time and played at half speed at zero stamina; `UseSeconds` stays the rule (designed 2026-12-08 in [Systems.md, section 15](Systems/15-EffectsAndFeedback.md), the farm action feedback)
 - [ ] Hostile robots at night wait until combat exists ([milestone 3](#combat-and-the-wasteland)). When they come, the midnight warning says "it's dangerous out now" as [GameDesign.md, section 5](GameDesign.md#5-time-days-and-seasons) has it
 - [ ] No sleeping before an earliest bedtime, 18:00 as @DunderGG suggests (2026-11-07), so the player can't skip days one after another *(decide: the hour, and whether the bed hides Sleep before then or offers it and says it's too early)*
    - The rule belongs in `UVestigeRestComponent` with the other late-night hours (an `EarliestSleepHour` setting beside `LateWarningHour` and `LateNightHour`), and `AVestigeBed` asks it in `GetInteractionOptions`, so the bed keeps no rules of its own
@@ -212,6 +212,7 @@ Polish, after the slice's features unless cheap alongside them:
    - The morning payout as a moment: the HUD's coin count ticks up from the old total to the new one with a coin sound, alongside "The bin paid N." in the morning message
       - Done 2026-11-29: `WBP_Money` (`UVestigeMoneyWidget`) counts a bin payout up over 1.2 s with a tick of recorded CC0 coin clinks picked by the MetaSound `MSS_Money_CountTick` ([06-UserInterface.md](Systems/06-UserInterface.md), the money line)
    - The ripe-crop glow is built (2026-11-29, a material glow, [Systems.md, section 15](Systems/15-EffectsAndFeedback.md)); its hovering motes, if the play-test asks for them, are their own item below
+   - The montages, the per-action effects and the impact timing are designed (2026-12-08, [the farm action feedback](Systems/15-EffectsAndFeedback.md)), not built; the guide lists the assets still needed
    - Camera shake and gamepad rumble wait until the play-test asks for them
    - The slice play-test's sheet asks whether the actions feel satisfying
 - [ ] Hovering motes for ripe crops, as the design lists under Later ([GameDesign.md, section 12](GameDesign.md#12-presentation), "Ripe crops glow"): the rim glow is small from the far game camera (a mixed field of ripe, growing and withered turnips at 1280x800, 2026-11-29, tuned to strength 3.0, exponent 2: clear from the near camera, small from the far one), so if the play-test finds it too faint, add one Niagara system per field fed the ripe tiles' positions when the field changes, before raising `RipeGlowDayStrength` (test author, 2026-11-29)
