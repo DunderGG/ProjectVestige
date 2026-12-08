@@ -239,7 +239,7 @@ What to do about a problem:
 
 - **A voice that doesn't fit:** change the description and rerun the character (`--only <id>`) into a new `--out` folder.
 - **A good voice with a bad clone take:** copy the `--out` folder and the cast sheet, change the character's `seed` in the copied sheet, and run `--voices <the copied sheet> --only <id> --skip-design --out <the copied folder>`. That keeps the reference clip and remakes all of that character's clone takes, each with a new seed. The original sheet keeps the seed that makes the reference clip; keep the copied sheet beside the clones it made.
-- **A bad reference clip:** rerun the whole character (`--only <id>`) with another seed, into a new `--out` folder. Don't do this for any other bad take: a new seed also makes a new reference clip, which changes the voice and overwrites `<id>_0_reference.wav`.
+- **A bad reference clip:** rerun the whole character (`--only <id>`) with another seed, into a new `--out` folder. Don't do this for any other bad take: a new seed also makes a new reference clip, which changes the voice (and overwrites `<id>_0_reference.wav` if the rerun uses the same `--out` folder).
 - **A bad design take:** design clips are only for judging the description, so one bad take needs no rerun.
 
 When a voice is chosen, keep its reference clip, description, reference text, seed and the model revisions together; that set is the voice ([section 12](#12-repeating-a-take)). Chosen voices are kept as locked profiles in `Art/Audio/Voices/<Id>/` ([section 17](#17-locked-voice-profiles)).

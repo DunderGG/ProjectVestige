@@ -153,6 +153,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Bring the home farm's top-down plan, [HomeFarm.svg](Levels/HomeFarm/HomeFarm.svg), in line with the committed blockout and its [coordinate sheet](Levels/HomeFarm/README.md#coordinate-sheet): five seed dispensers instead of three, the 1.5 m doorway instead of 1.2 m, the bed's place indoors (found when the farm's growth was planned, 2026-12-05), and the 10 by 10 m farmhouse, the core widened west to X -30 and the house plot (2026-12-06); [HomeFarmFull.svg](Levels/HomeFarm/HomeFarmFull.svg) too, for the house plot, the homestead plots and stage 3 moved west
 - [x] Use locked profiles in `voice_audition.py`'s clone pass (`--profiles`), so the listening reel uses each locked voice
 - [x] `Tools/README.md` says the same seed repeats a take exactly; match [VoiceActing.md](VoiceActing.md), which says it may differ on other hardware ([N3](VoiceActingReview.md#nits))
+- [x] [VoiceActing.md](VoiceActing.md)'s rerun advice contradicts its own warning about overwriting the reference clip ([N2](VoiceActingReview.md#nits))
 
 ## 4. Milestone 2: vertical slice
 
