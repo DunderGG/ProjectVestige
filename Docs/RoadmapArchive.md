@@ -61,6 +61,8 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 
 ## 3. Housekeeping
 
+- [x] Record the shop cues and the harvest sound in an off-screen game and compare them with their WAVs, as the payout tick was ([14-Audio.md](Systems/14-Audio.md#shop-and-harvest-codec-check-2026-12-08)): a short, bright one-shot can lose its ring to the project's codec; move one to PCM only where the recording shows the codec's error (found while fixing the payout tick, 2026-11-30)
+  - Done 2026-12-08: a 48 kHz PIE master-submix capture correlated with the purchase, insufficient-funds and harvest WAVs at 0.9974, 0.9995 and 0.9935. No wave met the guide's PCM exception, so compression settings stayed as they were. The standalone `-game -RenderOffScreen` launch crashed before map load, so the capture used the live PIE game world; see the linked audio-guide measurements.
 - [x] Play-test the 2026-10-29 code clean-up and the 2026-10-30 source folders in the editor: [PlayTest.md, Pending checks](PlayTest.md#2-pending-checks)
 - [x] Play-test the latest changes: the HUD looks the same, sleeping saves the game, stopping and playing again restores the farm, and F9 starts a new game
 - [x] Force-push the rewritten Git history to GitHub
