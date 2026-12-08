@@ -155,6 +155,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] `Tools/README.md` says the same seed repeats a take exactly; match [VoiceActing.md](VoiceActing.md), which says it may differ on other hardware ([N3](VoiceActingReview.md#nits))
 - [x] [VoiceActing.md](VoiceActing.md)'s rerun advice contradicts its own warning about overwriting the reference clip ([N2](VoiceActingReview.md#nits))
 - [x] `report.md` says GB for GiB, and its free-memory figure leaves out some memory ([N1](VoiceActingReview.md#nits))
+- [x] A decision log entry for the voice audition tools (local Qwen3-TTS, the Whisper word check, pinned models, clips kept out of the repository, auditions only), linking [VoiceActing.md](VoiceActing.md) ([M2](VoiceActingReview.md#m2-no-decision-log-entry))
 
 ## 4. Milestone 2: vertical slice
 
