@@ -1,4 +1,4 @@
-<p align="center"><a href="ConceptArt/project-vestige-art-reel-claude.mp4"><img src="ConceptArt/project-vestige-art-reel-claude.webp" alt="Hob and the sleeper, tending the garden, while the sun rises over the robot cities (click to watch the full reel)" width="100%"></a></p>
+<p align="center"><a href="#art-reel"><img src="ConceptArt/project-vestige-art-reel-claude.webp" alt="Hob and the sleeper, tending the garden, while the sun rises over the robot cities (click to jump to the full reel)" width="100%"></a></p>
 
 # Images
 
@@ -16,3 +16,9 @@ As the project grows, group images into a subfolder when they serve a distinct p
 These are suggestions, not a required folder structure. Keep related materials together, use filenames that make their subject and purpose clear, and link to images with paths relative to the document that uses them.
 
 Before adding an image, check its source and usage rights. Project-created assets and documentation are generally covered by CC BY-NC-SA 4.0; third-party material must have an accepted license and be recorded in [`CREDITS.md`](../CREDITS.md) and the path table in [`LICENSING.md`](../LICENSING.md). See [`LICENSING.md`](../LICENSING.md) for the full details.
+
+## Art reel
+
+The full reel. The file is also kept in the repository at [`ConceptArt/project-vestige-art-reel-claude.mp4`](ConceptArt/project-vestige-art-reel-claude.mp4).
+
+https://github.com/user-attachments/assets/df8a3435-b134-425f-a595-67997d8253e2
