@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
 r"""Dump the template mannequin's skeleton to Art/Blender/data/mannequin_rest_pose.json, headless, with the editor
-closed. The Blender animation scripts (Art/Blender/make_farm_till_animation.py) rebuild the armature from that file,
+closed. The Blender animation scripts (Art/Blender/make_farm_action_animations.py) rebuild the armature from that file,
 because no editor can export a skeletal mesh from a headless Blender run. Rerun it only if the template's mannequin
 changes.
 

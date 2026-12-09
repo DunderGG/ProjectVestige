@@ -42,6 +42,7 @@
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
 #include "Serialization/ObjectAndNameAsStringProxyArchive.h"
+#include "Tests/VestigeTestInstantTools.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UObject/ObjectVersion.h"
 #include "UObject/UnrealType.h"
@@ -83,6 +84,9 @@ namespace FarmPlacementTests
 	TEST_CLASS(FarmPlacement, "Vestige")
 	{
 		FActorTestSpawner Spawner;
+
+		/** Tools change the farm at the press here, not at their authored impact. Puts them back when the test ends. */
+		FVestigeTestInstantTools InstantTools;
 		UFarmFieldSubsystem* Fields = nullptr;
 		UVestigeContentCatalog* Catalog = nullptr;
 		AFarmGrid* Grid = nullptr;
@@ -96,6 +100,7 @@ namespace FarmPlacementTests
 
 		BEFORE_EACH()
 		{
+			ASSERT_THAT(IsTrue(InstantTools.Begin()));
 			Spawner.InitializeGameSubsystems();
 			Fields = UFarmFieldSubsystem::Get(&Spawner.GetWorld());
 			Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());

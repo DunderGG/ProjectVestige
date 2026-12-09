@@ -20,13 +20,15 @@ void UFarmGameplayAbility_Plant::EndAbility(const FGameplayAbilitySpecHandle Han
 	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
 	bWarnedThisPress = false;
+	LockedSlot = INDEX_NONE;
+	LockedCrop.Reset();
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 
 bool UFarmGameplayAbility_Plant::CanUseOn(const FIntPoint& Tile, FVestigeFeedbackReport* OutFailure) const
 {
 	// The seed first: without one, the tile doesn't matter.
-	const UFarmCropData* Crop = FindCropInHand();
+	const UFarmCropData* Crop = FindCropToPlant();
 	if (!Crop)
 	{
 		return FailBecause(OutFailure, VestigeGameplayTags::Feedback_Farm_NothingToPlant);
@@ -91,17 +93,16 @@ bool UFarmGameplayAbility_Plant::CanUseOn(const FIntPoint& Tile, FVestigeFeedbac
 
 bool UFarmGameplayAbility_Plant::UseOn(const FIntPoint& Tile)
 {
-	const UFarmCropData* Crop = FindCropInHand();
+	const UFarmCropData* Crop = FindCropToPlant();
 	UFarmField* Field = GetField();
 	if (!Crop || !Field || !Field->Plant(Tile, Crop))
 	{
 		return false;
 	}
 
-	// From the stack in hand, so another stack of the same seed stays as it is. This can empty the hand, which takes this
-	// ability back once its use has finished.
-	UVestigeInventoryComponent* Inventory = GetInventory();
-	Inventory->RemoveItemFromSlot(Inventory->GetSelectedHotbarSlot(), 1);
+	// From the stack locked at the press, so another stack of the same seed stays as it is. This can empty the hand, which takes
+	// this ability back once its use has finished.
+	GetInventory()->RemoveItemFromSlot(LockedSlot, 1);
 
 	ExecuteCueAtTile(VestigeGameplayTags::GameplayCue_Farm_Plant, Tile);
 
@@ -133,6 +134,31 @@ void UFarmGameplayAbility_Plant::OnPressRefused(const FIntPoint& Tile, const FVe
 	// Either form of the warning is remembered under Farm.TooLate, so the next press that day plants.
 	FarmingComponent->RememberWarning(VestigeGameplayTags::Feedback_Farm_TooLate, Crop->GetPrimaryAssetId(), Clock->GetCurrentDay());
 	bWarnedThisPress = true;
+}
+
+void UFarmGameplayAbility_Plant::LockUse(const FIntPoint& Tile)
+{
+	const UVestigeInventoryComponent* Inventory = GetInventory();
+	LockedSlot = Inventory ? Inventory->GetSelectedHotbarSlot() : INDEX_NONE;
+	LockedCrop = FindCropInHand();
+}
+
+const UFarmCropData* UFarmGameplayAbility_Plant::FindCropToPlant() const
+{
+	if (!IsAtImpact())
+	{
+		return FindCropInHand();
+	}
+
+	const UVestigeInventoryComponent* Inventory = GetInventory();
+	const UFarmCropData* Crop = LockedCrop.Get();
+	if (!Inventory || !Crop || !Inventory->GetSlots().IsValidIndex(LockedSlot))
+	{
+		return nullptr;
+	}
+	const FVestigeInventorySlot& LockedStack = Inventory->GetSlots()[LockedSlot];
+	const UFarmCropData* StackCrop = UFarmSeedFragment::FindCropOf(LockedStack.Item, UVestigeContentCatalog::Get(GetWorld()));
+	return LockedStack.Count > 0 && StackCrop == Crop ? Crop : nullptr;
 }
 
 const UFarmCropData* UFarmGameplayAbility_Plant::FindCropInHand() const

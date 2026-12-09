@@ -37,12 +37,21 @@ protected:
 
 	virtual bool UseOn(const FIntPoint& Tile) override;
 
+	/** Locks the hotbar slot in hand and the crop its seeds grow, so the impact plants those even if the hand has changed. */
+	virtual void LockUse(const FIntPoint& Tile) override;
+
 	/** A too-late warning: the farming component remembers it for the crop and the day, and the rest of this press plants nothing. */
 	virtual void OnPressRefused(const FIntPoint& Tile, const FVestigeFeedbackReport& Refusal) override;
 
 private:
 	/** The crop the seed item in hand grows, or nullptr if the item in hand isn't a seed or its crop isn't loaded. */
 	const UFarmCropData* FindCropInHand() const;
+
+	/**
+	 * The crop to plant: the one in hand at the press, and at the impact the locked crop, if the locked slot still holds its
+	 * seeds (switching stacks during the wind-up drops the hit). Nullptr when there is none.
+	 */
+	const UFarmCropData* FindCropToPlant() const;
 
 	/**
 	 * Whether the player chose to plant Crop too late on day count Day: warned about it on an earlier press that day, not on
@@ -52,4 +61,8 @@ private:
 
 	/** Set when this press warned that its planting is too late, so a held key can't plant past the warning. Cleared on end. */
 	bool bWarnedThisPress = false;
+
+	/** The hotbar slot and the crop locked at the press (see LockUse). Cleared on end. */
+	int32 LockedSlot = INDEX_NONE;
+	TWeakObjectPtr<const UFarmCropData> LockedCrop;
 };

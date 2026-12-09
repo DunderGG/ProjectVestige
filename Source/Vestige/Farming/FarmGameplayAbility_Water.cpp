@@ -13,9 +13,10 @@
 bool UFarmGameplayAbility_Water::CanUseToolNow(FVestigeFeedbackReport* OutFailure) const
 {
 	const UVestigeInventoryComponent* Inventory = GetInventory();
-	const int32 Slot = Inventory ? Inventory->GetSelectedHotbarSlot() : INDEX_NONE;
+	const int32 Slot = GetCanSlot();
 	const int32 Water = Inventory ? FarmWateringCan::GetWater(*Inventory, Slot) : INDEX_NONE;
-	if (Inventory && Water == INDEX_NONE && !bWarnedAboutMissingContainer)
+	// At the impact a missing can is a dropped hit (the locked slot changed), not bad data.
+	if (Inventory && Water == INDEX_NONE && !IsAtImpact() && !bWarnedAboutMissingContainer)
 	{
 		bWarnedAboutMissingContainer = true;
 		// A water container requires the fragment on a non-stacking item.
@@ -48,7 +49,7 @@ bool UFarmGameplayAbility_Water::UseOn(const FIntPoint& Tile)
 	{
 		return false;
 	}
-	const int32 Slot = Inventory->GetSelectedHotbarSlot();
+	const int32 Slot = GetCanSlot();
 	const EFarmWaterQuality Quality = FarmWateringCan::GetWaterQuality(*Inventory, Slot);
 	if (!Field->Water(Tile, Quality,
 			[Inventory, Slot]
@@ -70,5 +71,22 @@ void UFarmGameplayAbility_Water::EndAbility(const FGameplayAbilitySpecHandle Han
 	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
 	TilesWateredThisPress.Reset();
+	LockedSlot = INDEX_NONE;
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
+}
+
+void UFarmGameplayAbility_Water::LockUse(const FIntPoint& Tile)
+{
+	const UVestigeInventoryComponent* Inventory = GetInventory();
+	LockedSlot = Inventory ? Inventory->GetSelectedHotbarSlot() : INDEX_NONE;
+}
+
+int32 UFarmGameplayAbility_Water::GetCanSlot() const
+{
+	if (IsAtImpact())
+	{
+		return LockedSlot;
+	}
+	const UVestigeInventoryComponent* Inventory = GetInventory();
+	return Inventory ? Inventory->GetSelectedHotbarSlot() : INDEX_NONE;
 }

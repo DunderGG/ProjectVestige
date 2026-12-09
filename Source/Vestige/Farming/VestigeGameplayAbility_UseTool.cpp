@@ -3,7 +3,9 @@
 
 #include "Farming/VestigeGameplayAbility_UseTool.h"
 
+#include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
+#include "Animation/AnimMontage.h"
 #include "Abilities/Tasks/AbilityTask_WaitMovementModeChange.h"
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "AbilitySystemComponent.h"
@@ -79,6 +81,7 @@ void UVestigeGameplayAbility_UseTool::EndAbility(const FGameplayAbilitySpecHandl
 	Targeting.Reset();
 	Farming.Reset();
 	Step = EUseStep::Idle;
+	bAtImpact = false;
 	bFirstTry = false;
 	bToolRefusalReported = false;
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
@@ -209,9 +212,87 @@ void UVestigeGameplayAbility_UseTool::StartNextUse()
 	const UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponentFromActorInfo();
 	const float Seconds = Tool && AbilitySystem ? GetUseSeconds(*Tool, *AbilitySystem) : 0.f;
 
+	// The tile the use changes is the one targeted now, even if the farmer turns before the impact. The impact scales with the
+	// use, so a slow use (out of stamina) keeps the animation's shape.
+	LockedTile = *Target;
+	LockedUseTime = Seconds;
+	const float ToolSeconds = Tool ? Tool->GetUseSeconds() : 0.f;
+	LockedImpactTime = ToolSeconds > 0.f ? FMath::Min(Tool->GetImpactSeconds() * Seconds / ToolSeconds, Seconds) : 0.f;
+	LockUse(LockedTile);
+	if (Tool)
+	{
+		PlayUseMontage(*Tool, Seconds);
+	}
+
+	if (LockedImpactTime > 0.f)
+	{
+		Step = EUseStep::WaitingForImpact;
+		UAbilityTask_WaitDelay* WaitForImpact = UAbilityTask_WaitDelay::WaitDelay(this, LockedImpactTime);
+		WaitForImpact->OnFinish.AddDynamic(this, &UVestigeGameplayAbility_UseTool::LandImpact);
+		WaitForImpact->ReadyForActivation();
+		return;
+	}
+	LandUse();
+}
+
+void UVestigeGameplayAbility_UseTool::PlayUseMontage(const UVestigeToolData& Tool, float UseTime)
+{
+	UAnimMontage* Montage = Tool.GetUseMontage();
+	if (!Montage || UseTime <= 0.f || Montage->GetPlayLength() <= 0.f)
+	{
+		return;
+	}
+
+	// Fitted to the use, so the montage ends with it. The task's callbacks are bound to no rule; the montage blends out with the
+	// ability.
+	const float Rate = Montage->GetPlayLength() / UseTime;
+	UAbilityTask_PlayMontageAndWait* Task = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, Montage, Rate);
+	Task->ReadyForActivation();
+}
+
+void UVestigeGameplayAbility_UseTool::LandImpact()
+{
+	if (Step != EUseStep::WaitingForImpact)
+	{
+		return;
+	}
+
+	// The world can change during the wind-up, so a use that no longer applies is dropped: no change, no cost, no cue, no report.
+	if (!CanStillLand())
+	{
+		if (IsActive())
+		{
+			WaitForTargetOrEnd();
+		}
+		return;
+	}
+	LandUse();
+}
+
+bool UVestigeGameplayAbility_UseTool::CanStillLand()
+{
+	// Switching to an item with another tool releases this grant (it ends with the use), which drops the hit.
+	const FGameplayAbilitySpec* Spec = GetCurrentAbilitySpec();
+	const UFarmField* TargetField = GetField();
+	if (!IsActive() || !Spec || Spec->RemoveAfterActivation || !TargetField || TargetField->IsOccupied(LockedTile))
+	{
+		return false;
+	}
+
+	FVestigeFeedbackReport Discarded;
+	TGuardValue<bool> AtImpact(bAtImpact, true);
+	return CanUseToolNow(&Discarded) && CanUseOn(LockedTile, nullptr);
+}
+
+void UVestigeGameplayAbility_UseTool::LandUse()
+{
 	// UseOn and the reports run other code (the field's change event, Blueprint handlers) that may end this ability.
 	Step = EUseStep::Using;
-	const bool bChanged = UseOn(*Target);
+	bool bChanged = false;
+	{
+		TGuardValue<bool> AtImpact(bAtImpact, true);
+		bChanged = UseOn(LockedTile);
+	}
 	if (!IsActive())
 	{
 		return;
@@ -220,15 +301,16 @@ void UVestigeGameplayAbility_UseTool::StartNextUse()
 	{
 		// Nothing runs between CanUseOn and UseOn, so they disagree: a bug in the subclass.
 		VESTIGE_LOG(this, LogFarm, Warning, "{Ability} changed nothing on tile {Tile}, though its CanUseOn said it would.",
-			GetClass()->GetName(), Target->ToString());
+			GetClass()->GetName(), LockedTile.ToString());
 		WaitForTargetOrEnd();
 		return;
 	}
 
 	CommitAbilityCost(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo);
+	const UVestigeToolData* Tool = GetTool();
 	if (UFarmingComponent* Reporter = Farming.Get(); Reporter && Tool)
 	{
-		Reporter->ReportToolUsed(*Tool, *Target);
+		Reporter->ReportToolUsed(*Tool, LockedTile);
 	}
 	if (!IsActive())
 	{
@@ -236,7 +318,7 @@ void UVestigeGameplayAbility_UseTool::StartNextUse()
 	}
 
 	Step = EUseStep::WaitingOutUse;
-	UAbilityTask_WaitDelay* Wait = UAbilityTask_WaitDelay::WaitDelay(this, Seconds);
+	UAbilityTask_WaitDelay* Wait = UAbilityTask_WaitDelay::WaitDelay(this, FMath::Max(LockedUseTime - LockedImpactTime, 0.f));
 	Wait->OnFinish.AddDynamic(this, &UVestigeGameplayAbility_UseTool::FinishUse);
 	Wait->ReadyForActivation();
 }
@@ -333,8 +415,12 @@ void UVestigeGameplayAbility_UseTool::ExecuteCueAtTile(const FGameplayTag& CueTa
 	FGameplayCueParameters CueParameters;
 	CueParameters.Location = Grid->GetTileTransform(Tile).GetLocation();
 	CueParameters.Instigator = GetAvatarActorFromActorInfo();
-	CueParameters.SourceObject = GetTool();
-	AbilitySystem->ExecuteGameplayCue(CueTag, CueParameters);
+	const UVestigeToolData* Tool = GetTool();
+	CueParameters.SourceObject = Tool;
+
+	// The tool's own cue for this action, if it has one; an override whose tag isn't registered (a mod's missing tag file) loads as
+	// an invalid tag, which leaves the action's cue.
+	AbilitySystem->ExecuteGameplayCue(Tool ? Tool->GetCueFor(CueTag) : CueTag, CueParameters);
 }
 
 bool UVestigeGameplayAbility_UseTool::FailBecause(

@@ -2,15 +2,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """
-Builds the till swing, the pilot of the farm action animations (Docs/Systems/15-EffectsAndFeedback.md,
-"The farm action feedback", *Animation*), on the template mannequin's skeleton and exports
-Art/Export/AS_Farm_Till.fbx (an animation-only FBX: the armature and its keys, no mesh).
+Builds the farm action animations (Docs/Systems/15-EffectsAndFeedback.md, "The farm action feedback", *Animation*)
+on the template mannequin's skeleton and exports one animation-only FBX each (the armature and its keys, no mesh)
+into Art/Export: AS_Farm_Till (the pilot), AS_Farm_Plant, AS_Farm_Water and AS_Farm_Harvest (also played by the
+bare hand clearing a withered crop). Every action is one entry of the ACTIONS table below: its keyed poses, its
+prop, where its impact lands in time and what has to touch what at that moment.
 
 Run (from the project folder; Blender 5.x is tested):
-    blender --background --factory-startup --python-exit-code 1 --python Art/Blender/make_farm_till_animation.py
-    blender --background --factory-startup --python Art/Blender/make_farm_till_animation.py -- --preview-dir Saved/AgentWork/<slug>
-Options after "--": --export-dir DIR (default Art/Export), --preview-dir DIR (a contact sheet of the swing from
-the side and from the front, and the game camera view at 0.10 s and at the impact, into DIR; keep it inside Saved/), --save-blend PATH.
+    blender --background --factory-startup --python-exit-code 1 --python Art/Blender/make_farm_action_animations.py
+    blender --background --factory-startup --python Art/Blender/make_farm_action_animations.py -- --preview-dir Saved/AgentWork/<slug>
+Options after "--": --action Till|Plant|Water|Harvest (repeatable; default all), --export-dir DIR (default
+Art/Export), --preview-dir DIR (a contact sheet of each action from the side and from the front, and the game
+camera view at 0.10 s and at the impact, into DIR; keep it inside Saved/), --save-blend PATH (the last action).
 
 The armature is rebuilt from Art/Blender/data/mannequin_rest_pose.json: the mannequin's 89 bones, their parents
 and their local transforms at the first frame of the template's MM_Idle, read out of the engine by an editor
@@ -18,21 +21,26 @@ script, because no editor can export a skeletal mesh headless. Bone names, hiera
 are kept exactly (they decide whether Unreal accepts the animation on SK_Mannequin), so the exporter's bone axes
 are chosen to give back the mannequin's own frames, not Blender's.
 
-The swing (50 frames per second, so the 0.4 s of the hoe's UseSeconds is exactly 20 frames, and the hit lands
-on a whole frame):
-    0.00 s  idle pose (the first key matches the walk and idle upper body, so the 0.05 s blend in is small)
-    0.10 s  wind-up: hoe up over the right shoulder, torso turned back and leaning back
-    0.22 s  impact: the hoe head meets the soil, torso leaning forward (IMPACT_SECONDS)
-    0.30 s  follow-through: the blade rebounds a few centimetres off the soil, torso easing back
-    0.40 s  back to the idle pose
+Every action is 0.4 s at 50 frames per second (20 frames, the UseSeconds of every tool), so the impact lands on
+a whole frame: a short wind-up, the impact, a follow-through and the return to the idle pose at 0.40 s (the first
+and last keys are the idle pose, so the 0.05 s blends in and out are small). The impact times, chosen by the
+artist for where the tool or hand meets the soil, are the IMPACT_SECONDS of the table (the tool data's
+ImpactSeconds must be the same):
+    Till     0.22 s  the hoe head meets the soil
+    Plant    0.22 s  the hand opens over the soil and the seed drops
+    Water    0.24 s  the can is tipped furthest, the rose pouring over the tile
+    Harvest  0.20 s  the hand closes on the crop, then pulls it up
 Upper body only: only spine_01 and the bones above it are keyed, so the legs belong to the walk. The other bones
-of the file (legs, fingers, twist and IK bones) stay at the idle pose.
+of the file (legs, fingers, twist and IK bones) stay at the idle pose. A deep reach therefore comes from the
+spine alone (no knee bend): the hand lands about 0.55 m above the soil at best, which suits a seed dropped on a
+tile and a crop grasped by its top.
 
-Previews and measurements use a stand-in: simple capsules on the bones and a plain hoe (a 1.2 m handle and a
-blade) held in hand_r. The real hoe doesn't exist yet; the pose is judged by where the hoe head is at the
-impact frame (the script prints its height above the soil and fails unless the impact frame is the lowest of the swing, within
-+/- 1.5 cm of the soil), and the hoe's grip will need checking against the
-real hoe's socket when that mesh exists. The stand-in is never exported.
+Previews and measurements use a stand-in: simple capsules on the bones, a plain hoe (a 1.2 m handle and a blade) or
+a small watering can (the real SM_WateringCan's size, its grip at the hand), held in hand_r, and for the harvest a
+stalk to grasp. The pose is judged by where the contact point is at the impact frame: the script prints its height
+above the soil and fails unless the impact frame is the lowest of the action, near the soil as the action says, and
+over the tile in front of the farmer; the water action must also have the spout pointing down at the impact. The
+grip against the real tools' sockets needs checking when the real meshes are held. The stand-in is never exported.
 """
 
 import argparse
@@ -48,19 +56,19 @@ sys.dont_write_bytecode = True  # no __pycache__ folder in the repository
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 REST_POSE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "mannequin_rest_pose.json")
-NAME = "AS_Farm_Till"
-
 FPS = 50
 USE_SECONDS = 0.4
-IMPACT_SECONDS = 0.22
 LAST_FRAME = round(USE_SECONDS * FPS)
-IMPACT_FRAME = round(IMPACT_SECONDS * FPS)
-CONTACT_TOLERANCE = 0.015              # metres: the blade's lowest point at the impact frame, around the soil
+WINDOW = (0.06, 0.34)                  # seconds: the action proper; the idle ends are not the action
+SOIL_TILE_DISTANCE = 0.9               # the soil tile in front of the farmer
+TILE_NEAR, TILE_FAR = 0.45, 1.40       # metres in front of the farmer: the contact has to be over the tile
+CONTACT_FLOOR = -0.015                 # metres: nothing goes this far below the soil
 
-# Per key time (seconds): bone -> (pitch, yaw) in degrees, a rotation of the bone in model space applied down
-# the chain. Pitch about the model's +Y leans a spine bone forward and swings an arm that hangs down toward -X
-# (backward) for positive values and up and forward for negative values; yaw about +Z turns the torso to the left.
-SWING = {
+# Per action and key time (seconds): bone -> (pitch, yaw) in degrees, a rotation of the bone in model space applied
+# down the chain. Pitch about the model's +Y leans a spine bone forward and swings an arm that hangs down toward -X
+# (backward) for positive values and up and forward for negative values (on an arm held forward, positive pitch
+# tips the hand and what it holds down); yaw about +Z turns the torso to the left.
+TILL_SWING = {
     0.00: {},
     0.10: {
         "spine_01": (-2, -3), "spine_02": (-3, -4), "spine_03": (-3, -4), "spine_04": (-2, -2),
@@ -83,15 +91,99 @@ SWING = {
     0.40: {},
 }
 
+PLANT_SWING = {
+    0.00: {},
+    0.10: {
+        "spine_01": (4, 0), "spine_02": (6, 0), "spine_03": (6, 0), "spine_04": (4, 0),
+        "neck_01": (-3, 0),
+        "upperarm_r": (-30, 0), "lowerarm_r": (-50, 0),
+        "upperarm_l": (-15, 0), "lowerarm_l": (-20, 0),
+    },
+    0.22: {
+        "spine_01": (24, 0), "spine_02": (26, 0), "spine_03": (26, 0), "spine_04": (24, 0),
+        "neck_01": (-36, 0),
+        "upperarm_r": (-112, 0), "lowerarm_r": (-12, 0),
+        "upperarm_l": (-80, 0), "lowerarm_l": (-25, 0),
+    },
+    0.30: {
+        "spine_01": (14, 0), "spine_02": (16, 0), "spine_03": (16, 0), "spine_04": (14, 0),
+        "neck_01": (-16, 0),
+        "upperarm_r": (-70, 0), "lowerarm_r": (-40, 0),
+        "upperarm_l": (-75, 0), "lowerarm_l": (-25, 0),
+    },
+    0.40: {},
+}
+
+WATER_SWING = {
+    0.00: {},
+    0.10: {
+        "spine_01": (3, 0), "spine_02": (4, 0), "spine_03": (4, 0), "spine_04": (3, 0),
+        "upperarm_r": (-60, 0), "lowerarm_r": (-40, 0),
+        "upperarm_l": (-15, 0), "lowerarm_l": (-20, 0),
+    },
+    0.24: {
+        "spine_01": (14, 0), "spine_02": (16, 0), "spine_03": (16, 0), "spine_04": (14, 0),
+        "neck_01": (-14, 0),
+        "upperarm_r": (-92, 0), "lowerarm_r": (-25, 0), "hand_r": (60, 0),
+        "upperarm_l": (-20, 0), "lowerarm_l": (-20, 0),
+    },
+    0.32: {
+        "spine_01": (6, 0), "spine_02": (8, 0), "spine_03": (8, 0), "spine_04": (6, 0),
+        "neck_01": (-4, 0),
+        "upperarm_r": (-58, 0), "lowerarm_r": (-34, 0), "hand_r": (20, 0),
+        "upperarm_l": (-18, 0), "lowerarm_l": (-20, 0),
+    },
+    0.40: {},
+}
+
+HARVEST_SWING = {
+    0.00: {},
+    0.10: {
+        "spine_01": (8, 0), "spine_02": (10, 0), "spine_03": (10, 0), "spine_04": (8, 0),
+        "neck_01": (-6, 0),
+        "upperarm_r": (-35, 0), "lowerarm_r": (-20, 0),
+        "upperarm_l": (-20, 0), "lowerarm_l": (-20, 0),
+    },
+    0.20: {
+        "spine_01": (24, 0), "spine_02": (26, 0), "spine_03": (26, 0), "spine_04": (24, 0),
+        "neck_01": (-36, 0),
+        "upperarm_r": (-112, 0), "lowerarm_r": (-12, 0),
+        "upperarm_l": (-80, 0), "lowerarm_l": (-25, 0),
+    },
+    0.32: {
+        "spine_01": (4, 0), "spine_02": (5, 0), "spine_03": (5, 0), "spine_04": (4, 0),
+        "neck_01": (-4, 0),
+        "upperarm_r": (-40, 0), "lowerarm_r": (-90, 0),
+        "upperarm_l": (-15, 0), "lowerarm_l": (-20, 0),
+    },
+    0.40: {},
+}
+
+# prop: what the right hand holds in the previews. contact: the point that meets the soil (or, for the water,
+# pours onto it) at the impact. max_height: how far above the soil it may be at the impact, in metres.
+ACTIONS = {
+    "Till": {"swing": TILL_SWING, "impact": 0.22, "prop": "hoe", "contact": "blade", "max_height": 0.015},
+    "Plant": {"swing": PLANT_SWING, "impact": 0.22, "prop": None, "contact": "fingertips", "max_height": 0.60},
+    "Water": {"swing": WATER_SWING, "impact": 0.24, "prop": "can", "contact": "rose", "max_height": 0.80},
+    "Harvest": {"swing": HARVEST_SWING, "impact": 0.20, "prop": None, "contact": "fingertips", "max_height": 0.60},
+}
+for _name, _action in ACTIONS.items():
+    _action["name"] = "AS_Farm_" + _name
+    _action["frame"] = round(_action["impact"] * FPS)
+    assert abs(_action["frame"] / FPS - _action["impact"]) < 1e-9 and _action["impact"] in _action["swing"]
+    assert 0.18 <= _action["impact"] <= 0.25
+
 HOE_HANDLE_LENGTH = 1.2
 HOE_GRIP_FROM_END = 0.30               # the hand holds the handle 0.30 m from its top
+CAN_UPRIGHT_SECONDS = 0.10           # the watering can is held upright at the wind-up key
+CAN_SPOUT_ANGLE = 50.0               # degrees the spout rises above the horizontal on the real can
+CAN_POUR_ELEVATION = -20.0           # the spout has to point at least this far below the horizontal at the impact
 HOE_IMPACT_ANGLE = 60.0                # degrees below the horizontal at the impact, handle pointing forward
 # The mannequin's skeleton faces Unreal's +Y (the character's mesh is turned -90 degrees in the game), which is
 # -Y here after the mirror. The swing, the hoe and the previews are written for a farmer facing +X and turned
 # into the skeleton's axes by FACING.
 FACING = Matrix.Rotation(math.radians(-90.0), 3, "Z")
 FORWARD = FACING @ Vector((1.0, 0.0, 0.0))
-SOIL_TILE_DISTANCE = 0.9               # the soil tile in front of the farmer, for the previews
 
 # (bone, radius) capsules for the stand-in figure; each runs from the bone's head to its first child's head.
 FIGURE = {
@@ -109,11 +201,15 @@ def script_args(argv=None):
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(prog="make_farm_till_animation.py")
+    parser = argparse.ArgumentParser(prog="make_farm_action_animations.py")
+    parser.add_argument("--action", action="append", choices=list(ACTIONS))
     parser.add_argument("--export-dir", default=os.path.join(ROOT, "Art", "Export"))
+    parser.add_argument("--probe", action="store_true")
     parser.add_argument("--preview-dir", default=None)
     parser.add_argument("--save-blend", default=None)
     args = parser.parse_args(script_args())
+    global PROBE
+    PROBE = args.probe
     if args.preview_dir:
         saved = os.path.join(ROOT, "Saved")
         full = os.path.abspath(args.preview_dir)
@@ -138,8 +234,8 @@ def to_blender_rotation(quaternion_xyzw):
 
 def build_armature(scale=1.0):
     """Makes the armature of the mannequin's bones, every bone at its local transform of the idle pose, bone Y
-    along the Unreal bone's X axis. Returns (armature object, {bone name: world rotation matrix of its Unreal
-    frame}, {bone name: world head position})."""
+    along the Unreal bone's X axis. Returns (armature object,
+    {bone name: world head position})."""
     with open(REST_POSE_PATH, encoding="utf-8") as handle:
         bones = json.load(handle)
     by_name = {b["n"]: b for b in bones}
@@ -176,19 +272,19 @@ def build_armature(scale=1.0):
         if bone["p"] in by_name:
             edit_bone.parent = armature_data.edit_bones[bone["p"]]
     bpy.ops.object.mode_set(mode="OBJECT")
-    rotations = {name: world[name].to_3x3() for name in world}
-    return armature, rotations, {name: world[name].translation.copy() for name in world}
+    return armature, {name: world[name].translation.copy() for name in world}
 
 
-def key_swing(armature, rotations):
+def key_swing(armature, action):
     """Keys the swing on the pose bones, deltas given in model space and applied down the chain."""
     scene = bpy.context.scene
     scene.render.fps = FPS
     scene.frame_start, scene.frame_end = 0, LAST_FRAME
-    bone_names = sorted({b for pose in SWING.values() for b in pose})
+    swing = action["swing"]
+    bone_names = sorted({b for pose in swing.values() for b in pose})
     for pose_bone in armature.pose.bones:
         pose_bone.rotation_mode = "QUATERNION"
-    for seconds, pose in sorted(SWING.items()):
+    for seconds, pose in sorted(swing.items()):
         frame = round(seconds * FPS)
         for name in bone_names:
             pitch, yaw = pose.get(name, (0.0, 0.0))
@@ -198,8 +294,7 @@ def key_swing(armature, rotations):
             pose_bone = armature.pose.bones[name]
             pose_bone.rotation_quaternion = local.to_quaternion()
             pose_bone.keyframe_insert("rotation_quaternion", frame=frame)
-    action = armature.animation_data.action
-    action.name = NAME
+    armature.animation_data.action.name = action["name"]
 
 
 def pick_bone_axes():
@@ -222,9 +317,9 @@ def pick_bone_axes():
     raise RuntimeError("no exporter bone axes give back the mannequin's bone frames")
 
 
-def export_animation(armature, export_dir):
+def export_animation(armature, export_dir, name):
     os.makedirs(export_dir, exist_ok=True)
-    path = os.path.join(export_dir, NAME + ".fbx")
+    path = os.path.join(export_dir, name + ".fbx")
     primary, secondary = pick_bone_axes()
     bpy.ops.object.select_all(action="DESELECT")
     armature.select_set(True)
@@ -302,21 +397,27 @@ def build_figure(armature, heads, materials):
         add_capsule(armature, name, radius, head, tail, material)
 
 
-def build_hoe(armature, hand_head, material_wood, material_metal):
+def add_cylinder(name, radius, depth, vertices, bone_name, armature, world_matrix, material):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.data.materials.append(material)
+    obj.color = material.diffuse_color
+    attach_to_bone(obj, armature, bone_name, world_matrix)
+    return obj
+
+
+def build_hoe(armature, frame, material_wood, material_metal):
     """A plain hoe in the right hand, placed so that at the impact frame its handle points forward and down."""
-    bpy.context.scene.frame_set(IMPACT_FRAME)
+    bpy.context.scene.frame_set(frame)
     angle = math.radians(HOE_IMPACT_ANGLE)
     handle_dir = FORWARD * math.cos(angle) + Vector((0.0, 0.0, -math.sin(angle)))
     pose_hand = armature.matrix_world @ armature.pose.bones["hand_r"].head
     rotation = handle_dir.to_track_quat("Z", "Y").to_matrix().to_4x4()
     # Handle: from 0.25 m behind the grip to 0.75 m ahead of it.
     centre = pose_hand + handle_dir * (HOE_HANDLE_LENGTH / 2 - HOE_GRIP_FROM_END)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.018, depth=HOE_HANDLE_LENGTH)
-    handle = bpy.context.active_object
-    handle.name = "Preview_Hoe_Handle"
-    handle.data.materials.append(material_wood)
-    handle.color = material_wood.diffuse_color
-    attach_to_bone(handle, armature, "hand_r", Matrix.Translation(centre) @ rotation)
+    add_cylinder("Preview_Hoe_Handle", 0.018, HOE_HANDLE_LENGTH, 8, "hand_r", armature,
+                 Matrix.Translation(centre) @ rotation, material_wood)
     # Blade: a thin plate across the end of the handle, bent toward the farmer.
     tip = pose_hand + handle_dir * (HOE_HANDLE_LENGTH - HOE_GRIP_FROM_END)
     bpy.ops.mesh.primitive_cube_add(size=1.0)
@@ -327,33 +428,106 @@ def build_hoe(armature, hand_head, material_wood, material_metal):
     blade.data.materials.append(material_metal)
     blade.color = material_metal.diffuse_color
     attach_to_bone(blade, armature, "hand_r", Matrix.Translation(tip) @ rotation @ Matrix.Translation((0, 0, -0.04)))
-    return tip
 
 
-def hoe_tip_height(armature, frame):
+def build_can(armature, material_body, material_rose):
+    """The watering can in the right hand (the real can's size and shape: grip at the origin, body 0.18 m by 0.16 m
+    under it, a spout 0.22 m long rising 50 degrees toward the front), held upright with the spout forward at the
+    wind-up key."""
+    bpy.context.scene.frame_set(round(CAN_UPRIGHT_SECONDS * FPS))
+    pose_hand = armature.matrix_world @ armature.pose.bones["hand_r"].head
+    base = Matrix.Translation(pose_hand) @ FACING.to_4x4()
+    angle = math.radians(CAN_SPOUT_ANGLE)
+    direction = Vector((math.sin(angle), 0.0, math.cos(angle)))
+    tilt = Matrix.Rotation(angle, 4, "Y")
+    start = Vector((0.05, 0.0, -0.226))
+    add_cylinder("Preview_Can_Body", 0.08, 0.18, 12, "hand_r", armature,
+                 base @ Matrix.Translation((0.0, 0.0, -0.171)), material_body)
+    add_cylinder("Preview_Can_Spout", 0.012, 0.22, 8, "hand_r", armature,
+                 base @ Matrix.Translation(start + direction * 0.11) @ tilt, material_body)
+    add_cylinder("Preview_Can_Rose", 0.028, 0.03, 10, "hand_r", armature,
+                 base @ Matrix.Translation(start + direction * 0.235) @ tilt, material_rose)
+
+
+def build_stalk(position, material):
+    """A crop to grasp, for the harvest preview: a thin stalk 0.5 m high (a ripe crop, grasped by its top) at the position on the soil."""
+    bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.04, radius2=0.01, depth=0.50,
+                                    location=(position.x, position.y, 0.25))
+    stalk = bpy.context.active_object
+    stalk.name = "Preview_Stalk"
+    stalk.data.materials.append(material)
+    stalk.color = material.diffuse_color
+
+
+def lowest_corner(obj):
+    return min(((obj.matrix_world @ Vector(corner)) for corner in obj.bound_box), key=lambda p: p.z)
+
+
+def contact_point(armature, action, frame):
+    """The world position of the point that meets the soil, at the frame."""
     bpy.context.scene.frame_set(frame)
-    blade = bpy.data.objects["Preview_Hoe_Blade"]
-    # The lowest point of the blade box in world space.
-    return min((blade.matrix_world @ Vector(corner)).z for corner in blade.bound_box)
+    kind = action["contact"]
+    if kind == "blade":
+        return lowest_corner(bpy.data.objects["Preview_Hoe_Blade"])
+    if kind == "rose":
+        return lowest_corner(bpy.data.objects["Preview_Can_Rose"])
+    bones = armature.pose.bones
+    hand = armature.matrix_world @ bones["hand_r"].head
+    forearm = armature.matrix_world @ bones["lowerarm_r"].head
+    return hand + (hand - forearm).normalized() * 0.10  # the fingertips
 
 
-def check_impact(heights):
-    """The hit the eye sees has to be the one the cue, burst and sound fire on: at the impact frame the blade is
-    at the soil and lower than at every other frame from the wind-up on (the idle ends are not the swing)."""
-    swing = {frame: z for frame, z in heights.items() if 0.06 * FPS <= frame <= 0.34 * FPS}
-    lowest = min(swing, key=swing.get)
-    if lowest != IMPACT_FRAME:
-        raise RuntimeError(f"the blade is lowest at frame {lowest}, not at the impact frame {IMPACT_FRAME}")
-    if abs(heights[IMPACT_FRAME]) > CONTACT_TOLERANCE:
-        raise RuntimeError(f"the blade is {heights[IMPACT_FRAME]:+.3f} m from the soil at the impact frame")
-    print(f"[check] impact frame {IMPACT_FRAME} is the lowest of the swing, blade z {heights[IMPACT_FRAME]:+.3f} m; "
-          f"at 0.30 s {heights[round(0.30 * FPS)]:+.3f} m")
-
-
-def hoe_tip_x(frame):
+def spout_elevation(frame):
+    """Degrees of the can's spout above the horizontal (negative: pointing down)."""
     bpy.context.scene.frame_set(frame)
-    blade = bpy.data.objects["Preview_Hoe_Blade"]
-    return blade.matrix_world.translation.dot(FORWARD)
+    rose = bpy.data.objects["Preview_Can_Rose"]
+    direction = (rose.matrix_world.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized()
+    return math.degrees(math.asin(direction.z))
+
+
+PROBE = False  # --probe: report a failed check and go on, to tune a pose
+
+
+def refuse(message):
+    if not PROBE:
+        raise RuntimeError(message)
+    print("[probe] would fail: " + message)
+
+
+def check_impact(name, armature, action):
+    """The hit the eye sees has to be the one the cue, burst and sound fire on: at the impact frame the contact point
+    is lower than at every other frame of the action proper, near the soil as the action says, and over the tile in
+    front of the farmer."""
+    impact = action["frame"]
+    points = {frame: contact_point(armature, action, frame) for frame in range(LAST_FRAME + 1)}
+    window = {frame: p.z for frame, p in points.items() if WINDOW[0] * FPS <= frame <= WINDOW[1] * FPS}
+    lowest = min(window, key=window.get)
+    if PROBE:
+        bpy.context.scene.frame_set(impact)
+        print("[probe] heads at impact: " + " ".join(
+            f"{b} {tuple(round(c, 2) for c in (armature.matrix_world @ armature.pose.bones[b].head))}"
+            for b in ("pelvis", "spine_01", "spine_04", "upperarm_r", "lowerarm_r", "hand_r", "head")))
+        print("[probe] z by frame " + " ".join(f"{f}:{window[f]:+.2f}" for f in window))
+    if lowest != impact:
+        refuse(f"{name}: the contact is lowest at frame {lowest}, not at the impact frame {impact}")
+    height, forward = points[impact].z, points[impact].dot(FORWARD)
+    if not CONTACT_FLOOR <= height <= action["max_height"]:
+        refuse(f"{name}: the contact is {height:+.3f} m from the soil at the impact frame "
+                           f"(allowed {CONTACT_FLOOR:+.3f} to {action['max_height']:+.3f})")
+    if not TILE_NEAR <= forward <= TILE_FAR:
+        refuse(f"{name}: the contact is {forward:.2f} m in front of the farmer, not over the tile "
+                           f"({TILE_NEAR} to {TILE_FAR} m)")
+    for frame in (0, round(0.10 * FPS), impact, round(0.30 * FPS), LAST_FRAME):
+        p = points[frame]
+        print(f"[measure] {name} frame {frame} ({frame / FPS:.2f} s): contact z {p.z:+.3f} m, forward {p.dot(FORWARD):.3f} m")
+    print(f"[check] {name}: impact frame {impact} ({action['impact']:.2f} s) is the lowest of the action, contact "
+          f"{height:+.3f} m above the soil, {forward:.2f} m in front of the farmer")
+    if action["contact"] == "rose":
+        elevation = spout_elevation(impact)
+        if elevation > CAN_POUR_ELEVATION:
+            refuse(f"{name}: the spout points {elevation:+.0f} degrees at the impact, not down to pour")
+        print(f"[check] {name}: spout {elevation:+.0f} degrees at the impact (upright {CAN_SPOUT_ANGLE:+.0f})")
+    return points[impact]
 
 
 def build_stage():
@@ -383,7 +557,7 @@ def setup_render(width, height):
     scene.view_settings.view_transform = "Standard"
 
 
-def place_camera(camera, location, target, lens=None, orthographic_scale=None):
+def place_camera(camera, location, target, orthographic_scale=None):
     camera.location = location
     direction = Vector(target) - Vector(location)
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
@@ -395,7 +569,7 @@ def place_camera(camera, location, target, lens=None, orthographic_scale=None):
         camera.data.angle = math.radians(90.0)  # the game's 90 degree horizontal field of view
 
 
-def render_frames(preview_dir, armature):
+def render_frames(preview_dir, key, impact_seconds):
     import numpy
 
     os.makedirs(preview_dir, exist_ok=True)
@@ -405,7 +579,7 @@ def render_frames(preview_dir, armature):
     camera = bpy.data.objects.new("Cam", camera_data)
     scene.collection.objects.link(camera)
     scene.camera = camera
-    seconds = [0.0, 0.06, 0.10, 0.16, 0.22, 0.30, 0.40]
+    seconds = sorted({0.0, 0.06, 0.10, 0.16, impact_seconds, 0.30, 0.40})
     views = {
         "side": ((-4.0, -0.5, 1.2), (0.0, -0.5, 1.2), 3.2),
         "front": ((0.0, -4.5, 1.2), (0.0, 0.0, 1.2), 3.2),
@@ -425,7 +599,7 @@ def render_frames(preview_dir, armature):
         sheet = numpy.concatenate(tiles, axis=1)
         out = bpy.data.images.new("sheet_" + view_name, width=sheet.shape[1], height=sheet.shape[0])
         out.pixels = sheet.ravel().tolist()
-        out.filepath_raw = os.path.join(preview_dir, f"till_{view_name}.png")
+        out.filepath_raw = os.path.join(preview_dir, f"{key}_{view_name}.png")
         out.file_format = "PNG"
         out.save()
     # The game camera: 4 m from the centre, 30 degrees down, 90 degree horizontal field of view, at the wind-up
@@ -437,46 +611,52 @@ def render_frames(preview_dir, armature):
     camera.rotation_euler = (centre - camera.location).to_track_quat("-Z", "Y").to_euler()
     camera.data.type = "PERSP"
     camera.data.angle = math.radians(90.0)
-    for name, t in (("till_game_camera_0.10s.png", 0.10), ("till_game_camera.png", IMPACT_SECONDS)):
+    for name, t in ((f"{key}_game_camera_0.10s.png", 0.10), (f"{key}_game_camera.png", impact_seconds)):
         scene.frame_set(round(t * FPS))
         scene.render.filepath = os.path.join(preview_dir, name)
         bpy.ops.render.render(write_still=True)
     os.remove(os.path.join(preview_dir, "_tile.png"))
-    print(f"[preview] wrote {preview_dir}")
+    print(f"[preview] wrote {preview_dir}/{key}_*.png")
 
 
-def main():
-    args = parse_args()
+def run_action(key, action, args):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     # The exported armature is built in centimetres (the units the file is read in: the exporter's own unit
     # scale only lands on the armature node, which Unreal ignores for an animation), the preview one in metres.
-    export_armature, rotations, _ = build_armature(scale=100.0)
-    key_swing(export_armature, rotations)
-    export_animation(export_armature, args.export_dir)
+    export_armature, _ = build_armature(scale=100.0)
+    key_swing(export_armature, action)
+    export_animation(export_armature, args.export_dir, action["name"])
     bpy.data.objects.remove(export_armature)
-    armature, rotations, heads = build_armature()
-    key_swing(armature, rotations)
+    armature, heads = build_armature()
+    key_swing(armature, action)
     materials = {
         "body": make_material("Body", (0.55, 0.62, 0.66, 1)),
         "right": make_material("Right", (0.80, 0.55, 0.30, 1)),
     }
     wood = make_material("Wood", (0.45, 0.3, 0.15, 1))
     metal = make_material("Metal", (0.7, 0.7, 0.72, 1))
+    can = make_material("Can", (0.18, 0.5, 0.48, 1))
+    plant = make_material("Plant", (0.3, 0.6, 0.2, 1))
     build_stage()
     bpy.context.scene.frame_set(0)
     build_figure(armature, heads, materials)
-    build_hoe(armature, heads["hand_r"], wood, metal)
-    heights = {}
-    for frame in range(LAST_FRAME + 1):
-        heights[frame] = hoe_tip_height(armature, frame)
-    for frame in (0, 5, IMPACT_FRAME, 15, LAST_FRAME):
-        print(f"[measure] frame {frame} ({frame / FPS:.2f} s): hoe blade lowest z {heights[frame]:+.3f} m, "
-              f"blade forward {hoe_tip_x(frame):.3f} m")
-    check_impact(heights)
+    if action["prop"] == "hoe":
+        build_hoe(armature, action["frame"], wood, metal)
+    elif action["prop"] == "can":
+        build_can(armature, can, metal)
+    contact = check_impact(key, armature, action)
+    if key == "Harvest":
+        build_stalk(contact, plant)
     if args.preview_dir:
-        render_frames(args.preview_dir, armature)
+        render_frames(args.preview_dir, key.lower(), action["impact"])
     if args.save_blend:
         bpy.ops.wm.save_as_mainfile(filepath=args.save_blend)
+
+
+def main():
+    args = parse_args()
+    for key in args.action or ACTIONS:
+        run_action(key, ACTIONS[key], args)
 
 
 main()

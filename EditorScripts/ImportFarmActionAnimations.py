@@ -1,21 +1,23 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-r"""Import one farm action animation (Docs/Systems/15-EffectsAndFeedback.md, "The farm action feedback",
-*Animation*) from Art/Export/<name>.fbx as an animation sequence on the template mannequin's skeleton plus its
+r"""Import farm action animations (Docs/Systems/15-EffectsAndFeedback.md, "The farm action feedback",
+*Animation*) from Art/Export/<name>.fbx as animation sequences on the template mannequin's skeleton, each with its
 montage, headless, with the editor closed.
 
 From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
 
     UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
-        -script="%CD:\=/%/EditorScripts/ImportFarmActionAnimations.py AS_Farm_Till" ^
+        -script="%CD:\=/%/EditorScripts/ImportFarmActionAnimations.py AS_Farm_Till AS_Farm_Plant AS_Farm_Water AS_Farm_Harvest" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-The argument is the sequence name (AS_Farm_Till); the montage is the same name with AM_ instead of AS_.
+Each argument is a sequence name (AS_Farm_Till, AS_Farm_Plant, AS_Farm_Water, AS_Farm_Harvest); its montage is the
+same name with AM_ instead of AS_.
 
 1. Imports the FBX through the Interchange manager with a pipeline override: animation only, on
    /Game/Characters/Mannequins/Meshes/SK_Mannequin, no meshes and no materials. Both assets of that name in
-   /Game/Vestige/Animations/FarmActions are deleted first, so a rerun replaces them.
+   /Game/Vestige/Animations/FarmActions are deleted first, so a rerun replaces them (the other actions' assets in
+   the folder are left alone). The sequence gets the engine's default bone, curve and variable frame stripping settings.
 2. Makes the montage in the slot UpperBody (the upper body only; the legs belong to the walk) with 0.05 s blends.
 3. Checks and fails on a mismatch: the sequence's length and frame count against the FBX's key range (50 fps),
    one track per bone of Art/Blender/data/mannequin_rest_pose.json and none extra, frame 0 equal to that idle pose
@@ -30,7 +32,9 @@ import os
 import sys
 
 import unreal
-from EditorScripts import Shared
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the project folder, for the EditorScripts package
+from EditorScripts import Shared  # noqa: E402
 
 PROJECT_DIR = unreal.Paths.project_dir()
 FOLDER = "/Game/Vestige/Animations/FarmActions"
@@ -52,11 +56,11 @@ def fail(message):
     Shared.fail("ImportFarmActionAnimations", message)
 
 
-def sequence_name_from_arguments():
+def sequence_names_from_arguments():
     names = [arg for arg in sys.argv[1:] if not arg.startswith("-")]
-    if len(names) != 1 or not names[0].startswith("AS_"):
-        fail("Give one sequence name, such as AS_Farm_Till, after the script's path (got " + str(sys.argv[1:]) + ")")
-    return names[0]
+    if not names or any(not name.startswith("AS_") for name in names):
+        fail("Give sequence names, such as AS_Farm_Till, after the script's path (got " + str(sys.argv[1:]) + ")")
+    return names
 
 
 def make_pipeline(skeleton):
@@ -78,20 +82,27 @@ def import_sequence(name, fbx_path, skeleton):
         path = FOLDER + "/" + asset_name
         if unreal.EditorAssetLibrary.does_asset_exist(path) and not unreal.EditorAssetLibrary.delete_asset(path):
             fail("Can't delete " + path)
+    before = {str(path).split(".")[0] for path in unreal.EditorAssetLibrary.list_assets(FOLDER)}
     params = unreal.ImportAssetParameters()
     params.set_editor_property("is_automated", True)
     params.set_editor_property("replace_existing", True)
     params.set_editor_property("override_pipelines", [unreal.SoftObjectPath(make_pipeline(skeleton).get_path_name())])
     manager = unreal.InterchangeManager.get_interchange_manager_scripted()
     manager.import_asset(FOLDER, unreal.InterchangeManager.create_source_data(fbx_path), params)
-    listed = [str(path).split(".")[0] for path in unreal.EditorAssetLibrary.list_assets(FOLDER)]
-    if len(listed) != 1:
-        fail("Expected the import to make one asset in " + FOLDER + ", found " + str(listed))
-    if not listed[0].endswith("/" + name):
-        unreal.EditorAssetLibrary.rename_asset(listed[0], FOLDER + "/" + name)
+    made = sorted({str(path).split(".")[0] for path in unreal.EditorAssetLibrary.list_assets(FOLDER)} - before)
+    if len(made) != 1:
+        fail("Expected the import to make one asset in " + FOLDER + ", found " + str(made))
+    if not made[0].endswith("/" + name):
+        unreal.EditorAssetLibrary.rename_asset(made[0], FOLDER + "/" + name)
     sequence = unreal.load_asset(FOLDER + "/" + name)
     if not sequence:
         fail("The sequence " + FOLDER + "/" + name + " did not load after the import")
+    for prop, path in (("bone_compression_settings", "/Engine/Animation/DefaultAnimBoneCompressionSettings"),
+                       ("curve_compression_settings", "/Engine/Animation/DefaultAnimCurveCompressionSettings"),
+                       ("variable_frame_stripping_settings", "/Engine/Animation/DefaultVariableFrameStrippingSettings")):
+        sequence.set_editor_property(prop, unreal.load_asset(path))
+        if not sequence.get_editor_property(prop):
+            fail("Can't set " + prop + " to " + path)
     return sequence
 
 
@@ -158,8 +169,7 @@ def check_montage(montage, sequence, skeleton):
         fail("The montage is not on " + SKELETON)
 
 
-def main():
-    name = sequence_name_from_arguments()
+def import_one(name):
     fbx_path = os.path.join(PROJECT_DIR, "Art", "Export", name + ".fbx")
     if not os.path.isfile(fbx_path):
         fail("Missing " + fbx_path + "; run the Blender script first")
@@ -174,6 +184,11 @@ def main():
         if not unreal.EditorAssetLibrary.save_loaded_asset(asset, only_if_is_dirty=False):
             fail("Can't save " + asset.get_path_name())
         log("saved " + asset.get_path_name())
+
+
+def main():
+    for name in sequence_names_from_arguments():
+        import_one(name)
 
 
 main()

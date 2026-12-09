@@ -28,6 +28,8 @@ struct FVestigeFeedbackReport;
  * starts when the last has finished, or when the target tile changes or the farmer lands, and only if it would change the
  * tile, so a repeat that would change nothing waits quietly. No use happens in the air. Releasing the key ends the
  * ability once a use under way has finished.
+ * A use locks its tile at the press, plays the tool's montage fitted to the use's time and changes the farm at the tool's
+ * ImpactSeconds (at the press when that is 0), after a quiet re-check that drops the hit if the world no longer allows it.
  * While active it owns Vestige.State.UsingTool, which blocks every tool ability, so one tool use runs at a time.
  * Systems.md, section 9.
  */
@@ -88,6 +90,18 @@ protected:
 		PURE_VIRTUAL(UVestigeGameplayAbility_UseTool::CanUseOn, return false;);
 
 	/**
+	 * The press chose Tile and a use will change it, at the tool's impact. Lets a subclass remember what its UseOn reads from
+	 * the hand, since the player may switch items before the impact. Nothing by default. Must not end the ability.
+	 */
+	virtual void LockUse(const FIntPoint& Tile) {}
+
+	/**
+	 * Whether CanUseOn and UseOn are being asked for the impact of a use (the tile and what LockUse remembered), not for the
+	 * press, which reads the hand. Always true inside UseOn.
+	 */
+	bool IsAtImpact() const { return bAtImpact; }
+
+	/**
 	 * Uses the tool on the tile at Tile of the field, after CanUseOn said it would change it. Returns whether the farm
 	 * changed; a use that changed nothing costs nothing. Reports nothing. Only called while the ability is active.
 	 */
@@ -129,6 +143,8 @@ private:
 		Idle,
 		/** Inside UseOn or the reports after it. */
 		Using,
+		/** The press locked the tile and the tool hasn't met the soil yet. */
+		WaitingForImpact,
 		/** A use changed the farm and its time hasn't passed yet. */
 		WaitingOutUse,
 		/** The key is held and the target can't be worked: waiting for another target. */
@@ -148,6 +164,22 @@ private:
 
 	/** Whether the avatar is in the air (jumping or falling). */
 	bool IsInTheAir() const;
+
+	/** Starts the tool's montage over UseTime seconds, if the tool has one loaded and UseTime is above 0. */
+	void PlayUseMontage(const UVestigeToolData& Tool, float UseTime);
+
+	/** The tool meets the soil. Bound to a WaitDelay task. Checks again, quietly, then lands the use or drops it. */
+	UFUNCTION()
+	void LandImpact();
+
+	/**
+	 * Whether the use locked at the press can still land: the grant wasn't released, the tool and the tile still allow it.
+	 * Reports nothing.
+	 */
+	bool CanStillLand();
+
+	/** Uses the tool on LockedTile and, if the farm changed, pays for the use and waits out the rest of its time. */
+	void LandUse();
 
 	/** The use's time has passed. Bound to a WaitDelay task. */
 	UFUNCTION()
@@ -180,6 +212,14 @@ private:
 	FDelegateHandle TargetChangedHandle;
 
 	EUseStep Step = EUseStep::Idle;
+
+	/** The tile the press locked, and how long the use takes and when its impact comes, in seconds from its start. */
+	FIntPoint LockedTile = FIntPoint::ZeroValue;
+	float LockedUseTime = 0.f;
+	float LockedImpactTime = 0.f;
+
+	/** True while CanUseOn and UseOn are asked for the impact. See IsAtImpact. */
+	bool bAtImpact = false;
 
 	/** Set from activation until the first try, which reports why when the tool can't change the target. */
 	bool bFirstTry = false;

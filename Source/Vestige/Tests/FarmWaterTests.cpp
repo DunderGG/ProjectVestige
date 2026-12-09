@@ -35,6 +35,7 @@
 #include "Inventory/VestigeInventorySaveData.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
+#include "Tests/VestigeTestInstantTools.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "TimerManager.h"
 
@@ -68,6 +69,7 @@ namespace FarmWaterTests
 			// The settings are the default object's, shared by every test, so each starts from the design's supply and puts it back.
 			SavedSupply = UFarmWaterSettings::Get().GetWellWaterPerDay();
 			SetSupply(TestSupply);
+			ASSERT_THAT(IsTrue(InstantTools.Begin()));
 
 			ASSERT_THAT(IsNotNull(UVestigeGameData::Get().GetStaminaCostEffect().Get()));
 			Spawner.InitializeGameSubsystems();
@@ -98,7 +100,14 @@ namespace FarmWaterTests
 			ASSERT_THAT(IsNotNull(FarmingComponent));
 		}
 
-		AFTER_EACH() { SetSupply(SavedSupply); }
+		AFTER_EACH()
+		{
+			SetSupply(SavedSupply);
+			InstantTools.Restore();
+		}
+
+		/** Tools change the farm at the press here, not at their authored impact. */
+		FVestigeTestInstantTools InstantTools;
 
 		static void SetSupply(int32 Supply) { GetMutableDefault<UFarmWaterSettings>()->SetWellWaterPerDayForTests(Supply); }
 

@@ -23,11 +23,20 @@ protected:
 	virtual bool CanUseOn(const FIntPoint& Tile, FVestigeFeedbackReport* OutFailure) const override;
 	virtual bool UseOn(const FIntPoint& Tile) override;
 
-	/** Forgets the tiles this press watered, before the base ends the activation. */
+	/** Remembers the can's hotbar slot at the press, so the impact pours from the can that was pressed. */
+	virtual void LockUse(const FIntPoint& Tile) override;
+
+	/** Forgets the tiles this press watered and the locked slot, before the base ends the activation. */
 	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
 
 private:
+	/** The slot of the can to read: the one locked at the press when asked for the impact, else the selected one. */
+	int32 GetCanSlot() const;
+
+	/** The hotbar slot locked at the press (see LockUse). Cleared on end. */
+	int32 LockedSlot = INDEX_NONE;
+
 	/** Whether the missing-container warning was logged, so a held key warns once rather than on every try. */
 	mutable bool bWarnedAboutMissingContainer = false;
 

@@ -3,7 +3,10 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AbilitySystem/VestigeGameplayTags.h"
+#include "Animation/AnimMontage.h"
 #include "Components/ActorTestSpawner.h"
+#include "Components/StaticMeshComponent.h"
 #include "Content/FarmCropData.h"
 #include "Content/FarmSeedFragment.h"
 #include "Content/VestigeAssetManager.h"
@@ -11,16 +14,17 @@
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeDialogueData.h"
 #include "Content/VestigeItemData.h"
+#include "Content/VestigeShopData.h"
 #include "Content/VestigeToolData.h"
 #include "Content/VestigeToolFragment.h"
-#include "Content/VestigeShopData.h"
 #include "Content/VestigeVoiceData.h"
-#include "Components/StaticMeshComponent.h"
 #include "CQTest.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StaticMesh.h"
 #include "Farming/FarmShopDispenser.h"
 #include "Farming/VestigeGameplayAbility_UseTool.h"
+#include "Tests/VestigeTestInstantTools.h"
+#include "Tests/VestigeTestToolAbility.h"
 
 #if WITH_EDITOR
 #include "Misc/DataValidation.h"
@@ -243,7 +247,91 @@ namespace VestigeContentTests
 			}
 		}
 
+		/** The tool meets the soil after the use starts and before it ends, so there is a wind-up and a follow-through. */
+		TEST_METHOD(TheBaseToolsImpactIsInsideTheirUse)
+		{
+			Spawner.InitializeGameSubsystems();
+			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			for (const FName ToolName : FVestigeTestInstantTools::BaseToolIds)
+			{
+				const UVestigeToolData* Tool = Catalog->Find<UVestigeToolData>(FPrimaryAssetId(UVestigeToolData::AssetType, ToolName));
+				ASSERT_THAT(IsNotNull(Tool, *ToolName.ToString()));
+				ASSERT_THAT(IsTrue(Tool->GetImpactSeconds() > 0.f, *ToolName.ToString()));
+				ASSERT_THAT(IsTrue(Tool->GetImpactSeconds() < Tool->GetUseSeconds(), *ToolName.ToString()));
+			}
+		}
+
+		/** The use montage plays over the walking legs: its own slot, with blends that don't eat the 0.4 s use. */
+		TEST_METHOD(TheBaseToolsMontagesUseTheUpperBodySlot)
+		{
+			constexpr float MaxBlendSeconds = 0.05f;
+			Spawner.InitializeGameSubsystems();
+			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			for (const FName ToolName : FVestigeTestInstantTools::BaseToolIds)
+			{
+				const FPrimaryAssetId ToolId(UVestigeToolData::AssetType, ToolName);
+				const UVestigeToolData* Tool = Catalog->Find<UVestigeToolData>(ToolId);
+				ASSERT_THAT(IsNotNull(Tool, *ToolName.ToString()));
+
+				// Every base tool has one, and it is loaded with the content: the getter is null otherwise.
+				const UAnimMontage* Montage = Tool->GetUseMontage();
+				ASSERT_THAT(IsNotNull(Montage, *ToolName.ToString()));
+				ASSERT_THAT(IsTrue(Montage->SlotAnimTracks.Num() == 1, *ToolName.ToString()));
+				ASSERT_THAT(IsTrue(Montage->SlotAnimTracks[0].SlotName == TEXT("UpperBody"), *ToolName.ToString()));
+				ASSERT_THAT(IsTrue(Montage->BlendIn.GetBlendTime() <= MaxBlendSeconds, *ToolName.ToString()));
+				ASSERT_THAT(IsTrue(Montage->BlendOut.GetBlendTime() <= MaxBlendSeconds, *ToolName.ToString()));
+
+				// Preloaded with the content, never loaded during play.
+				const FAssetBundleEntry Visuals = UAssetManager::Get().GetAssetBundleEntry(ToolId, UVestigeContentData::VisualsBundle);
+				ASSERT_THAT(IsTrue(Visuals.AssetPaths.Contains(FSoftObjectPath(Montage).GetAssetPath()), *ToolName.ToString()));
+			}
+		}
+
 #if WITH_EDITOR
+		/** A tool whose impact comes after its use ended would never change the farm. */
+		TEST_METHOD(ImpactSecondsCantExceedUseSeconds)
+		{
+			UVestigeToolData& Tool = MakeValidTool();
+			const float UseSeconds = Tool.GetUseSeconds();
+			ASSERT_THAT(IsTrue(IsToolValid(Tool)));
+
+			Tool.SetImpactSecondsForTests(UseSeconds);
+			ASSERT_THAT(IsTrue(IsToolValid(Tool)));
+
+			Tool.SetImpactSecondsForTests(UseSeconds + 0.1f);
+			ASSERT_THAT(IsFalse(IsToolValid(Tool)));
+		}
+
+		/** The engine's parent fallback only holds if an override is a child of its action's cue. */
+		TEST_METHOD(ACueOverrideMustBeAChildOfItsAction)
+		{
+			UVestigeToolData& Tool = MakeValidTool();
+
+			Tool.SetCueOverridesForTests({{VestigeGameplayTags::GameplayCue_Farm_Till, VestigeGameplayTags::GameplayCue_Farm_Till}});
+			ASSERT_THAT(IsTrue(IsToolValid(Tool)));
+
+			Tool.SetCueOverridesForTests({{VestigeGameplayTags::GameplayCue_Farm_Till, VestigeGameplayTags::GameplayCue_Farm_Plant}});
+			ASSERT_THAT(IsFalse(IsToolValid(Tool)));
+
+			Tool.SetCueOverridesForTests({{FGameplayTag(), VestigeGameplayTags::GameplayCue_Farm_Plant}});
+			ASSERT_THAT(IsFalse(IsToolValid(Tool)));
+		}
+
+		/** A tool that would pass validation but for what the test changes. */
+		UVestigeToolData& MakeValidTool()
+		{
+			UVestigeToolData& Tool = Spawner.SpawnObject<UVestigeToolData>();
+			Tool.SetContentIdForTests(TEXT("Test.Tool"));
+			Tool.SetAbilityForTests(UVestigeTestToolAbility::StaticClass());
+			return Tool;
+		}
+
+		static bool IsToolValid(const UVestigeToolData& Tool)
+		{
+			FDataValidationContext Context;
+			return Tool.IsDataValid(Context) != EDataValidationResult::Invalid && Context.GetNumErrors() == 0;
+		}
+
 		/** Only the first offer of an item is ever found, so a second one's price would silently do nothing. */
 		TEST_METHOD(AShopOfferingAnItemTwiceIsInvalid)
 		{

@@ -26,6 +26,8 @@
 #include "Farming/FarmingComponent.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "Farming/FarmTileState.h"
+#include "Farming/FarmWaterQuality.h"
+#include "Farming/FarmWateringCan.h"
 #include "Farming/VestigeBed.h"
 #include "Farming/VestigeGameplayAbility_UseTool.h"
 #include "Components/CapsuleComponent.h"
@@ -39,6 +41,7 @@
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
 #include "Tests/VestigeTestEventRecorder.h"
+#include "Tests/VestigeTestInstantTools.h"
 #include "Tests/VestigeTestToolAbility.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "TimerManager.h"
@@ -70,6 +73,10 @@ namespace FarmingTests
 		 */
 		BEFORE_EACH()
 		{
+			// The base tools land at their impact, which these tests don't wait for unless they say so: a use changes the farm at
+			// the press. AFTER_EACH puts the authored values back, since the tool assets outlive the test.
+			ASSERT_THAT(IsTrue(InstantTools.Begin()));
+
 			// The cue manager is global and outlives the test world, so AFTER_EACH removes this listener again.
 			UGameplayCueManager* CueManager = UAbilitySystemGlobals::Get().GetGameplayCueManager();
 			ASSERT_THAT(IsNotNull(CueManager));
@@ -119,9 +126,21 @@ namespace FarmingTests
 			{
 				CueManager->OnGameplayCueRouted().Remove(CueRoutedHandle);
 			}
+			InstantTools.Restore();
 		}
 
 		FDelegateHandle CueRoutedHandle;
+
+		/** Holds the base tools' authored impact times while the test runs. */
+		FVestigeTestInstantTools InstantTools;
+
+		/** Sets when in a use this base tool meets the soil. Tools have none by default in these tests, see BEFORE_EACH. */
+		void SetImpact(FName ToolId, float Seconds)
+		{
+			UVestigeToolData* Tool = const_cast<UVestigeToolData*>(GetBaseTool(ToolId));
+			ASSERT_THAT(IsNotNull(Tool, *ToolId.ToString()));
+			Tool->SetImpactSecondsForTests(Seconds);
+		}
 
 		/** The tag and location of every gameplay cue executed since BEFORE_EACH, in order. */
 		TArray<FGameplayTag> ExecutedCueTags;
@@ -230,15 +249,31 @@ namespace FarmingTests
 		}
 
 		/** Ticks the world's timers by OneUseSeconds, unless they were ticked this frame. Returns whether it ticked them. */
-		bool TickTimersOnce()
+		bool TickTimersOnce() { return TickTimersBy(OneUseSeconds); }
+
+		/** Ticks the world's timers by this long, unless they were ticked this frame. Returns whether it ticked them. */
+		bool TickTimersBy(float Seconds)
 		{
 			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
 			if (Timers.HasBeenTickedThisFrame())
 			{
 				return false;
 			}
-			Timers.Tick(OneUseSeconds);
+			Timers.Tick(Seconds);
 			return true;
+		}
+
+		/**
+		 * Queues a step that lets this long pass over one frame. A wait set outside a timer tick only becomes active at the end of
+		 * the next tick, so the first step after a press is a tick that counts for nothing (see AfterOneUse).
+		 */
+		void QueueTick(float Seconds)
+		{
+			TestCommandBuilder.Until(
+				[this, Seconds]()
+				{
+					return TickTimersBy(Seconds);
+				});
 		}
 		int32 GetSeeds() const { return Inventory->GetItemCount(TurnipSeedsId()); }
 
@@ -1818,6 +1853,419 @@ namespace FarmingTests
 			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
 			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_ClearWithered)));
 			ASSERT_THAT(IsFalse(ExecutedCueTags.Contains(VestigeGameplayTags::GameplayCue_Farm_Harvest)));
+		}
+
+		/** The farm at the moment of the press, then at the impact: the press leaves the soil and the sound alone. */
+		TEST_METHOD(TheFarmChangesAtImpactNotAtThePress)
+		{
+			SetImpact(TEXT("Base.Hoe"), 0.2f);
+			Hold(TEXT("Base.Hoe"), 0);
+
+			FarmingComponent->UseTool();
+
+			ASSERT_THAT(IsTrue(IsUsingTool()));
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Grass));
+			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+			QueueTick(0.01f);
+			QueueTick(0.1f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Grass));
+					ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+				});
+			QueueTick(0.15f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Till)));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(ALateImpactDoesntStretchTheUse)
+		{
+			SetImpact(TEXT("Base.Hoe"), 0.2f);
+			Hold(TEXT("Base.Hoe"), 0);
+			FarmingComponent->UseTool();
+
+			// The use still ends 0.4 s after the press (0.01 s of the first tick doesn't count): 0.26 s in it is under way.
+			QueueTick(0.01f);
+			QueueTick(0.25f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(IsUsingTool()));
+				});
+			QueueTick(0.2f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+				});
+		}
+
+		TEST_METHOD(OutOfStaminaDelaysTheImpactToo)
+		{
+			SetImpact(TEXT("Base.Hoe"), 0.2f);
+			Hold(TEXT("Base.Hoe"), 0);
+			EmptyStamina();
+			FarmingComponent->UseTool();
+
+			// A slow use takes 0.8 s and its impact comes at 0.4 s, not 0.2 s.
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Grass));
+					ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+				});
+			QueueTick(0.15f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(TheImpactHitsTheTileLockedAtThePress)
+		{
+			SetImpact(TEXT("Base.Hoe"), 0.2f);
+			Hold(TEXT("Base.Hoe"), 0);
+			FarmingComponent->UseTool();
+
+			// The farmer walks on during the wind-up.
+			const FFarmTileState* Next = StepToNextTile();
+			ASSERT_THAT(IsNotNull(Next));
+
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(NextTile()->GetState() == EFarmTileState::Grass));
+					ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Till)));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(ATileThatChangedBeforeImpactCostsNothing)
+		{
+			SetImpact(TEXT("Base.Hoe"), 0.2f);
+			Hold(TEXT("Base.Hoe"), 0);
+			ListenToFeedback();
+			const TStrongObjectPtr<UVestigeTestEventRecorder> Recorder = ListenToBlueprintEvents();
+			FarmingComponent->StartUsingTool();
+
+			// Something else tills the tile during the wind-up.
+			Grid->GetField()->Till(TargetCoordinates);
+
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this, Recorder]()
+				{
+					ASSERT_THAT(IsTrue(GetStamina() == GetMaxStamina()));
+					ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+					ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+					ASSERT_THAT(IsTrue(Recorder->GetEvents().IsEmpty()));
+
+					// The held key waits for another target, as after any use that changed nothing.
+					ASSERT_THAT(IsTrue(IsUsingTool()));
+					ASSERT_THAT(IsNotNull(StepToNextTile()));
+				});
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(NextTile()->GetState() == EFarmTileState::Tilled));
+					FarmingComponent->StopUsingTool();
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(SwitchingToOtherSeedsDuringTheWindUpPlantsTheSeedsPressedWith)
+		{
+			SetImpact(TEXT("Base.Seeds"), 0.2f);
+			Grid->GetField()->Till(TargetCoordinates);
+			SetBag({{0, TurnipSeedsId().PrimaryAssetName, 5}, {1, CabbageSeedsName, 5}}, 0);
+			const UFarmCropData* Turnip = GetCropOf(TurnipSeedsId().PrimaryAssetName);
+			ASSERT_THAT(IsNotNull(Turnip));
+			FarmingComponent->UseTool();
+
+			// The same tool, another stack: the ability and its grant stay, and the use takes from the stack it was pressed with.
+			SetBag({{0, TurnipSeedsId().PrimaryAssetName, 5}, {1, CabbageSeedsName, 5}}, 1);
+
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this, Turnip]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetCrop() == Turnip));
+					ASSERT_THAT(IsTrue(GetSeedsOf(TurnipSeedsId().PrimaryAssetName) == 4));
+					ASSERT_THAT(IsTrue(GetSeedsOf(CabbageSeedsName) == 5));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(SeedsReplacedDuringTheWindUpDropTheHit)
+		{
+			SetImpact(TEXT("Base.Seeds"), 0.2f);
+			Grid->GetField()->Till(TargetCoordinates);
+			SetBag({{0, TurnipSeedsId().PrimaryAssetName, 5}, {1, CabbageSeedsName, 5}}, 0);
+			FarmingComponent->UseTool();
+
+			// The stack pressed with now holds other seeds, in the same slot and hand.
+			SetBag({{0, CabbageSeedsName, 5}, {1, TurnipSeedsId().PrimaryAssetName, 5}}, 0);
+
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(GetSeedsOf(TurnipSeedsId().PrimaryAssetName) == 5));
+					ASSERT_THAT(IsTrue(GetSeedsOf(CabbageSeedsName) == 5));
+					ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		/** Two watering cans in slots 0 and 1, slot 0 holding three dirty water and slot 1 full of clean water; Selected is in hand. */
+		void HoldTwoCans(int32 Selected)
+		{
+			SetBag({{0, TEXT("Base.WateringCan"), 1}, {1, TEXT("Base.WateringCan"), 1}}, Selected);
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(0, VestigeGameplayTags::ItemStat_Water_Clean, 0)));
+			ASSERT_THAT(IsTrue(FarmWateringCan::Fill(*Inventory, 0, 3, EFarmWaterQuality::Dirty) == 3));
+		}
+
+		TEST_METHOD(SwitchingCansDuringTheWindUpPoursFromTheCanPressedWith)
+		{
+			SetImpact(TEXT("Base.WateringCan"), 0.2f);
+			Grid->GetField()->Till(TargetCoordinates);
+			HoldTwoCans(0);
+			FarmingComponent->UseTool();
+
+			// The same tool, another can: the use pours from the can it was pressed with, with its water.
+			ASSERT_THAT(IsTrue(Inventory->SelectHotbarSlot(1)));
+
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FarmWateringCan::GetWater(*Inventory, 0) == 2));
+					ASSERT_THAT(IsTrue(FarmWateringCan::GetWaterQuality(*Inventory, 0) == EFarmWaterQuality::Dirty));
+					ASSERT_THAT(
+						IsTrue(FarmWateringCan::GetWater(*Inventory, 1) == FarmWateringCan::GetCapacity(Inventory->GetSlots()[1].Item)));
+					ASSERT_THAT(IsTrue(TargetTile()->GetWaterLevel() == 1));
+					ASSERT_THAT(IsTrue(TargetTile()->GetContamination() == 1));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(ACanEmptiedDuringTheWindUpDropsTheHitEvenWithAFullCanInHand)
+		{
+			SetImpact(TEXT("Base.WateringCan"), 0.2f);
+			Grid->GetField()->Till(TargetCoordinates);
+			HoldTwoCans(0);
+			FarmingComponent->UseTool();
+
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(0, VestigeGameplayTags::ItemStat_Water_Dirty, 0)));
+			ASSERT_THAT(IsTrue(Inventory->SelectHotbarSlot(1)));
+
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetWaterLevel() == 0));
+					ASSERT_THAT(IsTrue(FarmWateringCan::GetWater(*Inventory, 0) == 0));
+					ASSERT_THAT(
+						IsTrue(FarmWateringCan::GetWater(*Inventory, 1) == FarmWateringCan::GetCapacity(Inventory->GetSlots()[1].Item)));
+					ASSERT_THAT(IsTrue(GetStamina() == GetMaxStamina()));
+					ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(ACanReplacedDuringTheWindUpDropsTheHit)
+		{
+			SetImpact(TEXT("Base.WateringCan"), 0.2f);
+			Grid->GetField()->Till(TargetCoordinates);
+			HoldTwoCans(0);
+			FarmingComponent->UseTool();
+
+			// The pressed slot now holds a hoe, and another can is in hand.
+			SetBag({{0, TEXT("Base.Hoe"), 1}, {1, TEXT("Base.WateringCan"), 1}}, 1);
+
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetWaterLevel() == 0));
+					ASSERT_THAT(
+						IsTrue(FarmWateringCan::GetWater(*Inventory, 1) == FarmWateringCan::GetCapacity(Inventory->GetSlots()[1].Item)));
+					ASSERT_THAT(IsTrue(GetStamina() == GetMaxStamina()));
+					ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(ThePressChecksTheCanInHandNotAnEmptyOneInTheBag)
+		{
+			Grid->GetField()->Till(TargetCoordinates);
+			HoldTwoCans(1);
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(0, VestigeGameplayTags::ItemStat_Water_Dirty, 0)));
+			ListenToFeedback();
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+			ASSERT_THAT(IsTrue(TargetTile()->GetWaterLevel() == 1));
+			ASSERT_THAT(IsTrue(FarmWateringCan::GetWater(*Inventory, 0) == 0));
+			ASSERT_THAT(IsTrue(FarmWateringCan::GetWater(*Inventory, 1) < FarmWateringCan::GetCapacity(Inventory->GetSlots()[1].Item)));
+		}
+
+		TEST_METHOD(AHarvestLandsAtTheImpact)
+		{
+			const UFarmCropData* Crop = GrowRipeCrop();
+			ASSERT_THAT(IsNotNull(Crop));
+			// Another tool in hand: the hand's own grant, which is never the one in hand, isn't mistaken for a switch.
+			Hold(TEXT("Base.Hoe"), 0);
+			SetImpact(TEXT("Base.Hand"), 0.2f);
+			ExecutedCueTags.Reset();
+			ExecutedCueLocations.Reset();
+			const int32 Before = Inventory->GetItemCount(Crop->GetHarvestItemId());
+
+			FarmingComponent->Harvest();
+
+			ASSERT_THAT(IsTrue(TargetTile()->IsRipe()));
+			ASSERT_THAT(IsTrue(Inventory->GetItemCount(Crop->GetHarvestItemId()) == Before));
+			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this, Crop, Before]()
+				{
+					ASSERT_THAT(IsTrue(Inventory->GetItemCount(Crop->GetHarvestItemId()) == Before + Crop->GetYield()));
+					ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Harvest)));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(ClearingWitheredLandsAtTheImpact)
+		{
+			WitherTargetCrop();
+			Hold(TEXT("Base.Hoe"), 0);
+			SetImpact(TEXT("Base.Hand"), 0.2f);
+			ExecutedCueTags.Reset();
+			ExecutedCueLocations.Reset();
+
+			FarmingComponent->Harvest();
+
+			ASSERT_THAT(IsTrue(TargetTile()->IsWithered()));
+			ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_ClearWithered)));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(SwitchingToAnotherToolDuringTheWindUpDropsTheHit)
+		{
+			SetImpact(TEXT("Base.Hoe"), 0.2f);
+			Hold(TEXT("Base.Hoe"), 0);
+			FarmingComponent->UseTool();
+
+			// The grant is released mid-swing: the use goes on to its end but changes nothing.
+			Hold(TEXT("Base.WateringCan"), 0);
+
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Grass));
+					ASSERT_THAT(IsTrue(GetStamina() == GetMaxStamina()));
+					ASSERT_THAT(IsTrue(ExecutedCueTags.IsEmpty()));
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+				});
+		}
+
+		TEST_METHOD(ReleasingDuringTheWindUpStillLandsTheHit)
+		{
+			SetImpact(TEXT("Base.Hoe"), 0.2f);
+			Hold(TEXT("Base.Hoe"), 0);
+			FarmingComponent->StartUsingTool();
+			FarmingComponent->StopUsingTool();
+
+			ASSERT_THAT(IsTrue(IsUsingTool()));
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Till)));
+				});
+			QueueTick(0.2f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+				});
+		}
+
+		TEST_METHOD(WithoutAnOverrideTheBaseCueIsExecuted)
+		{
+			Hold(TEXT("Base.Hoe"), 0);
+			ASSERT_THAT(
+				IsTrue(GetHeldTool().GetCueFor(VestigeGameplayTags::GameplayCue_Farm_Till) == VestigeGameplayTags::GameplayCue_Farm_Till));
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Till)));
+		}
+
+		TEST_METHOD(ACueOverrideReplacesTheBaseCue)
+		{
+			// A registered tag stands in for a mod's child tag, which no base content registers.
+			Hold(TEXT("Base.Hoe"), 0);
+			const_cast<UVestigeToolData&>(GetHeldTool())
+				.SetCueOverridesForTests({{VestigeGameplayTags::GameplayCue_Farm_Till, VestigeGameplayTags::GameplayCue_Farm_Plant}});
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Plant)));
+		}
+
+		TEST_METHOD(AnUnregisteredOverrideExecutesTheBaseCue)
+		{
+			// A mod's tag file that is missing leaves an invalid tag.
+			const FGameplayTag Unregistered = FGameplayTag::RequestGameplayTag(TEXT("GameplayCue.Farm.Till.NoSuchMod"), false);
+			ASSERT_THAT(IsFalse(Unregistered.IsValid()));
+			Hold(TEXT("Base.Hoe"), 0);
+			const_cast<UVestigeToolData&>(GetHeldTool())
+				.SetCueOverridesForTests({{VestigeGameplayTags::GameplayCue_Farm_Till, Unregistered}});
+
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Till)));
 		}
 
 		TEST_METHOD(TheGridsInteractionVolumeCoversTheFieldAndOneTileAround)
