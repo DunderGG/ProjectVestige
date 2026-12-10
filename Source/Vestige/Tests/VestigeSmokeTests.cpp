@@ -7,11 +7,13 @@
 #include "AbilitySystem/VestigeStaminaSet.h"
 #include "AbilitySystemComponent.h"
 #include "Characters/VestigeNpcCharacter.h"
+#include "Components/BoxComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/TextBlock.h"
 #include "Content/VestigeCharacterData.h"
 #include "Content/FarmCropData.h"
 #include "Content/VestigeItemData.h"
+#include "Core/VestigeSaveRegistry.h"
 #include "CQTest.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -28,14 +30,18 @@
 #include "HAL/FileManager.h"
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Inventory/VestigeInventoryComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDeviceRedirector.h"
 #include "Player/VestigePlayerCharacter.h"
+#include "Save/VestigeSaveGame.h"
+#include "Save/VestigeSaveSubsystem.h"
 #include "Tests/VestigeTestGame.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudWidget.h"
+#include "UObject/StrongObjectPtr.h"
 
 // The smoke test of Docs/PlayTest.md section 3, played by the real farmer on the real /Game/Maps/L_Farm in an off-screen game
 // (Tools/Verify-Vestige.ps1 -Game -Filter Vestige.Smoke). Each method plays the steps whose results are rules or texts; looks and feel stay
@@ -47,6 +53,9 @@ namespace VestigeSmokeTests
 
 	/** How long a step's result gets to show once it has been asked for. */
 	const FTimespan StepTimeout = FTimespan::FromSeconds(10.0);
+
+	/** How long a night in the bed gets: the new day, the morning messages and the save. */
+	const FTimespan SleepTimeout = FTimespan::FromSeconds(30.0);
 
 	/** How long the farmer gets to walk to the far side of the farm: 35 m at 5 m/s is 7 s. */
 	const FTimespan WalkTimeout = FTimespan::FromSeconds(25.0);
@@ -74,7 +83,20 @@ namespace VestigeSmokeTests
 	constexpr int32 HoeSlot = 0;
 	constexpr int32 TurnipSeedsSlot = 1;
 	constexpr int32 WateringCanSlot = 2;
+	constexpr int32 PotatoSeedsSlot = 3;
+	constexpr int32 CabbageSeedsSlot = 4;
 	constexpr int32 EmptySlot = 5;
+
+	/** The farmer stands this far outside the bed's interaction box when he walks up to it. */
+	constexpr double BedStandOffset = 30.0;
+
+	/** The calendar's day counts: spring has 28 days, so day 28 is its last and day 29 is summer's first. */
+	constexpr int32 DayBeforeTheLastSpringDay = 27;
+	constexpr int32 LastSpringDay = 28;
+	constexpr int32 FirstSummerDay = 29;
+
+	/** The day on which a cabbage (10 days to ripen) is too late, with 9 days left in spring. */
+	constexpr int32 TooLateForCabbageDay = 20;
 
 	/** A watering can holds eight waters, and soil takes two. */
 	constexpr int32 CanCapacity = 8;
@@ -360,6 +382,14 @@ namespace VestigeSmokeTests
 		return Clock ? Clock->GetCurrentDay() : -1;
 	}
 
+	/** Whether the game world is another one than OldWorld (the map was opened again), has begun play, and has its farmer and hotbar. */
+	bool IsAnotherWorldPlaying(const TWeakObjectPtr<UWorld>& OldWorld)
+	{
+		const UWorld* World = FindGameWorld();
+		return World && World != OldWorld.Get() && World->HasBegunPlay() && FindFarmer() != nullptr
+			&& FindWidget<UVestigeHotbarWidget>() != nullptr;
+	}
+
 	/** The farmer's stamina, or -1 with no farmer. */
 	float StaminaOfFarmer()
 	{
@@ -376,8 +406,8 @@ namespace VestigeSmokeTests
 		return Abilities && !Abilities->HasMatchingGameplayTag(VestigeGameplayTags::State_UsingTool);
 	}
 
-	/** Whether a message box of the HUD shows exactly Text now. */
-	bool IsMessageShown(const TCHAR* Text)
+	/** Whether a message box of the HUD shows a text Matches accepts now. */
+	bool IsAnyMessageShown(TFunctionRef<bool(const FString&)> Matches)
 	{
 		const UWorld* World = FindGameWorld();
 		const FObjectProperty* Property = FindFProperty<FObjectProperty>(UVestigeHudMessageWidget::StaticClass(), TEXT("MessageText"));
@@ -386,7 +416,101 @@ namespace VestigeSmokeTests
 			const UTextBlock* Block = !It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() == World
 				? Cast<UTextBlock>(Property->GetObjectPropertyValue_InContainer(*It))
 				: nullptr;
-			if (Block && It->GetVisibility() != ESlateVisibility::Collapsed && Block->GetText().ToString() == Text)
+			if (Block && It->GetVisibility() != ESlateVisibility::Collapsed && Matches(Block->GetText().ToString()))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Whether a message box of the HUD shows exactly Text now. */
+	bool IsMessageShown(const TCHAR* Text)
+	{
+		return IsAnyMessageShown(
+			[Text](const FString& Shown)
+			{
+				return Shown == Text;
+			});
+	}
+
+	/** Whether a message box of the HUD shows a text with Part in it now (a morning message may end in the bin's payment). */
+	bool IsMessageShownContaining(const TCHAR* Part)
+	{
+		return IsAnyMessageShown(
+			[Part](const FString& Shown)
+			{
+				return Shown.Contains(Part);
+			});
+	}
+
+	/** The interaction prompt of the HUD, "F Harvest". */
+	FString PromptLine()
+	{
+		return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("PromptText")).ToString();
+	}
+
+	/** The status line's start on a day of a season: the date, then the separator before the clock. */
+	FString DatePrefix(const TCHAR* Season, int32 DayOfSeason)
+	{
+		return FString::Printf(TEXT("%s, Day %d   "), Season, DayOfSeason);
+	}
+
+	/**
+	 * The records of the save file the game would load, as the save subsystem decides it (UVestigeSaveSubsystem::DecideLoad
+	 * over what its slots hold). False when it would not load one.
+	 */
+	bool ReadNewestSave(TMap<FName, FVestigeSaveRecord>& OutRecords)
+	{
+		TArray<TStrongObjectPtr<UVestigeSaveGame>> Loaded;
+		TArray<FVestigeSaveSlotRead> Slots;
+		for (const TCHAR* SlotName : UVestigeSaveGame::SlotNames)
+		{
+			FVestigeSaveSlotRead& Slot = Slots.AddDefaulted_GetRef();
+			Slot.bExists = UGameplayStatics::DoesSaveGameExist(SlotName, UVestigeSaveGame::UserIndex);
+			Loaded.Emplace(Cast<UVestigeSaveGame>(UGameplayStatics::LoadGameFromSlot(SlotName, UVestigeSaveGame::UserIndex)));
+			Slot.Save = Loaded.Last().Get();
+		}
+		const FVestigeLoadDecision Decision = UVestigeSaveSubsystem::DecideLoad(Slots);
+		if (Decision.Outcome != EVestigeLoadOutcome::Load || !Slots.IsValidIndex(Decision.Slot) || !Slots[Decision.Slot].Save)
+		{
+			return false;
+		}
+		OutRecords = Slots[Decision.Slot].Save->Records;
+		return true;
+	}
+
+	/**
+	 * Puts the farmer beside the bed, facing it, as walking up to it does: tries each side of the bed's interaction box until the
+	 * farmer's own interaction scan offers the bed. False when no side works.
+	 */
+	bool StandBesideBed()
+	{
+		AVestigePlayerCharacter* Farmer = FindFarmer();
+		const AVestigeBed* Bed = FindActor<AVestigeBed>();
+		UFarmTargetingComponent* Targeting = FindTargeting();
+		UVestigeInteractionComponent* Interaction = FindInteraction();
+		const UBoxComponent* Volume = Bed ? Bed->FindComponentByClass<UBoxComponent>() : nullptr;
+		if (!Farmer || !Targeting || !Interaction || !Volume)
+		{
+			return false;
+		}
+		const FBox Box = Volume->Bounds.GetBox();
+		const FVector Centre = Box.GetCenter();
+		const FVector Half = Box.GetExtent();
+		const FVector Sides[] = {FVector(1.0, 0.0, 0.0), FVector(-1.0, 0.0, 0.0), FVector(0.0, 1.0, 0.0), FVector(0.0, -1.0, 0.0)};
+		for (const FVector& Side : Sides)
+		{
+			const double Reach = FMath::Abs(Side.X) * Half.X + FMath::Abs(Side.Y) * Half.Y + BedStandOffset;
+			FVector At = Centre + Side * Reach;
+			At.Z = Farmer->GetActorLocation().Z;
+			if (!Farmer->TeleportTo(At, FRotator::ZeroRotator))
+			{
+				continue;
+			}
+			Targeting->AimAt(-Side);
+			Interaction->Scan();
+			if (Interaction->GetFocusedActor() == Bed)
 			{
 				return true;
 			}
@@ -407,9 +531,29 @@ namespace VestigeSmokeTests
 		double PushStarted = -1.0;
 	};
 
+	/** What the nights of one crop's growing share: whether the crop is ripe already, the day each night starts on, and how many nights it took. */
+	struct FGrowth
+	{
+		bool bSkip = false;
+		int32 DayBefore = 0;
+		int32 Nights = 0;
+		int32 DaysToMature = 0;
+		FString HarvestName;
+	};
+
 	/** The smoke test, one method per step or part of a step (Docs/PlayTest.md section 3). Runs only in an off-screen game. */
 	TEST_CLASS_WITH_FLAGS(Smoke, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
+		/** The one-shot load of ReloadTheSave, while it has not fired. */
+		FDelegateHandle ReloadHandle;
+
+		/** A load that never fired must not hand its save to the next method's world. */
+		AFTER_EACH()
+		{
+			FWorldDelegates::OnPostWorldInitialization.Remove(ReloadHandle);
+			ReloadHandle.Reset();
+		}
+
 		/** Waits for the farmer and the HUD of the real farm. Every method starts here. */
 		void WaitForTheFarm()
 		{
@@ -442,11 +586,210 @@ namespace VestigeSmokeTests
 					TEXT("the new game's world has begun play and the HUD shows day 1"),
 					[OldWorld]()
 					{
-						const UWorld* World = FindGameWorld();
-						return World && World != OldWorld->Get() && World->HasBegunPlay() && FindFarmer() != nullptr
-							&& FindWidget<UVestigeHotbarWidget>() != nullptr && StatusLine().StartsWith(DayOneStatusPrefix);
+						return IsAnotherWorldPlaying(*OldWorld) && StatusLine().StartsWith(DayOneStatusPrefix);
 					},
 					SetupTimeout);
+		}
+
+		/**
+		 * Reloads the farm from the save file the game would load, as starting the game again does, which the off-screen game can't
+		 * do (it never loads at start while the tests run): the map is opened again, and when its world is initialised the file's
+		 * records go to the save registry, as the start-up load does them. Waits for the new world with its HUD.
+		 */
+		void ReloadTheSave()
+		{
+			const TSharedRef<TWeakObjectPtr<UWorld>> OldWorld = MakeShared<TWeakObjectPtr<UWorld>>();
+			TestCommandBuilder
+				.Then(
+					[this, OldWorld]()
+					{
+						UWorld* World = FindGameWorld();
+						const TSharedRef<TMap<FName, FVestigeSaveRecord>> Records = MakeShared<TMap<FName, FVestigeSaveRecord>>();
+						ASSERT_THAT(IsNotNull(World));
+						ASSERT_THAT(IsTrue(ReadNewestSave(*Records)));
+						const TWeakObjectPtr<UVestigeSaveRegistry> Registry(UVestigeSaveRegistry::Get(World));
+						ASSERT_THAT(IsTrue(Registry.IsValid()));
+						*OldWorld = World;
+						// As the start-up load does: the registry gets the file's records when the new world is initialised, after the
+						// old world has written its parts back and before any actor of the new world begins play. Once, for that world.
+						ReloadHandle = FWorldDelegates::OnPostWorldInitialization.AddLambda(
+							[this, Records, OldWorld, Registry](UWorld* NewWorld, const UWorld::InitializationValues)
+							{
+								if (!NewWorld || !NewWorld->IsGameWorld() || NewWorld == OldWorld->Get())
+								{
+									return;
+								}
+								if (Registry.IsValid())
+								{
+									Registry->Load(*Records);
+								}
+								// Removing the handler destroys this lambda and what it captured, `this` included: nothing after it.
+								const FDelegateHandle Handle = ReloadHandle;
+								ReloadHandle.Reset();
+								FWorldDelegates::OnPostWorldInitialization.Remove(Handle);
+							});
+						UGameplayStatics::OpenLevel(World, FName(*UGameplayStatics::GetCurrentLevelName(World)));
+					})
+				.Until(
+					TEXT("the reloaded world has begun play and shows its HUD"),
+					[this, OldWorld]()
+					{
+						return !ReloadHandle.IsValid() && IsAnotherWorldPlaying(*OldWorld) && !StatusLine().IsEmpty();
+					},
+					SetupTimeout);
+		}
+
+		/** Waits until the HUD's status line starts with Prefix. */
+		void ExpectStatusStarting(const FString& Prefix)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the status line shows the date"),
+				[Prefix]()
+				{
+					return StatusLine().StartsWith(Prefix);
+				},
+				StepTimeout);
+		}
+
+		/** Jumps the clock to the day count with the console command, and waits for the HUD to show its season and day. */
+		void SetDay(int32 Day, const TCHAR* Season, int32 DayOfSeason)
+		{
+			TestCommandBuilder.Then(
+				[Day]()
+				{
+					RunConsoleCommand(*FString::Printf(TEXT("SetDay %d"), Day));
+				});
+			ExpectStatusStarting(DatePrefix(Season, DayOfSeason));
+		}
+
+		/** Walks up to the bed and presses the interact key, then waits for the next day to begin. */
+		void SleepInBed()
+		{
+			const TSharedRef<int32> DayBefore = MakeShared<int32>(0);
+			TestCommandBuilder
+				.Then(
+					[this, DayBefore]()
+					{
+						*DayBefore = CurrentDay();
+						UVestigeInteractionComponent* Interaction = FindInteraction();
+						ASSERT_THAT(IsNotNull(Interaction));
+						ASSERT_THAT(IsTrue(StandBesideBed()));
+						Interaction->Interact();
+					})
+				.Until(
+					TEXT("the next day has begun"),
+					[DayBefore]()
+					{
+						return CurrentDay() > *DayBefore;
+					},
+					SleepTimeout);
+		}
+
+		/** Presses the interact key where the farmer stands, and waits for the swing it starts to end. */
+		void PressInteract()
+		{
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						UVestigeInteractionComponent* Interaction = FindInteraction();
+						ASSERT_THAT(IsNotNull(Interaction));
+						Interaction->Interact();
+					})
+				.Until(
+					TEXT("the swing has ended"),
+					[]()
+					{
+						return IsToolIdle();
+					},
+					StepTimeout);
+		}
+
+		/** Waits until the HUD's interaction prompt has Part in it. */
+		void ExpectPrompt(const TCHAR* Part)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the prompt offers the action"),
+				[Part]()
+				{
+					return PromptLine().Contains(Part);
+				},
+				StepTimeout);
+		}
+
+		/** Waits for the HUD to show a message with Part in it. */
+		void ExpectMessageContaining(const TCHAR* Part)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the HUD shows the message"),
+				[Part]()
+				{
+					return IsMessageShownContaining(Part);
+				},
+				StepTimeout);
+		}
+
+		/**
+		 * One watering and one night in a row until the crop on the tile at Row is ripe, the farmer facing it with the can in the
+		 * bag. The soil is dry each morning, so each night is fed by one watering of the day before; a night is skipped by the
+		 * console command, which sleeps as the bed does. Growth tells how many nights it took.
+		 */
+		void GrowUntilRipe(int32 Row, const TSharedRef<FGrowth>& Growth)
+		{
+			for (int32 Night = 0; Night < MostNights; ++Night)
+			{
+				TestCommandBuilder.Then(
+					[Growth, Row]()
+					{
+						Growth->bSkip = IsTileRipe(Row);
+						Growth->DayBefore = CurrentDay();
+					});
+				TestCommandBuilder.Then(
+					[Growth]()
+					{
+						UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+						UFarmingComponent* Farming = FindFarming();
+						if (!Growth->bSkip && Bag && Farming)
+						{
+							Bag->SelectHotbarSlot(WateringCanSlot);
+							Farming->StartUsingTool();
+							Farming->StopUsingTool();
+						}
+					});
+				TestCommandBuilder.Until(
+					TEXT("the day's watering is done"),
+					[Growth, Row]()
+					{
+						return IsToolIdle() && (Growth->bSkip || WaterLevelOf(Row) > 0);
+					},
+					StepTimeout);
+				TestCommandBuilder.Then(
+					[Growth]()
+					{
+						if (!Growth->bSkip)
+						{
+							RunConsoleCommand(TEXT("SkipDay"));
+							++Growth->Nights;
+						}
+					});
+				TestCommandBuilder.Until(
+					TEXT("the next day has begun"),
+					[Growth]()
+					{
+						return Growth->bSkip || CurrentDay() > Growth->DayBefore;
+					},
+					StepTimeout);
+			}
+		}
+
+		/** Tills the tile at Row and plants the seeds of the hotbar slot in it. */
+		void TillAndPlant(int32 Row, int32 SeedsSlot)
+		{
+			StandBesideTile(Row);
+			TapSlot(HoeSlot);
+			ExpectTileState(Row, EFarmTileState::Tilled);
+			TapSlot(SeedsSlot);
+			ExpectTileState(Row, EFarmTileState::Planted);
 		}
 
 		/** Walks the farmer along Direction (a unit vector on the ground) until DistanceToEdge says the walkable area's edge is in reach, then pushes on for a moment. */
@@ -818,21 +1161,9 @@ namespace VestigeSmokeTests
 		/** Step 3: a planted crop grows over the nights it is watered, ripens after its days to mature, and the harvest goes into the bag. */
 		TEST_METHOD(AWateredCropRipensOverTheNightsAndIsHarvestedIntoTheBag)
 		{
-			struct FGrowth
-			{
-				bool bSkip = false;
-				int32 DayBefore = 0;
-				int32 Nights = 0;
-				int32 DaysToMature = 0;
-				FString HarvestName;
-			};
 			const TSharedRef<FGrowth> Growth = MakeShared<FGrowth>();
 			StartANewGame();
-			StandBesideTile(0);
-			TapSlot(HoeSlot);
-			ExpectTileState(0, EFarmTileState::Tilled);
-			TapSlot(TurnipSeedsSlot);
-			ExpectTileState(0, EFarmTileState::Planted);
+			TillAndPlant(0, TurnipSeedsSlot);
 			TestCommandBuilder.Then(
 				[this, Growth]()
 				{
@@ -842,51 +1173,7 @@ namespace VestigeSmokeTests
 					Growth->DaysToMature = Crop ? Crop->GetDaysToMature() : 0;
 					Growth->HarvestName = Crop ? Crop->GetHarvestItemId().PrimaryAssetName.ToString() : FString();
 				});
-			for (int32 Night = 0; Night < MostNights; ++Night)
-			{
-				TestCommandBuilder.Then(
-					[Growth]()
-					{
-						Growth->bSkip = IsTileRipe(0);
-						Growth->DayBefore = CurrentDay();
-					});
-				// The soil is dry each morning, so each night is fed by one watering of the day before.
-				TestCommandBuilder.Then(
-					[Growth]()
-					{
-						UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
-						UFarmingComponent* Farming = FindFarming();
-						if (!Growth->bSkip && Bag && Farming)
-						{
-							Bag->SelectHotbarSlot(WateringCanSlot);
-							Farming->StartUsingTool();
-							Farming->StopUsingTool();
-						}
-					});
-				TestCommandBuilder.Until(
-					TEXT("the day's watering is done"),
-					[Growth]()
-					{
-						return IsToolIdle() && (Growth->bSkip || WaterLevelOf(0) > 0);
-					},
-					StepTimeout);
-				TestCommandBuilder.Then(
-					[Growth]()
-					{
-						if (!Growth->bSkip)
-						{
-							RunConsoleCommand(TEXT("SkipDay"));
-							++Growth->Nights;
-						}
-					});
-				TestCommandBuilder.Until(
-					TEXT("the next day has begun"),
-					[Growth]()
-					{
-						return Growth->bSkip || CurrentDay() > Growth->DayBefore;
-					},
-					StepTimeout);
-			}
+			GrowUntilRipe(0, Growth);
 			TestCommandBuilder.Then(
 				[this, Growth]()
 				{
@@ -899,28 +1186,199 @@ namespace VestigeSmokeTests
 				});
 			// The ripe crop is harvested with the interact key: it offers "Harvest" and the press puts the crop in the bag.
 			StandBesideTile(0);
+			ExpectPrompt(TEXT("Harvest"));
+			PressInteract();
+			TestCommandBuilder.Until(
+				TEXT("the harvest is in the bag"),
+				[Growth]()
+				{
+					return CountInBag(*Growth->HarvestName) > 0;
+				},
+				StepTimeout);
+		}
+
+		/** Step 5: sleeping in the bed saves ("Game Saved!"), and loading the save brings back the day, the bag, the slot in hand and the tiles. */
+		TEST_METHOD(SleepingInTheBedSavesAndALoadBringsTheFarmBack)
+		{
+			StartANewGame();
+			TillAndPlant(0, TurnipSeedsSlot);
+			TapSlot(WateringCanSlot);
+			ExpectTileWater(0, 1);
+			TestCommandBuilder.Then(
+				[]()
+				{
+					UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+					if (Bag)
+					{
+						Bag->SelectHotbarSlot(PotatoSeedsSlot);
+					}
+				});
+			SleepInBed();
+			ExpectMessage(TEXT("Game Saved!"));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					TMap<FName, FVestigeSaveRecord> Records;
+					ASSERT_THAT(IsTrue(ReadNewestSave(Records)));
+					ASSERT_THAT(AreEqual(2, CurrentDay()));
+				});
+			// Play on after the save, so the load has something to undo: another planted tile and another slot in hand.
+			TillAndPlant(1, TurnipSeedsSlot);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(8, CountInBag(TEXT("Base.TurnipSeeds"))));
+					ASSERT_THAT(IsTrue(IsTileIn(1, EFarmTileState::Planted)));
+				});
+			ReloadTheSave();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+					ASSERT_THAT(IsNotNull(Bag));
+					ASSERT_THAT(AreEqual(2, CurrentDay()));
+					ASSERT_THAT(IsTrue(StatusLine().StartsWith(DatePrefix(TEXT("Spring"), 2))));
+					ASSERT_THAT(AreEqual(9, CountInBag(TEXT("Base.TurnipSeeds"))));
+					ASSERT_THAT(AreEqual(PotatoSeedsSlot, Bag->GetSelectedHotbarSlot()));
+					ASSERT_THAT(IsTrue(IsTileIn(0, EFarmTileState::Planted)));
+					ASSERT_THAT(IsTrue(IsTileIn(1, EFarmTileState::Grass)));
+					const FFarmTileState* Tile = FindTile(0);
+					ASSERT_THAT(IsNotNull(Tile));
+					ASSERT_THAT(IsNotNull(Tile->GetCrop()));
+				});
+		}
+
+		/** Step 8: the last spring day and the change to summer are told in the morning messages, and a load keeps the date. */
+		TEST_METHOD(SleepingIntoSummerTellsTheSeasonAndALoadKeepsTheDate)
+		{
+			StartANewGame();
+			SetDay(DayBeforeTheLastSpringDay, TEXT("Spring"), DayBeforeTheLastSpringDay);
+			SleepInBed();
+			ExpectMessageContaining(TEXT("You slept. Spring, day 28 begins. It's the last day of spring."));
+			ExpectStatusStarting(DatePrefix(TEXT("Spring"), LastSpringDay));
+			SleepInBed();
+			ExpectMessageContaining(TEXT("You slept. Spring is over, and summer has begun. 27 days left."));
+			ExpectMessage(TEXT("Game Saved!"));
+			ExpectStatusStarting(DatePrefix(TEXT("Summer"), 1));
+			ReloadTheSave();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(FirstSummerDay, CurrentDay()));
+					ASSERT_THAT(IsTrue(StatusLine().StartsWith(DatePrefix(TEXT("Summer"), 1))));
+				});
+		}
+
+		/** Step 9: seeds in hand name their days to ripen. */
+		TEST_METHOD(SeedsInHandNameTheirDaysToRipen)
+		{
+			StartANewGame();
 			TestCommandBuilder
-				.Until(
-					TEXT("the prompt offers the harvest"),
+				.Then(
 					[]()
 					{
-						return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("PromptText")).ToString().Contains(TEXT("Harvest"));
-					},
-					StepTimeout)
-				.Then(
-					[this]()
-					{
-						UVestigeInteractionComponent* Interaction = FindInteraction();
-						ASSERT_THAT(IsNotNull(Interaction));
-						Interaction->Interact();
+						UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+						if (Bag)
+						{
+							Bag->SelectHotbarSlot(CabbageSeedsSlot);
+						}
 					})
 				.Until(
-					TEXT("the harvest is in the bag"),
-					[Growth]()
+					TEXT("the item in hand names the days to ripen"),
+					[]()
 					{
-						return CountInBag(*Growth->HarvestName) > 0;
+						return ItemInHandLine() == TEXT("Cabbage Seeds (10 days to ripen)");
 					},
 					StepTimeout);
+		}
+
+		/** Step 9: planting too late to ripen before summer warns once and plants nothing; the next press plants. */
+		TEST_METHOD(PlantingTooLateWarnsOnceThenPlants)
+		{
+			StartANewGame();
+			SetDay(TooLateForCabbageDay, TEXT("Spring"), TooLateForCabbageDay);
+			StandBesideTile(0);
+			TapSlot(HoeSlot);
+			ExpectTileState(0, EFarmTileState::Tilled);
+			TapSlot(CabbageSeedsSlot);
+			ExpectMessageContaining(TEXT("These seeds need 10 days to ripen, but only"));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsTileIn(0, EFarmTileState::Tilled)));
+					ASSERT_THAT(AreEqual(2, CountInBag(TEXT("Base.CabbageSeeds"))));
+				});
+			TapSlot(CabbageSeedsSlot);
+			ExpectTileState(0, EFarmTileState::Planted);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(1, CountInBag(TEXT("Base.CabbageSeeds"))));
+				});
+		}
+
+		/** Step 9: seeds are refused in a season they don't grow in, and none is used. */
+		TEST_METHOD(SeedsAreRefusedOutOfSeason)
+		{
+			StartANewGame();
+			SetDay(FirstSummerDay, TEXT("Summer"), 1);
+			StandBesideTile(0);
+			TapSlot(HoeSlot);
+			ExpectTileState(0, EFarmTileState::Tilled);
+			TapSlot(CabbageSeedsSlot);
+			ExpectMessageContaining(TEXT("These seeds don't grow in summer. Plant them in spring."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsTileIn(0, EFarmTileState::Tilled)));
+					ASSERT_THAT(AreEqual(2, CountInBag(TEXT("Base.CabbageSeeds"))));
+				});
+		}
+
+		/** Step 10: at the season change unripe spring crops wither, the ripe one stays harvestable, and clearing a withered crop leaves tilled soil. */
+		TEST_METHOD(TheSeasonChangeWithersUnripeCropsAndSparesTheRipeOne)
+		{
+			const TSharedRef<FGrowth> Growth = MakeShared<FGrowth>();
+			StartANewGame();
+			TillAndPlant(1, PotatoSeedsSlot);
+			TillAndPlant(2, CabbageSeedsSlot);
+			TillAndPlant(0, TurnipSeedsSlot);
+			TestCommandBuilder.Then(
+				[this, Growth]()
+				{
+					const FFarmTileState* Tile = FindTile(0);
+					ASSERT_THAT(IsNotNull(Tile));
+					const UFarmCropData* Crop = Tile->GetCrop();
+					Growth->HarvestName = Crop ? Crop->GetHarvestItemId().PrimaryAssetName.ToString() : FString();
+				});
+			GrowUntilRipe(0, Growth);
+			SetDay(LastSpringDay, TEXT("Spring"), LastSpringDay);
+			SleepInBed();
+			ExpectMessageContaining(TEXT("You slept. Spring is over, and summer has begun."));
+			ExpectMessageContaining(TEXT("2 crops withered. They don't grow in summer."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsTileIn(1, EFarmTileState::Withered)));
+					ASSERT_THAT(IsTrue(IsTileIn(2, EFarmTileState::Withered)));
+					ASSERT_THAT(IsTrue(IsTileRipe(0)));
+				});
+			// A withered crop is cleared with the interact key and leaves tilled soil.
+			StandBesideTile(1);
+			ExpectPrompt(TEXT("Clear"));
+			PressInteract();
+			ExpectTileState(1, EFarmTileState::Tilled);
+			// The ripe crop is still harvested.
+			StandBesideTile(0);
+			ExpectPrompt(TEXT("Harvest"));
+			PressInteract();
+			TestCommandBuilder.Until(
+				TEXT("the ripe crop is in the bag"),
+				[Growth]()
+				{
+					return CountInBag(*Growth->HarvestName) > 0;
+				},
+				StepTimeout);
 		}
 	};
 } // namespace VestigeSmokeTests
