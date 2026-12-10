@@ -37,8 +37,8 @@ Art/Export/S_Farm_*.wav files exist.
    the start time, pitch shift and gain for its filtered soil tail. Graph inputs are updated in place.
 6. MSS_Farm_Till, MSS_Farm_Plant, MSS_Farm_Water, S_Farm_Harvest and MSS_Farm_ClearWithered: sound class SCL_Effects, concurrency
    SCON_FarmActions, attenuation ATT_FarmActions.
-7. M_Particle_FarmBit (masked, lit, two-sided) and M_Particle_FarmDust (translucent, Volumetric NonDirectional lighting)
-   in /Game/Vestige/Effects/FarmActions: sprite materials that take their colour from the particle and shape the sprite
+7. M_Particle_FarmBit (masked, lit, two-sided, its normal world up) and M_Particle_FarmDust (translucent,
+   Volumetric NonDirectional lighting) in /Game/Vestige/Effects/FarmActions: sprite materials that take their colour from the particle and shape the sprite
    as a soft disc, both Used with Niagara Sprites. Their graphs are rebuilt only when MATERIAL_VERSION changes.
 8. NET_FarmAction, the Niagara effect type of every burst (cull beyond 20 m, at most 8 alive, checked at spawn only, spawn
    count halved at Low), and NS_Farm_Till, NS_Farm_Plant, NS_Farm_Water, NS_Farm_Harvest and NS_Farm_ClearWithered, one
@@ -126,12 +126,12 @@ EFFECT_TYPE_NAME = "NET_FarmAction"
 BIT_MATERIAL = "M_Particle_FarmBit"
 DUST_MATERIAL = "M_Particle_FarmDust"
 # Raised when the material graphs below change, so the saved materials are rebuilt (kept in the Desc of the graph's Particle Color node).
-MATERIAL_VERSION = "SetUpFarmActionFeedback materials 1"
+MATERIAL_VERSION = "SetUpFarmActionFeedback materials 2"
 # The effect type: cull beyond 20 m, at most 8 bursts alive (a ninth isn't spawned), spawn counts halved at Low.
 CULL_DISTANCE_CM = 2000.0
 MAX_INSTANCES = 8
 LOW_SPAWN_COUNT_SCALE = 0.5
-# Fixed bounds of every burst around the tile: 75 cm each way and 150 cm up.
+# Fixed bounds of every burst around the tile: 150 cm each way and 150 cm up.
 BOUNDS_EXTENT_CM = (150.0, 150.0, 150.0)
 NOTIFIES = (
     ("GCN_Farm_Till", "GameplayCue.Farm.Till", FARMING_FOLDER + "/" + TILL_METASOUND, "NS_Farm_Till"),
@@ -151,17 +151,17 @@ BURSTS = (
         BurstRow("Dust", DUST_MATERIAL, 6, "E0CFB0", 0.55, 70.0, (40.0, 80.0), (45.0, 70.0), (0.35, 0.5), 0.0, 3.0, 0.0),
     )),
     ("NS_Farm_Plant", (
-        BurstRow("Seeds", BIT_MATERIAL, 10, "C8A050", 1.0, 35.0, (80.0, 160.0), (7.0, 11.0), (0.45, 0.6), -980.0, 0.5, 40.0),
+        BurstRow("Seeds", BIT_MATERIAL, 30, "FFF0B0", 1.0, 32.0, (250.0, 325.0), (9.0, 13.0), (0.65, 0.75), -700.0, 0.1, 70.0),
         BurstRow("Dust", DUST_MATERIAL, 4, "E0CFB0", 0.5, 60.0, (20.0, 50.0), (25.0, 40.0), (0.3, 0.45), 0.0, 3.0, 0.0),
     )),
     ("NS_Farm_Water", (
-        BurstRow("Droplets", BIT_MATERIAL, 28, "8FC0E8", 1.0, 55.0, (150.0, 280.0), (5.0, 9.0), (0.4, 0.6), -980.0, 1.0, 0.0),
+        BurstRow("Droplets", BIT_MATERIAL, 44, "D8F0FF", 1.0, 32.0, (250.0, 325.0), (11.0, 16.0), (0.65, 0.75), -700.0, 0.1, 70.0),
     )),
     ("NS_Farm_Harvest", (
-        BurstRow("Leaves", BIT_MATERIAL, 16, "78B040", 1.0, 55.0, (180.0, 300.0), (10.0, 16.0), (0.5, 0.7), -400.0, 2.0, 0.0),
+        BurstRow("Leaves", BIT_MATERIAL, 20, "D4E868", 1.0, 32.0, (200.0, 270.0), (13.0, 19.0), (0.65, 0.75), -400.0, 0.3, 50.0),
     )),
     ("NS_Farm_ClearWithered", (
-        BurstRow("Straw", BIT_MATERIAL, 18, "C8AC64", 1.0, 55.0, (150.0, 260.0), (8.0, 14.0), (0.5, 0.7), -980.0, 0.5, 0.0),
+        BurstRow("Straw", BIT_MATERIAL, 22, "C8AC64", 1.0, 32.0, (280.0, 350.0), (12.0, 18.0), (0.65, 0.75), -700.0, 0.1, 50.0),
     )),
 )
 REBUILD_BURSTS = os.environ.get("VESTIGE_REBUILD_BURSTS") == "1"
@@ -790,6 +790,10 @@ def build_particle_graph(material, translucent):
         g.to_property(opacity, unreal.MaterialProperty.MP_OPACITY)
     else:
         g.to_property(disc, unreal.MaterialProperty.MP_OPACITY_MASK)
+        # Every bit faces straight up in world space, so the high sun lights it fully instead of at the grazing angle
+        # of a sprite that faces the camera (which rendered every bit at about half its colour).
+        up = g.node(unreal.MaterialExpressionConstant3Vector, -500, 400, constant=unreal.LinearColor(0.0, 0.0, 1.0, 0.0))
+        g.to_property(up, unreal.MaterialProperty.MP_NORMAL)
 
 
 def set_up_particle_material(name, translucent):
@@ -799,6 +803,8 @@ def set_up_particle_material(name, translucent):
         "blend_mode": unreal.BlendMode.BLEND_TRANSLUCENT if translucent else unreal.BlendMode.BLEND_MASKED,
         "two_sided": True,
     }
+    if not translucent:
+        settings["tangent_space_normal"] = False
     if translucent:
         # The cheapest lit translucency: lit by the ambient and the sun's volume lighting, with no per-pixel direction.
         settings["translucency_lighting_mode"] = unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL
