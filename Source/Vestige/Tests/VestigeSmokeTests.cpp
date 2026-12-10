@@ -3,26 +3,38 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AbilitySystem/VestigeGameplayTags.h"
+#include "AbilitySystem/VestigeStaminaSet.h"
+#include "AbilitySystemComponent.h"
 #include "Characters/VestigeNpcCharacter.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/TextBlock.h"
 #include "Content/VestigeCharacterData.h"
+#include "Content/FarmCropData.h"
 #include "Content/VestigeItemData.h"
 #include "CQTest.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Farming/FarmField.h"
+#include "Farming/FarmGrid.h"
+#include "Farming/FarmTargetingComponent.h"
+#include "Farming/FarmTileState.h"
+#include "Farming/FarmingComponent.h"
 #include "Farming/VestigeBed.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "GenericPlatform/GenericPlatformOutputDevices.h"
 #include "HAL/FileManager.h"
+#include "Interaction/VestigeInteractionComponent.h"
 #include "Inventory/VestigeInventoryComponent.h"
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDeviceRedirector.h"
 #include "Player/VestigePlayerCharacter.h"
+#include "Tests/VestigeTestGame.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeHotbarWidget.h"
+#include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudWidget.h"
 
 // The smoke test of Docs/PlayTest.md section 3, played by the real farmer on the real /Game/Maps/L_Farm in an off-screen game
@@ -58,24 +70,27 @@ namespace VestigeSmokeTests
 	/** The status line's start on day 1: the date, then the separator before the clock, so days 10 to 19 don't match. */
 	const TCHAR* const DayOneStatusPrefix = TEXT("Spring, Day 1   ");
 
+	/** The hotbar slots of a new game's bag, in order: Hoe, Turnip Seeds, Watering Can, Potato Seeds, Cabbage Seeds, and the empty ones after. */
+	constexpr int32 HoeSlot = 0;
+	constexpr int32 TurnipSeedsSlot = 1;
+	constexpr int32 WateringCanSlot = 2;
+	constexpr int32 EmptySlot = 5;
+
+	/** A watering can holds eight waters, and soil takes two. */
+	constexpr int32 CanCapacity = 8;
+	constexpr int32 SoilMaxWater = 2;
+
+	/** The farm tile column the farmer works on: the clean column next to the farmhouse's side, with the apron to its west. */
+	constexpr int32 WorkColumn = 0;
+	constexpr int32 ApronColumn = -1;
+
+	/** Most nights a crop is given to ripen; the can's eight waters are one a night. */
+	constexpr int32 MostNights = 8;
+
 	const TCHAR* const WallTagPrefix = TEXT("HomeFarm.Wall.");
 	const TCHAR* const BoundaryProfile = TEXT("VestigeBoundary");
 
-	UWorld* FindGameWorld()
-	{
-		if (!GEngine)
-		{
-			return nullptr;
-		}
-		for (const FWorldContext& Context : GEngine->GetWorldContexts())
-		{
-			if (Context.WorldType == EWorldType::Game && Context.World())
-			{
-				return Context.World();
-			}
-		}
-		return nullptr;
-	}
+	using VestigeTestGame::FindGameWorld;
 
 	APlayerController* FindController()
 	{
@@ -287,6 +302,104 @@ namespace VestigeSmokeTests
 		return Errors;
 	}
 
+	AFarmGrid* FindGrid()
+	{
+		return AFarmGrid::Find(FindGameWorld());
+	}
+
+	/** The state of a field tile, or nullptr. Copy what you need at once: the field changes it in place. */
+	const FFarmTileState* FindTile(int32 Row)
+	{
+		const AFarmGrid* Grid = FindGrid();
+		const UFarmField* Field = Grid ? Grid->GetField() : nullptr;
+		return Field ? Field->GetTile(FIntPoint(WorkColumn, Row)) : nullptr;
+	}
+
+	UFarmTargetingComponent* FindTargeting()
+	{
+		const AVestigePlayerCharacter* Farmer = FindFarmer();
+		return Farmer ? Farmer->FindComponentByClass<UFarmTargetingComponent>() : nullptr;
+	}
+
+	UFarmingComponent* FindFarming()
+	{
+		const AVestigePlayerCharacter* Farmer = FindFarmer();
+		return Farmer ? Farmer->FindComponentByClass<UFarmingComponent>() : nullptr;
+	}
+
+	UVestigeInteractionComponent* FindInteraction()
+	{
+		const AVestigePlayerCharacter* Farmer = FindFarmer();
+		return Farmer ? Farmer->FindComponentByClass<UVestigeInteractionComponent>() : nullptr;
+	}
+
+	/** Whether the field tile at Row is in State; false for a row that is not on the field. */
+	bool IsTileIn(int32 Row, EFarmTileState State)
+	{
+		const FFarmTileState* Tile = FindTile(Row);
+		return Tile && Tile->GetState() == State;
+	}
+
+	bool IsTileRipe(int32 Row)
+	{
+		const FFarmTileState* Tile = FindTile(Row);
+		return Tile && Tile->IsRipe();
+	}
+
+	/** The water steps the tile at Row holds, or -1 for a row that is not on the field. */
+	int32 WaterLevelOf(int32 Row)
+	{
+		const FFarmTileState* Tile = FindTile(Row);
+		return Tile ? Tile->GetWaterLevel() : -1;
+	}
+
+	/** The day count, or -1 with no clock. */
+	int32 CurrentDay()
+	{
+		const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
+		return Clock ? Clock->GetCurrentDay() : -1;
+	}
+
+	/** The farmer's stamina, or -1 with no farmer. */
+	float StaminaOfFarmer()
+	{
+		const AVestigePlayerCharacter* Farmer = FindFarmer();
+		const UAbilitySystemComponent* Abilities = Farmer ? Farmer->GetAbilitySystemComponent() : nullptr;
+		return Abilities ? Abilities->GetNumericAttribute(UVestigeStaminaSet::GetStaminaAttribute()) : -1.f;
+	}
+
+	/** Whether no tool use is under way: the swing has ended. */
+	bool IsToolIdle()
+	{
+		const AVestigePlayerCharacter* Farmer = FindFarmer();
+		const UAbilitySystemComponent* Abilities = Farmer ? Farmer->GetAbilitySystemComponent() : nullptr;
+		return Abilities && !Abilities->HasMatchingGameplayTag(VestigeGameplayTags::State_UsingTool);
+	}
+
+	/** Whether a message box of the HUD shows exactly Text now. */
+	bool IsMessageShown(const TCHAR* Text)
+	{
+		const UWorld* World = FindGameWorld();
+		const FObjectProperty* Property = FindFProperty<FObjectProperty>(UVestigeHudMessageWidget::StaticClass(), TEXT("MessageText"));
+		for (TObjectIterator<UVestigeHudMessageWidget> It; It && Property; ++It)
+		{
+			const UTextBlock* Block = !It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() == World
+				? Cast<UTextBlock>(Property->GetObjectPropertyValue_InContainer(*It))
+				: nullptr;
+			if (Block && It->GetVisibility() != ESlateVisibility::Collapsed && Block->GetText().ToString() == Text)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The hotbar label of the watering can, "Watering Can (8/8)", for the water it holds. */
+	FString CanLabel(int32 Water)
+	{
+		return FString::Printf(TEXT("Watering Can (%d/%d)"), Water, CanCapacity);
+	}
+
 	/** What the steps of one walk share: the walkable area it is judged against, and when the push at the edge began. */
 	struct FWalkState
 	{
@@ -300,15 +413,14 @@ namespace VestigeSmokeTests
 		/** Waits for the farmer and the HUD of the real farm. Every method starts here. */
 		void WaitForTheFarm()
 		{
-			TestCommandBuilder
-				.Until(
-					TEXT("the farmer and the HUD are in the game"),
-					[]()
-					{
-						return FindFarmer() != nullptr && FindWidget<UVestigeHudWidget>() != nullptr
-							&& FindWidget<UVestigeHotbarWidget>() != nullptr && !StatusLine().IsEmpty();
-					},
-					SetupTimeout);
+			TestCommandBuilder.Until(
+				TEXT("the farmer and the HUD are in the game"),
+				[]()
+				{
+					return FindFarmer() != nullptr && FindWidget<UVestigeHudWidget>() != nullptr
+						&& FindWidget<UVestigeHotbarWidget>() != nullptr && !StatusLine().IsEmpty();
+				},
+				SetupTimeout);
 		}
 
 		/**
@@ -384,6 +496,111 @@ namespace VestigeSmokeTests
 						ASSERT_THAT(IsTrue(Walk->Area.bIsValid));
 						ASSERT_THAT(IsTrue(Walk->Area.IsInside(Flat(Farmer->GetActorLocation()))));
 					});
+		}
+
+		/** Puts the farmer on the apron beside the field's tile at Row of the work column, facing it as a step towards it would. */
+		void StandBesideTile(int32 Row)
+		{
+			TestCommandBuilder
+				.Then(
+					[Row]()
+					{
+						AVestigePlayerCharacter* Farmer = FindFarmer();
+						const AFarmGrid* Grid = FindGrid();
+						UFarmTargetingComponent* Targeting = FindTargeting();
+						if (Farmer && Grid && Targeting)
+						{
+							FVector At = Grid->GetTileTransform(FIntPoint(ApronColumn, Row)).GetLocation();
+							At.Z = Farmer->GetActorLocation().Z;
+							Farmer->TeleportTo(At, FRotator::ZeroRotator);
+							Targeting->AimAt(FVector(1.0, 0.0, 0.0));
+						}
+					})
+				.Until(
+					TEXT("the farmer targets the tile"),
+					[Row]()
+					{
+						const UFarmTargetingComponent* Targeting = FindTargeting();
+						return Targeting && Targeting->GetTargetTile() == TOptional<FIntPoint>(FIntPoint(WorkColumn, Row));
+					},
+					StepTimeout);
+		}
+
+		/** Selects the hotbar slot and presses and releases the use key, as a tap does, then waits for the swing to end. */
+		void TapSlot(int32 Slot)
+		{
+			TestCommandBuilder
+				.Then(
+					[Slot]()
+					{
+						AVestigePlayerCharacter* Farmer = FindFarmer();
+						UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(Farmer);
+						UFarmingComponent* Farming = FindFarming();
+						if (Bag && Farming)
+						{
+							Bag->SelectHotbarSlot(Slot);
+							Farming->StartUsingTool();
+							Farming->StopUsingTool();
+						}
+					})
+				.Until(
+					TEXT("the swing has ended"),
+					[]()
+					{
+						return IsToolIdle();
+					},
+					StepTimeout);
+		}
+
+		/** Waits for the HUD to show the message. */
+		void ExpectMessage(const TCHAR* Text)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the HUD shows the message"),
+				[Text]()
+				{
+					return IsMessageShown(Text);
+				},
+				StepTimeout);
+		}
+
+		/** Waits until the tile at Row is in State. */
+		void ExpectTileState(int32 Row, EFarmTileState State)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the tile has changed"),
+				[Row, State]()
+				{
+					const FFarmTileState* Tile = FindTile(Row);
+					return Tile && Tile->GetState() == State;
+				},
+				StepTimeout);
+		}
+
+		/** Waits until the tile at Row holds Level water steps. */
+		void ExpectTileWater(int32 Row, int32 Level)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the tile holds the water"),
+				[Row, Level]()
+				{
+					const FFarmTileState* Tile = FindTile(Row);
+					return Tile && Tile->GetWaterLevel() == Level;
+				},
+				StepTimeout);
+		}
+
+		/** Tills the tile at Row and soaks it with the can's two waters. */
+		void TillAndSoak(int32 Row)
+		{
+			StandBesideTile(Row);
+			TapSlot(HoeSlot);
+			ExpectTileState(Row, EFarmTileState::Tilled);
+			for (int32 Water = 1; Water <= SoilMaxWater; ++Water)
+			{
+				TapSlot(WateringCanSlot);
+				ExpectTileWater(Row, Water);
+			}
 		}
 
 		/** Step 1: a new game starts on day 1 at 06:00. */
@@ -486,6 +703,224 @@ namespace VestigeSmokeTests
 				{
 					return At.Y - Area.Min.Y;
 				});
+		}
+
+		/** Step 2: the hoe tills, the seeds plant and the can waters the tile in front, twice at most; each use that changes the farm costs stamina and a refusal costs nothing. */
+		TEST_METHOD(EachToolChangesTheTileInFrontAndCostsStamina)
+		{
+			const TSharedRef<float> Stamina = MakeShared<float>(0.f);
+			StartANewGame();
+			StandBesideTile(0);
+			TestCommandBuilder.Then(
+				[Stamina]()
+				{
+					*Stamina = StaminaOfFarmer();
+				});
+			TapSlot(HoeSlot);
+			ExpectTileState(0, EFarmTileState::Tilled);
+			TestCommandBuilder.Then(
+				[this, Stamina]()
+				{
+					ASSERT_THAT(IsTrue(StaminaOfFarmer() < *Stamina));
+					*Stamina = StaminaOfFarmer();
+				});
+			TapSlot(TurnipSeedsSlot);
+			ExpectTileState(0, EFarmTileState::Planted);
+			TestCommandBuilder.Then(
+				[this, Stamina]()
+				{
+					ASSERT_THAT(AreEqual(9, CountInBag(TEXT("Base.TurnipSeeds"))));
+					ASSERT_THAT(IsTrue(StaminaOfFarmer() < *Stamina));
+					*Stamina = StaminaOfFarmer();
+				});
+			TapSlot(WateringCanSlot);
+			ExpectTileWater(0, 1);
+			TapSlot(WateringCanSlot);
+			ExpectTileWater(0, 2);
+			TestCommandBuilder.Then(
+				[this, Stamina]()
+				{
+					ASSERT_THAT(AreEqual(CanLabel(CanCapacity - SoilMaxWater), ItemInHandLine()));
+					ASSERT_THAT(IsTrue(StaminaOfFarmer() < *Stamina));
+					*Stamina = StaminaOfFarmer();
+				});
+			TapSlot(WateringCanSlot);
+			ExpectMessage(TEXT("The soil is already soaked."));
+			TestCommandBuilder.Then(
+				[this, Stamina]()
+				{
+					ASSERT_THAT(AreEqual(CanLabel(CanCapacity - SoilMaxWater), ItemInHandLine()));
+					ASSERT_THAT(IsTrue(*Stamina == StaminaOfFarmer()));
+				});
+		}
+
+		/** Step 2: the can holds eight waters and, once they are poured, says it is empty and waters nothing. */
+		TEST_METHOD(TheCanEmptiesAfterEightWaterings)
+		{
+			StartANewGame();
+			for (int32 Row = 0; Row < CanCapacity / SoilMaxWater; ++Row)
+			{
+				TillAndSoak(Row);
+			}
+			const int32 DryRow = CanCapacity / SoilMaxWater;
+			StandBesideTile(DryRow);
+			TapSlot(HoeSlot);
+			ExpectTileState(DryRow, EFarmTileState::Tilled);
+			TapSlot(WateringCanSlot);
+			ExpectMessage(TEXT("Your can is empty. Fill it at a water source."));
+			TestCommandBuilder.Then(
+				[this, DryRow]()
+				{
+					ASSERT_THAT(AreEqual(CanLabel(0), ItemInHandLine()));
+					ASSERT_THAT(AreEqual(0, WaterLevelOf(DryRow)));
+				});
+		}
+
+		/** Step 2: an empty slot says nothing is in hand, and facing away from the field says so; neither costs stamina. */
+		TEST_METHOD(AnEmptySlotAndFacingAwayFromTheFieldRefuse)
+		{
+			const TSharedRef<float> Stamina = MakeShared<float>(0.f);
+			StartANewGame();
+			StandBesideTile(0);
+			TestCommandBuilder.Then(
+				[Stamina]()
+				{
+					*Stamina = StaminaOfFarmer();
+				});
+			TapSlot(EmptySlot);
+			ExpectMessage(TEXT("Nothing in hand to use."));
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						UFarmTargetingComponent* Targeting = FindTargeting();
+						ASSERT_THAT(IsNotNull(Targeting));
+						Targeting->AimAt(FVector(-1.0, 0.0, 0.0));
+					})
+				.Until(
+					TEXT("the farmer faces no tile"),
+					[]()
+					{
+						const UFarmTargetingComponent* Targeting = FindTargeting();
+						return Targeting && !Targeting->GetTargetTile().IsSet();
+					},
+					StepTimeout);
+			TapSlot(HoeSlot);
+			ExpectMessage(TEXT("Stand facing a farm tile."));
+			TestCommandBuilder.Then(
+				[this, Stamina]()
+				{
+					ASSERT_THAT(IsTrue(*Stamina == StaminaOfFarmer()));
+					ASSERT_THAT(IsTrue(IsTileIn(0, EFarmTileState::Grass)));
+				});
+		}
+
+		/** Step 3: a planted crop grows over the nights it is watered, ripens after its days to mature, and the harvest goes into the bag. */
+		TEST_METHOD(AWateredCropRipensOverTheNightsAndIsHarvestedIntoTheBag)
+		{
+			struct FGrowth
+			{
+				bool bSkip = false;
+				int32 DayBefore = 0;
+				int32 Nights = 0;
+				int32 DaysToMature = 0;
+				FString HarvestName;
+			};
+			const TSharedRef<FGrowth> Growth = MakeShared<FGrowth>();
+			StartANewGame();
+			StandBesideTile(0);
+			TapSlot(HoeSlot);
+			ExpectTileState(0, EFarmTileState::Tilled);
+			TapSlot(TurnipSeedsSlot);
+			ExpectTileState(0, EFarmTileState::Planted);
+			TestCommandBuilder.Then(
+				[this, Growth]()
+				{
+					const FFarmTileState* Tile = FindTile(0);
+					ASSERT_THAT(IsNotNull(Tile));
+					const UFarmCropData* Crop = Tile->GetCrop();
+					Growth->DaysToMature = Crop ? Crop->GetDaysToMature() : 0;
+					Growth->HarvestName = Crop ? Crop->GetHarvestItemId().PrimaryAssetName.ToString() : FString();
+				});
+			for (int32 Night = 0; Night < MostNights; ++Night)
+			{
+				TestCommandBuilder.Then(
+					[Growth]()
+					{
+						Growth->bSkip = IsTileRipe(0);
+						Growth->DayBefore = CurrentDay();
+					});
+				// The soil is dry each morning, so each night is fed by one watering of the day before.
+				TestCommandBuilder.Then(
+					[Growth]()
+					{
+						UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+						UFarmingComponent* Farming = FindFarming();
+						if (!Growth->bSkip && Bag && Farming)
+						{
+							Bag->SelectHotbarSlot(WateringCanSlot);
+							Farming->StartUsingTool();
+							Farming->StopUsingTool();
+						}
+					});
+				TestCommandBuilder.Until(
+					TEXT("the day's watering is done"),
+					[Growth]()
+					{
+						return IsToolIdle() && (Growth->bSkip || WaterLevelOf(0) > 0);
+					},
+					StepTimeout);
+				TestCommandBuilder.Then(
+					[Growth]()
+					{
+						if (!Growth->bSkip)
+						{
+							RunConsoleCommand(TEXT("SkipDay"));
+							++Growth->Nights;
+						}
+					});
+				TestCommandBuilder.Until(
+					TEXT("the next day has begun"),
+					[Growth]()
+					{
+						return Growth->bSkip || CurrentDay() > Growth->DayBefore;
+					},
+					StepTimeout);
+			}
+			TestCommandBuilder.Then(
+				[this, Growth]()
+				{
+					ASSERT_THAT(IsTrue(Growth->DaysToMature > 0));
+					ASSERT_THAT(AreEqual(Growth->DaysToMature, Growth->Nights));
+					ASSERT_THAT(IsTrue(IsTileRipe(0)));
+					// Each night in bed refilled the stamina the tools spent.
+					ASSERT_THAT(IsTrue(StaminaOfFarmer() == 100.f));
+					ASSERT_THAT(AreEqual(0, CountInBag(*Growth->HarvestName)));
+				});
+			// The ripe crop is harvested with the interact key: it offers "Harvest" and the press puts the crop in the bag.
+			StandBesideTile(0);
+			TestCommandBuilder
+				.Until(
+					TEXT("the prompt offers the harvest"),
+					[]()
+					{
+						return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("PromptText")).ToString().Contains(TEXT("Harvest"));
+					},
+					StepTimeout)
+				.Then(
+					[this]()
+					{
+						UVestigeInteractionComponent* Interaction = FindInteraction();
+						ASSERT_THAT(IsNotNull(Interaction));
+						Interaction->Interact();
+					})
+				.Until(
+					TEXT("the harvest is in the bag"),
+					[Growth]()
+					{
+						return CountInBag(*Growth->HarvestName) > 0;
+					},
+					StepTimeout);
 		}
 	};
 } // namespace VestigeSmokeTests
