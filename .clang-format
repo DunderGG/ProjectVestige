@@ -58,6 +58,7 @@ StatementMacros:
 # in a fixture's helper function as a multiplication (AFarmGrid & Grid).
 Macros:
   - TEST_CLASS(Name, Directory)=class Name
+  - TEST_CLASS_WITH_FLAGS(Name, Directory, Flags)=class Name
 
 # clang-format can't lay out Slate argument blocks (SLATE_BEGIN_ARGS ... SLATE_END_ARGS) or the
 # declarative layout inside ChildSlot [ ... ]. Wrap them in // clang-format off and // clang-format on.
