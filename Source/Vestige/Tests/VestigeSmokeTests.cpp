@@ -20,6 +20,10 @@
 #include "EngineUtils.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmGrid.h"
+#include "Farming/FarmShippingBin.h"
+#include "Farming/FarmShopDispenser.h"
+#include "Farming/FarmWaterSubsystem.h"
+#include "Farming/FarmWell.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "Farming/FarmTileState.h"
 #include "Farming/FarmingComponent.h"
@@ -30,6 +34,7 @@
 #include "HAL/FileManager.h"
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Inventory/VestigeInventoryComponent.h"
+#include "Inventory/VestigeWalletComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDeviceRedirector.h"
@@ -41,6 +46,7 @@
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeMoneyWidget.h"
 #include "UObject/StrongObjectPtr.h"
 
 // The smoke test of Docs/PlayTest.md section 3, played by the real farmer on the real /Game/Maps/L_Farm in an off-screen game
@@ -87,8 +93,8 @@ namespace VestigeSmokeTests
 	constexpr int32 CabbageSeedsSlot = 4;
 	constexpr int32 EmptySlot = 5;
 
-	/** The farmer stands this far outside the bed's interaction box when he walks up to it. */
-	constexpr double BedStandOffset = 30.0;
+	/** The farmer stands this far outside an interactable's interaction box when he walks up to it, or twice or three times as far if the first spot is taken. */
+	constexpr double StandOffset = 30.0;
 
 	/** The calendar's day counts: spring has 28 days, so day 28 is its last and day 29 is summer's first. */
 	constexpr int32 DayBeforeTheLastSpringDay = 27;
@@ -102,9 +108,32 @@ namespace VestigeSmokeTests
 	constexpr int32 CanCapacity = 8;
 	constexpr int32 SoilMaxWater = 2;
 
-	/** The farm tile column the farmer works on: the clean column next to the farmhouse's side, with the apron to its west. */
+	/** The farm tile column the farmer works on: the clean column next to the farmhouse's side; he stands on the apron west of it. */
 	constexpr int32 WorkColumn = 0;
-	constexpr int32 ApronColumn = -1;
+
+	/** The well's clean water each day, in waterings. */
+	constexpr int32 WellWater = 24;
+
+	/** A new game's purse, and what the bin pays for ten turnips. */
+	constexpr int32 StartingCoins = 100;
+	constexpr int32 TurnipsPayment = 250;
+	constexpr int32 ShippedTurnips = 10;
+	constexpr int32 TurnipSeedsPrice = 10;
+	constexpr int32 CabbageSeedsPrice = 40;
+
+	/** Fewer coins than a cabbage packet costs. */
+	constexpr int32 ShortCoins = 30;
+
+	/** The seeds a new game's bag holds. */
+	constexpr int32 StartingTurnipSeeds = 10;
+	constexpr int32 StartingCabbageSeeds = 2;
+
+	/** The field's layout of a new game: eight columns, the two nearest the farmhouse clean, then four lightly and the two farthest heavily contaminated. */
+	constexpr int32 FieldColumns = 8;
+	constexpr int32 CleanColumns = 2;
+	constexpr int32 HeavyColumns = 2;
+	constexpr int32 HeavyColumn = FieldColumns - 1;
+	constexpr int32 LightColumn = 3;
 
 	/** Most nights a crop is given to ripen; the can's eight waters are one a night. */
 	constexpr int32 MostNights = 8;
@@ -330,11 +359,17 @@ namespace VestigeSmokeTests
 	}
 
 	/** The state of a field tile, or nullptr. Copy what you need at once: the field changes it in place. */
-	const FFarmTileState* FindTile(int32 Row)
+	const FFarmTileState* FindTile(const FIntPoint& Coordinates)
 	{
 		const AFarmGrid* Grid = FindGrid();
 		const UFarmField* Field = Grid ? Grid->GetField() : nullptr;
-		return Field ? Field->GetTile(FIntPoint(WorkColumn, Row)) : nullptr;
+		return Field ? Field->GetTile(Coordinates) : nullptr;
+	}
+
+	/** The state of the tile at Row of the work column. */
+	const FFarmTileState* FindTile(int32 Row)
+	{
+		return FindTile(FIntPoint(WorkColumn, Row));
 	}
 
 	UFarmTargetingComponent* FindTargeting()
@@ -362,17 +397,33 @@ namespace VestigeSmokeTests
 		return Tile && Tile->GetState() == State;
 	}
 
-	bool IsTileRipe(int32 Row)
+	bool IsTileIn(const FIntPoint& Coordinates, EFarmTileState State)
 	{
-		const FFarmTileState* Tile = FindTile(Row);
+		const FFarmTileState* Tile = FindTile(Coordinates);
+		return Tile && Tile->GetState() == State;
+	}
+
+	bool IsTileRipe(const FIntPoint& Coordinates)
+	{
+		const FFarmTileState* Tile = FindTile(Coordinates);
 		return Tile && Tile->IsRipe();
 	}
 
+	bool IsTileRipe(int32 Row)
+	{
+		return IsTileRipe(FIntPoint(WorkColumn, Row));
+	}
+
 	/** The water steps the tile at Row holds, or -1 for a row that is not on the field. */
+	int32 WaterLevelOf(const FIntPoint& Coordinates)
+	{
+		const FFarmTileState* Tile = FindTile(Coordinates);
+		return Tile ? Tile->GetWaterLevel() : -1;
+	}
+
 	int32 WaterLevelOf(int32 Row)
 	{
-		const FFarmTileState* Tile = FindTile(Row);
-		return Tile ? Tile->GetWaterLevel() : -1;
+		return WaterLevelOf(FIntPoint(WorkColumn, Row));
 	}
 
 	/** The day count, or -1 with no clock. */
@@ -481,16 +532,15 @@ namespace VestigeSmokeTests
 	}
 
 	/**
-	 * Puts the farmer beside the bed, facing it, as walking up to it does: tries each side of the bed's interaction box until the
-	 * farmer's own interaction scan offers the bed. False when no side works.
+	 * Puts the farmer beside Target, facing it, as walking up to it does: tries each side of its interaction box until the
+	 * farmer's own interaction scan offers it. False when no side works.
 	 */
-	bool StandBesideBed()
+	bool StandBeside(const AActor* Target)
 	{
 		AVestigePlayerCharacter* Farmer = FindFarmer();
-		const AVestigeBed* Bed = FindActor<AVestigeBed>();
 		UFarmTargetingComponent* Targeting = FindTargeting();
 		UVestigeInteractionComponent* Interaction = FindInteraction();
-		const UBoxComponent* Volume = Bed ? Bed->FindComponentByClass<UBoxComponent>() : nullptr;
+		const UBoxComponent* Volume = Target ? Target->FindComponentByClass<UBoxComponent>() : nullptr;
 		if (!Farmer || !Targeting || !Interaction || !Volume)
 		{
 			return false;
@@ -498,24 +548,70 @@ namespace VestigeSmokeTests
 		const FBox Box = Volume->Bounds.GetBox();
 		const FVector Centre = Box.GetCenter();
 		const FVector Half = Box.GetExtent();
+		const double StandOffsets[] = {StandOffset, 2.0 * StandOffset, 3.0 * StandOffset};
 		const FVector Sides[] = {FVector(1.0, 0.0, 0.0), FVector(-1.0, 0.0, 0.0), FVector(0.0, 1.0, 0.0), FVector(0.0, -1.0, 0.0)};
-		for (const FVector& Side : Sides)
+		for (const double Offset : StandOffsets)
 		{
-			const double Reach = FMath::Abs(Side.X) * Half.X + FMath::Abs(Side.Y) * Half.Y + BedStandOffset;
-			FVector At = Centre + Side * Reach;
-			At.Z = Farmer->GetActorLocation().Z;
-			if (!Farmer->TeleportTo(At, FRotator::ZeroRotator))
+			for (const FVector& Side : Sides)
 			{
-				continue;
-			}
-			Targeting->AimAt(-Side);
-			Interaction->Scan();
-			if (Interaction->GetFocusedActor() == Bed)
-			{
-				return true;
+				const double Reach = FMath::Abs(Side.X) * Half.X + FMath::Abs(Side.Y) * Half.Y + Offset;
+				FVector At = Centre + Side * Reach;
+				At.Z = Farmer->GetActorLocation().Z;
+				if (!Farmer->TeleportTo(At, FRotator::ZeroRotator))
+				{
+					continue;
+				}
+				Targeting->AimAt(-Side);
+				Interaction->Scan();
+				if (Interaction->GetFocusedActor() == Target)
+				{
+					return true;
+				}
 			}
 		}
 		return false;
+	}
+
+	/** The seed dispenser that sells ItemId, as the level places it. */
+	const AFarmShopDispenser* FindDispenser(const TCHAR* ItemId)
+	{
+		const UWorld* World = FindGameWorld();
+		const FPrimaryAssetId Id(UVestigeItemData::AssetType, ItemId);
+		for (TActorIterator<AFarmShopDispenser> It(World); World && It; ++It)
+		{
+			if (It->GetItemId() == Id)
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	}
+
+	/** The money line of the HUD, "Coins 250". */
+	FString CoinsLine()
+	{
+		const UVestigeMoneyWidget* Money = FindWidget<UVestigeMoneyWidget>();
+		return Money ? Money->GetMoneyTextForTests().ToString() : FString();
+	}
+
+	/** The farmer's coins, or -1 with no purse. */
+	int32 CoinsOfFarmer()
+	{
+		const UVestigeWalletComponent* Wallet = UVestigeWalletComponent::FindForPawn(FindFarmer());
+		return Wallet ? Wallet->GetMoney() : -1;
+	}
+
+	/** The text the HUD shows for the faced tile's contamination, empty for a clean tile. */
+	FString TileLine()
+	{
+		return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TileText")).ToString();
+	}
+
+	/** The contamination level of the tile, or -1 for a tile that is not on the field. */
+	int32 ContaminationOf(const FIntPoint& Coordinates)
+	{
+		const FFarmTileState* Tile = FindTile(Coordinates);
+		return Tile ? Tile->GetContamination() : -1;
 	}
 
 	/** The hotbar label of the watering can, "Watering Can (8/8)", for the water it holds. */
@@ -673,7 +769,7 @@ namespace VestigeSmokeTests
 						*DayBefore = CurrentDay();
 						UVestigeInteractionComponent* Interaction = FindInteraction();
 						ASSERT_THAT(IsNotNull(Interaction));
-						ASSERT_THAT(IsTrue(StandBesideBed()));
+						ASSERT_THAT(IsTrue(StandBeside(FindActor<AVestigeBed>())));
 						Interaction->Interact();
 					})
 				.Until(
@@ -706,7 +802,7 @@ namespace VestigeSmokeTests
 		}
 
 		/** Waits until the HUD's interaction prompt has Part in it. */
-		void ExpectPrompt(const TCHAR* Part)
+		void ExpectPrompt(const FString& Part)
 		{
 			TestCommandBuilder.Until(
 				TEXT("the prompt offers the action"),
@@ -718,13 +814,13 @@ namespace VestigeSmokeTests
 		}
 
 		/** Waits for the HUD to show a message with Part in it. */
-		void ExpectMessageContaining(const TCHAR* Part)
+		void ExpectMessageContaining(const FString& Part)
 		{
 			TestCommandBuilder.Until(
 				TEXT("the HUD shows the message"),
 				[Part]()
 				{
-					return IsMessageShownContaining(Part);
+					return IsMessageShownContaining(*Part);
 				},
 				StepTimeout);
 		}
@@ -734,14 +830,17 @@ namespace VestigeSmokeTests
 		 * bag. The soil is dry each morning, so each night is fed by one watering of the day before; a night is skipped by the
 		 * console command, which sleeps as the bed does. Growth tells how many nights it took.
 		 */
-		void GrowUntilRipe(int32 Row, const TSharedRef<FGrowth>& Growth)
+		void GrowUntilRipe(int32 Row, const TSharedRef<FGrowth>& Growth) { GrowUntilRipeAt(FIntPoint(WorkColumn, Row), Growth); }
+
+		/** GrowUntilRipe for the tile at any coordinates. */
+		void GrowUntilRipeAt(const FIntPoint& Tile, const TSharedRef<FGrowth>& Growth)
 		{
 			for (int32 Night = 0; Night < MostNights; ++Night)
 			{
 				TestCommandBuilder.Then(
-					[Growth, Row]()
+					[Growth, Tile]()
 					{
-						Growth->bSkip = IsTileRipe(Row);
+						Growth->bSkip = IsTileRipe(Tile);
 						Growth->DayBefore = CurrentDay();
 					});
 				TestCommandBuilder.Then(
@@ -758,9 +857,9 @@ namespace VestigeSmokeTests
 					});
 				TestCommandBuilder.Until(
 					TEXT("the day's watering is done"),
-					[Growth, Row]()
+					[Growth, Tile]()
 					{
-						return IsToolIdle() && (Growth->bSkip || WaterLevelOf(Row) > 0);
+						return IsToolIdle() && (Growth->bSkip || WaterLevelOf(Tile) > 0);
 					},
 					StepTimeout);
 				TestCommandBuilder.Then(
@@ -842,18 +941,21 @@ namespace VestigeSmokeTests
 		}
 
 		/** Puts the farmer on the apron beside the field's tile at Row of the work column, facing it as a step towards it would. */
-		void StandBesideTile(int32 Row)
+		void StandBesideTile(int32 Row) { StandBesideTileAt(FIntPoint(WorkColumn, Row)); }
+
+		/** Puts the farmer on the tile west of the tile at Coordinates, facing it as a step towards it would. */
+		void StandBesideTileAt(const FIntPoint& Coordinates)
 		{
 			TestCommandBuilder
 				.Then(
-					[Row]()
+					[Coordinates]()
 					{
 						AVestigePlayerCharacter* Farmer = FindFarmer();
 						const AFarmGrid* Grid = FindGrid();
 						UFarmTargetingComponent* Targeting = FindTargeting();
 						if (Farmer && Grid && Targeting)
 						{
-							FVector At = Grid->GetTileTransform(FIntPoint(ApronColumn, Row)).GetLocation();
+							FVector At = Grid->GetTileTransform(FIntPoint(Coordinates.X - 1, Coordinates.Y)).GetLocation();
 							At.Z = Farmer->GetActorLocation().Z;
 							Farmer->TeleportTo(At, FRotator::ZeroRotator);
 							Targeting->AimAt(FVector(1.0, 0.0, 0.0));
@@ -861,10 +963,10 @@ namespace VestigeSmokeTests
 					})
 				.Until(
 					TEXT("the farmer targets the tile"),
-					[Row]()
+					[Coordinates]()
 					{
 						const UFarmTargetingComponent* Targeting = FindTargeting();
-						return Targeting && Targeting->GetTargetTile() == TOptional<FIntPoint>(FIntPoint(WorkColumn, Row));
+						return Targeting && Targeting->GetTargetTile() == TOptional<FIntPoint>(Coordinates);
 					},
 					StepTimeout);
 		}
@@ -896,25 +998,28 @@ namespace VestigeSmokeTests
 		}
 
 		/** Waits for the HUD to show the message. */
-		void ExpectMessage(const TCHAR* Text)
+		void ExpectMessage(const FString& Text)
 		{
 			TestCommandBuilder.Until(
 				TEXT("the HUD shows the message"),
 				[Text]()
 				{
-					return IsMessageShown(Text);
+					return IsMessageShown(*Text);
 				},
 				StepTimeout);
 		}
 
-		/** Waits until the tile at Row is in State. */
-		void ExpectTileState(int32 Row, EFarmTileState State)
+		/** Waits until the tile at Row of the work column is in State. */
+		void ExpectTileState(int32 Row, EFarmTileState State) { ExpectTileStateAt(FIntPoint(WorkColumn, Row), State); }
+
+		/** Waits until the tile at Coordinates is in State. */
+		void ExpectTileStateAt(const FIntPoint& Coordinates, EFarmTileState State)
 		{
 			TestCommandBuilder.Until(
 				TEXT("the tile has changed"),
-				[Row, State]()
+				[Coordinates, State]()
 				{
-					const FFarmTileState* Tile = FindTile(Row);
+					const FFarmTileState* Tile = FindTile(Coordinates);
 					return Tile && Tile->GetState() == State;
 				},
 				StepTimeout);
@@ -1377,6 +1482,346 @@ namespace VestigeSmokeTests
 				[Growth]()
 				{
 					return CountInBag(*Growth->HarvestName) > 0;
+				},
+				StepTimeout);
+		}
+
+		/** Waits until the bought sinkwort seeds are the bag's first free slot, where the farmer takes them from. */
+		void ExpectSinkwortSeedsInSlot()
+		{
+			TestCommandBuilder.Until(
+				TEXT("the sinkwort seeds are in the bag"),
+				[]()
+				{
+					const UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+					const TArray<FVestigeInventorySlot>* Slots = Bag ? &Bag->GetSlots() : nullptr;
+					return Slots && Slots->IsValidIndex(EmptySlot) && (*Slots)[EmptySlot].Item && (*Slots)[EmptySlot].Count == 1
+						&& (*Slots)[EmptySlot].Item->GetContentId() == FName(TEXT("Base.CleanupCropSeeds"));
+				},
+				StepTimeout);
+		}
+
+		/** Walks up to the actor and checks that the farmer's own interaction scan offers it. */
+		void WalkUpTo(TFunction<const AActor*()> FindTarget)
+		{
+			TestCommandBuilder.Then(
+				[this, FindTarget]()
+				{
+					ASSERT_THAT(IsTrue(StandBeside(FindTarget())));
+				});
+		}
+
+		/** Walks up to the dispenser that sells ItemId, waits for its prompt, and presses the interact key. */
+		void BuyAtTheDispenser(const FString& ItemId, const FString& Prompt)
+		{
+			WalkUpTo(
+				[ItemId]()
+				{
+					return FindDispenser(*ItemId);
+				});
+			ExpectPrompt(Prompt);
+			PressInteract();
+		}
+
+		/** Walks up to the well and presses the interact key once its prompt shows Prompt. */
+		void UseTheWell(const FString& Prompt)
+		{
+			WalkUpTo(
+				[]()
+				{
+					return FindActor<AFarmWell>();
+				});
+			ExpectPrompt(Prompt);
+			PressInteract();
+		}
+
+		/** Step 11: the well fills a half-empty can with a splash of text, and its count of waters falls by what the can took. */
+		TEST_METHOD(TheWellFillsTheCanAndCountsItsWaterDown)
+		{
+			StartANewGame();
+			TillAndSoak(0);
+			TillAndSoak(1);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(FindGameWorld());
+					ASSERT_THAT(IsNotNull(Water));
+					ASSERT_THAT(AreEqual(CanLabel(CanCapacity - 2 * SoilMaxWater), ItemInHandLine()));
+					ASSERT_THAT(AreEqual(WellWater, Water->GetCleanWaterLeft()));
+				});
+			UseTheWell(*FString::Printf(TEXT("Fill can (%d left)"), WellWater));
+			ExpectMessage(TEXT("Can filled."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(FindGameWorld());
+					ASSERT_THAT(IsNotNull(Water));
+					ASSERT_THAT(AreEqual(CanLabel(CanCapacity), ItemInHandLine()));
+					ASSERT_THAT(AreEqual(WellWater - 2 * SoilMaxWater, Water->GetCleanWaterLeft()));
+				});
+			ExpectPrompt(*FString::Printf(TEXT("Fill can (%d left)"), WellWater - 2 * SoilMaxWater));
+		}
+
+		/** Step 11: a used-up well refuses with its message and takes nothing, and a night in bed fills it again. */
+		TEST_METHOD(ADryWellRefusesAndRefillsOvernight)
+		{
+			StartANewGame();
+			TillAndSoak(0);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(FindGameWorld());
+					ASSERT_THAT(IsNotNull(Water));
+					ASSERT_THAT(AreEqual(WellWater, Water->DrawCleanWater(WellWater)));
+				});
+			UseTheWell(TEXT("Fill can"));
+			ExpectMessage(TEXT("The well is dry. It refills overnight."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(FindGameWorld());
+					ASSERT_THAT(IsNotNull(Water));
+					ASSERT_THAT(AreEqual(0, Water->GetCleanWaterLeft()));
+					ASSERT_THAT(AreEqual(CanLabel(CanCapacity - SoilMaxWater), ItemInHandLine()));
+				});
+			SleepInBed();
+			TestCommandBuilder.Until(
+				TEXT("the well is full again"),
+				[]()
+				{
+					const UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(FindGameWorld());
+					return Water && Water->GetCleanWaterLeft() == WellWater;
+				},
+				StepTimeout);
+			UseTheWell(*FString::Printf(TEXT("Fill can (%d left)"), WellWater));
+			ExpectMessage(TEXT("Can filled."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(CanLabel(CanCapacity), ItemInHandLine()));
+				});
+		}
+
+		/**
+		 * Step 12: a morning with no sale has no payment clause; the shipped turnips are announced, leave the bag, and the next
+		 * morning's message ends in the payment, which the coins line shows.
+		 */
+		TEST_METHOD(TheShippingBinPaysInTheMorning)
+		{
+			StartANewGame();
+			SleepInBed();
+			ExpectMessageContaining(TEXT("You slept."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsFalse(IsMessageShownContaining(TEXT("The bin paid"))));
+					RunConsoleCommand(*FString::Printf(TEXT("AddItem Base.Turnip %d"), ShippedTurnips));
+				});
+			TestCommandBuilder.Until(
+				TEXT("the turnips are in the bag"),
+				[]()
+				{
+					return CountInBag(TEXT("Base.Turnip")) == ShippedTurnips;
+				},
+				StepTimeout);
+			TestCommandBuilder.Then(
+				[]()
+				{
+					UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+					if (Bag)
+					{
+						Bag->SelectHotbarSlot(EmptySlot);
+					}
+				});
+			WalkUpTo(
+				[]()
+				{
+					return FindActor<AFarmShippingBin>();
+				});
+			ExpectPrompt(TEXT("Ship"));
+			PressInteract();
+			ExpectMessage(TEXT("Shipped: Turnip ×10. The bin pays in the morning."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(0, CountInBag(TEXT("Base.Turnip"))));
+					ASSERT_THAT(AreEqual(StartingCoins, CoinsOfFarmer()));
+				});
+			SleepInBed();
+			ExpectMessageContaining(FString::Printf(TEXT("The bin paid %d."), TurnipsPayment));
+			TestCommandBuilder
+				.Until(
+					TEXT("the coins line shows the payment"),
+					[]()
+					{
+						return CoinsLine() == FString::Printf(TEXT("Coins %d"), StartingCoins + TurnipsPayment);
+					},
+					StepTimeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(AreEqual(StartingCoins + TurnipsPayment, CoinsOfFarmer()));
+					});
+		}
+
+		/** Step 13: the turnip dispenser sells a packet for its price, which leaves the purse and adds to the bag. */
+		TEST_METHOD(ASeedDispenserSellsSeedsForCoins)
+		{
+			StartANewGame();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(StartingCoins, CoinsOfFarmer()));
+					ASSERT_THAT(AreEqual(FString::Printf(TEXT("Coins %d"), StartingCoins), CoinsLine()));
+				});
+			BuyAtTheDispenser(TEXT("Base.TurnipSeeds"), FString::Printf(TEXT("Buy Turnip Seeds (%d)"), TurnipSeedsPrice));
+			ExpectMessage(FString::Printf(TEXT("Bought: Turnip Seeds \u00D71 for %d."), TurnipSeedsPrice));
+			TestCommandBuilder
+				.Until(
+					TEXT("the coins line shows the purchase"),
+					[]()
+					{
+						return CoinsLine() == FString::Printf(TEXT("Coins %d"), StartingCoins - TurnipSeedsPrice);
+					},
+					StepTimeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(AreEqual(StartingCoins - TurnipSeedsPrice, CoinsOfFarmer()));
+						ASSERT_THAT(AreEqual(StartingTurnipSeeds + 1, CountInBag(TEXT("Base.TurnipSeeds"))));
+					});
+		}
+
+		/** Step 13: with less than a packet's price the dispenser refuses, and takes and gives nothing. */
+		TEST_METHOD(ADispenserRefusesWhenTheCoinsAreShort)
+		{
+			StartANewGame();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					UVestigeWalletComponent* Wallet = UVestigeWalletComponent::FindForPawn(FindFarmer());
+					ASSERT_THAT(IsNotNull(Wallet));
+					ASSERT_THAT(IsTrue(Wallet->SpendMoney(StartingCoins - ShortCoins)));
+				});
+			BuyAtTheDispenser(TEXT("Base.CabbageSeeds"), FString::Printf(TEXT("Buy Cabbage Seeds (%d)"), CabbageSeedsPrice));
+			ExpectMessage(FString::Printf(TEXT("Not enough coins. This costs %d."), CabbageSeedsPrice));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(ShortCoins, CoinsOfFarmer()));
+					ASSERT_THAT(AreEqual(StartingCabbageSeeds, CountInBag(TEXT("Base.CabbageSeeds"))));
+				});
+		}
+
+		/** Step 14: the field's far columns start heavily contaminated, the middle ones lightly, and facing a tile the HUD says which. */
+		TEST_METHOD(TheFieldStartsContaminatedAndTheHudSaysSo)
+		{
+			StartANewGame();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const AFarmGrid* Grid = FindGrid();
+					const UFarmField* Field = Grid ? Grid->GetField() : nullptr;
+					ASSERT_THAT(IsNotNull(Field));
+					ASSERT_THAT(AreEqual(FieldColumns, Field->GetSize().X));
+					for (int32 Column = 0; Column < FieldColumns; ++Column)
+					{
+						const int32 Expected = Column >= FieldColumns - HeavyColumns ? 2 : Column >= CleanColumns ? 1 : 0;
+						for (int32 Row = 0; Row < Field->GetSize().Y; ++Row)
+						{
+							ASSERT_THAT(AreEqual(Expected, ContaminationOf(FIntPoint(Column, Row))));
+						}
+					}
+				});
+			StandBesideTileAt(FIntPoint(FieldColumns - 1, 0));
+			TestCommandBuilder.Until(
+				TEXT("the HUD says the tile is heavily contaminated"),
+				[]()
+				{
+					return TileLine() == TEXT("Heavily contaminated");
+				},
+				StepTimeout);
+			StandBesideTileAt(FIntPoint(LightColumn, 0));
+			TestCommandBuilder.Until(
+				TEXT("the HUD says the tile is lightly contaminated"),
+				[]()
+				{
+					return TileLine() == TEXT("Lightly contaminated");
+				},
+				StepTimeout);
+			StandBesideTile(0);
+			TestCommandBuilder.Until(
+				TEXT("the HUD says nothing of a clean tile"),
+				[]()
+				{
+					return TileLine().IsEmpty();
+				},
+				StepTimeout);
+		}
+
+		/** Step 14: turnip seeds are refused on heavily contaminated soil and the cleaning crop's seeds on clean soil, each leaving its seeds and the tile as they were. */
+		TEST_METHOD(SeedsAreRefusedOnTheWrongSoil)
+		{
+			StartANewGame();
+			StandBesideTileAt(FIntPoint(HeavyColumn, 0));
+			TapSlot(HoeSlot);
+			ExpectTileStateAt(FIntPoint(HeavyColumn, 0), EFarmTileState::Tilled);
+			TapSlot(TurnipSeedsSlot);
+			ExpectMessage(TEXT("This soil is too contaminated for these seeds to grow."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(StartingTurnipSeeds, CountInBag(TEXT("Base.TurnipSeeds"))));
+					ASSERT_THAT(IsTrue(IsTileIn(FIntPoint(HeavyColumn, 0), EFarmTileState::Tilled)));
+				});
+			BuyAtTheDispenser(TEXT("Base.CleanupCropSeeds"), TEXT("Buy Sinkwort Seeds (15)"));
+			ExpectSinkwortSeedsInSlot();
+			StandBesideTile(0);
+			TapSlot(HoeSlot);
+			ExpectTileState(0, EFarmTileState::Tilled);
+			TapSlot(EmptySlot);
+			ExpectMessage(TEXT("These seeds only grow in contaminated soil."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(1, CountInBag(TEXT("Base.CleanupCropSeeds"))));
+					ASSERT_THAT(IsTrue(IsTileIn(0, EFarmTileState::Tilled)));
+				});
+		}
+
+		/** Step 14: a sinkwort grown on a heavy tile and harvested says the soil is cleaner and leaves the tile lightly contaminated. */
+		TEST_METHOD(AHarvestedSinkwortCleansItsTile)
+		{
+			const TSharedRef<FGrowth> Growth = MakeShared<FGrowth>();
+			StartANewGame();
+			BuyAtTheDispenser(TEXT("Base.CleanupCropSeeds"), TEXT("Buy Sinkwort Seeds (15)"));
+			ExpectSinkwortSeedsInSlot();
+			StandBesideTileAt(FIntPoint(HeavyColumn, 0));
+			TapSlot(HoeSlot);
+			ExpectTileStateAt(FIntPoint(HeavyColumn, 0), EFarmTileState::Tilled);
+			TapSlot(EmptySlot);
+			ExpectTileStateAt(FIntPoint(HeavyColumn, 0), EFarmTileState::Planted);
+			GrowUntilRipeAt(FIntPoint(HeavyColumn, 0), Growth);
+			StandBesideTileAt(FIntPoint(HeavyColumn, 0));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsTileRipe(FIntPoint(HeavyColumn, 0))));
+					ASSERT_THAT(AreEqual(2, ContaminationOf(FIntPoint(HeavyColumn, 0))));
+				});
+			ExpectPrompt(TEXT("Harvest"));
+			PressInteract();
+			ExpectMessage(TEXT("The soil here is cleaner now."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(1, ContaminationOf(FIntPoint(HeavyColumn, 0))));
+				});
+			TestCommandBuilder.Until(
+				TEXT("the HUD says the tile is lightly contaminated"),
+				[]()
+				{
+					return TileLine() == TEXT("Lightly contaminated");
 				},
 				StepTimeout);
 		}
