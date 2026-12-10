@@ -42,7 +42,7 @@
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace FarmWaterTests
 {
-	/** More than one use takes at full stamina (0.4 s), and less than two. */
+	/** More than one use takes at full stamina (0.5 s), and less than two. */
 	constexpr float OneUseSeconds = 0.6f;
 
 	/** The well's supply the tests that count water start from, whatever the project settings say. */

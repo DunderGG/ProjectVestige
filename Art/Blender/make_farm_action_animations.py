@@ -21,15 +21,16 @@ script, because no editor can export a skeletal mesh headless. Bone names, hiera
 are kept exactly (they decide whether Unreal accepts the animation on SK_Mannequin), so the exporter's bone axes
 are chosen to give back the mannequin's own frames, not Blender's.
 
-Every action is 0.4 s at 50 frames per second (20 frames, the UseSeconds of every tool), so the impact lands on
-a whole frame: a short wind-up, the impact, a follow-through and the return to the idle pose at 0.40 s (the first
+Every action is 0.5 s at 50 frames per second (25 frames, the UseSeconds of the base tools), so the impact lands on
+a whole frame: a wind-up with a short hold at the top (anticipation), the strike, the impact, a short
+follow-through and the return to the idle pose at 0.50 s (the first
 and last keys are the idle pose, so the 0.05 s blends in and out are small). The impact times, chosen by the
 artist for where the tool or hand meets the soil, are the IMPACT_SECONDS of the table (the tool data's
 ImpactSeconds must be the same):
-    Till     0.22 s  the hoe head meets the soil
-    Plant    0.22 s  the hand opens over the soil and the seed drops
-    Water    0.24 s  the can is tipped furthest, the rose pouring over the tile
-    Harvest  0.20 s  the hand closes on the crop, then pulls it up
+    Till     0.32 s  the hoe head meets the soil
+    Plant    0.32 s  the hand opens over the soil and the seed drops
+    Water    0.32 s  the can is tipped furthest, the rose pouring over the tile
+    Harvest  0.30 s  the hand closes on the crop, then pulls it up
 Upper body only: only spine_01 and the bones above it are keyed, so the legs belong to the walk. The other bones
 of the file (legs, fingers, twist and IK bones) stay at the idle pose. A deep reach therefore comes from the
 spine alone (no knee bend): the hand lands about 0.55 m above the soil at best, which suits a seed dropped on a
@@ -57,9 +58,9 @@ sys.dont_write_bytecode = True  # no __pycache__ folder in the repository
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 REST_POSE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "mannequin_rest_pose.json")
 FPS = 50
-USE_SECONDS = 0.4
+USE_SECONDS = 0.5
 LAST_FRAME = round(USE_SECONDS * FPS)
-WINDOW = (0.06, 0.34)                  # seconds: the action proper; the idle ends are not the action
+WINDOW = (0.10, 0.44)                  # seconds: the action proper; the idle ends are not the action
 SOIL_TILE_DISTANCE = 0.9               # the soil tile in front of the farmer
 TILE_NEAR, TILE_FAR = 0.45, 1.40       # metres in front of the farmer: the contact has to be over the tile
 CONTACT_FLOOR = -0.015                 # metres: nothing goes this far below the soil
@@ -70,112 +71,122 @@ CONTACT_FLOOR = -0.015                 # metres: nothing goes this far below the
 # tips the hand and what it holds down); yaw about +Z turns the torso to the left.
 TILL_SWING = {
     0.00: {},
-    0.10: {
+    0.18: {
         "spine_01": (-2, -3), "spine_02": (-3, -4), "spine_03": (-3, -4), "spine_04": (-2, -2),
         "neck_01": (3, 4),
         "clavicle_r": (-4, 0), "upperarm_r": (-160, 0), "lowerarm_r": (-75, 0),
         "upperarm_l": (-25, 0), "lowerarm_l": (-30, 0),
     },
-    0.22: {
+    0.32: {
         "spine_01": (14, 4), "spine_02": (16, 4), "spine_03": (16, 2), "spine_04": (14, 0),
         "neck_01": (-7, -3),
         "clavicle_r": (-2, 0), "upperarm_r": (-51, 16), "lowerarm_r": (-8, 0),
         "upperarm_l": (-70, 0), "lowerarm_l": (-30, 0),
     },
-    0.30: {
+    0.40: {
         "spine_01": (13, 5), "spine_02": (15, 5), "spine_03": (15, 3), "spine_04": (13, 0),
         "neck_01": (-8, -4),
         "clavicle_r": (-2, 0), "upperarm_r": (-55, 16), "lowerarm_r": (-8, 0),
         "upperarm_l": (-66, 0), "lowerarm_l": (-28, 0),
     },
-    0.40: {},
+    0.50: {},
 }
 
 PLANT_SWING = {
     0.00: {},
-    0.10: {
-        "spine_01": (4, 0), "spine_02": (6, 0), "spine_03": (6, 0), "spine_04": (4, 0),
+    0.18: {
+        "spine_01": (0, 0), "spine_02": (0, 0), "spine_03": (0, 0), "spine_04": (0, 0),
         "neck_01": (-3, 0),
         "upperarm_r": (-30, 0), "lowerarm_r": (-50, 0),
         "upperarm_l": (-15, 0), "lowerarm_l": (-20, 0),
     },
-    0.22: {
+    0.32: {
         "spine_01": (24, 0), "spine_02": (26, 0), "spine_03": (26, 0), "spine_04": (24, 0),
         "neck_01": (-36, 0),
         "upperarm_r": (-112, 0), "lowerarm_r": (-12, 0),
         "upperarm_l": (-80, 0), "lowerarm_l": (-25, 0),
     },
-    0.30: {
+    0.40: {
         "spine_01": (14, 0), "spine_02": (16, 0), "spine_03": (16, 0), "spine_04": (14, 0),
         "neck_01": (-16, 0),
         "upperarm_r": (-70, 0), "lowerarm_r": (-40, 0),
         "upperarm_l": (-75, 0), "lowerarm_l": (-25, 0),
     },
-    0.40: {},
+    0.50: {},
 }
 
 WATER_SWING = {
     0.00: {},
-    0.10: {
+    0.16: {
         "spine_01": (3, 0), "spine_02": (4, 0), "spine_03": (4, 0), "spine_04": (3, 0),
         "upperarm_r": (-60, 0), "lowerarm_r": (-40, 0),
         "upperarm_l": (-15, 0), "lowerarm_l": (-20, 0),
     },
-    0.24: {
+    0.32: {
         "spine_01": (14, 0), "spine_02": (16, 0), "spine_03": (16, 0), "spine_04": (14, 0),
         "neck_01": (-14, 0),
         "upperarm_r": (-92, 0), "lowerarm_r": (-25, 0), "hand_r": (60, 0),
         "upperarm_l": (-20, 0), "lowerarm_l": (-20, 0),
     },
-    0.32: {
+    0.40: {
         "spine_01": (6, 0), "spine_02": (8, 0), "spine_03": (8, 0), "spine_04": (6, 0),
         "neck_01": (-4, 0),
         "upperarm_r": (-58, 0), "lowerarm_r": (-34, 0), "hand_r": (20, 0),
         "upperarm_l": (-18, 0), "lowerarm_l": (-20, 0),
     },
-    0.40: {},
+    0.50: {},
 }
 
 HARVEST_SWING = {
     0.00: {},
-    0.10: {
-        "spine_01": (8, 0), "spine_02": (10, 0), "spine_03": (10, 0), "spine_04": (8, 0),
-        "neck_01": (-6, 0),
-        "upperarm_r": (-35, 0), "lowerarm_r": (-20, 0),
-        "upperarm_l": (-20, 0), "lowerarm_l": (-20, 0),
+    0.18: {
+        "spine_01": (-2, 0), "spine_02": (-2, 0), "spine_03": (-2, 0), "spine_04": (-2, 0),
+        "neck_01": (-20, 0),
+        "upperarm_r": (-45, 0), "lowerarm_r": (-70, 0),
+        "upperarm_l": (-25, 0), "lowerarm_l": (-40, 0),
     },
-    0.20: {
+    0.30: {
         "spine_01": (24, 0), "spine_02": (26, 0), "spine_03": (26, 0), "spine_04": (24, 0),
         "neck_01": (-36, 0),
         "upperarm_r": (-112, 0), "lowerarm_r": (-12, 0),
         "upperarm_l": (-80, 0), "lowerarm_l": (-25, 0),
     },
-    0.32: {
+    0.42: {
         "spine_01": (4, 0), "spine_02": (5, 0), "spine_03": (5, 0), "spine_04": (4, 0),
         "neck_01": (-4, 0),
         "upperarm_r": (-40, 0), "lowerarm_r": (-90, 0),
         "upperarm_l": (-15, 0), "lowerarm_l": (-20, 0),
     },
-    0.40: {},
+    0.50: {},
 }
+
+def anticipate(swing, windup, hold_until):
+    """Adds a hold of the wind-up pose until hold_until, so the farmer pauses at the top before the strike."""
+    swing[hold_until] = dict(swing[windup])
+
+
+anticipate(TILL_SWING, 0.18, 0.20)
+anticipate(PLANT_SWING, 0.18, 0.20)
+anticipate(WATER_SWING, 0.16, 0.18)
+anticipate(HARVEST_SWING, 0.18, 0.20)
 
 # prop: what the right hand holds in the previews. contact: the point that meets the soil (or, for the water,
 # pours onto it) at the impact. max_height: how far above the soil it may be at the impact, in metres.
 ACTIONS = {
-    "Till": {"swing": TILL_SWING, "impact": 0.22, "prop": "hoe", "contact": "blade", "max_height": 0.015},
-    "Plant": {"swing": PLANT_SWING, "impact": 0.22, "prop": None, "contact": "fingertips", "max_height": 0.60},
-    "Water": {"swing": WATER_SWING, "impact": 0.24, "prop": "can", "contact": "rose", "max_height": 0.80},
-    "Harvest": {"swing": HARVEST_SWING, "impact": 0.20, "prop": None, "contact": "fingertips", "max_height": 0.60},
+    "Till": {"swing": TILL_SWING, "impact": 0.32, "prop": "hoe", "contact": "blade", "max_height": 0.015},
+    "Plant": {"swing": PLANT_SWING, "impact": 0.32, "prop": None, "contact": "fingertips", "max_height": 0.60},
+    "Water": {"swing": WATER_SWING, "impact": 0.32, "prop": "can", "contact": "rose", "max_height": 0.80},
+    "Harvest": {"swing": HARVEST_SWING, "impact": 0.30, "prop": None, "contact": "fingertips", "max_height": 0.60},
 }
 for _name, _action in ACTIONS.items():
     _action["name"] = "AS_Farm_" + _name
     _action["frame"] = round(_action["impact"] * FPS)
     assert abs(_action["frame"] / FPS - _action["impact"]) < 1e-9 and _action["impact"] in _action["swing"]
-    assert 0.18 <= _action["impact"] <= 0.25
+    assert 0.28 <= _action["impact"] <= 0.35
 
 HOE_HANDLE_LENGTH = 1.2
 HOE_GRIP_FROM_END = 0.30               # the hand holds the handle 0.30 m from its top
-CAN_UPRIGHT_SECONDS = 0.10           # the watering can is held upright at the wind-up key
+CAN_UPRIGHT_SECONDS = 0.16           # the watering can is held upright at the wind-up key
 CAN_SPOUT_ANGLE = 50.0               # degrees the spout rises above the horizontal on the real can
 CAN_POUR_ELEVATION = -20.0           # the spout has to point at least this far below the horizontal at the impact
 HOE_IMPACT_ANGLE = 60.0                # degrees below the horizontal at the impact, handle pointing forward
@@ -517,7 +528,7 @@ def check_impact(name, armature, action):
     if not TILE_NEAR <= forward <= TILE_FAR:
         refuse(f"{name}: the contact is {forward:.2f} m in front of the farmer, not over the tile "
                            f"({TILE_NEAR} to {TILE_FAR} m)")
-    for frame in (0, round(0.10 * FPS), impact, round(0.30 * FPS), LAST_FRAME):
+    for frame in (0, round(0.18 * FPS), impact, round(0.40 * FPS), LAST_FRAME):
         p = points[frame]
         print(f"[measure] {name} frame {frame} ({frame / FPS:.2f} s): contact z {p.z:+.3f} m, forward {p.dot(FORWARD):.3f} m")
     print(f"[check] {name}: impact frame {impact} ({action['impact']:.2f} s) is the lowest of the action, contact "
@@ -579,7 +590,7 @@ def render_frames(preview_dir, key, impact_seconds):
     camera = bpy.data.objects.new("Cam", camera_data)
     scene.collection.objects.link(camera)
     scene.camera = camera
-    seconds = sorted({0.0, 0.06, 0.10, 0.16, impact_seconds, 0.30, 0.40})
+    seconds = sorted({0.0, 0.10, 0.18, 0.24, impact_seconds, 0.40, 0.50})
     views = {
         "side": ((-4.0, -0.5, 1.2), (0.0, -0.5, 1.2), 3.2),
         "front": ((0.0, -4.5, 1.2), (0.0, 0.0, 1.2), 3.2),
@@ -611,7 +622,7 @@ def render_frames(preview_dir, key, impact_seconds):
     camera.rotation_euler = (centre - camera.location).to_track_quat("-Z", "Y").to_euler()
     camera.data.type = "PERSP"
     camera.data.angle = math.radians(90.0)
-    for name, t in ((f"{key}_game_camera_0.10s.png", 0.10), (f"{key}_game_camera.png", impact_seconds)):
+    for name, t in ((f"{key}_game_camera_0.18s.png", 0.18), (f"{key}_game_camera.png", impact_seconds)):
         scene.frame_set(round(t * FPS))
         scene.render.filepath = os.path.join(preview_dir, name)
         bpy.ops.render.render(write_still=True)

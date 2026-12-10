@@ -96,12 +96,14 @@ SOUND_INPUT = "Sound"
 WAVE_TYPE = "WaveAsset"
 LOW_PASS_CLASS = ("UE", "One-Pole Low Pass Filter", "Audio")
 MULTIPLY_CLASS = ("UE", "Multiply", "Audio by Float")
-# Each row follows TILL_TAKES: start seconds, pitch shift in semitones, gain in dB.
+# Each row follows TILL_TAKES: start seconds, pitch shift in semitones, gain in dB. The start times are seconds into
+# the takes Art/Audio/prepare_farm_recordings.py cuts (TILL_REGIONS): moving a region's start moves these by as much,
+# so planting keeps playing the same stretch of soil.
 PLANT_TUNING = (
-    (0.245, 24.0, 11.0),
-    (0.606, 0.0, 10.0),
-    (0.675, 0.0, 10.0),
-    (0.610, 0.0, 10.0),
+    (0.047, 24.0, 11.0),
+    (0.354, 0.0, 10.0),
+    (0.389, 0.0, 10.0),
+    (0.334, 0.0, 10.0),
 )
 PLANT_CUTOFF_HZ = 2200.0
 PLANT_START_TIMES = "Start Times"

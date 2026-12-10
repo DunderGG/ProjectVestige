@@ -1,7 +1,7 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-r"""Sets each base tool's use animation and impact time (Docs/Systems/15-EffectsAndFeedback.md, "The farm action feedback",
+r"""Sets each base tool's use time, use animation and impact time (Docs/Systems/15-EffectsAndFeedback.md, "The farm action feedback",
 *The data*), headless, with the editor closed.
 
 From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
@@ -26,13 +26,15 @@ from EditorScripts import Shared
 TOOL_FOLDER = "/Game/Vestige/Tools"
 MONTAGE_FOLDER = "/Game/Vestige/Animations/FarmActions"
 
-# (tool asset, montage asset, ImpactSeconds). The impact is when the tool meets the soil in the montage; every base tool
-# keeps its UseSeconds of 0.4.
+# Every base tool takes 0.5 s per use, the length of the farm action montages.
+USE_SECONDS = 0.5
+
+# (tool asset, montage asset, ImpactSeconds). The impact is when the tool meets the soil in the montage.
 TOOLS = [
-    ("DA_Tool_Hoe", "AM_Farm_Till", 0.22),
-    ("DA_Tool_Seeds", "AM_Farm_Plant", 0.22),
-    ("DA_Tool_WateringCan", "AM_Farm_Water", 0.24),
-    ("DA_Tool_Hand", "AM_Farm_Harvest", 0.20),
+    ("DA_Tool_Hoe", "AM_Farm_Till", 0.32),
+    ("DA_Tool_Seeds", "AM_Farm_Plant", 0.32),
+    ("DA_Tool_WateringCan", "AM_Farm_Water", 0.32),
+    ("DA_Tool_Hand", "AM_Farm_Harvest", 0.30),
 ]
 
 
@@ -51,25 +53,30 @@ def set_up_tool(tool_name, montage_name, impact_seconds):
         return
     tool = Shared.load(TOOL_FOLDER + "/" + tool_name, fail)
     montage = Shared.load(montage_path, fail)
+    changes = []
+    # A float property reads back as a 32-bit float, so compare with a tolerance.
+    if abs(tool.get_editor_property("use_seconds") - USE_SECONDS) > 1e-6:
+        tool.modify()
+        tool.set_editor_property("use_seconds", USE_SECONDS)
+        changes.append(("use_seconds", USE_SECONDS))
     if abs(tool.get_editor_property("use_seconds") - montage.get_editor_property("sequence_length")) > 0.001:
         log("note: %s UseSeconds is %.3f but %s is %.3f s long; the montage is played at a fitted rate"
             % (tool_name, tool.get_editor_property("use_seconds"), montage_name, montage.get_editor_property("sequence_length")))
-    changes = []
     current = tool.get_editor_property("use_montage")
     if current is None or current.get_path_name() != montage.get_path_name():
         tool.modify()
         tool.set_editor_property("use_montage", montage)
         changes.append(("use_montage", montage))
-    # A float property reads back as a 32-bit float, so compare with a tolerance.
     if abs(tool.get_editor_property("impact_seconds") - impact_seconds) > 1e-6:
         tool.modify()
         tool.set_editor_property("impact_seconds", impact_seconds)
         changes.append(("impact_seconds", impact_seconds))
     if not changes:
-        log("%s already has %s and ImpactSeconds %s" % (tool_name, montage_name, impact_seconds))
+        log("%s already has %s, UseSeconds %s and ImpactSeconds %s" % (tool_name, montage_name, USE_SECONDS, impact_seconds))
         return
     Shared.save(tool, log, fail)
     log("%s: set %s" % (tool_name, ", ".join(name for name, _ in changes)))
+    log("%s now has UseSeconds %.3f, ImpactSeconds %.3f" % (tool_name, tool.get_editor_property("use_seconds"), tool.get_editor_property("impact_seconds")))
 
 
 def main():

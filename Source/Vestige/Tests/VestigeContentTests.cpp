@@ -261,7 +261,7 @@ namespace VestigeContentTests
 			}
 		}
 
-		/** The use montage plays over the walking legs: its own slot, with blends that don't eat the 0.4 s use. */
+		/** The use montage plays over the walking legs: its own slot, with blends that don't eat the 0.5 s use. */
 		TEST_METHOD(TheBaseToolsMontagesUseTheUpperBodySlot)
 		{
 			constexpr float MaxBlendSeconds = 0.05f;
@@ -284,6 +284,22 @@ namespace VestigeContentTests
 				// Preloaded with the content, never loaded during play.
 				const FAssetBundleEntry Visuals = UAssetManager::Get().GetAssetBundleEntry(ToolId, UVestigeContentData::VisualsBundle);
 				ASSERT_THAT(IsTrue(Visuals.AssetPaths.Contains(FSoftObjectPath(Montage).GetAssetPath()), *ToolName.ToString()));
+			}
+		}
+
+		/** The animation and the use run as long as each other, or the swing would be cut short or hang before the next use. */
+		TEST_METHOD(TheBaseToolsMontagesLastAsLongAsTheirUse)
+		{
+			constexpr float ToleranceSeconds = 0.01f;
+			Spawner.InitializeGameSubsystems();
+			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			for (const FName ToolName : FVestigeTestInstantTools::BaseToolIds)
+			{
+				const UVestigeToolData* Tool = Catalog->Find<UVestigeToolData>(FPrimaryAssetId(UVestigeToolData::AssetType, ToolName));
+				ASSERT_THAT(IsNotNull(Tool, *ToolName.ToString()));
+				const UAnimMontage* Montage = Tool->GetUseMontage();
+				ASSERT_THAT(IsNotNull(Montage, *ToolName.ToString()));
+				ASSERT_THAT(IsTrue(FMath::Abs(Montage->GetPlayLength() - Tool->GetUseSeconds()) <= ToleranceSeconds, *ToolName.ToString()));
 			}
 		}
 

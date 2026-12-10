@@ -50,7 +50,7 @@
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace FarmingTests
 {
-	/** More than one use takes at full stamina (0.4 s), and less than two. */
+	/** More than one use takes at full stamina (0.5 s), and less than two. */
 	constexpr float OneUseSeconds = 0.6f;
 
 	TEST_CLASS(Farming, "Vestige")
@@ -1890,7 +1890,7 @@ namespace FarmingTests
 			Hold(TEXT("Base.Hoe"), 0);
 			FarmingComponent->UseTool();
 
-			// The use still ends 0.4 s after the press (0.01 s of the first tick doesn't count): 0.26 s in it is under way.
+			// The use still ends 0.5 s after the press (0.01 s of the first tick doesn't count): 0.26 s in it is under way.
 			QueueTick(0.01f);
 			QueueTick(0.25f);
 			TestCommandBuilder.Then(
@@ -1899,7 +1899,7 @@ namespace FarmingTests
 					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
 					ASSERT_THAT(IsTrue(IsUsingTool()));
 				});
-			QueueTick(0.2f);
+			QueueTick(0.35f);
 			TestCommandBuilder.Then(
 				[this]()
 				{
@@ -1914,7 +1914,7 @@ namespace FarmingTests
 			EmptyStamina();
 			FarmingComponent->UseTool();
 
-			// A slow use takes 0.8 s and its impact comes at 0.4 s, not 0.2 s.
+			// A slow use takes 1.0 s and its impact comes at 0.4 s, not 0.2 s.
 			QueueTick(0.01f);
 			QueueTick(0.3f);
 			TestCommandBuilder.Then(
@@ -2221,7 +2221,7 @@ namespace FarmingTests
 					ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
 					ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_Till)));
 				});
-			QueueTick(0.2f);
+			QueueTick(0.35f);
 			TestCommandBuilder.Then(
 				[this]()
 				{
