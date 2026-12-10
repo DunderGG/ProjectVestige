@@ -1,6 +1,6 @@
 # Source
 
-This folder contains the Unreal Build Tool target definitions and the C++ source for Project Vestige. The game is currently one module, `Vestige`, under `Vestige/`; the folders inside that module are architectural layers, not separate Unreal modules.
+This folder contains the Unreal Build Tool target definitions and the C++ source for Project Vestige. The game is one module, `Vestige`, under `Vestige/`; the folders inside that module are architectural layers, not separate Unreal modules. `VestigeEditor/` is a second, editor-only module for tools editor Python can't reach.
 
 ## Files and folders
 
@@ -9,6 +9,7 @@ This folder contains the Unreal Build Tool target definitions and the C++ source
 | `Vestige.Target.cs` | Defines the game build target. |
 | `VestigeEditor.Target.cs` | Defines the Unreal Editor build target used to work on the project. |
 | `Vestige/` | The game's module: its module rules, gameplay code, and tests. |
+| `VestigeEditor/` | The editor-only module (type `Editor`, never in a game build): `UVestigeBurstEffectsLibrary` in `Effects/` makes the farm action Niagara bursts for `EditorScripts/SetUpFarmActionFeedback.py`. Includes no `Vestige` header. |
 
 ### `Vestige/`
 

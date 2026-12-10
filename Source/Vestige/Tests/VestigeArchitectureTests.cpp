@@ -19,6 +19,9 @@ namespace VestigeArchitectureTests
 	const TCHAR* const LayerOrder[] = {TEXT("Core"), TEXT("AbilitySystem"), TEXT("Interaction"), TEXT("Content"), TEXT("Time"),
 		TEXT("Inventory"), TEXT("Farming"), TEXT("Characters"), TEXT("Save"), TEXT("Player"), TEXT("Audio"), TEXT("UI"), TEXT("Game")};
 
+	/** The editor-only module beside the game module (Source/VestigeEditor/), outside the layers: no game code may include it. */
+	const TCHAR* const EditorModuleName = TEXT("VestigeEditor");
+
 	/** Tests may include anything, and nothing may include a test. Their files aren't checked. */
 	const TCHAR* const TestsFolder = TEXT("Tests");
 
@@ -230,6 +233,61 @@ namespace VestigeArchitectureTests
 				}
 			}
 
+			ASSERT_THAT(IsTrue(FilesChecked > 0));
+		}
+
+		TEST_METHOD(TheEditorModuleIsEditorOnly)
+		{
+			const FString SourceDir = GetSourceDir();
+			if (!FPaths::DirectoryExists(SourceDir))
+			{
+				AddInfo(FString::Printf(TEXT("Skipped: there is no source folder at %s."), *SourceDir));
+				return;
+			}
+			const FString EditorSourceDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::GameSourceDir(), EditorModuleName));
+			const FString GameTargetFile = FPaths::Combine(FPaths::GameSourceDir(), TEXT("Vestige.Target.cs"));
+			ASSERT_THAT(IsTrue(FPaths::DirectoryExists(EditorSourceDir), TEXT("the editor module's source folder is missing")));
+
+			// The project lists the module as an Editor module, which no game target loads.
+			FString Project;
+			ASSERT_THAT(IsTrue(FFileHelper::LoadFileToString(Project, *FPaths::GetProjectFilePath())));
+			Project.ReplaceInline(TEXT(" "), TEXT(""));
+			const FString ModuleEntry = FString::Printf(TEXT("\"Name\":\"%s\""), EditorModuleName);
+			const int32 EntryStart = Project.Find(ModuleEntry);
+			ASSERT_THAT(IsTrue(EntryStart != INDEX_NONE, TEXT("Vestige.uproject doesn't list the editor module")));
+			const int32 EntryEnd = Project.Find(TEXT("}"), ESearchCase::CaseSensitive, ESearchDir::FromStart, EntryStart);
+			ASSERT_THAT(IsTrue(EntryEnd != INDEX_NONE));
+			ASSERT_THAT(IsTrue(Project.Mid(EntryStart, EntryEnd - EntryStart).Contains(TEXT("\"Type\":\"Editor\"")),
+				TEXT("Vestige.uproject doesn't give the editor module the type Editor")));
+
+			// The game target doesn't name it.
+			FString GameTarget;
+			ASSERT_THAT(IsTrue(FFileHelper::LoadFileToString(GameTarget, *GameTargetFile)));
+			ASSERT_THAT(IsFalse(GameTarget.Contains(EditorModuleName), TEXT("Vestige.Target.cs names the editor module")));
+
+			// Nothing in the game module includes one of its headers.
+			TArray<FString> Files;
+			IFileManager::Get().FindFilesRecursive(Files, *SourceDir, TEXT("*.*"), true, false);
+			int32 FilesChecked = 0;
+			for (const FString& File : Files)
+			{
+				if (!IsCodeFile(File))
+				{
+					continue;
+				}
+				++FilesChecked;
+				TArray<FString> Lines;
+				FFileHelper::LoadFileToStringArray(Lines, *File);
+				for (int32 LineIndex = 0; LineIndex < Lines.Num(); ++LineIndex)
+				{
+					const FString Include = GetQuotedInclude(Lines[LineIndex]);
+					if (!Include.IsEmpty() && FPaths::FileExists(FPaths::Combine(EditorSourceDir, Include)))
+					{
+						AddError(FString::Printf(TEXT("%s(%d) includes %s, a header of the editor module, which the game doesn't load."),
+							*GetRelativePath(File, SourceDir), LineIndex + 1, *Include));
+					}
+				}
+			}
 			ASSERT_THAT(IsTrue(FilesChecked > 0));
 		}
 	};

@@ -33,10 +33,14 @@ public class Vestige : ModuleRules
 			"UMG"
 		});
 
-		// CQTest is a developer module, so it is only available to builds with developer tools (never shipping).
+		// CQTest is a developer module, so it is only available to builds with developer tools (never shipping). Niagara is
+		// there for the tests that read the saved farm action bursts; game code names no Niagara type.
 		if (Target.bBuildDeveloperTools)
 		{
-			PrivateDependencyModuleNames.Add("CQTest");
+			PrivateDependencyModuleNames.AddRange(new string[] {
+				"CQTest",
+				"Niagara"
+			});
 		}
 
 		PublicIncludePaths.AddRange(new string[] {

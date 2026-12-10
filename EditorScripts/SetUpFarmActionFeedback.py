@@ -1,13 +1,21 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Set up the farm action sounds (Docs/Systems/14-Audio.md, farm actions), headless, with the editor closed and
-VestigeEditor built. From the project folder in PowerShell:
+"""Set up the farm action feedback: the sounds (Docs/Systems/14-Audio.md, farm actions) and the particle bursts
+(Docs/Systems/15-EffectsAndFeedback.md, *The effects*), headless, with the editor closed and VestigeEditor built (the
+bursts are made by its UVestigeBurstEffectsLibrary, which Python can't replace: it reaches nothing inside a Niagara
+system). From the project folder in PowerShell:
 
     $Project = (Resolve-Path "Vestige.uproject").Path
-    $Script = (Resolve-Path "EditorScripts/SetUpFarmActionAudio.py").Path
+    $Script = (Resolve-Path "EditorScripts/SetUpFarmActionFeedback.py").Path
     & "<UE 5.8>/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" $Project -run=pythonscript "-script=`"$Script`"" `
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
+
+Set VESTIGE_REBUILD_BURSTS=1 to rebuild every burst system even when its values didn't change: after an engine update,
+or when the library's build changed. A hand edit to a burst system in the editor survives until the next rebuild and is
+then lost: change the table (BURSTS below) instead. After a change to the library or an engine update, run
+EditorScripts/Tests/editor_burst_effects.py too (its docstring has the command): the script itself checks only that each
+burst system plays once, before it saves one.
 
 Run EditorScripts/SetUpAudio.py first (it makes SCL_Effects) and Art/Audio/prepare_farm_recordings.py, so the ten
 Art/Export/S_Farm_*.wav files exist.
@@ -29,23 +37,36 @@ Art/Export/S_Farm_*.wav files exist.
    the start time, pitch shift and gain for its filtered soil tail. Graph inputs are updated in place.
 6. MSS_Farm_Till, MSS_Farm_Plant, MSS_Farm_Water, S_Farm_Harvest and MSS_Farm_ClearWithered: sound class SCL_Effects, concurrency
    SCON_FarmActions, attenuation ATT_FarmActions.
-7. GCN_Farm_Till, GCN_Farm_Plant, GCN_Farm_Water, GCN_Farm_Harvest and GCN_Farm_ClearWithered in /Game/Vestige/Abilities: Blueprints
-   of the engine's GameplayCueNotify_Burst, each with its GameplayCue.Farm.* tag and one Burst Sound, its action's sound, with the
-   default spawn condition and placement (always, at the cue's location, not attached).
+7. M_Particle_FarmBit (masked, lit, two-sided) and M_Particle_FarmDust (translucent, Volumetric NonDirectional lighting)
+   in /Game/Vestige/Effects/FarmActions: sprite materials that take their colour from the particle and shape the sprite
+   as a soft disc, both Used with Niagara Sprites. Their graphs are rebuilt only when MATERIAL_VERSION changes.
+8. NET_FarmAction, the Niagara effect type of every burst (cull beyond 20 m, at most 8 alive, checked at spawn only, spawn
+   count halved at Low), and NS_Farm_Till, NS_Farm_Plant, NS_Farm_Water, NS_Farm_Harvest and NS_Farm_ClearWithered, one
+   emitter per row of BURSTS (the till and the plant have two), made by UVestigeBurstEffectsLibrary. A system whose rows didn't change
+   isn't touched or saved. A library function that fails returns None to Python and logs under LogVestigeEditor: the
+   script stops there and saves nothing more.
+9. GCN_Farm_Till, GCN_Farm_Plant, GCN_Farm_Water, GCN_Farm_Harvest and GCN_Farm_ClearWithered in /Game/Vestige/Abilities: Blueprints
+   of the engine's GameplayCueNotify_Burst, each with its GameplayCue.Farm.* tag, one Burst Sound, its action's sound, and one
+   Burst Particles entry, its action's system, with the default spawn condition and placement (always, at the cue's location, not
+   attached).
 
 Existing MetaSound structures are checked before any asset is changed. For a structural change, deliberately delete the
 named MetaSound in the editor and rerun with the editor closed. The script recreates the source and restores its farm
 cue reference. A rerun only saves what differs. Every line it
-prints starts with "SetUpFarmActionAudio:"; the lines starting "SetUpFarmActionAudio: fact:" are what Unreal made.
+prints starts with "SetUpFarmActionFeedback:"; the lines starting "SetUpFarmActionFeedback: fact:" are what Unreal made.
 """
 
+import json
 import os
 import re
-from collections import Counter
+import sys
+from collections import Counter, namedtuple
 from functools import cache
 
 import unreal
-from EditorScripts import Shared
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the project folder, for the EditorScripts package
+from EditorScripts import Shared  # noqa: E402
 
 MIX_FOLDER = "/Game/Vestige/Audio/Mix"
 FARMING_FOLDER = "/Game/Vestige/Audio/Farming"
@@ -98,22 +119,61 @@ CLEAR_CUTOFF_HZ = 2000.0
 CLEAR_PITCH = "Pitch Shift"
 CLEAR_CUTOFF = "Cutoff Frequency"
 LITERALS = unreal.MetasoundFrontendLiteralBlueprintAccess
+EFFECTS_FOLDER = "/Game/Vestige/Effects/FarmActions"
+EFFECT_TYPE_NAME = "NET_FarmAction"
+BIT_MATERIAL = "M_Particle_FarmBit"
+DUST_MATERIAL = "M_Particle_FarmDust"
+# Raised when the material graphs below change, so the saved materials are rebuilt (kept in the Desc of the graph's Particle Color node).
+MATERIAL_VERSION = "SetUpFarmActionFeedback materials 1"
+# The effect type: cull beyond 20 m, at most 8 bursts alive (a ninth isn't spawned), spawn counts halved at Low.
+CULL_DISTANCE_CM = 2000.0
+MAX_INSTANCES = 8
+LOW_SPAWN_COUNT_SCALE = 0.5
+# Fixed bounds of every burst around the tile: 75 cm each way and 150 cm up.
+BOUNDS_EXTENT_CM = (150.0, 150.0, 150.0)
 NOTIFIES = (
-    ("GCN_Farm_Till", "GameplayCue.Farm.Till", FARMING_FOLDER + "/" + TILL_METASOUND),
-    ("GCN_Farm_Plant", "GameplayCue.Farm.Plant", FARMING_FOLDER + "/" + PLANT_METASOUND),
-    ("GCN_Farm_Water", "GameplayCue.Farm.Water", FARMING_FOLDER + "/" + WATER_METASOUND),
-    ("GCN_Farm_Harvest", "GameplayCue.Farm.Harvest", FARMING_FOLDER + "/" + HARVEST_WAVE),
-    ("GCN_Farm_ClearWithered", "GameplayCue.Farm.ClearWithered", FARMING_FOLDER + "/" + CLEAR_METASOUND),
+    ("GCN_Farm_Till", "GameplayCue.Farm.Till", FARMING_FOLDER + "/" + TILL_METASOUND, "NS_Farm_Till"),
+    ("GCN_Farm_Plant", "GameplayCue.Farm.Plant", FARMING_FOLDER + "/" + PLANT_METASOUND, "NS_Farm_Plant"),
+    ("GCN_Farm_Water", "GameplayCue.Farm.Water", FARMING_FOLDER + "/" + WATER_METASOUND, "NS_Farm_Water"),
+    ("GCN_Farm_Harvest", "GameplayCue.Farm.Harvest", FARMING_FOLDER + "/" + HARVEST_WAVE, "NS_Farm_Harvest"),
+    ("GCN_Farm_ClearWithered", "GameplayCue.Farm.ClearWithered", FARMING_FOLDER + "/" + CLEAR_METASOUND, "NS_Farm_ClearWithered"),
 )
+
+# One burst emitter per row: its name, sprite material, spawn count, colour (sRGB hex and alpha), cone half-angle in
+# degrees, speed range cm/s, size range cm, lifetime range s, gravity cm/s^2 (negative is down), drag and the height it
+# starts at above the tile (cm). Starting values, tuned by looking at stills (Docs/Systems/15-EffectsAndFeedback.md).
+BurstRow = namedtuple("BurstRow", "name material count colour alpha cone speed size life gravity drag start")
+BURSTS = (
+    ("NS_Farm_Till", (
+        BurstRow("Clods", BIT_MATERIAL, 28, "4A3626", 1.0, 45.0, (220.0, 380.0), (9.0, 15.0), (0.5, 0.7), -980.0, 1.0, 0.0),
+        BurstRow("Dust", DUST_MATERIAL, 6, "E0CFB0", 0.55, 70.0, (40.0, 80.0), (45.0, 70.0), (0.35, 0.5), 0.0, 3.0, 0.0),
+    )),
+    ("NS_Farm_Plant", (
+        BurstRow("Seeds", BIT_MATERIAL, 10, "C8A050", 1.0, 35.0, (80.0, 160.0), (7.0, 11.0), (0.45, 0.6), -980.0, 0.5, 40.0),
+        BurstRow("Dust", DUST_MATERIAL, 4, "E0CFB0", 0.5, 60.0, (20.0, 50.0), (25.0, 40.0), (0.3, 0.45), 0.0, 3.0, 0.0),
+    )),
+    ("NS_Farm_Water", (
+        BurstRow("Droplets", BIT_MATERIAL, 28, "8FC0E8", 1.0, 55.0, (150.0, 280.0), (5.0, 9.0), (0.4, 0.6), -980.0, 1.0, 0.0),
+    )),
+    ("NS_Farm_Harvest", (
+        BurstRow("Leaves", BIT_MATERIAL, 16, "78B040", 1.0, 55.0, (180.0, 300.0), (10.0, 16.0), (0.5, 0.7), -400.0, 2.0, 0.0),
+    )),
+    ("NS_Farm_ClearWithered", (
+        BurstRow("Straw", BIT_MATERIAL, 18, "C8AC64", 1.0, 55.0, (150.0, 260.0), (8.0, 14.0), (0.5, 0.7), -980.0, 0.5, 0.0),
+    )),
+)
+REBUILD_BURSTS = os.environ.get("VESTIGE_REBUILD_BURSTS") == "1"
+BURST_LIBRARY = unreal.VestigeBurstEffectsLibrary
+MATERIALS = unreal.MaterialEditingLibrary
 REIMPORT = os.environ.get("VESTIGE_REIMPORT_AUDIO") == "1"
 
 
 def log(message):
-	Shared.log("SetUpFarmActionAudio", message)
+	Shared.log("SetUpFarmActionFeedback", message)
 
 
 def fail(message):
-	Shared.fail("SetUpFarmActionAudio", message)
+	Shared.fail("SetUpFarmActionFeedback", message)
 
 
 def load(path):
@@ -615,7 +675,18 @@ def burst_sounds(defaults):
     return list(defaults.get_editor_property("burst_effects").get_editor_property("burst_sounds"))
 
 
-def set_up_notify(name, tag_name, sound_path):
+def burst_particles(defaults):
+    return list(defaults.get_editor_property("burst_effects").get_editor_property("burst_particles"))
+
+
+def has_only(entries, asset_name, asset):
+    """Whether the Burst array holds exactly one entry, of this asset, with the default spawn condition and placement."""
+    return len(entries) == 1 and entries[0].get_editor_property(asset_name) == asset and \
+        not entries[0].get_editor_property("override_spawn_condition") and \
+        not entries[0].get_editor_property("override_placement_info")
+
+
+def set_up_notify(name, tag_name, sound_path, system):
     factory = unreal.BlueprintFactory()
     factory.set_editor_property("parent_class", unreal.GameplayCueNotify_Burst)
     blueprint, made = find_or_create(name, ABILITIES_FOLDER, unreal.Blueprint, factory)
@@ -626,13 +697,11 @@ def set_up_notify(name, tag_name, sound_path):
     if tag_name_of(defaults) != tag_name:
         defaults.set_editor_property("gameplay_cue_tag", tag)
         changed = True
-    sounds = burst_sounds(defaults)
-    if len(sounds) != 1 or sounds[0].get_editor_property("sound") != sound or \
-            sounds[0].get_editor_property("override_spawn_condition") or \
-            sounds[0].get_editor_property("override_placement_info"):
-        # BurstEffects is EditDefaultsOnly and its fields protected; import_text sets only the burst sounds.
+    if not has_only(burst_sounds(defaults), "sound", sound) or not has_only(burst_particles(defaults), "niagara_system", system):
+        # BurstEffects is EditDefaultsOnly and its fields protected; import_text sets only the burst sounds and particles.
         effects = defaults.get_editor_property("burst_effects")
-        effects.import_text("(BurstSounds=((Sound=\"{0}\")))".format(sound.get_path_name()))
+        effects.import_text("(BurstSounds=((Sound=\"{0}\")),BurstParticles=((NiagaraSystem=\"{1}\")))".format(
+            sound.get_path_name(), system.get_path_name()))
         defaults.set_editor_property("burst_effects", effects)
         changed = True
     if changed:
@@ -641,15 +710,213 @@ def set_up_notify(name, tag_name, sound_path):
         unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
         save(blueprint)
     else:
-        log(name + " already has its tag and sound")
+        log(name + " already has its tag, sound and particles")
     defaults = unreal.get_default_object(blueprint.generated_class())
     sounds = burst_sounds(defaults)
+    particles = burst_particles(defaults)
     placement = defaults.get_editor_property("default_placement_info")
     condition = defaults.get_editor_property("default_spawn_condition")
-    log("fact: {0} is a GameplayCueNotify_Burst {1}, tag {2}, burst sounds {3}, attach {4}, policy {5}, chance {6}".format(
+    log("fact: {0} is a GameplayCueNotify_Burst {1}, tag {2}, burst sounds {3}, burst particles {4}, attach {5}, policy {6}, chance {7}".format(
         name, isinstance(defaults, unreal.GameplayCueNotify_Burst), tag_name_of(defaults),
-        [item.get_editor_property("sound").get_name() for item in sounds], placement.get_editor_property("attach_policy"),
-        condition.get_editor_property("locally_controlled_policy"), condition.get_editor_property("chance_to_play")))
+        [item.get_editor_property("sound").get_name() for item in sounds],
+        [item.get_editor_property("niagara_system").get_name() for item in particles],
+        placement.get_editor_property("attach_policy"), condition.get_editor_property("locally_controlled_policy"),
+        condition.get_editor_property("chance_to_play")))
+
+
+# Particle effects -----------------------------------------------------------------------------------------------------
+
+def linear_channel(value):
+    """One sRGB channel (0 to 1) as a linear one."""
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def linear_colour(hex_colour, alpha):
+    channels = [int(hex_colour[index:index + 2], 16) / 255.0 for index in (0, 2, 4)]
+    return unreal.LinearColor(*[linear_channel(channel) for channel in channels], alpha)
+
+
+class MaterialGraph:
+    """Adds nodes to a material and connects them, failing on the first connection the editing library refuses."""
+
+    def __init__(self, material):
+        self.material = material
+
+    def node(self, expression_class, x, y, **properties):
+        expression = MATERIALS.create_material_expression(self.material, expression_class, x, y)
+        if expression is None:
+            fail("Can't create " + expression_class.__name__)
+        for name, value in properties.items():
+            expression.set_editor_property(name, value)
+        return expression
+
+    def connect(self, source, target, target_input="", source_output=""):
+        if not MATERIALS.connect_material_expressions(source, source_output, target, target_input):
+            fail("Can't connect %s to %s.%s" % (source.get_name(), target.get_name(), target_input or "(input)"))
+
+    def to_property(self, source, material_property, source_output=""):
+        if not MATERIALS.connect_material_property(source, source_output, material_property):
+            fail("Can't connect %s to %s" % (source.get_name(), material_property))
+
+
+def build_particle_graph(material, translucent):
+    """The particle's colour as the base colour; the sprite as a soft disc, from the distance of its UV to the middle:
+    1 - 2 x distance, clamped. Masked, that is the opacity mask; translucent, its square times the particle's alpha is
+    the opacity."""
+    g = MaterialGraph(material)
+    colour = g.node(unreal.MaterialExpressionParticleColor, -900, 0, desc=MATERIAL_VERSION)
+    uv = g.node(unreal.MaterialExpressionTextureCoordinate, -1300, 200)
+    middle = g.node(unreal.MaterialExpressionConstant2Vector, -1300, 350, r=0.5, g=0.5)
+    distance = g.node(unreal.MaterialExpressionDistance, -1100, 250)
+    g.connect(uv, distance, "A")
+    g.connect(middle, distance, "B")
+    twice = g.node(unreal.MaterialExpressionMultiply, -900, 250, const_b=2.0)
+    g.connect(distance, twice, "A")
+    inverse = g.node(unreal.MaterialExpressionOneMinus, -700, 250)
+    g.connect(twice, inverse)
+    disc = g.node(unreal.MaterialExpressionSaturate, -500, 250)
+    g.connect(inverse, disc)
+    roughness = g.node(unreal.MaterialExpressionConstant, -500, 100, r=1.0)
+    g.to_property(colour, unreal.MaterialProperty.MP_BASE_COLOR, "RGB")
+    g.to_property(roughness, unreal.MaterialProperty.MP_ROUGHNESS)
+    if translucent:
+        soft = g.node(unreal.MaterialExpressionPower, -300, 250, const_exponent=2.0)
+        g.connect(disc, soft, "Base")
+        opacity = g.node(unreal.MaterialExpressionMultiply, -100, 250)
+        g.connect(soft, opacity, "A")
+        g.connect(colour, opacity, "B", "A")
+        g.to_property(opacity, unreal.MaterialProperty.MP_OPACITY)
+    else:
+        g.to_property(disc, unreal.MaterialProperty.MP_OPACITY_MASK)
+
+
+def set_up_particle_material(name, translucent):
+    """Makes or updates one particle material and returns it. Saved only when something changed."""
+    path = EFFECTS_FOLDER + "/" + name
+    settings = {
+        "blend_mode": unreal.BlendMode.BLEND_TRANSLUCENT if translucent else unreal.BlendMode.BLEND_MASKED,
+        "two_sided": True,
+    }
+    if translucent:
+        # The cheapest lit translucency: lit by the ambient and the sun's volume lighting, with no per-pixel direction.
+        settings["translucency_lighting_mode"] = unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL
+    material, made = find_or_create(name, EFFECTS_FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+    changed = made
+    if not any(expression.get_editor_property("desc") == MATERIAL_VERSION for expression in MATERIALS.get_material_expressions(material)):
+        for expression in MATERIALS.get_material_expressions(material):
+            MATERIALS.delete_material_expression(material, expression)
+        if MATERIALS.get_num_material_expressions(material) != 0:
+            fail("Can't clear the graph of " + path)
+        build_particle_graph(material, translucent)
+        changed = True
+    for setting, value in settings.items():
+        changed = set_if_different(material, setting, value) or changed
+    changed = set_if_different(material, "used_with_niagara_sprites", True) or changed
+    if changed:
+        material.modify()
+        MATERIALS.recompile_material(material)
+        save(material)
+    else:
+        log(name + " already set up")
+    log("fact: {0} blend {1}, two-sided {2}, lighting {3}, niagara sprites {4}, expressions {5}".format(
+        name, material.get_editor_property("blend_mode"), material.get_editor_property("two_sided"),
+        material.get_editor_property("translucency_lighting_mode"), material.get_editor_property("used_with_niagara_sprites"),
+        MATERIALS.get_num_material_expressions(material)))
+    return material
+
+
+def set_up_effect_type():
+    """Makes or updates NET_FarmAction through the library and returns it."""
+    path = EFFECTS_FOLDER + "/" + EFFECT_TYPE_NAME
+    spec = unreal.VestigeBurstEffectTypeSpec()
+    spec.set_editor_property("cull_distance", CULL_DISTANCE_CM)
+    spec.set_editor_property("max_instances", MAX_INSTANCES)
+    spec.set_editor_property("low_spawn_count_scale", LOW_SPAWN_COUNT_SCALE)
+    changed = BURST_LIBRARY.make_burst_effect_type(path, spec)
+    if changed is None:
+        fail("MakeBurstEffectType failed for " + path + "; the reason is in the log under LogVestigeEditor")
+    effect_type = unreal.load_object(None, path + "." + EFFECT_TYPE_NAME)
+    if changed:
+        save(effect_type)
+    else:
+        log(EFFECT_TYPE_NAME + " already set up")
+    return effect_type
+
+
+def make_emitter_spec(row, materials):
+    spec = unreal.VestigeBurstEmitterSpec()
+    spec.set_editor_property("emitter_name", row.name)
+    spec.set_editor_property("material", materials[row.material])
+    spec.set_editor_property("count", row.count)
+    spec.set_editor_property("colour", linear_colour(row.colour, row.alpha))
+    spec.set_editor_property("cone_degrees", row.cone)
+    spec.set_editor_property("speed_min", row.speed[0])
+    spec.set_editor_property("speed_max", row.speed[1])
+    spec.set_editor_property("size_min", row.size[0])
+    spec.set_editor_property("size_max", row.size[1])
+    spec.set_editor_property("lifetime_min", row.life[0])
+    spec.set_editor_property("lifetime_max", row.life[1])
+    spec.set_editor_property("gravity", row.gravity)
+    spec.set_editor_property("drag", row.drag)
+    spec.set_editor_property("start_height", row.start)
+    return spec
+
+
+def loop_behaviours(description):
+    """Every Loop Behavior and Life Cycle Mode in a system's description as (where, input, option), the option being
+    the name the editor shows ("Once", "Self"). Read from the stack: no runtime API says whether a system loops."""
+    found = []
+    scopes = [("system", description["system_scripts"])] + [(e["name"], e["scripts"]) for e in description["emitters"]]
+    for where, scripts in scopes:
+        for script in scripts:
+            for module in script["modules"]:
+                for item in module["inputs"]:
+                    if item["name"] in ("Loop Behavior", "Life Cycle Mode") and module["name"] in ("SystemState", "EmitterState"):
+                        found.append((where, item["name"], item["value"].split(" = ")[-1]))
+    return found
+
+
+def check_plays_once(system, emitter_names):
+    """Fails unless the system's System State and each emitter's Emitter State play once on their own life cycle."""
+    text = BURST_LIBRARY.describe_niagara_system(system)
+    if text is None:
+        fail("DescribeNiagaraSystem failed for " + system.get_name() + "; the reason is in the log under LogVestigeEditor")
+    found = loop_behaviours(json.loads(text))
+    expected = [("system", "Loop Behavior", "Once")]
+    for emitter in emitter_names:
+        expected += [(emitter, "Life Cycle Mode", "Self"), (emitter, "Loop Behavior", "Once")]
+    if Counter(found) != Counter(expected):
+        fail("{0} doesn't play once: found {1}, expected {2}".format(system.get_name(), sorted(found), sorted(expected)))
+
+
+def set_up_burst_system(name, rows, effect_type, materials):
+    """Makes or updates one burst system through the library, checks it plays once before saving, and returns it."""
+    path = EFFECTS_FOLDER + "/" + name
+    spec = unreal.VestigeBurstSystemSpec()
+    spec.set_editor_property("effect_type", effect_type)
+    spec.set_editor_property("bounds_extent", unreal.Vector(*BOUNDS_EXTENT_CM))
+    spec.set_editor_property("emitters", [make_emitter_spec(row, materials) for row in rows])
+    changed = BURST_LIBRARY.make_burst_system(path, spec, REBUILD_BURSTS)
+    if changed is None:
+        fail("MakeBurstSystem failed for " + path + "; the reason is in the log under LogVestigeEditor")
+    system = unreal.load_object(None, path + "." + name)
+    if changed:
+        check_plays_once(system, [row.name for row in rows])
+        save(system)
+    else:
+        log(name + " already built from this table")
+    return system
+
+
+def set_up_effects():
+    """Makes the materials, the effect type and the five burst systems; returns the systems by name."""
+    make_directory(EFFECTS_FOLDER)
+    materials = {
+        BIT_MATERIAL: set_up_particle_material(BIT_MATERIAL, translucent=False),
+        DUST_MATERIAL: set_up_particle_material(DUST_MATERIAL, translucent=True),
+    }
+    effect_type = set_up_effect_type()
+    return {name: set_up_burst_system(name, rows, effect_type, materials) for name, rows in BURSTS}
 
 
 def main():
@@ -673,8 +940,9 @@ def main():
         metasound = set_up_graph(name, build, waves, existing.get(name), inputs)
         set_mix(metasound, effects, concurrency, attenuation)
     set_mix(harvest, effects, concurrency, attenuation)
-    for name, tag_name, sound_path in NOTIFIES:
-        set_up_notify(name, tag_name, sound_path)
+    systems = set_up_effects()
+    for name, tag_name, sound_path, system_name in NOTIFIES:
+        set_up_notify(name, tag_name, sound_path, systems[system_name])
     log("done")
 
 
