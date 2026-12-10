@@ -14,6 +14,7 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "Player/VestigePlayerCharacter.h"
+#include "Tests/VestigeTestGame.h"
 #include "UI/VestigeBagSlotButton.h"
 #include "UI/VestigeBagWidget.h"
 
@@ -26,21 +27,7 @@ namespace VestigeBagInputTests
 	/** How long a key gets to close the bag. A bug shows as this running out, so it is short. */
 	const FTimespan KeyTimeout = FTimespan::FromSeconds(3.0);
 
-	UWorld* FindGameWorld()
-	{
-		if (!GEngine)
-		{
-			return nullptr;
-		}
-		for (const FWorldContext& Context : GEngine->GetWorldContexts())
-		{
-			if (Context.WorldType == EWorldType::Game && Context.World())
-			{
-				return Context.World();
-			}
-		}
-		return nullptr;
-	}
+	using VestigeTestGame::FindGameWorld;
 
 	APlayerController* FindController()
 	{

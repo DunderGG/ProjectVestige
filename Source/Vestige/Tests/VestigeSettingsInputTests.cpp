@@ -17,6 +17,7 @@
 #include "InputMappingContext.h"
 #include "Player/VestigeInputConfig.h"
 #include "Player/VestigePlayerCharacter.h"
+#include "Tests/VestigeTestGame.h"
 #include "Tests/VestigeTestSettingsLocal.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeBagWidget.h"
@@ -38,21 +39,7 @@ namespace VestigeSettingsInputTests
 
 	const TCHAR* const MenuContextPath = TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu");
 
-	UWorld* FindGameWorld()
-	{
-		if (!GEngine)
-		{
-			return nullptr;
-		}
-		for (const FWorldContext& Context : GEngine->GetWorldContexts())
-		{
-			if (Context.WorldType == EWorldType::Game && Context.World())
-			{
-				return Context.World();
-			}
-		}
-		return nullptr;
-	}
+	using VestigeTestGame::FindGameWorld;
 
 	AVestigePlayerController* FindController()
 	{
