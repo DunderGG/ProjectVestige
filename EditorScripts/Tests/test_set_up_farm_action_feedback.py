@@ -141,7 +141,7 @@ class BurstTableTests(unittest.TestCase):
         self.assertEqual(self.script.CULL_DISTANCE_CM, 2000.0)
         self.assertEqual(self.script.MAX_INSTANCES, 8)
         self.assertEqual(self.script.LOW_SPAWN_COUNT_SCALE, 0.5)
-        self.assertEqual(self.script.BOUNDS_EXTENT_CM, (150.0, 150.0, 150.0))
+        self.assertEqual(self.script.BOUNDS_EXTENT_CM, (180.0, 180.0, 230.0))
 
 
 class ColourTests(unittest.TestCase):

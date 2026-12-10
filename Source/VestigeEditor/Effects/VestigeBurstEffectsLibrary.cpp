@@ -29,7 +29,10 @@ namespace
 	const FName SpecHashKey(TEXT("VestigeBurstSpec"));
 
 	/** Raised when the library's own mapping from a spec to the stack changes, so the saved assets are rebuilt. */
-	constexpr int32 BuildVersion = 2;
+	constexpr int32 BuildVersion = 3;
+
+	/** AddVelocity's bool input (named so in the stack) that makes the speed follow a distribution along the cone axis. */
+	constexpr const TCHAR* UseVelocityDistributionInput = TEXT("Module.UseVelDistribution");
 
 	/** Logs what an edit context collected. Returns true when it collected errors. */
 	bool LogErrors(const FNiagaraExternalEditContext& Context, const TCHAR* What)
@@ -491,6 +494,9 @@ namespace
 					FVector3f(0.0f, 0.0f, Row.StartHeight));
 			}
 
+			// Off, the module hands each particle a speed from the table's min/max; on (its default) it scales the speed by a
+			// distribution along the cone axis, which left the bursts far slower than the table says.
+			Inputs.SetBool(Emitter, ParticleSpawnScript, AddVelocityModule, {UseVelocityDistributionInput}, false);
 			Inputs.SetVector3(Emitter, ParticleSpawnScript, AddVelocityModule, {TEXT("Cone Axis")}, ConeAxis);
 			Inputs.SetFloat(Emitter, ParticleSpawnScript, AddVelocityModule, {TEXT("Cone Angle")}, Row.ConeDegrees);
 			Inputs.SetFloat(Emitter, ParticleSpawnScript, AddVelocityModule, {TEXT("Velocity Speed"), TEXT("Minimum")}, Row.SpeedMin);

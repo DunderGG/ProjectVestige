@@ -131,8 +131,9 @@ MATERIAL_VERSION = "SetUpFarmActionFeedback materials 2"
 CULL_DISTANCE_CM = 2000.0
 MAX_INSTANCES = 8
 LOW_SPAWN_COUNT_SCALE = 0.5
-# Fixed bounds of every burst around the tile: 150 cm each way and 150 cm up.
-BOUNDS_EXTENT_CM = (150.0, 150.0, 150.0)
+# Fixed bounds of every burst around the tile: 180 cm each way and 230 cm up, the farthest reach the table test estimates
+# for the fastest bit (gravity and drag, no shrinking), so no bit can leave them.
+BOUNDS_EXTENT_CM = (180.0, 180.0, 230.0)
 NOTIFIES = (
     ("GCN_Farm_Till", "GameplayCue.Farm.Till", FARMING_FOLDER + "/" + TILL_METASOUND, "NS_Farm_Till"),
     ("GCN_Farm_Plant", "GameplayCue.Farm.Plant", FARMING_FOLDER + "/" + PLANT_METASOUND, "NS_Farm_Plant"),
@@ -147,21 +148,21 @@ NOTIFIES = (
 BurstRow = namedtuple("BurstRow", "name material count colour alpha cone speed size life gravity drag start")
 BURSTS = (
     ("NS_Farm_Till", (
-        BurstRow("Clods", BIT_MATERIAL, 28, "4A3626", 1.0, 45.0, (220.0, 380.0), (9.0, 15.0), (0.5, 0.7), -980.0, 1.0, 0.0),
+        BurstRow("Clods", BIT_MATERIAL, 28, "4A3626", 1.0, 45.0, (110.0, 380.0), (9.0, 15.0), (0.5, 0.7), -980.0, 1.0, 0.0),
         BurstRow("Dust", DUST_MATERIAL, 6, "E0CFB0", 0.55, 70.0, (40.0, 80.0), (45.0, 70.0), (0.35, 0.5), 0.0, 3.0, 0.0),
     )),
     ("NS_Farm_Plant", (
-        BurstRow("Seeds", BIT_MATERIAL, 30, "FFF0B0", 1.0, 32.0, (250.0, 325.0), (9.0, 13.0), (0.65, 0.75), -700.0, 0.1, 70.0),
+        BurstRow("Seeds", BIT_MATERIAL, 30, "FFF0B0", 1.0, 20.0, (420.0, 670.0), (9.0, 13.0), (0.7, 0.8), -980.0, 0.1, 0.0),
         BurstRow("Dust", DUST_MATERIAL, 4, "E0CFB0", 0.5, 60.0, (20.0, 50.0), (25.0, 40.0), (0.3, 0.45), 0.0, 3.0, 0.0),
     )),
     ("NS_Farm_Water", (
-        BurstRow("Droplets", BIT_MATERIAL, 44, "D8F0FF", 1.0, 32.0, (250.0, 325.0), (11.0, 16.0), (0.65, 0.75), -700.0, 0.1, 70.0),
+        BurstRow("Droplets", BIT_MATERIAL, 44, "D8F0FF", 1.0, 20.0, (420.0, 670.0), (11.0, 16.0), (0.7, 0.8), -980.0, 0.1, 0.0),
     )),
     ("NS_Farm_Harvest", (
-        BurstRow("Leaves", BIT_MATERIAL, 20, "D4E868", 1.0, 32.0, (200.0, 270.0), (13.0, 19.0), (0.65, 0.75), -400.0, 0.3, 50.0),
+        BurstRow("Leaves", BIT_MATERIAL, 20, "D4E868", 1.0, 20.0, (340.0, 560.0), (13.0, 19.0), (0.7, 0.8), -800.0, 0.1, 0.0),
     )),
     ("NS_Farm_ClearWithered", (
-        BurstRow("Straw", BIT_MATERIAL, 22, "C8AC64", 1.0, 32.0, (280.0, 350.0), (12.0, 18.0), (0.65, 0.75), -700.0, 0.1, 50.0),
+        BurstRow("Straw", BIT_MATERIAL, 22, "C8AC64", 1.0, 20.0, (420.0, 670.0), (12.0, 18.0), (0.7, 0.8), -980.0, 0.1, 0.0),
     )),
 )
 REBUILD_BURSTS = os.environ.get("VESTIGE_REBUILD_BURSTS") == "1"

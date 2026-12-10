@@ -31,9 +31,9 @@ namespace VestigeFarmBurstTests
 	constexpr int32 LowEffectsQuality = 0;
 	constexpr int32 EffectsQualityLevels = 4;
 
-	// Each burst's bounds around the tile: 150 cm each way and 150 cm up.
-	const FVector BoundsMin(-150.0, -150.0, 0.0);
-	const FVector BoundsMax(150.0, 150.0, 150.0);
+	// Each burst's bounds around the tile: 180 cm each way and 230 cm up (BOUNDS_EXTENT_CM in SetUpFarmActionFeedback.py).
+	const FVector BoundsMin(-180.0, -180.0, 0.0);
+	const FVector BoundsMax(180.0, 180.0, 230.0);
 
 	struct FBurstCase
 	{

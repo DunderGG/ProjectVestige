@@ -36,7 +36,7 @@ SAVED_EMITTERS = {
     "NS_Farm_Harvest": ("Leaves",),
     "NS_Farm_ClearWithered": ("Straw",),
 }
-BOUNDS_EXTENT = unreal.Vector(150.0, 150.0, 150.0)
+BOUNDS_EXTENT = unreal.Vector(180.0, 180.0, 230.0)
 
 checks = 0
 failures = []
@@ -211,12 +211,42 @@ def test_saved_systems():
         check(bool(stored_hash(system)), name + " should carry its spec hash")
 
 
+def velocity_distribution_inputs(description):
+    """Every AddVelocity module's Module.UseVelDistribution input as (emitter, values), over all emitters."""
+    found = []
+    for emitter in description["emitters"]:
+        for script in emitter["scripts"]:
+            for module in script["modules"]:
+                if module["name"] != "AddVelocity":
+                    continue
+                values = [item["value"] for item in module["inputs"] if item["name"] == "Module.UseVelDistribution"]
+                found.append((emitter["name"], values))
+    return found
+
+
+def test_the_velocity_distribution_is_off():
+    """With the distribution on, each bit gets a random fraction of the table's speed, so the table's speeds and its reach
+    test would mean nothing. A true Niagara bool prints as 'NiagaraBool (Value=-1)', a false one as 'NiagaraBool ()'."""
+    for name in SAVED_SYSTEMS:
+        system = load(EFFECTS_FOLDER + "/" + name)
+        description = describe(system) if system is not None else None
+        if description is None:
+            continue
+        found = velocity_distribution_inputs(description)
+        check(sorted(e for e, _ in found) == emitter_names(description), name + " should have an AddVelocity on every emitter")
+        for emitter, values in found:
+            check(len(values) == 1, "{0}'s {1} should have one Module.UseVelDistribution input".format(name, emitter))
+            check(all("Value=-1" not in value for value in values),
+                  "{0}'s {1} should not use a velocity distribution: {2}".format(name, emitter, values))
+
+
 def main():
     material = load(EFFECTS_FOLDER + "/M_Particle_FarmBit")
     effect_type = test_effect_type()
     if material is not None and effect_type is not None:
         test_system_building(effect_type, material)
     test_saved_systems()
+    test_the_velocity_distribution_is_off()
     unreal.log("editor_burst_effects: {0} checks, {1} failed".format(checks, len(failures)))
     if failures:
         raise RuntimeError("editor_burst_effects: {0} check(s) failed: {1}".format(len(failures), "; ".join(failures)))
