@@ -7,6 +7,7 @@
 #include "CQTest.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/Paths.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeRenderingTests
@@ -26,12 +27,29 @@ namespace VestigeRenderingTests
 			&& GConfig->GetInt(*Section, TEXT("r.VolumetricCloud.Shadow.ViewRaySampleMaxCount"), OutCaps.Shadow, GScalabilityIni);
 	}
 
+	constexpr const TCHAR* ScalabilityLevels[] = {TEXT("0"), TEXT("1"), TEXT("2"), TEXT("3"), TEXT("Cine")};
 
 	/** The console variable's current integer value, or MIN_int32 when the engine has no such variable. */
 	int32 ReadVariable(const TCHAR* Name)
 	{
 		const IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(Name);
 		return Variable ? Variable->GetInt() : MIN_int32;
+	}
+
+	/** An integer the merged scalability config (the engine's, then the project's) sets in a group at a level, or MIN_int32. */
+	int32 ReadScalabilityInt(const FString& Group, const FString& Level, const TCHAR* Key)
+	{
+		int32 Value = MIN_int32;
+		GConfig->GetInt(*(Group + TEXT("@") + Level), Key, Value, GScalabilityIni);
+		return Value;
+	}
+
+	/** A float the merged scalability config sets in a group at a level, or 0 when it sets none. */
+	float ReadScalabilityFloat(const FString& Group, const FString& Level, const TCHAR* Key)
+	{
+		float Value = 0.f;
+		GConfig->GetFloat(*(Group + TEXT("@") + Level), Key, Value, GScalabilityIni);
+		return Value;
 	}
 
 	/** Checks the rendering settings for the target PC (Architecture.md, section 10), as the engine reads them. */
@@ -93,11 +111,70 @@ namespace VestigeRenderingTests
 			ASSERT_THAT(AreEqual(ReadVariable(TEXT("r.Lumen.TraceMeshSDFs")), 0));
 		}
 
+		/** Lumen reflections are an Epic and Cinematic feature; below that the farm has none (no screen-space reflections at High). */
+		TEST_METHOD(LumenReflectionsAreEpicOnly)
+		{
+			for (const TCHAR* Level : {TEXT("0"), TEXT("1"), TEXT("2")})
+			{
+				ASSERT_THAT(AreEqual(ReadScalabilityInt(TEXT("ReflectionQuality"), Level, TEXT("r.Lumen.Reflections.Allow")), 0));
+			}
+			for (const TCHAR* Level : {TEXT("3"), TEXT("Cine")})
+			{
+				ASSERT_THAT(AreEqual(ReadScalabilityInt(TEXT("ReflectionQuality"), Level, TEXT("r.Lumen.Reflections.Allow")), 1));
+			}
+			ASSERT_THAT(AreEqual(ReadScalabilityInt(TEXT("ReflectionQuality"), TEXT("2"), TEXT("r.SSR.Quality")), 0));
+		}
+
+		/** The engine's Low has no shadows: the sun would light the farmhouse floor through its roof. */
+		TEST_METHOD(LowKeepsShadows)
+		{
+			ASSERT_THAT(IsTrue(ReadScalabilityInt(TEXT("ShadowQuality"), TEXT("0"), TEXT("r.ShadowQuality")) > 0));
+			ASSERT_THAT(AreEqual(ReadVariable(TEXT("r.Shadow.Virtual.Enable")), 1));
+		}
+
+		/** Low occludes the sky light with distance field AO, or the room reads lit through the roof. */
+		TEST_METHOD(LowOccludesTheSkyLight)
+		{
+			ASSERT_THAT(AreEqual(ReadScalabilityInt(TEXT("GlobalIlluminationQuality"), TEXT("0"), TEXT("r.DistanceFieldAO")), 1));
+			ASSERT_THAT(IsTrue(ReadScalabilityInt(TEXT("GlobalIlluminationQuality"), TEXT("0"), TEXT("r.AOQuality")) >= 1));
+			ASSERT_THAT(IsTrue(ReadScalabilityFloat(TEXT("GlobalIlluminationQuality"), TEXT("0"), TEXT("r.SkylightIntensityMultiplier")) >= 1.f));
+		}
+
 		/** The fog takes its colour from the sky atmosphere, so the atmosphere must be allowed to colour it. */
 		TEST_METHOD(TheSkyColoursTheFog)
 		{
 			ASSERT_THAT(AreEqual(ReadVariable(TEXT("r.SupportSkyAtmosphere")), 1));
 			ASSERT_THAT(AreEqual(ReadVariable(TEXT("r.SupportSkyAtmosphereAffectsHeightFog")), 1));
+		}
+
+		/**
+		 * A scalability level that doesn't set a key keeps the value the last switch left, so every key the project sets at one level
+		 * must be set at all five (the same reason as the cloud caps).
+		 */
+		TEST_METHOD(EveryScalabilityOverrideIsSetAtEveryLevel)
+		{
+			FConfigFile Project;
+			Project.Read(FPaths::ProjectConfigDir() / TEXT("DefaultScalability.ini"));
+			int32 KeysChecked = 0;
+			for (const TPair<FString, FConfigSection>& Section : AsConst(Project))
+			{
+				FString Group;
+				FString Level;
+				if (!Section.Key.Split(TEXT("@"), &Group, &Level))
+				{
+					continue;
+				}
+				for (const TPair<FName, FConfigValue>& Entry : Section.Value)
+				{
+					for (const TCHAR* Every : ScalabilityLevels)
+					{
+						FString Value;
+						ASSERT_THAT(IsTrue(GConfig->GetString(*(Group + TEXT("@") + Every), *Entry.Key.ToString(), Value, GScalabilityIni)));
+					}
+					++KeysChecked;
+				}
+			}
+			ASSERT_THAT(IsTrue(KeysChecked > 0));
 		}
 	};
 }
