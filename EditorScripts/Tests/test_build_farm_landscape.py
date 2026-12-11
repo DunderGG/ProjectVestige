@@ -184,6 +184,32 @@ class BuildFarmLandscapeTests(unittest.TestCase):
         weights["Rubble"] = b"\x01" + weights["Rubble"][1:]
         self.assertNotEqual(digest, build.plan_hash(self.plan._replace(weights=weights), "/Game/M", []))
 
+    def test_the_hash_inputs_include_the_materials_grass_outputs(self):
+        class Output:
+            def __init__(self, grasses):
+                self.grasses = grasses
+
+            def get_editor_property(self, name):
+                return self.grasses
+
+        class Grass:
+            def __init__(self, name, path):
+                self.values = {"name": name, "grass_type": types.SimpleNamespace(get_path_name=lambda: path)}
+
+            def get_editor_property(self, name):
+                return self.values[name]
+
+        class Material:
+            def get_base_material(self):
+                return self
+
+        output_class = type("MaterialExpressionLandscapeGrassOutput", (Output,), {})
+        stand_in = sys.modules["unreal"]
+        stand_in.MaterialExpressionLandscapeGrassOutput = output_class
+        stand_in.MaterialEditingLibrary = types.SimpleNamespace(get_material_expressions=lambda base: [
+            object(), output_class([Grass("Zed", "/Game/Z"), Grass("DeadGrass", "/Game/LGT_DeadGrass")])])
+        self.assertEqual(self.build.grass_outputs(Material()), [("DeadGrass", "/Game/LGT_DeadGrass"), ("Zed", "/Game/Z")])
+
     def test_no_landscape_means_none_and_one_owned_is_found(self):
         owned = FakeProxy(["Other", self.build.LANDSCAPE_TAG, self.build.INPUT_TAG_PREFIX + "abc"])
         self.assertIsNone(self.build.owned_landscape([object()]))

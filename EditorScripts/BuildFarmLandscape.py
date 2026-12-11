@@ -346,8 +346,16 @@ def service_props(actors):
 
 
 def grass_outputs(material):
-    """The (grass name, grass type path) pairs the material's grass outputs name. None until the dead grass is added."""
-    return []
+    """The (grass name, grass type path) pairs, sorted, that the material's grass output nodes name. The hash covers them
+    because each Landscape component stores its grass types when the map is saved, and the packaged game uses only those."""
+    base = material.get_base_material()
+    found = []
+    for expression in unreal.MaterialEditingLibrary.get_material_expressions(base):
+        if isinstance(expression, unreal.MaterialExpressionLandscapeGrassOutput):
+            for grass in expression.get_editor_property("grass_types"):
+                grass_type = grass.get_editor_property("grass_type")
+                found.append((str(grass.get_editor_property("name")), grass_type.get_path_name() if grass_type else ""))
+    return sorted(found)
 
 
 def owned_landscape(actors):
@@ -430,7 +438,9 @@ def build():
     if material is None:
         fail("Can't load {0}; run SetUpGroundMaterial.py first".format(MATERIAL_PATH))
     plan = plan_landscape(facts, service_props(all_actors))
-    digest = plan_hash(plan, material.get_path_name(), grass_outputs(material))
+    outputs = grass_outputs(material)
+    log("grass outputs: {0}".format(outputs))
+    digest = plan_hash(plan, material.get_path_name(), outputs)
     input_tag = INPUT_TAG_PREFIX + digest
     log("planned {0} by {1} vertices in {2:.1f} s, hash {3}, corner {4}".format(
         VERTICES, VERTICES, time.time() - started, digest, tuple(round(value, 1) for value in plan.corner)))

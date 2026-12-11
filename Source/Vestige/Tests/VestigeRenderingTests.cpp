@@ -90,6 +90,12 @@ namespace VestigeRenderingTests
 			}
 		}
 
+		/** The dead grass's maps are made by the game as the ground comes into range, not read from the map's last editor save (Systems/30-Landscape.md). */
+		TEST_METHOD(GrassMapsAreGeneratedAtRuntime)
+		{
+			ASSERT_THAT(AreEqual(ReadVariable(TEXT("grass.GrassMap.UseRuntimeGeneration")), 1));
+		}
+
 		TEST_METHOD(MotionBlurIsOffByDefault)
 		{
 			ASSERT_THAT(AreEqual(ReadVariable(TEXT("r.DefaultFeature.MotionBlur")), 0));

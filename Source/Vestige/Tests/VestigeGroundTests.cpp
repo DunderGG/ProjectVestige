@@ -4,11 +4,15 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "CQTest.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Farming/FarmGrid.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "LandscapeGrassType.h"
 #include "LandscapeProxy.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Tests/VestigeTestGame.h"
@@ -43,6 +47,46 @@ namespace VestigeGroundTests
 	{
 		const double Wanted = CornerCoordinate + Index * SampleStepRolls;
 		return FMath::Clamp(Wanted, CornerCoordinate + EdgeInset, CornerCoordinate + LandscapeSide - EdgeInset);
+	}
+
+	/** The foliage quality sg.FoliageQuality holds at High: the level the grass budget is measured at. */
+	constexpr int32 HighFoliageQuality = 2;
+
+	/** How long the Landscape gets to make its first grass once it is looking at it. */
+	const FTimespan GrassTimeout = FTimespan::FromSeconds(60.0);
+
+	constexpr int32 GrassAtLeast = 100;
+
+	const TCHAR* const DeadGrassTypePath = TEXT("/Game/Vestige/Environment/Ground/LGT_DeadGrass.LGT_DeadGrass");
+
+	/** The grass components the Landscape holds: instanced mesh components attached to its root. */
+	TArray<const UHierarchicalInstancedStaticMeshComponent*> GrassOf(const ALandscapeProxy& Landscape)
+	{
+		TArray<const UHierarchicalInstancedStaticMeshComponent*> Grass;
+		const USceneComponent* Root = Landscape.GetRootComponent();
+		if (!Root)
+		{
+			return Grass;
+		}
+		for (const USceneComponent* Child : Root->GetAttachChildren())
+		{
+			if (const UHierarchicalInstancedStaticMeshComponent* Instanced = Cast<UHierarchicalInstancedStaticMeshComponent>(Child))
+			{
+				Grass.Add(Instanced);
+			}
+		}
+		return Grass;
+	}
+
+	/** The number of grass instances the Landscape's grass components hold (built into their clusters, which GetInstanceCount doesn't count). */
+	int32 CountGrass(const ALandscapeProxy& Landscape)
+	{
+		int32 Count = 0;
+		for (const UHierarchicalInstancedStaticMeshComponent* Component : GrassOf(Landscape))
+		{
+			Count += Component->NumBuiltRenderInstances;
+		}
+		return Count;
 	}
 
 	/** What the tests read from the running world: the Landscape, the grid, and traces that see only the Landscape. */
@@ -196,6 +240,63 @@ namespace VestigeGroundTests
 					// A flat plane would pass everything above: somewhere the land must roll.
 					ASSERT_THAT(IsTrue(Highest - Lowest >= RollsAtLeast));
 				});
+		}
+
+		/** The foliage quality to put back after the grass test. */
+		int32 PreviousFoliageQuality = INDEX_NONE;
+
+		AFTER_EACH()
+		{
+			IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.FoliageQuality"));
+			if (Quality && PreviousFoliageQuality != INDEX_NONE)
+			{
+				Quality->Set(PreviousFoliageQuality, ECVF_SetByConsole);
+				PreviousFoliageQuality = INDEX_NONE;
+			}
+		}
+
+		/**
+		 * At High foliage quality the dead grass grows around the start within a few seconds, from the dead grass meshes and nothing else.
+		 * Where it doesn't grow (the field, the farmhouse, the paths) is the script's weights, checked by its own tests: the grass keeps
+		 * no CPU copy of its instances for a test to read.
+		 */
+		TEST_METHOD(DeadGrassGrowsAroundTheStartAtHighFoliageQuality)
+		{
+			WaitForTheGround();
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						IConsoleVariable* Quality = IConsoleManager::Get().FindConsoleVariable(TEXT("sg.FoliageQuality"));
+						ASSERT_THAT(IsNotNull(Quality));
+						PreviousFoliageQuality = Quality->GetInt();
+						Quality->Set(HighFoliageQuality, ECVF_SetByConsole);
+					})
+				.Until(
+					TEXT("the Landscape has grown its grass"),
+					[]()
+					{
+						FGroundFacts Facts;
+						return Facts.Load() && CountGrass(*Facts.Landscape) >= GrassAtLeast;
+					},
+					GrassTimeout)
+				.Then(
+					[this]()
+					{
+						FGroundFacts Facts;
+						ASSERT_THAT(IsTrue(Facts.Load()));
+						const ULandscapeGrassType* DeadGrass = LoadObject<ULandscapeGrassType>(nullptr, DeadGrassTypePath);
+						ASSERT_THAT(IsNotNull(DeadGrass));
+						TSet<const UStaticMesh*> Meshes;
+						for (const FGrassVariety& Variety : DeadGrass->GrassVarieties)
+						{
+							Meshes.Add(Variety.GrassMesh);
+						}
+						for (const UHierarchicalInstancedStaticMeshComponent* Component : GrassOf(*Facts.Landscape))
+						{
+							ASSERT_THAT(IsTrue(Meshes.Contains(Component->GetStaticMesh()), *Component->GetName()));
+						}
+					});
 		}
 	};
 }

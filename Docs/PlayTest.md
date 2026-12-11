@@ -35,10 +35,11 @@ For the milestone 2 play-test. Commit "Add BP_LevelLook and set up the farm's su
 
 ### The farm's ground is a Landscape, 2026-12-11
 
-For the milestone 2 play-test. Commit "Add the farm's Landscape in place of the blockout floor". The grey blockout floor is replaced by a Landscape (a heightfield with four paint layers: dust, dead grass, path dirt, rubble), flat over the whole full farm and rolling gently out to 200 m. The flatness, the heights, the collision, the layer names and the Nanite build are automated (`Vestige.Level.*` and `Vestige.Ground.*`); the dead grass that grows on it comes in the next commit and is not in these checks.
+For the milestone 2 play-test. Commits "Add the farm's Landscape in place of the blockout floor" and "Scatter dead grass over the Landscape". The grey blockout floor is replaced by a Landscape (a heightfield with four paint layers: dust, dead grass, path dirt, rubble), flat over the whole full farm and rolling gently out to 200 m. The flatness, the heights, the collision, the layer names and the Nanite build, the dead grass's settings and budget, the grass types stored in the map and the grass growing at High are automated (`Vestige.Level.*`, `Vestige.Rendering.*` and `Vestige.Ground.*`). Dead grass (two small tuft meshes, thinning out to 40 m) grows on the dead-grass layer, never on the field, the yard or around the farmhouse.
 
 - [ ] **The ground's look** (why a person: first look at the finished ground, a judgment of colour and style): in Play in Editor at High, then Low, look around the farm at `SkipToTime 1200` and at `SkipToTime 1800`. Dust, paths and rubble should read as a worn wasteland around a kept yard; the field should stand out from its surroundings; and the colour variation should show no visible tiling or repeated pattern, near or far.
 - [ ] **The land beyond the farm** (why a person: whether it reads as natural land, a look judgment): walk to the farm's edge and look out past the boundary. The gentle rolls should look natural, and the flat farm should read as land waiting to be reclaimed rather than a table top.
+- [ ] **The dead grass while walking** (why a person: how it reads and moves past you, a look judgment): walk from the farmhouse out across the land in daylight, at High and at Low. It should read as dead grass, not as withered crops, and as it thins out there should be no visible line or popping where it ends, about 40 m away.
 
 ### Editor chores
 

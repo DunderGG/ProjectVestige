@@ -36,9 +36,15 @@
 #include "Farming/FarmWell.h"
 #include "Farming/VestigeBed.h"
 #include "GameFramework/PlayerStart.h"
+#include "Engine/StaticMesh.h"
+#include "LandscapeComponent.h"
+#include "LandscapeGrassType.h"
+#include "LandscapeLayerInfoObject.h"
 #include "LandscapeProxy.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialExpressionLandscapeGrassOutput.h"
 #include "Materials/MaterialExpressionLandscapeLayerBlend.h"
+#include "Materials/MaterialExpressionLandscapeLayerSample.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Time/VestigeSkyLighting.h"
@@ -141,6 +147,27 @@ namespace VestigeLevelTests
 	// The full farm in the blockout's frame (Docs/Levels/HomeFarm/README.md): X -40 to 60 m, Y -32 to 48 m from the grid's location.
 	const FVector2D FullFarmX(-4000.0, 6000.0);
 	const FVector2D FullFarmY(-3200.0, 4800.0);
+
+	// The dead grass (Docs/Systems/30-Landscape.md, "Grass"): its asset and the budget its varieties stay within.
+	const TCHAR* const DeadGrassTypePath = TEXT("/Game/Vestige/Environment/Ground/LGT_DeadGrass.LGT_DeadGrass");
+	const FName DeadGrassLayer(TEXT("DeadGrass"));
+	constexpr float GrassDensityBudget = 150.f; // Instances per 10 m by 10 m, all varieties together.
+	constexpr int32 GrassEndCullBudget = 4000; // The grass ends 40 m from the camera.
+
+	/** Whether every per-quality override of a property is its own default, so the quality level changes nothing. */
+	template <typename T> bool HasNoQualityOverrides(const T& Property)
+	{
+		for (const auto& Override : Property.PerQuality)
+		{
+			if (Override.Value != Property.Default)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	const TCHAR* const DeadGrassLayerInfoPath = TEXT("/Game/Vestige/Environment/Ground/LI_DeadGrass.LI_DeadGrass");
 
 	const TCHAR* const RetiredFloorTag = TEXT("HomeFarm.Floor"); // The blockout's grey floor, which the Landscape replaced.
 	const TCHAR* const LandscapeTag = TEXT("HomeFarm.Landscape");
@@ -1288,6 +1315,191 @@ namespace VestigeLevelTests
 			}
 			ASSERT_THAT(IsTrue(Blends >= 1));
 #endif
+		}
+
+		/** The ground's one grass output grows the dead grass type from the DeadGrass paint layer's weight. */
+		TEST_METHOD(TheGroundMaterialGrowsDeadGrassFromItsDeadGrassLayer)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const ALandscapeProxy* Landscape = FindPlaced<ALandscapeProxy>(*Farm.Level);
+			ASSERT_THAT(IsNotNull(Landscape));
+			const UMaterialInterface* Material = Landscape->GetLandscapeMaterial();
+			ASSERT_THAT(IsNotNull(Material));
+			const UMaterial* BaseMaterial = Material->GetMaterial();
+			ASSERT_THAT(IsNotNull(BaseMaterial));
+			const ULandscapeGrassType* DeadGrass = LoadObject<ULandscapeGrassType>(nullptr, DeadGrassTypePath);
+			ASSERT_THAT(IsNotNull(DeadGrass));
+#if WITH_EDITORONLY_DATA
+			int32 Outputs = 0;
+			for (const UMaterialExpression* Expression : BaseMaterial->GetExpressions())
+			{
+				const UMaterialExpressionLandscapeGrassOutput* Output = Cast<UMaterialExpressionLandscapeGrassOutput>(Expression);
+				if (!Output)
+				{
+					continue;
+				}
+				++Outputs;
+				ASSERT_THAT(AreEqual(Output->GrassTypes.Num(), 1));
+				ASSERT_THAT(IsTrue(Output->GrassTypes[0].Name == DeadGrassLayer));
+				ASSERT_THAT(IsTrue(Output->GrassTypes[0].GrassType == DeadGrass));
+				const UMaterialExpressionLandscapeLayerSample* Layer =
+					Cast<UMaterialExpressionLandscapeLayerSample>(Output->GrassTypes[0].Input.Expression);
+				ASSERT_THAT(IsNotNull(Layer));
+				ASSERT_THAT(IsTrue(Layer->ParameterName == DeadGrassLayer));
+			}
+			ASSERT_THAT(AreEqual(Outputs, 1));
+#endif
+		}
+
+		/**
+		 * The map stores the grass types on each Landscape component, since a package takes them from the map, not from the material: a
+		 * Landscape made before the material had its grass output would grow no grass in the game.
+		 */
+		TEST_METHOD(EveryLandscapeComponentStoresTheDeadGrass)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const ALandscapeProxy* Landscape = FindPlaced<ALandscapeProxy>(*Farm.Level);
+			ASSERT_THAT(IsNotNull(Landscape));
+			const ULandscapeGrassType* DeadGrass = LoadObject<ULandscapeGrassType>(nullptr, DeadGrassTypePath);
+			ASSERT_THAT(IsNotNull(DeadGrass));
+			ASSERT_THAT(AreEqual(Landscape->LandscapeComponents.Num(), LandscapeComponentCount));
+			for (const ULandscapeComponent* Component : Landscape->LandscapeComponents)
+			{
+				ASSERT_THAT(IsNotNull(Component));
+				const TMap<FName, TObjectPtr<ULandscapeGrassType>>& Stored = Component->GetNamedGrassTypes();
+				ASSERT_THAT(AreEqual(Stored.Num(), 1, *Component->GetName()));
+				const TObjectPtr<ULandscapeGrassType>* Found = Stored.Find(DeadGrassLayer);
+				ASSERT_THAT(IsTrue(Found && *Found == DeadGrass, *Component->GetName()));
+			}
+		}
+
+#if WITH_EDITOR
+		/**
+		 * The DeadGrass weights stored in the map are zero on the field and its apron, inside the farmhouse, along the door and yard
+		 * routes, on the yard's pad and in the spring's pool, and just outside each (the script keeps a margin, since the grass follows the
+		 * weights between vertices), and not zero in open land, so a transposed or misplaced weightmap can't put grass on the farm.
+		 */
+		TEST_METHOD(TheStoredWeightsKeepTheDeadGrassOffTheFarmsOwnGround)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			ALandscapeProxy* Landscape = FindPlaced<ALandscapeProxy>(*Farm.Level);
+			ASSERT_THAT(IsNotNull(Landscape));
+			ASSERT_THAT(IsNotNull(Landscape->GetRootComponent()));
+			ULandscapeLayerInfoObject* DeadGrass = LoadObject<ULandscapeLayerInfoObject>(nullptr, DeadGrassLayerInfoPath);
+			ASSERT_THAT(IsNotNull(DeadGrass));
+			// A loaded map's components have no world transforms until they are updated, and the weight lookup reads them.
+			Landscape->GetRootComponent()->UpdateComponentToWorld();
+			for (ULandscapeComponent* Component : Landscape->LandscapeComponents)
+			{
+				ASSERT_THAT(IsNotNull(Component));
+				Component->UpdateComponentToWorld();
+			}
+
+			const FVector Origin = Farm.Grid->GetActorLocation();
+			auto WeightAt = [&](const FVector2D& Point)
+			{
+				const FVector Spot(Point.X, Point.Y, Origin.Z);
+				float Weight = 0.f;
+				for (ULandscapeComponent* Component : Landscape->LandscapeComponents)
+				{
+					Weight = FMath::Max(Weight, Component->EditorGetPaintLayerWeightAtLocation(Spot, DeadGrass));
+				}
+				return Weight;
+			};
+			auto Metres = [&](double X, double Y)
+			{
+				return FVector2D(Origin.X + X * 100.0, Origin.Y + Y * 100.0);
+			};
+			auto Here = [](const AActor& Actor)
+			{
+				return FVector2D(Actor.GetActorLocation());
+			};
+
+			// The sheet's zones in metres from the grid (Docs/Levels/HomeFarm/README.md): each point is inside a zone, or 0.5 m outside it.
+			TArray<FVector2D> Points = {
+				Metres(0.5, 0.5), Metres(7.5, 7.5), Metres(4.0, 4.0), Metres(0.5, 7.5), Metres(7.5, 0.5), // The field.
+				Metres(-2.0, 4.0), Metres(10.0, 4.0), Metres(4.0, -2.0), Metres(4.0, 10.0), // 0.5 m outside its apron.
+				Metres(-12.5, 4.0), Metres(-17.0, -0.5), Metres(-8.0, 8.5), // The farmhouse.
+				Metres(-18.0, 4.0), Metres(-12.5, 9.5), Metres(-12.5, -1.5), // 0.5 m outside its walls.
+				Metres(-4.5, 4.0), Metres(-4.5, 5.5), // The door route and 0.5 m outside it.
+				Metres(10.0, -3.0), Metres(12.0, -2.0), Metres(8.0, -3.0), Metres(14.0, -3.0), // The spring's pool and 0.5 m outside it.
+			};
+			// The yard: its pad follows the well and the service props, which face west.
+			const FVector2D Well = Here(*Farm.Well);
+			Points.Add(Well);
+			Points.Add(Well - FVector2D(100.0, 0.0)); // The pad before the props.
+			Points.Add(Here(*Farm.Bin));
+			Points.Add(Here(*Farm.Bin) - FVector2D(100.0, 0.0));
+			for (const AFarmShopDispenser* Dispenser : Farm.Dispensers)
+			{
+				Points.Add(Here(*Dispenser));
+				Points.Add(Here(*Dispenser) - FVector2D(100.0, 0.0));
+			}
+			for (const FVector2D& Point : Points)
+			{
+				ASSERT_THAT(IsTrue(WeightAt(Point) == 0.f, *Point.ToString()));
+			}
+
+			// Open land, beyond the walkable area, holds grass: a lookup that reads nothing at all can't pass.
+			float MostGrass = 0.f;
+			for (double X = 40.0; X <= 58.0; X += 1.0)
+			{
+				for (double Y = 30.0; Y <= 46.0; Y += 1.0)
+				{
+					MostGrass = FMath::Max(MostGrass, WeightAt(Metres(X, Y)));
+				}
+			}
+			ASSERT_THAT(IsTrue(MostGrass > 0.f));
+		}
+#endif
+
+		/** Docs/Systems/30-Landscape.md, "Grass": the dead grass stays within its budget at every quality level, and its meshes are Nanite-ready. */
+		TEST_METHOD(TheDeadGrassStaysWithinItsBudget)
+		{
+			const ULandscapeGrassType* DeadGrass = LoadObject<ULandscapeGrassType>(nullptr, DeadGrassTypePath);
+			ASSERT_THAT(IsNotNull(DeadGrass));
+			ASSERT_THAT(IsTrue(DeadGrass->bEnableDensityScaling));
+			ASSERT_THAT(IsFalse(DeadGrass->GrassVarieties.IsEmpty()));
+
+			float Density = 0.f;
+			for (const FGrassVariety& Variety : DeadGrass->GrassVarieties)
+			{
+				Density += Variety.GrassDensity.Default;
+				// The per-quality fields hold what the plain ones do, so the budget holds at Low and at Epic too.
+				ASSERT_THAT(IsTrue(Variety.GrassDensityQuality.Default == Variety.GrassDensity.Default));
+				ASSERT_THAT(IsTrue(HasNoQualityOverrides(Variety.GrassDensityQuality)));
+				ASSERT_THAT(IsTrue(Variety.EndCullDistance.Default <= GrassEndCullBudget));
+				ASSERT_THAT(IsTrue(Variety.EndCullDistanceQuality.Default == Variety.EndCullDistance.Default));
+				ASSERT_THAT(IsTrue(HasNoQualityOverrides(Variety.EndCullDistanceQuality)));
+				ASSERT_THAT(IsTrue(Variety.StartCullDistanceQuality.Default == Variety.StartCullDistance.Default));
+				ASSERT_THAT(IsTrue(HasNoQualityOverrides(Variety.StartCullDistanceQuality)));
+				ASSERT_THAT(IsFalse(Variety.bCastDynamicShadow));
+				ASSERT_THAT(IsFalse(Variety.bCastContactShadow));
+				ASSERT_THAT(IsFalse(Variety.bAffectDistanceFieldLighting));
+
+				const UStaticMesh* Mesh = Variety.GrassMesh;
+				ASSERT_THAT(IsNotNull(Mesh));
+#if WITH_EDITOR
+				ASSERT_THAT(IsTrue(Mesh->IsNaniteEnabled()));
+#endif
+				ASSERT_THAT(IsFalse(Mesh->GetStaticMaterials().IsEmpty()));
+				for (const FStaticMaterial& Slot : Mesh->GetStaticMaterials())
+				{
+					const UMaterialInterface* Material = Slot.MaterialInterface;
+					ASSERT_THAT(IsNotNull(Material));
+					const UMaterial* BaseMaterial = Material->GetMaterial();
+					ASSERT_THAT(IsNotNull(BaseMaterial));
+					ASSERT_THAT(IsTrue(Material->GetBlendMode() == BLEND_Opaque));
+					ASSERT_THAT(IsFalse(BaseMaterial->IsPropertyConnected(MP_WorldPositionOffset)));
+					// The saved usage flags: the editor sets them on first use, and a package drawing the grass without them draws nothing.
+					ASSERT_THAT(IsTrue(Material->GetUsageByFlag(MATUSAGE_Nanite)));
+					ASSERT_THAT(IsTrue(Material->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes)));
+				}
+			}
+			ASSERT_THAT(IsTrue(Density <= GrassDensityBudget));
 		}
 	};
 }

@@ -23,7 +23,8 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
    amount. Tune the look here (the constants below) and run the script again.
 
 It changes and saves those assets and nothing else. The graph is rebuilt only when GRAPH_VERSION changes; the instance's
-values are set on every run. The dead grass's output node (LandscapeGrassOutput) isn't here: it comes with the grass type.
+values are set on every run. The graph also holds the dead grass's output (LandscapeLayerSample DeadGrass -> LandscapeGrassOutput
+with LGT_DeadGrass), so run EditorScripts/SetUpDeadGrass.py first.
 Every line it prints starts with "SetUpGroundMaterial:", and it ends with the facts of what it made.
 """
 
@@ -43,7 +44,7 @@ TEXTURE_FILE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__f
                                              TEXTURE_NAME + ".png"))
 
 # Bump when the graph's shape or a parameter's default changes, so a rerun rebuilds it.
-GRAPH_VERSION = 4
+GRAPH_VERSION = 5
 VERSION_COMMENT = ("1. The surface's world position, in centimetres. "
                    "Built by EditorScripts/SetUpGroundMaterial.py, graph version %d." % GRAPH_VERSION)
 
@@ -53,6 +54,8 @@ NOISE_SCALES_CM = (700.0, 3100.0)  # one repeat of T_GroundNoise, near and far
 NOISE_CONTRAST = 4.4
 PARAMETER_GROUP = "Ground"
 NOISE_PARAMETER = "GroundNoise"
+GRASS_TYPE_NAME = "LGT_DeadGrass"
+GRASS_NAME = "DeadGrass"
 
 # The layers in the order of the Landscape's layer infos. Colours are sRGB hex: a washed-out wasteland (GameDesign.md,
 # section 12), paler and greyer than tilled soil, and clear of the cues (the water's azure, contamination's D63A9C, the
@@ -236,6 +239,20 @@ def build_graph(material, texture):
                       r=SPECULAR)
     LIB.connect_material_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
 
+    # 7. The dead grass: the DeadGrass layer's weight drives LGT_DeadGrass (made by EditorScripts/SetUpDeadGrass.py).
+    grass_type = ASSETS.load_asset(FOLDER + "/" + GRASS_TYPE_NAME) if ASSETS.does_asset_exist(
+        FOLDER + "/" + GRASS_TYPE_NAME) else None
+    if grass_type is None:
+        fail("Can't load " + GRASS_TYPE_NAME + ": run EditorScripts/SetUpDeadGrass.py first")
+    weight = g.node(unreal.MaterialExpressionLandscapeLayerSample, 500, 2000,
+                    "7. Grass: the DeadGrass layer's weight feeds the grass output", parameter_name="DeadGrass")
+    grass_output = g.node(unreal.MaterialExpressionLandscapeGrassOutput, 800, 2000)
+    grass_input = unreal.GrassInput()
+    grass_input.set_editor_property("name", GRASS_NAME)
+    grass_input.set_editor_property("grass_type", grass_type)
+    grass_output.set_editor_property("grass_types", [grass_input])
+    g.connect(weight, grass_output, GRASS_NAME)
+
 
 def set_up_material(texture):
     path = FOLDER + "/" + MATERIAL_NAME
@@ -301,6 +318,9 @@ def report(texture, material, instance):
         log("fact %s layer blend layers = %s" % (MATERIAL_NAME, [
             "%s/%s" % (str(layer.get_editor_property("layer_name")), layer.get_editor_property("blend_type"))
             for layer in blend.get_editor_property("layers")]))
+    for output in [e for e in expressions if isinstance(e, unreal.MaterialExpressionLandscapeGrassOutput)]:
+        log("fact %s grass outputs = %s" % (MATERIAL_NAME, [(str(i.get_editor_property("name")), i.get_editor_property("grass_type").get_path_name())
+                                                          for i in output.get_editor_property("grass_types")]))
     custom = [e for e in expressions if isinstance(e, unreal.MaterialExpressionCustom)]
     log("fact %s nodes = %d, Custom nodes = %d, layer blends = %d, texture samples = %d" % (
         MATERIAL_NAME, len(expressions), len(custom), len(blends),
