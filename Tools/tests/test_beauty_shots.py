@@ -22,12 +22,26 @@ class ShotListTests(unittest.TestCase):
         shots = shot_list.load_shots(SHOT_LIST)
         self.assertEqual(6, len(shots))
 
+    def test_the_look_check_lists_are_valid(self):
+        for name in ("look_check.json", "look_check_low.json"):
+            shots = shot_list.load_shots(SHOT_LIST.with_name(name))
+            self.assertEqual(10, len(shots), name)
+            self.assertEqual(1, sum(1 for each in shots if each["console"]), name)
+
     def test_optional_fields_get_defaults(self):
         checked = shot_list.check_shot(shot())
         self.assertIsNone(checked["spoiler"])
         self.assertIsNone(checked["skip_to_time"])
         self.assertFalse(checked["crop_showcase"])
         self.assertEqual(shot_list.DEFAULT_SETTLE_SECONDS, checked["settle_seconds"])
+
+    def test_console_commands_default_to_none_and_are_checked(self):
+        self.assertEqual([], shot_list.check_shot(shot())["console"])
+        self.assertEqual(["scalability 0", "ShowFlag.VisualizeHDR 1"],
+                         shot_list.check_shot(shot(console=[" scalability 0 ", "ShowFlag.VisualizeHDR 1"]))["console"])
+        for bad in ("scalability 0", [""], ["a\nb"], [1], None):
+            with self.assertRaises(shot_list.ShotListError, msg=str(bad)):
+                shot_list.check_shot(shot(console=bad))
 
     def test_bad_slug_is_refused(self):
         for slug in ("Farm Morning", "farm_morning", "", "-x", None):

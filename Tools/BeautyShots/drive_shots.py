@@ -4,7 +4,7 @@
 """The step driver the off-screen game runs for Tools/Take-BeautyShots.ps1.
 
 Runs inside the game's Python (`-ExecCmds="py <this file>"`). A tick callback walks the shot list one step
-at a time: set the day and the time, optionally fill the field with the crop showcase, move the farmer to
+at a time: run the shot's own console commands (a shot may set scalability, an overlay or a value), set the day and the time, optionally fill the field with the crop showcase, move the farmer to
 the shot's spot, turn the view, wait for the light to settle, take `HighResShot 1` (1920x1080, no HUD),
 then quit after the last shot. The farmer's own camera is the shot's camera (its spring arm stays on, so a
 spot is where the farmer stands, with the camera 4 m behind). Every step logs a line that starts with
@@ -69,6 +69,8 @@ def setup():
 
 
 def prepare(shot):
+    for command in shot["console"]:
+        console(command)
     if shot["set_day"] is not None:
         console("SetDay %d" % shot["set_day"])
     if shot["skip_to_time"] is not None:

@@ -1,0 +1,123 @@
+{
+	"comment": "The lighting look check (Docs/Systems/29-Lighting.md): five times of day, outside from the Player Start and inside the farmhouse, at High (scalability 2). Run with .\\Tools\\Take-BeautyShots.ps1 -ShotList <this file>, never -Inbox. The farmer stays visible. The captions are only labels.",
+	"shots": [
+		{
+			"slug": "morning-outside",
+			"caption": "Look check: the farm from the Player Start at 0800.",
+			"location": [
+				-3,
+				11
+			],
+			"pitch": -12,
+			"yaw": -90,
+			"skip_to_time": "0800",
+			"settle_seconds": 8,
+			"console": [
+				"scalability 2"
+			]
+		},
+		{
+			"slug": "morning-inside",
+			"caption": "Look check: inside the farmhouse at 0800.",
+			"location": [
+				-12.5,
+				4
+			],
+			"pitch": -10,
+			"yaw": 180,
+			"settle_seconds": 8
+		},
+		{
+			"slug": "noon-outside",
+			"caption": "Look check: the farm from the Player Start at 1200.",
+			"location": [
+				-3,
+				11
+			],
+			"pitch": -12,
+			"yaw": -90,
+			"skip_to_time": "1200",
+			"settle_seconds": 10
+		},
+		{
+			"slug": "noon-inside",
+			"caption": "Look check: inside the farmhouse at 1200.",
+			"location": [
+				-12.5,
+				4
+			],
+			"pitch": -10,
+			"yaw": 180,
+			"settle_seconds": 8
+		},
+		{
+			"slug": "evening-outside",
+			"caption": "Look check: the farm from the Player Start at 1900.",
+			"location": [
+				-3,
+				11
+			],
+			"pitch": -12,
+			"yaw": -90,
+			"skip_to_time": "1900",
+			"settle_seconds": 10
+		},
+		{
+			"slug": "evening-inside",
+			"caption": "Look check: inside the farmhouse at 1900.",
+			"location": [
+				-12.5,
+				4
+			],
+			"pitch": -10,
+			"yaw": 180,
+			"settle_seconds": 8
+		},
+		{
+			"slug": "night-outside",
+			"caption": "Look check: the farm from the Player Start at 2200.",
+			"location": [
+				-3,
+				11
+			],
+			"pitch": -12,
+			"yaw": -90,
+			"skip_to_time": "2200",
+			"settle_seconds": 14
+		},
+		{
+			"slug": "night-inside",
+			"caption": "Look check: inside the farmhouse at 2200.",
+			"location": [
+				-12.5,
+				4
+			],
+			"pitch": -10,
+			"yaw": 180,
+			"settle_seconds": 8
+		},
+		{
+			"slug": "deep-night-outside",
+			"caption": "Look check: the farm from the Player Start at 0200.",
+			"location": [
+				-3,
+				11
+			],
+			"pitch": -12,
+			"yaw": -90,
+			"skip_to_time": "0200",
+			"settle_seconds": 14
+		},
+		{
+			"slug": "deep-night-inside",
+			"caption": "Look check: inside the farmhouse at 0200.",
+			"location": [
+				-12.5,
+				4
+			],
+			"pitch": -10,
+			"yaw": 180,
+			"settle_seconds": 8
+		}
+	]
+}

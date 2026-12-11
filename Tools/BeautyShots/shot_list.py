@@ -77,8 +77,13 @@ def check_shot(shot):
     for key in ("crop_showcase", "hide_farmer"):
         if not isinstance(shot.get(key, False), bool):
             raise ShotListError("shot %r: %s must be true or false" % (slug, key))
+    console = shot.get("console", [])
+    if not isinstance(console, list) or any(
+            not isinstance(command, str) or not command.strip() or "\n" in command for command in console):
+        raise ShotListError("shot %r: console must be a list of non-empty one-line commands" % slug)
     return {
         "slug": slug,
+        "console": [command.strip() for command in console],
         "caption": _text(shot, "caption", True),
         "spoiler": _text(shot, "spoiler", False),
         "location": [float(v) for v in location],
