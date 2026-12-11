@@ -26,6 +26,13 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### The level look, exposure range and night bias, 2026-12-11
+
+For the milestone 2 play-test. Commit "Add BP_LevelLook and set up the farm's sun, sky light, fog and night exposure". The farm gets one level look (exposure range, adaptation speeds, vignette) and the night's exposure bias goes from -2.5 to -1.0 to match the new exposure floor. Everything that can be measured is automated or was checked off-screen: at High and Low the night's stills are as dark as before outside and the farmhouse room shows no sheen from the sky.
+
+- [ ] **The night and the farmhouse adaptation** (why a person: how the eye adaptation feels in motion, and how it looks on your monitor): in Play in Editor at High, `SkipToTime 2200`. Outside it should be as dark as before (stars, a dark yard, only the farmhouse door and window glowing). Then walk in and out of the farmhouse a few times at night and by day: the picture should settle at a speed that feels natural, neither snapping nor lagging for seconds.
+- [ ] **The lit room at night is not too bright** (why a person: a look judgment; my call as the test author): the farmhouse room at night now measures about 1.5 stops brighter than before (the floor on the exposure range lets the camera open further indoors). Stand inside at 22:00 and 02:00: the room should read as a warm lamp-lit room, not as a room lit by day. If it is too bright, tell the agent; the fix is the exposure floor in `EditorScripts/SetUpLevelLook.py`.
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).

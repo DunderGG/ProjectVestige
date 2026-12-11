@@ -121,9 +121,12 @@ private:
 	/**
 	 * Exposure change at night, in stops. Auto-exposure brightens dark scenes back up,
 	 * so this pulls it down again. More negative is darker; 0 turns it off.
+	 * Measured with the level look's exposure floor (BP_LevelLook), 2026-12-11: with the floor in place
+	 * -1.0 gives the outdoor night the brightness the old -2.5 gave it without a floor. A lit room reads
+	 * about 1.5 stops brighter at night than before.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Lighting", meta = (AllowPrivateAccess = "true", ClampMin = -8, ClampMax = 0))
-	float NightExposureBias = -2.5f;
+	float NightExposureBias = -1.0f;
 
 	/** Sun color near the horizon. It blends to the sun's color as placed in the level as the sun rises. */
 	UPROPERTY(EditAnywhere, Category = "Lighting", meta = (AllowPrivateAccess = "true"))

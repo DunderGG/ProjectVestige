@@ -8,7 +8,19 @@
 #include "Content/VestigeItemData.h"
 #include "Content/VestigeShopData.h"
 #include "CQTest.h"
+#include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/BlueprintGeneratedClass.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/SCS_Node.h"
+#include "Engine/SimpleConstructionScript.h"
+#include "Engine/SkyLight.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameMapsSettings.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
@@ -45,6 +57,60 @@ namespace VestigeLevelTests
 			}
 		}
 		return nullptr;
+	}
+
+	const TCHAR* const LevelLookClassPath = TEXT("/Game/Vestige/Lighting/BP_LevelLook.BP_LevelLook_C");
+
+	/** How many actors of class T Level holds. */
+	template <typename T> int32 CountPlaced(const ULevel& Level)
+	{
+		int32 Count = 0;
+		for (const AActor* Actor : Level.Actors)
+		{
+			Count += Cast<T>(Actor) ? 1 : 0;
+		}
+		return Count;
+	}
+
+	/** True when the only post-process overrides switched on are the exposure range and the two adaptation speeds. */
+	bool OnlyOverridesTheExposureRange(const FPostProcessSettings& Settings)
+	{
+		static const TSet<FName> Allowed = {
+			TEXT("bOverride_AutoExposureMinBrightness"), TEXT("bOverride_AutoExposureMaxBrightness"),
+			TEXT("bOverride_AutoExposureSpeedUp"), TEXT("bOverride_AutoExposureSpeedDown")};
+		for (TFieldIterator<FBoolProperty> It(FPostProcessSettings::StaticStruct()); It; ++It)
+		{
+			if (It->GetName().StartsWith(TEXT("bOverride_")) && !Allowed.Contains(It->GetFName()) && It->GetPropertyValue_InContainer(&Settings))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** The camera components of an actor class: its native defaults and the templates its Blueprint classes add. */
+	TArray<const UCameraComponent*> CameraTemplatesOf(const UClass& ActorClass)
+	{
+		TArray<const UCameraComponent*> Cameras;
+		TArray<UCameraComponent*> Native;
+		GetDefault<AActor>(&ActorClass)->GetComponents<UCameraComponent>(Native);
+		Cameras.Append(Native);
+		for (const UClass* Class = &ActorClass; Class; Class = Class->GetSuperClass())
+		{
+			const UBlueprintGeneratedClass* Generated = Cast<UBlueprintGeneratedClass>(Class);
+			if (!Generated || !Generated->SimpleConstructionScript)
+			{
+				continue;
+			}
+			for (const USCS_Node* Node : Generated->SimpleConstructionScript->GetAllNodes())
+			{
+				if (const UCameraComponent* Camera = Cast<UCameraComponent>(Node->ComponentTemplate))
+				{
+					Cameras.AddUnique(Camera);
+				}
+			}
+		}
+		return Cameras;
 	}
 
 	// The layout tests are plain geometry over the saved map's bounds (Docs/Levels/HomeFarm/README.md, "How it is checked"): the map is
@@ -557,6 +623,174 @@ namespace VestigeLevelTests
 				}
 			}
 			ASSERT_THAT(AreEqual(IsSkyMaterials, 0));
+		}
+
+		/** The sun is the map's one directional light (the moon is a component of the sky lighting), over one sky light. */
+		TEST_METHOD(TheFarmHasOneSunAndOneSkyLight)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+			ASSERT_THAT(AreEqual(CountPlaced<ADirectionalLight>(*Map->PersistentLevel), 1));
+			ASSERT_THAT(AreEqual(CountPlaced<ASkyLight>(*Map->PersistentLevel), 1));
+		}
+
+		/** Systems/29-Lighting.md: the ground below the horizon is black, not a bright bounce, and the sky light follows the sky. */
+		TEST_METHOD(TheSkyLightsLowerHemisphereIsSolid)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+			const ASkyLight* Sky = FindPlaced<ASkyLight>(*Map->PersistentLevel);
+			ASSERT_THAT(IsNotNull(Sky));
+			const USkyLightComponent* Light = Sky->GetLightComponent();
+			ASSERT_THAT(IsNotNull(Light));
+			ASSERT_THAT(IsTrue(Light->bLowerHemisphereIsBlack));
+			ASSERT_THAT(IsTrue(Light->LowerHemisphereColor == FLinearColor::Black));
+			ASSERT_THAT(IsTrue(Light->bRealTimeCapture));
+			ASSERT_THAT(IsTrue(Light->CastShadows));
+		}
+
+		/** No light shafts and no cloud shadows from the sun: they would veil the night's fog and the farmhouse door. */
+		TEST_METHOD(TheSunCastsNoLightShafts)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+			const ADirectionalLight* Sun = FindPlaced<ADirectionalLight>(*Map->PersistentLevel);
+			ASSERT_THAT(IsNotNull(Sun));
+			const UDirectionalLightComponent* Light = Cast<UDirectionalLightComponent>(Sun->GetLightComponent());
+			ASSERT_THAT(IsNotNull(Light));
+			ASSERT_THAT(IsFalse(Light->bEnableLightShaftOcclusion));
+			ASSERT_THAT(IsFalse(Light->bEnableLightShaftBloom));
+			ASSERT_THAT(IsFalse(Light->bCastCloudShadows));
+		}
+
+		/** The fog has no colour of its own: the sky atmosphere colours it, so the night stays dark (Systems/29-Lighting.md, Fog). */
+		TEST_METHOD(TheFogTakesItsColourFromTheSky)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+			ASSERT_THAT(AreEqual(CountPlaced<AExponentialHeightFog>(*Map->PersistentLevel), 1));
+			const AExponentialHeightFog* Fog = FindPlaced<AExponentialHeightFog>(*Map->PersistentLevel);
+			ASSERT_THAT(IsNotNull(Fog));
+			const UExponentialHeightFogComponent* Component = Fog->GetComponent();
+			ASSERT_THAT(IsNotNull(Component));
+			ASSERT_THAT(IsTrue(Component->FogInscatteringLuminance == FLinearColor::Black));
+			ASSERT_THAT(IsTrue(Component->DirectionalInscatteringLuminance == FLinearColor::Black));
+			ASSERT_THAT(IsFalse(Component->SkyAtmosphereAmbientContributionColorScale == FLinearColor::Black));
+			ASSERT_THAT(IsFalse(Component->bEnableVolumetricFog));
+			ASSERT_THAT(IsNear(Component->SecondFogData.FogDensity, 0.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsTrue(Component->FogDensity >= 0.005f && Component->FogDensity <= 0.02f));
+
+			const AFarmGrid* Grid = FindPlaced<AFarmGrid>(*Map->PersistentLevel);
+			ASSERT_THAT(IsNotNull(Grid));
+			ASSERT_THAT(IsTrue(FMath::Abs(Fog->GetActorLocation().Z - Grid->GetActorLocation().Z) <= 50.0));
+
+			const ASkyAtmosphere* Atmosphere = FindPlaced<ASkyAtmosphere>(*Map->PersistentLevel);
+			ASSERT_THAT(IsNotNull(Atmosphere));
+			ASSERT_THAT(IsNotNull(Atmosphere->GetComponent()));
+			ASSERT_THAT(IsTrue(Atmosphere->GetComponent()->HeightFogContribution > 0.f));
+		}
+
+		/**
+		 * The farm's one level look (Systems/29-Lighting.md, Exposure): an unbound, priority 0 post-process component in BP_LevelLook that
+		 * sets the exposure's method, range and speeds and the vignette, and nothing the night or the art pass owns.
+		 */
+		TEST_METHOD(TheFarmHasOneUnboundLevelLook)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+			const UClass* LookClass = LoadClass<AActor>(nullptr, LevelLookClassPath);
+			ASSERT_THAT(IsNotNull(LookClass));
+			const AActor* Look = nullptr;
+			int32 Looks = 0;
+			for (const AActor* Actor : Map->PersistentLevel->Actors)
+			{
+				if (Actor && Actor->GetClass() == LookClass)
+				{
+					Look = Actor;
+					++Looks;
+				}
+			}
+			ASSERT_THAT(AreEqual(Looks, 1));
+			const UPostProcessComponent* Component = Look->FindComponentByClass<UPostProcessComponent>();
+			ASSERT_THAT(IsNotNull(Component));
+			ASSERT_THAT(IsTrue(Component->bUnbound));
+			ASSERT_THAT(IsNear(Component->Priority, 0.f, UE_KINDA_SMALL_NUMBER));
+
+			const FPostProcessSettings& Settings = Component->Settings;
+			ASSERT_THAT(IsTrue(Settings.bOverride_AutoExposureMethod));
+			ASSERT_THAT(IsTrue(Settings.AutoExposureMethod == AEM_Histogram));
+			ASSERT_THAT(IsTrue(Settings.bOverride_AutoExposureMinBrightness && Settings.bOverride_AutoExposureMaxBrightness));
+			// The floor is at most noon minus 3 stops and the ceiling noon plus 1, so the range is at least 4 stops (the night's floor may
+			// sit lower still: Systems/29-Lighting.md).
+			ASSERT_THAT(IsTrue(Settings.AutoExposureMaxBrightness - Settings.AutoExposureMinBrightness >= 4.f - UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsTrue(Settings.bOverride_VignetteIntensity));
+			ASSERT_THAT(IsNear(Settings.VignetteIntensity, 0.25f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsFalse(Settings.bOverride_AutoExposureBias));
+			ASSERT_THAT(IsFalse(Settings.bOverride_BloomIntensity));
+			ASSERT_THAT(IsFalse(Settings.bOverride_LensFlareIntensity));
+			ASSERT_THAT(IsFalse(Settings.bOverride_MotionBlurAmount));
+		}
+
+		/** The night's exposure bias belongs to the sky lighting alone: nothing else in the map or on the farmer may set it. */
+		TEST_METHOD(OnlyTheNightPostProcessSetsTheExposureBias)
+		{
+			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
+			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
+			const AVestigeSkyLighting* Sky = FindPlaced<AVestigeSkyLighting>(*Map->PersistentLevel);
+			ASSERT_THAT(IsNotNull(Sky));
+			const UClass* LookClass = LoadClass<AActor>(nullptr, LevelLookClassPath);
+			ASSERT_THAT(IsNotNull(LookClass));
+
+			TArray<UPostProcessComponent*> Components;
+			for (const AActor* Actor : Map->PersistentLevel->Actors)
+			{
+				const APostProcessVolume* Volume = Cast<APostProcessVolume>(Actor);
+				ASSERT_THAT(IsTrue(!Volume || !Volume->bUnbound));
+				ASSERT_THAT(IsTrue(!Volume || !Volume->Settings.bOverride_AutoExposureBias));
+				if (Actor)
+				{
+					// GetComponents clears its array, so each actor's components are collected apart and appended.
+					TArray<UPostProcessComponent*> OfActor;
+					Actor->GetComponents<UPostProcessComponent>(OfActor);
+					Components.Append(OfActor);
+				}
+			}
+			bool bSawSkyLightingComponent = false;
+			bool bSawLookComponent = false;
+			for (const UPostProcessComponent* Component : Components)
+			{
+				const AActor* Owner = Component->GetOwner();
+				const bool bOwnedBySkyLighting = Owner == Sky;
+				const bool bOwnedByLook = Owner->GetClass() == LookClass;
+				bSawSkyLightingComponent |= bOwnedBySkyLighting;
+				bSawLookComponent |= bOwnedByLook;
+				ASSERT_THAT(IsTrue(bOwnedBySkyLighting || bOwnedByLook || !Component->bUnbound));
+				ASSERT_THAT(IsTrue(bOwnedBySkyLighting || !Component->Settings.bOverride_AutoExposureBias));
+				if (!Component->bUnbound)
+				{
+					ASSERT_THAT(IsTrue(OnlyOverridesTheExposureRange(Component->Settings)));
+				}
+			}
+			ASSERT_THAT(IsTrue(bSawSkyLightingComponent));
+			ASSERT_THAT(IsTrue(bSawLookComponent));
+
+			// The placed sky lighting keeps the class default bias (it is private, so read through reflection).
+			const FFloatProperty* BiasProperty = FindFProperty<FFloatProperty>(AVestigeSkyLighting::StaticClass(), TEXT("NightExposureBias"));
+			ASSERT_THAT(IsNotNull(BiasProperty));
+			ASSERT_THAT(IsNear(BiasProperty->GetPropertyValue_InContainer(Sky), BiasProperty->GetPropertyValue_InContainer(GetDefault<AVestigeSkyLighting>()), UE_KINDA_SMALL_NUMBER));
+
+			const UClass* GameModeClass = LoadClass<AGameModeBase>(nullptr, *UGameMapsSettings::GetGlobalDefaultGameMode());
+			ASSERT_THAT(IsNotNull(GameModeClass));
+			const UClass* PawnClass = GetDefault<AGameModeBase>(GameModeClass)->DefaultPawnClass;
+			ASSERT_THAT(IsNotNull(PawnClass));
+			TArray<const UCameraComponent*> PawnCameras = CameraTemplatesOf(*PawnClass);
+			ASSERT_THAT(IsTrue(PawnCameras.Num() > 0));
+			for (const UCameraComponent* Camera : PawnCameras)
+			{
+				ASSERT_THAT(IsFalse(Camera->PostProcessSettings.bOverride_AutoExposureBias));
+				ASSERT_THAT(IsFalse(Camera->PostProcessSettings.bOverride_AutoExposureMinBrightness));
+				ASSERT_THAT(IsFalse(Camera->PostProcessSettings.bOverride_AutoExposureMaxBrightness));
+			}
 		}
 
 		/**
