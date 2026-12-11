@@ -6,14 +6,18 @@
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "AbilitySystem/VestigeStaminaSet.h"
 #include "AbilitySystemComponent.h"
+#include "Characters/VestigeConversationComponent.h"
 #include "Characters/VestigeNpcCharacter.h"
+#include "Characters/VestigeRelationshipComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/TextBlock.h"
 #include "Content/VestigeCharacterData.h"
 #include "Content/FarmCropData.h"
+#include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
 #include "Core/VestigeSaveRegistry.h"
+#include "Core/VestigeSettingsLocal.h"
 #include "CQTest.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -28,14 +32,19 @@
 #include "Farming/FarmTileState.h"
 #include "Farming/FarmingComponent.h"
 #include "Farming/VestigeBed.h"
+#include "Game/VestigePlayerController.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
+#include "GameFramework/PlayerState.h"
+#include "GameplayTagContainer.h"
 #include "GenericPlatform/GenericPlatformOutputDevices.h"
 #include "HAL/FileManager.h"
+#include "Internationalization/Text.h"
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Inventory/VestigeInventoryComponent.h"
 #include "Inventory/VestigeWalletComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDeviceRedirector.h"
 #include "Player/VestigePlayerCharacter.h"
@@ -43,10 +52,14 @@
 #include "Save/VestigeSaveSubsystem.h"
 #include "Tests/VestigeTestGame.h"
 #include "Time/VestigeClockSubsystem.h"
+#include "UI/VestigeBagWidget.h"
+#include "UI/VestigeDialogueWidget.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeMoneyWidget.h"
+#include "UI/VestigeSettingRow.h"
+#include "UI/VestigeSettingsWidget.h"
 #include "UObject/StrongObjectPtr.h"
 
 // The smoke test of Docs/PlayTest.md section 3, played by the real farmer on the real /Game/Maps/L_Farm in an off-screen game
@@ -138,6 +151,36 @@ namespace VestigeSmokeTests
 	/** Most nights a crop is given to ripen; the can's eight waters are one a night. */
 	constexpr int32 MostNights = 8;
 
+	/** The trust Hob needs for his attentive talk, and what the offer's talk needs on top of it (the three plus seven of the smoke test). */
+	constexpr int32 AttentiveTrust = 3;
+	constexpr int32 OfferTrust = 7;
+	constexpr int32 AttentiveDay = 3;
+	constexpr int32 OfferDay = 4;
+
+	/** The first meeting offers this many replies, and the offer of help two. */
+	constexpr int32 MeetingReplies = 3;
+	constexpr int32 OfferReplies = 2;
+
+	/** The reply of the first meeting the test picks: the one that asks his name. */
+	constexpr int32 NameReply = 1;
+
+	/** Dry crops left for Hob's help: more than the four he waters in a morning, so one stays dry. */
+	constexpr int32 CropsForHelp = 5;
+	constexpr int32 HelpedTiles = 4;
+
+	/** How long a screen is watched to see that the clock stands still behind it, in seconds. */
+	constexpr double StillSeconds = 2.0;
+
+	/** The volume rows step in tens; the master volume is stepped down once and the music volume twice. */
+	constexpr int32 VolumeStep = 10;
+	constexpr int32 MusicSteps = 2;
+
+	const TCHAR* const HobContentId = TEXT("Base.Hob");
+	const TCHAR* const RelationshipTagPrefix = TEXT("Vestige.Relationship.");
+
+	/** The most lines and replies a talk is played through before it counts as stuck. */
+	constexpr int32 MostTalkLines = 20;
+
 	const TCHAR* const WallTagPrefix = TEXT("HomeFarm.Wall.");
 	const TCHAR* const BoundaryProfile = TEXT("VestigeBoundary");
 
@@ -192,7 +235,7 @@ namespace VestigeSmokeTests
 		{
 			return nullptr;
 		}
-		const FPrimaryAssetId HobId(UVestigeCharacterData::AssetType, TEXT("Base.Hob"));
+		const FPrimaryAssetId HobId(UVestigeCharacterData::AssetType, HobContentId);
 		for (TActorIterator<AVestigeNpcCharacter> It(World); It; ++It)
 		{
 			if (It->GetCharacterId() == HobId)
@@ -204,11 +247,30 @@ namespace VestigeSmokeTests
 	}
 
 	/** What a text block of the HUD widget shows. The widget keeps them private, as a Blueprint binds them, so they are read by name. */
-	FText ReadHudText(const UVestigeHudWidget* Hud, const TCHAR* PropertyName)
+	const UTextBlock* ReadHudBlock(const UVestigeHudWidget* Hud, const TCHAR* PropertyName)
 	{
 		const FObjectProperty* Property = Hud ? FindFProperty<FObjectProperty>(UVestigeHudWidget::StaticClass(), PropertyName) : nullptr;
-		const UTextBlock* Block = Property ? Cast<UTextBlock>(Property->GetObjectPropertyValue_InContainer(Hud)) : nullptr;
+		return Property ? Cast<UTextBlock>(Property->GetObjectPropertyValue_InContainer(Hud)) : nullptr;
+	}
+
+	FText ReadHudText(const UVestigeHudWidget* Hud, const TCHAR* PropertyName)
+	{
+		const UTextBlock* Block = ReadHudBlock(Hud, PropertyName);
 		return Block ? Block->GetText() : FText::GetEmpty();
+	}
+
+	/** Whether the HUD's key hints are shown: they are collapsed while a talk, the bag or the settings hold the screen. */
+	bool AreKeyHintsShown()
+	{
+		const UTextBlock* Block = ReadHudBlock(FindWidget<UVestigeHudWidget>(), TEXT("KeyHintsText"));
+		return Block && Block->GetVisibility() != ESlateVisibility::Collapsed;
+	}
+
+	/** Whether the hotbar row is shown, collapsed for the same screens. False without a hotbar. */
+	bool IsHotbarShown()
+	{
+		const UVestigeHotbarWidget* Hotbar = FindWidget<UVestigeHotbarWidget>();
+		return Hotbar && Hotbar->GetVisibility() != ESlateVisibility::Collapsed;
 	}
 
 	FString StatusLine()
@@ -238,6 +300,22 @@ namespace VestigeSmokeTests
 	{
 		const UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
 		return Bag ? Bag->GetItemCount(FPrimaryAssetId(UVestigeItemData::AssetType, ItemId)) : 0;
+	}
+
+	/** Whether the bag's slot holds Count of the item. */
+	bool IsSlotHolding(int32 Slot, const TCHAR* ItemId, int32 Count)
+	{
+		const UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+		const TArray<FVestigeInventorySlot>* Slots = Bag ? &Bag->GetSlots() : nullptr;
+		return Slots && Slots->IsValidIndex(Slot) && (*Slots)[Slot].Item && (*Slots)[Slot].Count == Count
+			&& (*Slots)[Slot].Item->GetContentId() == FName(ItemId);
+	}
+
+	bool IsSlotEmpty(int32 Slot)
+	{
+		const UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+		const TArray<FVestigeInventorySlot>* Slots = Bag ? &Bag->GetSlots() : nullptr;
+		return Slots && Slots->IsValidIndex(Slot) && !(*Slots)[Slot].Item;
 	}
 
 	/** Runs a console command as the player types it, the cheat manager's included. */
@@ -321,10 +399,9 @@ namespace VestigeSmokeTests
 			&& Rest.Mid(Colon).StartsWith(TEXT(": Error: "));
 	}
 
-	/** The error lines of the project's log categories (`LogVestige...` and `LogFarm`) the game has written to its log since it started. */
-	TArray<FString> FindVestigeErrorsInTheLog()
+	/** Every line the game has written to its log since it started. False, with a line saying why, when the log can't be read. */
+	bool ReadTheLog(TArray<FString>& OutLines)
 	{
-		TArray<FString> Errors;
 		if (GLog)
 		{
 			GLog->Flush();
@@ -333,16 +410,27 @@ namespace VestigeSmokeTests
 		const TUniquePtr<FArchive> Reader(IFileManager::Get().CreateFileReader(*Path, FILEREAD_AllowWrite));
 		if (!Reader)
 		{
-			Errors.Add(FString::Printf(TEXT("could not read the log at %s"), *Path));
-			return Errors;
+			OutLines.Add(FString::Printf(TEXT("could not read the log at %s"), *Path));
+			return false;
 		}
 		TArray<uint8> Bytes;
 		Bytes.SetNumUninitialized(static_cast<int32>(Reader->TotalSize()));
 		Reader->Serialize(Bytes.GetData(), Bytes.Num());
 		FString Text;
 		FFileHelper::BufferToString(Text, Bytes.GetData(), Bytes.Num());
+		Text.ParseIntoArrayLines(OutLines);
+		return true;
+	}
+
+	/** The error lines of the project's log categories (`LogVestige...` and `LogFarm`) the game has written to its log since it started. */
+	TArray<FString> FindVestigeErrorsInTheLog()
+	{
+		TArray<FString> Errors;
 		TArray<FString> Lines;
-		Text.ParseIntoArrayLines(Lines);
+		if (!ReadTheLog(Lines))
+		{
+			return Lines;
+		}
 		for (const FString& Line : Lines)
 		{
 			if (IsProjectErrorLine(Line))
@@ -351,6 +439,25 @@ namespace VestigeSmokeTests
 			}
 		}
 		return Errors;
+	}
+
+	/** What CountLogLinesContaining returns when the log can't be read. */
+	constexpr int32 UnreadableLog = -1;
+
+	/** How many lines of the game's log so far have Part in them, or UnreadableLog. */
+	int32 CountLogLinesContaining(const FString& Part)
+	{
+		TArray<FString> Lines;
+		if (!ReadTheLog(Lines))
+		{
+			return UnreadableLog;
+		}
+		int32 Count = 0;
+		for (const FString& Line : Lines)
+		{
+			Count += Line.Contains(Part) ? 1 : 0;
+		}
+		return Count;
 	}
 
 	AFarmGrid* FindGrid()
@@ -620,6 +727,116 @@ namespace VestigeSmokeTests
 		return FString::Printf(TEXT("Watering Can (%d/%d)"), Water, CanCapacity);
 	}
 
+	/** The string table key of Text, or an empty name when it isn't from one: the talks' lines and replies are known by their keys. */
+	FName KeyOfText(const FText& Text)
+	{
+		FName TableId;
+		FString Key;
+		return FTextInspector::GetTableIdAndKey(Text, TableId, Key) ? FName(*Key) : NAME_None;
+	}
+
+	UVestigeConversationComponent* FindConversation()
+	{
+		return UVestigeConversationComponent::Find(FindFarmer());
+	}
+
+	UVestigeRelationshipComponent* FindRelationships()
+	{
+		const APlayerController* Controller = FindController();
+		return Controller ? UVestigeRelationshipComponent::Find(Controller->PlayerState.Get()) : nullptr;
+	}
+
+	bool IsTalking()
+	{
+		const UVestigeConversationComponent* Talk = FindConversation();
+		return Talk && Talk->IsInConversation();
+	}
+
+	/** The key of the line the talk is on, or an empty string with no talk. */
+	FString TalkLineKey()
+	{
+		const UVestigeConversationComponent* Talk = FindConversation();
+		return Talk && Talk->IsInConversation() ? KeyOfText(Talk->GetLineText()).ToString() : FString();
+	}
+
+	bool IsDialogueBoxOpen()
+	{
+		const UVestigeDialogueWidget* Box = FindWidget<UVestigeDialogueWidget>();
+		return Box && Box->IsActivated();
+	}
+
+	bool IsBagOpen()
+	{
+		const UVestigeBagWidget* Bag = FindWidget<UVestigeBagWidget>();
+		return Bag && Bag->IsActivated();
+	}
+
+	bool IsSettingsOpen()
+	{
+		const UVestigeSettingsWidget* Settings = FindWidget<UVestigeSettingsWidget>();
+		return Settings && Settings->IsActivated();
+	}
+
+	/** Whether something holds the game clock still (a talk, the bag, the settings). */
+	bool IsClockHeld()
+	{
+		const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
+		return Clock && Clock->IsHeld();
+	}
+
+	/** The clock's hours, or -1 with no clock. */
+	float TimeOfDay()
+	{
+		const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
+		return Clock ? Clock->GetTimeOfDay() : -1.f;
+	}
+
+	/** Hob's character data from the content catalogue. */
+	const UVestigeCharacterData* FindHobData()
+	{
+		const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(FindGameWorld());
+		return Catalog ? Catalog->Find<UVestigeCharacterData>(FPrimaryAssetId(UVestigeCharacterData::AssetType, HobContentId)) : nullptr;
+	}
+
+	/** Whether the player's relationship with Hob has the flag set (a name under `Vestige.Relationship.`). */
+	bool HasHobFlag(const TCHAR* Name)
+	{
+		const UVestigeRelationshipComponent* Relationships = FindRelationships();
+		const FGameplayTag Flag = FGameplayTag::RequestGameplayTag(FName(*(FString(RelationshipTagPrefix) + Name)), false);
+		return Relationships && Flag.IsValid() && Relationships->HasFlag(FPrimaryAssetId(UVestigeCharacterData::AssetType, HobContentId), Flag);
+	}
+
+	/** What the settings file on disk holds for Key, in whichever section it saved it. Empty if the file or the key is missing. */
+	FString ReadSavedSetting(const TCHAR* Key)
+	{
+		FConfigFile File;
+		File.Read(FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"), nullptr, *FPaths::GeneratedConfigDir()));
+		for (const TPair<FString, FConfigSection>& Section : AsConst(File))
+		{
+			if (const FConfigValue* Value = Section.Value.Find(FName(Key)))
+			{
+				return Value->GetSavedValue();
+			}
+		}
+		return FString();
+	}
+
+	/** What the watch on the clock shares between its steps: the hours it started at and the world time it started. */
+	struct FClockWatch
+	{
+		float Time = 0.f;
+		double Started = -1.0;
+	};
+
+	/** The settings the game held before a method changed them, so they are put back whatever the method's result. */
+	struct FFoundSettings
+	{
+		bool bCaptured = false;
+		int32 Master = 0;
+		int32 Music = 0;
+		bool bVSync = false;
+	};
+
 	/** What the steps of one walk share: the walkable area it is judged against, and when the push at the edge began. */
 	struct FWalkState
 	{
@@ -643,11 +860,23 @@ namespace VestigeSmokeTests
 		/** The one-shot load of ReloadTheSave, while it has not fired. */
 		FDelegateHandle ReloadHandle;
 
-		/** A load that never fired must not hand its save to the next method's world. */
+		/** The settings the settings method found, put back by AFTER_EACH. */
+		FFoundSettings Found;
+
+		/** A load that never fired must not hand its save to the next method's world, and changed settings go back to what they were. */
 		AFTER_EACH()
 		{
 			FWorldDelegates::OnPostWorldInitialization.Remove(ReloadHandle);
 			ReloadHandle.Reset();
+			UVestigeSettingsLocal* Settings = Found.bCaptured ? UVestigeSettingsLocal::Get() : nullptr;
+			if (Settings)
+			{
+				Settings->SetVolumePercent(EVestigeVolumeCategory::Master, Found.Master);
+				Settings->SetVolumePercent(EVestigeVolumeCategory::Music, Found.Music);
+				Settings->SetVSyncAndApply(Found.bVSync);
+				Settings->SaveSettings();
+				Found.bCaptured = false;
+			}
 		}
 
 		/** Waits for the farmer and the HUD of the real farm. Every method starts here. */
@@ -1493,10 +1722,7 @@ namespace VestigeSmokeTests
 				TEXT("the sinkwort seeds are in the bag"),
 				[]()
 				{
-					const UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
-					const TArray<FVestigeInventorySlot>* Slots = Bag ? &Bag->GetSlots() : nullptr;
-					return Slots && Slots->IsValidIndex(EmptySlot) && (*Slots)[EmptySlot].Item && (*Slots)[EmptySlot].Count == 1
-						&& (*Slots)[EmptySlot].Item->GetContentId() == FName(TEXT("Base.CleanupCropSeeds"));
+					return IsSlotHolding(EmptySlot, TEXT("Base.CleanupCropSeeds"), 1);
 				},
 				StepTimeout);
 		}
@@ -1824,6 +2050,494 @@ namespace VestigeSmokeTests
 					return TileLine() == TEXT("Lightly contaminated");
 				},
 				StepTimeout);
+		}
+
+		/** Walks up to Hob, waits for his prompt, presses the interact key and waits for the talk to start with its box open. */
+		void StartTalkWithHob()
+		{
+			WalkUpTo(
+				[]()
+				{
+					return FindHob();
+				});
+			ExpectPrompt(TEXT("Talk to Hob"));
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						UVestigeInteractionComponent* Interaction = FindInteraction();
+						ASSERT_THAT(IsNotNull(Interaction));
+						Interaction->Interact();
+					})
+				.Until(
+					TEXT("the talk has started and its box is open"),
+					[]()
+					{
+						return IsTalking() && IsDialogueBoxOpen();
+					},
+					StepTimeout);
+		}
+
+		/** Waits until the talk is on the line with this string table key. */
+		void ExpectLineKey(const FString& Key)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the talk is on the line"),
+				[Key]()
+				{
+					return TalkLineKey() == Key;
+				},
+				StepTimeout);
+		}
+
+		/** Waits until the talk is on a line whose key starts with Prefix. */
+		void ExpectLineKeyStarting(const FString& Prefix)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the talk is on a line of the kind"),
+				[Prefix]()
+				{
+					return TalkLineKey().StartsWith(Prefix);
+				},
+				StepTimeout);
+		}
+
+		/** Goes to the next line, as a press of the box's Next does once the line has typed out. */
+		void AdvanceTalk()
+		{
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					UVestigeConversationComponent* Talk = FindConversation();
+					ASSERT_THAT(IsNotNull(Talk));
+					Talk->Advance();
+				});
+		}
+
+		/** Picks the reply at Index among the listed ones. */
+		void ChooseReplyNumber(int32 Index)
+		{
+			TestCommandBuilder.Then(
+				[this, Index]()
+				{
+					UVestigeConversationComponent* Talk = FindConversation();
+					ASSERT_THAT(IsNotNull(Talk));
+					Talk->Choose(Index);
+				});
+		}
+
+		/** Picks the listed reply whose string table key ends with Suffix. */
+		void ChooseReplyKeyed(const FString& Suffix)
+		{
+			TestCommandBuilder.Then(
+				[this, Suffix]()
+				{
+					UVestigeConversationComponent* Talk = FindConversation();
+					ASSERT_THAT(IsNotNull(Talk));
+					const TArray<FText> Replies = Talk->GetChoiceTexts();
+					const int32 Index = Replies.IndexOfByPredicate(
+						[&Suffix](const FText& Reply)
+						{
+							return KeyOfText(Reply).ToString().EndsWith(Suffix);
+						});
+					ASSERT_THAT(IsTrue(Index != INDEX_NONE, *Suffix));
+					Talk->Choose(Index);
+				});
+		}
+
+		/** Plays the talk on with the first reply wherever replies are listed, until it ends. */
+		void PlayTalkToTheEnd()
+		{
+			TestCommandBuilder.Then(
+				[]()
+				{
+					UVestigeConversationComponent* Talk = FindConversation();
+					for (int32 Guard = 0; Talk && Guard < MostTalkLines && Talk->IsInConversation(); ++Guard)
+					{
+						if (Talk->GetChoiceTexts().IsEmpty())
+						{
+							Talk->Advance();
+						}
+						else
+						{
+							Talk->Choose(0);
+						}
+					}
+				});
+			ExpectTalkEnded();
+		}
+
+		/** Waits until no talk runs, its box has closed and the clock runs again. */
+		void ExpectTalkEnded()
+		{
+			TestCommandBuilder.Until(
+				TEXT("the talk has ended, its box is closed and the clock runs"),
+				[]()
+				{
+					return !IsTalking() && !IsDialogueBoxOpen() && !IsClockHeld();
+				},
+				StepTimeout);
+		}
+
+		/** Ends the talk as the Escape key does (the box's End), and waits for it to be over. */
+		void EscapeTheTalk()
+		{
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					UVestigeDialogueWidget* Box = FindWidget<UVestigeDialogueWidget>();
+					ASSERT_THAT(IsNotNull(Box));
+					ASSERT_THAT(IsTrue(Box->IsActivated()));
+					Box->PressEnd();
+				});
+			ExpectTalkEnded();
+		}
+
+		/** Watches the clock for a moment and expects it not to have moved, for the clock held behind a talk or a screen. */
+		void ExpectTheClockStandsStill()
+		{
+			const TSharedRef<FClockWatch> Watch = MakeShared<FClockWatch>();
+			TestCommandBuilder
+				.Then(
+					[this, Watch]()
+					{
+						const UWorld* World = FindGameWorld();
+						ASSERT_THAT(IsNotNull(World));
+						ASSERT_THAT(IsTrue(IsClockHeld()));
+						Watch->Time = TimeOfDay();
+						Watch->Started = World->GetTimeSeconds();
+					})
+				.Until(
+					TEXT("a moment has passed"),
+					[Watch]()
+					{
+						const UWorld* World = FindGameWorld();
+						return World && World->GetTimeSeconds() - Watch->Started >= StillSeconds;
+					},
+					StepTimeout)
+				.Then(
+					[this, Watch]()
+					{
+						ASSERT_THAT(IsTrue(Watch->Time == TimeOfDay()));
+					});
+		}
+
+		/** Gives Hob Amount trust with the console command and waits for the log to say what his trust now is. */
+		void AddHobTrust(int32 Amount, int32 TrustAfter)
+		{
+			const FString Line = FString::Printf(TEXT("Trust with %s is now %d (+%d)"), HobContentId, TrustAfter, Amount);
+			const TSharedRef<int32> LinesBefore = MakeShared<int32>(0);
+			TestCommandBuilder
+				.Then(
+					[this, Amount, Line, LinesBefore]()
+					{
+						*LinesBefore = CountLogLinesContaining(Line);
+						ASSERT_THAT(AreNotEqual(UnreadableLog, *LinesBefore));
+						RunConsoleCommand(*FString::Printf(TEXT("AddTrust %s %d"), HobContentId, Amount));
+					})
+				.Until(
+					TEXT("the log says Hob's trust grew"),
+					[Line, LinesBefore]()
+					{
+						return CountLogLinesContaining(Line) > *LinesBefore;
+					},
+					StepTimeout)
+				.Then(
+					[this, TrustAfter]()
+					{
+						const UVestigeRelationshipComponent* Relationships = FindRelationships();
+						const UVestigeCharacterData* Hob = FindHobData();
+						ASSERT_THAT(IsNotNull(Relationships));
+						ASSERT_THAT(IsNotNull(Hob));
+						ASSERT_THAT(AreEqual(TrustAfter, Relationships->GetTrust(*Hob)));
+					});
+		}
+
+		/** Step 15: the first talk is the meeting, with three replies; the box shows it, the clock stands still behind it, and the talk ends after the last line. */
+		TEST_METHOD(TheFirstTalkWithHobIsTheMeetingAndHoldsTheClock)
+		{
+			StartANewGame();
+			StartTalkWithHob();
+			ExpectLineKey(TEXT("Hob.Meet.010"));
+			ExpectTheClockStandsStill();
+			AdvanceTalk();
+			ExpectLineKey(TEXT("Hob.Meet.020"));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UVestigeConversationComponent* Talk = FindConversation();
+					ASSERT_THAT(IsNotNull(Talk));
+					ASSERT_THAT(AreEqual(MeetingReplies, Talk->GetChoiceTexts().Num()));
+				});
+			ChooseReplyNumber(NameReply);
+			ExpectLineKey(TEXT("Hob.Meet.Answer.Name"));
+			AdvanceTalk();
+			ExpectLineKey(TEXT("Hob.Meet.030"));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UVestigeConversationComponent* Talk = FindConversation();
+					ASSERT_THAT(IsNotNull(Talk));
+					ASSERT_THAT(IsTrue(Talk->IsLastLine()));
+				});
+			AdvanceTalk();
+			ExpectTalkEnded();
+		}
+
+		/** Step 15: Escape ends a talk at once, and a second talk the same day is the short line. */
+		TEST_METHOD(EscapeEndsATalkAndASecondTalkTheSameDayIsShort)
+		{
+			StartANewGame();
+			StartTalkWithHob();
+			ExpectLineKey(TEXT("Hob.Meet.010"));
+			EscapeTheTalk();
+			StartTalkWithHob();
+			ExpectLineKeyStarting(TEXT("Hob.Again."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UVestigeConversationComponent* Talk = FindConversation();
+					ASSERT_THAT(IsNotNull(Talk));
+					ASSERT_THAT(IsTrue(Talk->IsLastLine()));
+				});
+			AdvanceTalk();
+			ExpectTalkEnded();
+		}
+
+		/** Step 16: three trust is logged and opens the attentive talk, which shows no number or trust message. */
+		TEST_METHOD(ThreeTrustIsLoggedAndOpensTheAttentiveTalk)
+		{
+			StartANewGame();
+			StartTalkWithHob();
+			EscapeTheTalk();
+			SetDay(AttentiveDay, TEXT("Spring"), AttentiveDay);
+			AddHobTrust(AttentiveTrust, AttentiveTrust);
+			StartTalkWithHob();
+			ExpectLineKey(TEXT("Hob.Step.Attentive.010"));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsFalse(IsMessageShownContaining(TEXT("trust"))));
+				});
+			EscapeTheTalk();
+		}
+
+		/**
+		 * Step 16: with ten trust the offer is made with a yes and a no reply; the yes starts the help, and the next dawn Hob waters
+		 * four of the dry crops (at most four, which of them is the level tests' business) and says so on the first talk.
+		 */
+		TEST_METHOD(HobsAcceptedOfferWatersFourDryCropsAtDawn)
+		{
+			StartANewGame();
+			StartTalkWithHob();
+			EscapeTheTalk();
+			SetDay(AttentiveDay, TEXT("Spring"), AttentiveDay);
+			AddHobTrust(AttentiveTrust, AttentiveTrust);
+			StartTalkWithHob();
+			ExpectLineKey(TEXT("Hob.Step.Attentive.010"));
+			PlayTalkToTheEnd();
+			SetDay(OfferDay, TEXT("Spring"), OfferDay);
+			AddHobTrust(OfferTrust, AttentiveTrust + OfferTrust);
+			StartTalkWithHob();
+			ExpectLineKey(TEXT("Hob.Step.Wish.010"));
+			AdvanceTalk();
+			AdvanceTalk();
+			ExpectLineKey(TEXT("Hob.Step.Wish.030"));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UVestigeConversationComponent* Talk = FindConversation();
+					ASSERT_THAT(IsNotNull(Talk));
+					ASSERT_THAT(AreEqual(OfferReplies, Talk->GetChoiceTexts().Num()));
+					ASSERT_THAT(IsFalse(HasHobFlag(TEXT("Help.Watering"))));
+				});
+			ChooseReplyKeyed(TEXT("Hob.Step.Wish.Reply.Yes"));
+			ExpectLineKey(TEXT("Hob.Step.Wish.Answer.Yes"));
+			AdvanceTalk();
+			ExpectTalkEnded();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(HasHobFlag(TEXT("Help.Watering"))));
+				});
+			for (int32 Row = 0; Row < CropsForHelp; ++Row)
+			{
+				TillAndPlant(Row, TurnipSeedsSlot);
+			}
+			SleepInBed();
+			TestCommandBuilder
+				.Until(
+					TEXT("Hob has watered at dawn"),
+					[]()
+					{
+						return HasHobFlag(TEXT("Helped.Watering"));
+					},
+					StepTimeout)
+				.Then(
+					[this]()
+					{
+						int32 Watered = 0;
+						for (int32 Row = 0; Row < CropsForHelp; ++Row)
+						{
+							Watered += WaterLevelOf(Row) > 0 ? 1 : 0;
+						}
+						ASSERT_THAT(AreEqual(HelpedTiles, Watered));
+					});
+			StartTalkWithHob();
+			ExpectLineKeyStarting(TEXT("Hob.Watered."));
+			EscapeTheTalk();
+		}
+
+		/** Step 17: the bag stops the clock and hides the hotbar and the hints, moves a stack, closes with back, and the arrangement comes back from a save. */
+		TEST_METHOD(TheBagHoldsTheClockMovesAStackAndKeepsItAcrossASave)
+		{
+			StartANewGame();
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						AVestigePlayerCharacter* Farmer = FindFarmer();
+						ASSERT_THAT(IsNotNull(Farmer));
+						Farmer->RequestBag();
+					})
+				.Until(
+					TEXT("the bag is open"),
+					[]()
+					{
+						return IsBagOpen();
+					},
+					StepTimeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(IsClockHeld()));
+						ASSERT_THAT(IsFalse(IsHotbarShown()));
+						ASSERT_THAT(IsFalse(AreKeyHintsShown()));
+					});
+			ExpectTheClockStandsStill();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					UVestigeBagWidget* Bag = FindWidget<UVestigeBagWidget>();
+					ASSERT_THAT(IsNotNull(Bag));
+					// As two clicks do: the first picks the stack up, the second puts it down in the empty slot.
+					Bag->PressSlotForTests(TurnipSeedsSlot);
+					ASSERT_THAT(AreEqual(TurnipSeedsSlot, Bag->GetPickedSlot()));
+					Bag->PressSlotForTests(EmptySlot);
+					ASSERT_THAT(AreEqual(static_cast<int32>(INDEX_NONE), Bag->GetPickedSlot()));
+					ASSERT_THAT(IsTrue(IsSlotHolding(EmptySlot, TEXT("Base.TurnipSeeds"), StartingTurnipSeeds)));
+					ASSERT_THAT(IsTrue(IsSlotEmpty(TurnipSeedsSlot)));
+					Bag->PressBack();
+				});
+			TestCommandBuilder.Until(
+				TEXT("the bag is closed, the clock runs and the hotbar is back"),
+				[]()
+				{
+					return !IsBagOpen() && !IsClockHeld() && IsHotbarShown() && AreKeyHintsShown();
+				},
+				StepTimeout);
+			SleepInBed();
+			ExpectMessage(TEXT("Game Saved!"));
+			ReloadTheSave();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsSlotHolding(EmptySlot, TEXT("Base.TurnipSeeds"), StartingTurnipSeeds)));
+					ASSERT_THAT(IsTrue(IsSlotEmpty(TurnipSeedsSlot)));
+					ASSERT_THAT(IsTrue(IsSlotHolding(HoeSlot, TEXT("Base.Hoe"), 1)));
+				});
+		}
+
+		/**
+		 * Step 18: the settings screen stops the clock and hides the hotbar and hints; a changed volume and V-sync are saved to the
+		 * settings file when it closes and read back from it. A restart of the game can't be played in-process, so the file and a
+		 * reload of the settings from it stand for it. The window mode needs Apply and a confirm, so it stays with Vestige.SettingsInput.
+		 */
+		TEST_METHOD(TheSettingsScreenHoldsTheClockAndKeepsAChangedVolume)
+		{
+			StartANewGame();
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get();
+						AVestigePlayerController* Controller = Cast<AVestigePlayerController>(FindController());
+						ASSERT_THAT(IsNotNull(Settings));
+						ASSERT_THAT(IsNotNull(Controller));
+						// What the game holds now, put back by AFTER_EACH whatever happens below.
+						Found.Master = Settings->GetVolumePercent(EVestigeVolumeCategory::Master);
+						Found.Music = Settings->GetVolumePercent(EVestigeVolumeCategory::Music);
+						Found.bVSync = Settings->IsVSyncEnabled();
+						Found.bCaptured = true;
+						Settings->SetVolumePercent(EVestigeVolumeCategory::Master, VestigeVolume::MaxPercent);
+						Settings->SetVolumePercent(EVestigeVolumeCategory::Music, VestigeVolume::MaxPercent);
+						Controller->RequestSettings();
+					})
+				.Until(
+					TEXT("the settings are open"),
+					[]()
+					{
+						return IsSettingsOpen();
+					},
+					StepTimeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(IsClockHeld()));
+						ASSERT_THAT(IsFalse(IsHotbarShown()));
+						ASSERT_THAT(IsFalse(AreKeyHintsShown()));
+					});
+			ExpectTheClockStandsStill();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					UVestigeSettingsWidget* Screen = FindWidget<UVestigeSettingsWidget>();
+					const UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get();
+					ASSERT_THAT(IsNotNull(Screen));
+					ASSERT_THAT(IsNotNull(Settings));
+					UVestigeSettingRow* Master = Screen->GetRowForTests(EVestigeSettingRowId::MasterVolume);
+					UVestigeSettingRow* Music = Screen->GetRowForTests(EVestigeSettingRowId::MusicVolume);
+					UVestigeSettingRow* VSync = Screen->GetRowForTests(EVestigeSettingRowId::VSync);
+					ASSERT_THAT(IsNotNull(Master));
+					ASSERT_THAT(IsNotNull(Music));
+					ASSERT_THAT(IsNotNull(VSync));
+					Master->Step(-1);
+					for (int32 Step = 0; Step < MusicSteps; ++Step)
+					{
+						Music->Step(-1);
+					}
+					VSync->Step(Found.bVSync ? -1 : 1);
+					// Each row's step changes its setting at once, in tens.
+					ASSERT_THAT(AreEqual(VestigeVolume::MaxPercent - VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Master)));
+					ASSERT_THAT(AreEqual(VestigeVolume::MaxPercent - MusicSteps * VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Music)));
+					ASSERT_THAT(IsTrue(Settings->IsVSyncEnabled() != Found.bVSync));
+					Screen->PressClose();
+				});
+			TestCommandBuilder.Until(
+				TEXT("the settings are closed, the clock runs and the hotbar is back"),
+				[]()
+				{
+					return !IsSettingsOpen() && !IsClockHeld() && IsHotbarShown() && AreKeyHintsShown();
+				},
+				StepTimeout);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					// Closing the screen saved the settings: the file on disk holds the changed values.
+					ASSERT_THAT(AreEqual(FString::FromInt(VestigeVolume::MaxPercent - VolumeStep), ReadSavedSetting(TEXT("MasterVolume"))));
+					ASSERT_THAT(AreEqual(FString::FromInt(VestigeVolume::MaxPercent - MusicSteps * VolumeStep), ReadSavedSetting(TEXT("MusicVolume"))));
+					ASSERT_THAT(IsTrue(FCString::ToBool(*ReadSavedSetting(TEXT("bUseVSync"))) != Found.bVSync));
+
+					// What a restart does: the settings are read from the file again, over whatever the game held in memory.
+					UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get();
+					ASSERT_THAT(IsNotNull(Settings));
+					Settings->SetVolumePercent(EVestigeVolumeCategory::Master, VestigeVolume::MinPercent);
+					Settings->SetVolumePercent(EVestigeVolumeCategory::Music, VestigeVolume::MinPercent);
+					Settings->LoadSettings(true);
+					ASSERT_THAT(AreEqual(VestigeVolume::MaxPercent - VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Master)));
+					ASSERT_THAT(AreEqual(VestigeVolume::MaxPercent - MusicSteps * VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Music)));
+					ASSERT_THAT(IsTrue(Settings->IsVSyncEnabled() != Found.bVSync));
+				});
 		}
 	};
 } // namespace VestigeSmokeTests
