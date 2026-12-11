@@ -88,6 +88,13 @@ Work outside the milestones' features: the tools, the tests and the rules.
    - A Common UI screen as the others are ([Systems/06-UserInterface.md](Systems/06-UserInterface.md)), opened from a Cheats entry on the settings screen (shown once player cheats are turned on, or always where developer cheats exist), since the guide forbids debug keys in the game's input; tested off-screen with `Tools/Verify-Vestige.ps1 -Game` like the other screens' input
    - The cheat list in docs: today it is one long hand-kept paragraph in the guide's Status line. Turn it into a table (command, arguments, what it does) and have `Tools/check_docs.py` fail when a `UFUNCTION(Exec)` in `Source/` is missing from it, so the list can't drift; this part can be done first, on its own
    - The smoke tests set coins, the well's water and a dispenser's stock in code, not by command; add those as cheats with the menu only if a tester needs them
+- [ ] Prune the tests under [TestStrategy.md](TestStrategy.md), one commit per group, each removal reviewed against its section 6 (the audit of 2026-12-11 found about 215 tests that become about 115; screen plumbing and the invalid-asset tables were done first):
+   - Literal counts (about 25 tests): drop counts copied from code (Hob's passing lines, the ambience take counts, the shop's seeds, the starting purse), move values @DunderGG approved in a binary asset (the well and door distances) into one "shipped values" table per asset, and keep every relation and contract beside them
+   - Ripe glow and looks repeated in the field mesh tests (16 tests in 2 files): keep the `FarmTileLooks` rule tests; the field meshes keep one test per channel plus the contract tests
+   - Cue dispatch in the farming tests (9 tests that differ only in the action): merge into a success table and a refusal table only if each row can reset its world cleanly, otherwise leave them
+   - Withering repeated at the field level (44 tests in 12 files touch it, about eight rules): remove the field and farming tests that repeat the tile rule, test by test, each with its deletion case and its `git log -S` history
+   - Other rules repeated in the field and farming tests (water steps, a soaked tile refusing water, full bag, refusal order; about 60 tests): as for withering, file by file
+   - Contract tests (about 10): merge those that check the same thing on one asset kind into one sweep over every asset of that kind; delete none
 
 ### Voice acting review
 

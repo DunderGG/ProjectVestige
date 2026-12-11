@@ -423,7 +423,7 @@ Game rules get automated tests. They run in seconds without playing the game, an
 
 - **Framework: CQTest**, Epic's newest C++ test framework (https://dev.epicgames.com/documentation/unreal-engine/cqtest-test-framework-for-unreal-engine). It wraps the engine's automation system with `TEST_CLASS` / `TEST` macros and automatic setup and teardown. It is the chosen framework for all new tests. Don't mix in the older Automation Spec or `IMPLEMENT_SIMPLE_AUTOMATION_TEST` styles.
 - **Setup:** `Vestige.Build.cs` adds `"CQTest"` to `PrivateDependencyModuleNames` only when `Target.bBuildDeveloperTools` is set. CQTest is an engine developer module, so it never ships. No plugin needs enabling in `Vestige.uproject`: the CQTest plugin only contains Epic's tests of the framework itself.
-- **What to test**: rules and data, not visuals. Tile transitions (grass, tilled, planted, ripe), growth only when watered, harvesting, tool use with no seeds left, the day clock rolling over, and save data round-tripping.
+- **What to test**: rules and data, not visuals. Tile transitions (grass, tilled, planted, ripe), growth only when watered, harvesting, tool use with no seeds left, the day clock rolling over, and save data round-tripping. Which tests to write, at which level, and when to delete one is decided by [TestStrategy.md](TestStrategy.md): each rule is tested once, at the lowest level that owns it.
 - **Where**: `Source/Vestige/Tests/<ClassName>Tests.cpp`, wrapped in `#if WITH_DEV_AUTOMATION_TESTS` so tests never ship. Name tests `Vestige.<Area>.<Behavior>`, for example `Vestige.Tile.WateredCropGrowsOneStage`. CQTest names a test `<directory>.<class>.<method>`, so write `TEST_CLASS(Tile, "Vestige")` with one `TEST_METHOD` per behavior. Put the class in a namespace named after the file (`FarmTileTests`) so the short fixture name can't clash with other declarations in unity builds.
 - **Running**: from the editor's Test Automation window (Tools menu), filtered on `Vestige`, or from the command line with the editor closed:
 
@@ -583,6 +583,7 @@ Before committing, check:
 - [ ] Loops over many objects, new-day work, loading and saving have a `TRACE_CPUPROFILER_EVENT_SCOPE`.
 - [ ] Classes and non-obvious public members have `/** */` comments.
 - [ ] Changed game rules have tests, and the `Vestige` tests pass.
+- [ ] Each new test is at the lowest level that owns its rule, and pins no value copied from code ([TestStrategy.md](TestStrategy.md)).
 - [ ] It compiles and works in Play in Editor.
 - [ ] Anything only a person can check is listed in [PlayTest.md, Pending checks](PlayTest.md#2-pending-checks); rules have automated tests, not only a manual check.
 - [ ] The commit message is clear and has no tool attribution lines.
