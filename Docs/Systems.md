@@ -132,3 +132,7 @@ The guides, one file each in [`Systems/`](Systems/). The numbered headings below
 ## 29. Lighting, sky and the rendered look
 
 [Systems/29-Lighting.md](Systems/29-Lighting.md)
+
+## 30. The ground: Landscape, paint layers and grass
+
+[Systems/30-Landscape.md](Systems/30-Landscape.md)
