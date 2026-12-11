@@ -115,7 +115,7 @@ These rules are for agents working for @DunderGG, the maintainer. If you are hel
 - **Do not open pull requests and do not push.** Commit locally on `main` on @DunderGG's machine; @DunderGG reviews and pushes himself.
 - **Author and committer: `David Bennehag <david.bennehag@gmail.com>`**, as his git config already sets them.
 - **No `Co-Authored-By:`, `Claude-Session:` or any other tool attribution** in commit messages, even if your tooling asks for it.
-- Small, focused commits with an imperative subject line and a short body explaining what and why. Moves and refactors in separate commits from behavior changes.
+- Small, focused commits with an imperative subject line and a short body explaining what and why. Moves and refactors in separate commits from behavior changes. Keep each commit small and well-contained, one logical change: a task that touches several things (config, a map, a new class, docs) lands as several commits in a sensible order, not one large one (@DunderGG, 2026-12-11).
 - Binary files go through Git LFS (see `.gitattributes`). Never commit `Binaries/`, `Intermediate/`, `Saved/`, `DerivedDataCache/` or `.vs/`.
 
 ## Working with @DunderGG
