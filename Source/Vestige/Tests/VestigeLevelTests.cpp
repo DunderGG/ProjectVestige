@@ -36,7 +36,9 @@
 #include "Farming/FarmWell.h"
 #include "Farming/VestigeBed.h"
 #include "GameFramework/PlayerStart.h"
+#include "LandscapeProxy.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialExpressionLandscapeLayerBlend.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Time/VestigeSkyLighting.h"
@@ -128,7 +130,20 @@ namespace VestigeLevelTests
 	constexpr double FarmhouseCell = 10.0;
 	constexpr double BoundaryCell = 25.0;
 
-	const TCHAR* const FloorTag = TEXT("HomeFarm.Floor");
+	// The farm's Landscape (Docs/Systems/30-Landscape.md): 4 by 4 components of 2 by 2 sections of 63 quads, one quad a metre, so 504 m.
+	constexpr double LandscapeScale = 100.0;
+	constexpr int32 LandscapeComponentCount = 16;
+	constexpr int32 LandscapeComponentSizeQuads = 126;
+	constexpr int32 LandscapeSubsectionSizeQuads = 63;
+	constexpr int32 LandscapeSubsections = 2;
+	constexpr double LandscapeSideQuads = 504.0;
+	constexpr double LandscapeBorder = 20000.0; // The land kept 200 m out from the full farm on every side.
+	// The full farm in the blockout's frame (Docs/Levels/HomeFarm/README.md): X -40 to 60 m, Y -32 to 48 m from the grid's location.
+	const FVector2D FullFarmX(-4000.0, 6000.0);
+	const FVector2D FullFarmY(-3200.0, 4800.0);
+
+	const TCHAR* const RetiredFloorTag = TEXT("HomeFarm.Floor"); // The blockout's grey floor, which the Landscape replaced.
+	const TCHAR* const LandscapeTag = TEXT("HomeFarm.Landscape");
 	const TCHAR* const WallTagPrefix = TEXT("HomeFarm.Wall.");
 	const TCHAR* const RoofTagPrefix = TEXT("HomeFarm.Roof.");
 	const TCHAR* const EdgeTagPrefix = TEXT("HomeFarm.Edge."); // The low visible rim along the walkable area's inside.
@@ -188,13 +203,13 @@ namespace VestigeLevelTests
 		const AActor* Owner = nullptr;
 	};
 
-	/** Every static mesh in Level that blocks Channel, except the grid's and the floor (the ground everything stands on). */
+	/** Every static mesh in Level that blocks Channel, except the grid's and the Landscape's (the ground everything stands on). */
 	TArray<FBlocker> CollectBlockers(const ULevel& Level, ECollisionChannel Channel)
 	{
 		TArray<FBlocker> Blockers;
 		for (const AActor* Actor : Level.Actors)
 		{
-			if (!Actor || Actor->IsA<AFarmGrid>() || Actor->ActorHasTag(FloorTag))
+			if (!Actor || Actor->IsA<AFarmGrid>() || Actor->IsA<ALandscapeProxy>())
 			{
 				continue;
 			}
@@ -1135,8 +1150,8 @@ namespace VestigeLevelTests
 			ASSERT_THAT(IsTrue(Colour.R >= Colour.B + 100));
 		}
 
-		/** Docs/Levels/HomeFarm/README.md: the plot behind and beside the farmhouse is reserved for it to grow into, so no mesh stands in it but the floor (and the area's own rim and boundary along its west side). */
-		TEST_METHOD(TheHousePlotBehindTheFarmhouseHoldsNothingButTheFloor)
+		/** Docs/Levels/HomeFarm/README.md: the plot behind and beside the farmhouse is reserved for it to grow into, so no mesh stands in it but the ground (and the area's own rim and boundary along its west side). */
+		TEST_METHOD(TheHousePlotBehindTheFarmhouseHoldsNothingButTheGround)
 		{
 			FFarmFacts Farm;
 			ASSERT_THAT(IsTrue(Farm.Load()));
@@ -1147,8 +1162,8 @@ namespace VestigeLevelTests
 			for (const AActor* Actor : Farm.Level->Actors)
 			{
 				// The sky lighting actor carries the sky's own meshes, far larger than the map.
-				if (!Actor || Actor->IsA<AVestigeSkyLighting>() || Actor->ActorHasTag(FloorTag) || HasTagStartingWith(*Actor, WallTagPrefix)
-					|| HasTagStartingWith(*Actor, RoofTagPrefix) || HasTagStartingWith(*Actor, EdgeTagPrefix)
+				if (!Actor || Actor->IsA<AVestigeSkyLighting>() || Actor->IsA<ALandscapeProxy>()
+					|| HasTagStartingWith(*Actor, WallTagPrefix) || HasTagStartingWith(*Actor, RoofTagPrefix) || HasTagStartingWith(*Actor, EdgeTagPrefix)
 					|| HasTagStartingWith(*Actor, BoundaryTagPrefix))
 				{
 					continue;
@@ -1162,6 +1177,117 @@ namespace VestigeLevelTests
 				}
 			}
 			ASSERT_THAT(IsTrue(Checked > 0));
+		}
+
+		/** Docs/Systems/30-Landscape.md: the ground is one Landscape, and the blockout's grey floor is gone. */
+		TEST_METHOD(TheFarmStandsOnOneLandscapeAndNoBlockoutFloor)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			ASSERT_THAT(AreEqual(CountPlaced<ALandscapeProxy>(*Farm.Level), 1));
+			ASSERT_THAT(IsTrue(FindPlaced<ALandscapeProxy>(*Farm.Level)->ActorHasTag(LandscapeTag)));
+			for (const AActor* Actor : Farm.Level->Actors)
+			{
+				ASSERT_THAT(IsFalse(Actor && Actor->ActorHasTag(RetiredFloorTag), *GetNameSafe(Actor)));
+			}
+		}
+
+		/** The Landscape's corner, scale and size: it covers the full farm and goes 200 m out on every side, in 16 components of 126 quads. */
+		TEST_METHOD(TheLandscapeCoversTheFullFarmWithItsBorderTwoHundredMetresOut)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const ALandscapeProxy* Landscape = FindPlaced<ALandscapeProxy>(*Farm.Level);
+			ASSERT_THAT(IsNotNull(Landscape));
+			ASSERT_THAT(IsNotNull(Landscape->GetRootComponent()));
+
+			const FTransform Placed = WorldTransformOf(*Landscape->GetRootComponent());
+			ASSERT_THAT(IsTrue(Placed.GetScale3D().Equals(FVector(LandscapeScale), KINDA_SMALL_NUMBER)));
+			ASSERT_THAT(AreEqual(Landscape->LandscapeComponents.Num(), LandscapeComponentCount));
+			ASSERT_THAT(AreEqual(Landscape->ComponentSizeQuads, LandscapeComponentSizeQuads));
+			ASSERT_THAT(AreEqual(Landscape->SubsectionSizeQuads, LandscapeSubsectionSizeQuads));
+			ASSERT_THAT(AreEqual(Landscape->NumSubsections, LandscapeSubsections));
+
+			// The Landscape is 504 m on a side; the sheet's full farm sits from the grid's location.
+			const FVector Corner = Placed.GetLocation();
+			const FVector Origin = Farm.Grid->GetActorLocation();
+			const double Side = LandscapeSideQuads * LandscapeScale;
+			ASSERT_THAT(IsTrue(Corner.X <= Origin.X + FullFarmX.X - LandscapeBorder));
+			ASSERT_THAT(IsTrue(Corner.Y <= Origin.Y + FullFarmY.X - LandscapeBorder));
+			ASSERT_THAT(IsTrue(Corner.X + Side >= Origin.X + FullFarmX.Y + LandscapeBorder));
+			ASSERT_THAT(IsTrue(Corner.Y + Side >= Origin.Y + FullFarmY.Y + LandscapeBorder));
+			// Flat at the floor's top, which the grid's Z marks.
+			ASSERT_THAT(IsTrue(FMath::Abs(Corner.Z - Farm.FloorZ()) <= 1.0));
+		}
+
+		/** The Landscape renders as Nanite, and the Nanite mesh the map stores matches its heights, so a package draws it. */
+		TEST_METHOD(TheLandscapeIsNaniteAndUpToDate)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const ALandscapeProxy* Landscape = FindPlaced<ALandscapeProxy>(*Farm.Level);
+			ASSERT_THAT(IsNotNull(Landscape));
+#if WITH_EDITOR
+			ASSERT_THAT(IsTrue(Landscape->IsNaniteEnabled()));
+			ASSERT_THAT(IsTrue(Landscape->IsNaniteMeshUpToDate()));
+#endif
+		}
+
+		/** The Landscape blocks the pawn and the camera like the floor did: one that doesn't lets the farmer fall through the farm. */
+		TEST_METHOD(TheLandscapeBlocksThePawnAndTheCamera)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const ALandscapeProxy* Landscape = FindPlaced<ALandscapeProxy>(*Farm.Level);
+			ASSERT_THAT(IsNotNull(Landscape));
+			ASSERT_THAT(IsTrue(Landscape->BodyInstance.GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics));
+			ASSERT_THAT(IsTrue(Landscape->BodyInstance.GetResponseToChannel(ECC_Pawn) == ECR_Block));
+			ASSERT_THAT(IsTrue(Landscape->BodyInstance.GetResponseToChannel(ECC_Camera) == ECR_Block));
+			ASSERT_THAT(IsTrue(Landscape->BodyInstance.GetResponseToChannel(ECC_Visibility) == ECR_Block));
+		}
+
+		/** The ground's material is the four-layer blend of Docs/Systems/30-Landscape.md: opaque, no vertex motion, Nanite-ready. */
+		TEST_METHOD(TheGroundMaterialBlendsFourLayers)
+		{
+			FFarmFacts Farm;
+			ASSERT_THAT(IsTrue(Farm.Load()));
+			const ALandscapeProxy* Landscape = FindPlaced<ALandscapeProxy>(*Farm.Level);
+			ASSERT_THAT(IsNotNull(Landscape));
+			const UMaterialInterface* Material = Landscape->GetLandscapeMaterial();
+			ASSERT_THAT(IsNotNull(Material));
+			const UMaterial* BaseMaterial = Material->GetMaterial();
+			ASSERT_THAT(IsNotNull(BaseMaterial));
+			ASSERT_THAT(IsTrue(BaseMaterial->GetName() == TEXT("M_Landscape")));
+			ASSERT_THAT(IsTrue(Material->GetBlendMode() == BLEND_Opaque));
+			ASSERT_THAT(IsFalse(BaseMaterial->IsPropertyConnected(MP_WorldPositionOffset)));
+			ASSERT_THAT(IsFalse(BaseMaterial->IsPropertyConnected(MP_PixelDepthOffset)));
+			// The saved usage flag: the editor sets it when it first draws the Nanite mesh, and a package built without it draws nothing.
+			ASSERT_THAT(IsTrue(BaseMaterial->GetUsageByFlag(MATUSAGE_Nanite)));
+#if WITH_EDITORONLY_DATA
+			// Colour and roughness each blend the same four layers by weight.
+			int32 Blends = 0;
+			for (const UMaterialExpression* Expression : BaseMaterial->GetExpressions())
+			{
+				const UMaterialExpressionLandscapeLayerBlend* Blend = Cast<UMaterialExpressionLandscapeLayerBlend>(Expression);
+				if (!Blend)
+				{
+					continue;
+				}
+				++Blends;
+				TArray<FName> Names;
+				for (const FLayerBlendInput& Layer : Blend->Layers)
+				{
+					ASSERT_THAT(IsTrue(Layer.BlendType == LB_WeightBlend));
+					Names.Add(Layer.LayerName);
+				}
+				ASSERT_THAT(AreEqual(Names.Num(), 4));
+				for (const TCHAR* Name : {TEXT("Dust"), TEXT("DeadGrass"), TEXT("PathDirt"), TEXT("Rubble")})
+				{
+					ASSERT_THAT(IsTrue(Names.Contains(FName(Name)), Name));
+				}
+			}
+			ASSERT_THAT(IsTrue(Blends >= 1));
+#endif
 		}
 	};
 }

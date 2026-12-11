@@ -145,7 +145,7 @@ The sheet is the plan's best guess at fitting the targets; when the walk measure
 
 - **The script is the source of truth for the blockout.** A layout change is a change to its constants and a rerun, never a drag in the viewport that the next run would undo. That keeps every move reviewable in a diff and repeatable, which matters here because agents, not a person at the editor, build the level.
 - It is a script for this map only, not the generic blockout generator proposed in [the level tools](../Scripts/README.md#2-data-driven-blockout-generator); that stays a proposal.
-- Shapes are the engine's basic shapes with simple collision; materials are `MI_Blockout_Ground` and `MI_Blockout_Structure`, two instances of an `M_Blockout` with a world-aligned 1 m grid, made by the artist before the script runs. Never the engine's own grid or debug materials, which the project doesn't ship as visuals.
+- Shapes are the engine's basic shapes with simple collision; the material is `MI_Blockout_Structure`, an instance of an `M_Blockout` with a world-aligned 1 m grid, made by the artist before the script runs (the ground is the Landscape, made by `BuildFarmLandscape.py`, which runs first; the blockout places no floor). Never the engine's own grid or debug materials, which the project doesn't ship as visuals.
 - No navigation. `L_Farm` has none yet, and adopting it is Hob's schedule's design ([Systems/10-Robots.md](../../Systems/10-Robots.md)), not the blockout's.
 
 ## How it is checked

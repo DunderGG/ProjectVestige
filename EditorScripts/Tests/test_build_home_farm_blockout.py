@@ -63,8 +63,7 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
         return [(piece.id, self.bounds(piece)) for piece in self.pieces if piece.id.startswith(prefix)]
 
     def blocking(self):
-        return [piece for piece in self.pieces if piece.kind == "box" and piece.collision != self.build.NO_COLLISION_PROFILE
-                and piece.id != "HomeFarm.Floor"]
+        return [piece for piece in self.pieces if piece.kind == "box" and piece.collision != self.build.NO_COLLISION_PROFILE]
 
     @staticmethod
     def overlap_volume(a, b):
@@ -155,7 +154,7 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
                 self.assertTrue(self.solid_at(("HomeFarm.Roof.",), (x0 + index * 0.1, y0 + jndex * 0.1, z)))
 
     def test_outer_extents_are_multiples_of_fifty_centimetres(self):
-        for value in (*self.build.FARMHOUSE_X, *self.build.FARMHOUSE_Y, *self.build.FLOOR_X, *self.build.FLOOR_Y,
+        for value in (*self.build.FARMHOUSE_X, *self.build.FARMHOUSE_Y,
                       *self.build.WALKABLE_X, *self.build.WALKABLE_Y, self.build.WALL_HEIGHT_M):
             self.assertAlmostEqual(value * 2, round(value * 2), msg=str(value))
 
@@ -192,11 +191,9 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
                 self.assertEqual(piece.collision, self.build.NO_COLLISION_PROFILE)
                 self.assertLess(piece.size[2], 0.45)
 
-    def test_the_floor_top_is_the_grids_z_and_covers_the_boundary(self):
-        floor = next(self.bounds(piece) for piece in self.pieces if piece.id == "HomeFarm.Floor")
-        self.assertAlmostEqual(floor[2][1], 0.0)
-        self.assertLessEqual(floor[0][0], self.build.WALKABLE_X[0] - self.build.BOUNDARY_THICKNESS_M)
-        self.assertGreaterEqual(floor[1][1], self.build.WALKABLE_Y[1] + self.build.BOUNDARY_THICKNESS_M)
+    def test_the_blockout_places_no_floor_since_the_landscape_is_the_ground(self):
+        self.assertFalse([piece.id for piece in self.pieces if piece.id == "HomeFarm.Floor"])
+        self.assertEqual({piece.material for piece in self.pieces if piece.kind == "box"}, {"structure"})
 
     def test_nothing_blocking_is_in_the_field_apron_or_the_yard_routes(self):
         apron = ((-1.5, 9.5), (-1.5, 9.5), (-9, 9))

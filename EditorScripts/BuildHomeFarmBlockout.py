@@ -40,14 +40,14 @@ import unreal
 sys.dont_write_bytecode = True  # Leave the project tree free of __pycache__.
 
 MAP_PATH = "/Game/Maps/L_Farm"
-MATERIAL_FOLDER = "/Game/Vestige/Materials"  # The artist's MI_Blockout_* instances live here.
-GROUND_MATERIAL_PATH = MATERIAL_FOLDER + "/MI_Blockout_Ground"
+MATERIAL_FOLDER = "/Game/Vestige/Materials"  # The artist's MI_Blockout_Structure instance lives here.
 STRUCTURE_MATERIAL_PATH = MATERIAL_FOLDER + "/MI_Blockout_Structure"
 CUBE_PATH = "/Engine/BasicShapes/Cube"
 SPRING_BLUEPRINT_PATH = "/Game/Vestige/Blueprints/BP_DirtyWaterSource"
 LIST_ONLY_VARIABLE = "HOMEFARM_LIST_ONLY"
 
 OWNER_TAG = "HomeFarm.Blockout"
+LANDSCAPE_TAG = "HomeFarm.Landscape"  # The ground, made by BuildFarmLandscape.py; this script places no floor on it.
 ID_PREFIX = "HomeFarm."
 DOOR_TAG = "Vestige.Level.FarmhouseDoor"
 OUTLINER_FOLDER = "Blockout"
@@ -81,15 +81,27 @@ WINDOW_WIDTH_M = 1.2
 WINDOW_SILL_M = 1.0
 WINDOW_HEIGHT_M = 1.2
 
-FLOOR_X = (-31.0, 31.0)  # The walkable area plus the boundary's thickness.
-FLOOR_Y = (-13.0, 24.0)
-FLOOR_THICKNESS_M = 1.0  # Its top is the grid's Z.
 WALKABLE_X = (-30.0, 30.0)  # 60 by 35 m; the west part is the reserved house plot (X -30 to -17.5, Y -6 to 14).
 WALKABLE_Y = (-12.0, 23.0)
 BOUNDARY_THICKNESS_M = 1.0
 BOUNDARY_HEIGHT_M = 3.0
 EDGE_WIDTH_M = 0.5
 EDGE_HEIGHT_M = 0.4  # Under the 45 cm step-up; it has no collision anyway.
+
+# More of the sheet, read by BuildFarmLandscape.py to paint the ground (metres from the grid's location).
+FULL_FARM_X = (-40.0, 60.0)  # 100 by 80 m; the Landscape is flat over all of it.
+FULL_FARM_Y = (-32.0, 48.0)
+FIELD_X = (0.0, 8.0)
+FIELD_Y = (0.0, 8.0)
+APRON_X = (-1.5, 9.5)
+APRON_Y = (-1.5, 9.5)
+ROUTE_WIDTH_M = 2.0
+DOOR_ROUTE_X = (-7.5, -1.5)  # The door's outer face to the apron's west edge, along the door's Y.
+YARD_ROUTE_X = (9.5, 17.0)  # The apron's east edge to the service yard, along the well's Y.
+FARM_ROAD_X = (20.0, 60.0)  # The reserved road towards the town.
+FARM_ROAD_Y = (6.0, 10.0)
+SPRING_POOL_X = (8.5, 13.5)
+SPRING_POOL_Y = (-5.5, -0.5)
 
 LIGHT_ID = "HomeFarm.Light.Farmhouse"
 LIGHT_POSITION_M = (-12.5, 4.0, 3.0)  # The room's centre.
@@ -259,15 +271,10 @@ def plan_boundary():
     return pieces
 
 
-def plan_floor():
-    return [box("HomeFarm.Floor", (FLOOR_X[0], FLOOR_Y[0], -FLOOR_THICKNESS_M), (FLOOR_X[1], FLOOR_Y[1], 0.0),
-                "ground", cast_shadow=False)]
-
-
 def plan_pieces():
     """Every blockout actor, in metres relative to the grid's location (z above the grid's Z). Boxes have a low and a
     high corner turned into center and size; the light and the door marker are single points."""
-    pieces = plan_floor() + plan_walls() + plan_roof() + plan_boundary()
+    pieces = plan_walls() + plan_roof() + plan_boundary()
     pieces.append(Piece(LIGHT_ID, "light", LIGHT_POSITION_M, (0.0, 0.0, 0.0), 0.0, None, None, False, True))
     pieces.append(Piece(DOOR_MARKER_ID, "target", (DOOR_MARKER_X_M, DOOR_Y_CENTER_M, 0.0), (0.0, 0.0, 0.0), 0.0,
                         None, None, False, False))
@@ -512,7 +519,7 @@ def build():
     facts = read_facts(all_actors)
     check_facts(facts)
     mesh = load_asset(CUBE_PATH)
-    materials = {"ground": load_asset(GROUND_MATERIAL_PATH), "structure": load_asset(STRUCTURE_MATERIAL_PATH)}
+    materials = {"structure": load_asset(STRUCTURE_MATERIAL_PATH)}
     owned = [actor for actor in all_actors if OWNER_TAG in tag_names(actor)]
     candidates = [entry for entry in mesh_actors(all_actors) if OWNER_TAG not in tag_names(entry[0])]
     if os.environ.get(LIST_ONLY_VARIABLE):
@@ -520,6 +527,8 @@ def build():
             log("mesh actor {0}: {1} at {2}".format(label, mesh_path, actor.get_actor_location()))
         log("{0} owned actors; list only, nothing changed".format(len(owned)))
         return
+    if not any(LANDSCAPE_TAG in tag_names(actor) for actor in all_actors):
+        fail("L_Farm has no Landscape tagged {0}; run BuildFarmLandscape.py first".format(LANDSCAPE_TAG))
     moves = plan_moves(facts.origin)
     pieces = [world_piece(piece, facts.origin) for piece in plan_pieces()]
     if not owned:
