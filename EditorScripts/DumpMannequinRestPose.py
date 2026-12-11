@@ -19,9 +19,12 @@ the walk and idle share; cm and quaternions x, y, z, w) of the mannequin (SKM_Qu
 
 import json
 import os
+import sys
 
 import unreal
-from EditorScripts import Shared
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the project folder, for the EditorScripts package
+from EditorScripts import Shared  # noqa: E402
 
 PROJECT_DIR = unreal.Paths.project_dir()
 MESH = "/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple"
