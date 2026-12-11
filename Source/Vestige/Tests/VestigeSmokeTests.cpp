@@ -175,6 +175,11 @@ namespace VestigeSmokeTests
 	constexpr int32 VolumeStep = 10;
 	constexpr int32 MusicSteps = 2;
 
+	/** A full stamina bar, what a night up leaves (three quarters), and how far the farmer may drift while the day turns over. */
+	constexpr float FullStamina = 100.f;
+	constexpr float ExhaustedStamina = 75.f;
+	constexpr double StandStillSlack = 50.0;
+
 	const TCHAR* const HobContentId = TEXT("Base.Hob");
 	const TCHAR* const RelationshipTagPrefix = TEXT("Vestige.Relationship.");
 
@@ -2386,6 +2391,61 @@ namespace VestigeSmokeTests
 			StartTalkWithHob();
 			ExpectLineKeyStarting(TEXT("Hob.Watered."));
 			EscapeTheTalk();
+		}
+
+		/**
+		 * Old step 4's rules: the warning at 22:00 and the one at midnight, the stamina drain after it, and passing out at 06:00 where
+		 * the farmer stands, with the two morning messages and stamina at 75 of 100. The darkness of the night is left to a person.
+		 */
+		TEST_METHOD(StayingUpAllNightWarnsDrainsAndPassesOutWhereTheFarmerStands)
+		{
+			const TSharedRef<FVector> StoodAt = MakeShared<FVector>(FVector::ZeroVector);
+			StartANewGame();
+			TestCommandBuilder.Then(
+				[StoodAt]()
+				{
+					const AVestigePlayerCharacter* Farmer = FindFarmer();
+					*StoodAt = Farmer ? Farmer->GetActorLocation() : FVector::ZeroVector;
+					RunConsoleCommand(TEXT("SkipToTime 2201"));
+				});
+			ExpectMessage(TEXT("It's getting late. Going to bed after midnight leaves you exhausted tomorrow."));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(StaminaOfFarmer() == FullStamina));
+					RunConsoleCommand(TEXT("SkipToTime 0030"));
+				});
+			ExpectMessage(TEXT("It's past midnight. Your stamina drains until you sleep."));
+			TestCommandBuilder.Until(
+				TEXT("the stamina drains"),
+				[]()
+				{
+					return StaminaOfFarmer() < FullStamina;
+				},
+				StepTimeout);
+			TestCommandBuilder.Then(
+				[]()
+				{
+					RunConsoleCommand(TEXT("SkipToTime 0558"));
+				});
+			TestCommandBuilder.Until(
+				TEXT("the day ends at 06:00 and the next one begins"),
+				[]()
+				{
+					return CurrentDay() == 2;
+				},
+				SleepTimeout);
+			ExpectMessageContaining(TEXT("You stayed up all night."));
+			ExpectMessageContaining(TEXT("You went to bed late and wake up exhausted."));
+			TestCommandBuilder.Then(
+				[this, StoodAt]()
+				{
+					const AVestigePlayerCharacter* Farmer = FindFarmer();
+					ASSERT_THAT(IsNotNull(Farmer));
+					ASSERT_THAT(IsTrue(FVector::Dist(Farmer->GetActorLocation(), *StoodAt) <= StandStillSlack));
+					ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(StaminaOfFarmer(), ExhaustedStamina, 1.f)));
+					ASSERT_THAT(AreEqual(FString(TEXT("Stamina 75 / 100   Exhausted")), StaminaLine()));
+				});
 		}
 
 		/** Step 17: the bag stops the clock and hides the hotbar and the hints, moves a stack, closes with back, and the arrangement comes back from a save. */
