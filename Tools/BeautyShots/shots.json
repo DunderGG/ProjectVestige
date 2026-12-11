@@ -1,0 +1,63 @@
+{
+	"comment": "Order is the order the game day runs (the clock only moves forward). location is [x, y] in metres from the field's north-west corner, east +X and south +Y (Docs/Levels/HomeFarm/README.md); the farmer stands there and the camera is 4 m behind. yaw 0 looks east, 90 south, -90 north, 180 west; pitch above 0 looks up.",
+	"shots": [
+		{
+			"slug": "farm-morning",
+			"caption": "Early morning on the home farm: the field, with the well in the yard beyond it.",
+			"location": [-2.0, 7.0],
+			"pitch": -12,
+			"yaw": -25,
+			"skip_to_time": "0800"
+		},
+		{
+			"slug": "well-midday",
+			"caption": "The well in the yard at noon, with the field and the farmhouse behind it.",
+			"location": [19.5, 5.0],
+			"pitch": -10,
+			"yaw": 200,
+			"hide_farmer": true,
+			"skip_to_time": "1200"
+		},
+		{
+			"slug": "hob",
+			"caption": "Hob, the farm's old helper robot, standing by the farmhouse in the afternoon.",
+			"spoiler": "Hob",
+			"location": [-4.5, 4.5],
+			"pitch": -4,
+			"yaw": -128,
+			"fov": 65,
+			"hide_farmer": true,
+			"skip_to_time": "1400"
+		},
+		{
+			"slug": "field-golden-hour",
+			"caption": "The farm's crops, from seedling to ripe, in the late sun: one row for every kind that grows here.",
+			"location": [-1.0, -1.5],
+			"pitch": -17,
+			"yaw": 45,
+			"fov": 65,
+			"hide_farmer": true,
+			"skip_to_time": "1830",
+			"crop_showcase": true
+		},
+		{
+			"slug": "farmhouse-dusk",
+			"caption": "The farmhouse at dusk, its window lit.",
+			"location": [-22.0, 16.0],
+			"pitch": 0,
+			"yaw": -40,
+			"fov": 80,
+			"hide_farmer": true,
+			"skip_to_time": "2000"
+		},
+		{
+			"slug": "night-stars",
+			"caption": "The night sky over the farm.",
+			"location": [4.0, 14.0],
+			"pitch": 35,
+			"yaw": -90,
+			"hide_farmer": true,
+			"skip_to_time": "2300"
+		}
+	]
+}
