@@ -15,6 +15,8 @@ world-aligned UVs, no displacement, and the existing layer, wetness, and contami
 The OpenGL Gravel Floor normal's green channel is flipped on import for Unreal.
 """
 
+import hashlib
+import json
 import os
 import sys
 
@@ -86,6 +88,27 @@ def asset_path(name):
     return TEXTURE_DIR + "/" + name
 
 
+def source_matches(texture, path, source):
+    data = texture.get_editor_property("asset_import_data")
+    filename = data.get_first_filename() if data else ""
+    if not filename or os.path.normcase(os.path.abspath(filename)) != os.path.normcase(source):
+        return False
+
+    # UE exposes the resolved filename on the texture and the import MD5 in its registry tag.
+    tag = ASSETS.find_asset_data(path).get_tag_value("AssetImportData")
+    try:
+        records = json.loads(tag or "[]")
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(records, list) or len(records) != 1 or not isinstance(records[0], dict):
+        return False
+    digest = hashlib.md5(usedforsecurity=False)
+    with open(source, "rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest() == str(records[0].get("FileMD5")).lower()
+
+
 def import_map(set_name, map_name, filename):
     source = os.path.join(SOURCE_DIR, filename)
     if not os.path.isfile(source):
@@ -93,11 +116,17 @@ def import_map(set_name, map_name, filename):
     if not ASSETS.does_directory_exist(TEXTURE_DIR):
         ASSETS.make_directory(TEXTURE_DIR)
     name = "T_" + set_name + "_" + map_name
-    task = Shared.create_asset_import_task(source, TEXTURE_DIR, name, save=False)
-    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    texture = Shared.load(asset_path(name), fail)
-    if not isinstance(texture, unreal.Texture2D):
-        fail("Import did not create Texture2D: " + asset_path(name))
+    path = asset_path(name)
+    texture = Shared.load(path, fail) if ASSETS.does_asset_exist(path) else None
+    if texture is not None and not isinstance(texture, unreal.Texture2D):
+        fail("Expected Texture2D at " + path)
+    imported = texture is None or not source_matches(texture, path, source)
+    if imported:
+        task = Shared.create_asset_import_task(source, TEXTURE_DIR, name, save=False)
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        texture = Shared.load(path, fail)
+        if not isinstance(texture, unreal.Texture2D):
+            fail("Import did not create Texture2D: " + path)
     if map_name == "BaseColor":
         compression = unreal.TextureCompressionSettings.TC_DEFAULT
         srgb = True
@@ -108,8 +137,7 @@ def import_map(set_name, map_name, filename):
         compression = unreal.TextureCompressionSettings.TC_MASKS
         srgb = False
     flip_green = map_name == "NormalGL"
-    texture.modify()
-    for property_name, value in (
+    changes = Shared.set_properties_if_different(texture, (
             ("srgb", srgb),
             ("compression_settings", compression),
             ("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE),
@@ -118,9 +146,9 @@ def import_map(set_name, map_name, filename):
             ("address_y", unreal.TextureAddress.TA_WRAP),
             ("flip_green_channel", flip_green),
             ("max_texture_size", 2048),
-            ("never_stream", False)):
-        texture.set_editor_property(property_name, value)
-    save(texture)
+            ("never_stream", False)))
+    if imported or changes:
+        save(texture)
     width, height = texture.blueprint_get_size_x(), texture.blueprint_get_size_y()
     log("fact %s.%s source=%s size=%dx%d runtime_max=2048 srgb=%s compression=%s flip_green=%s mips=%s group=%s wrap=XY" % (
         set_name, map_name, filename, width, height, srgb, compression,
