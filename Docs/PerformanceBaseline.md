@@ -11,6 +11,12 @@ The measurements [Architecture.md, section 10](Architecture.md#measuring) asks f
 
 Since 2026-11-05 the capture runs off screen, so no game window opens on the desktop: `-RenderOffScreen -ResX=1920 -ResY=1080 -ForceRes`, with `r.SetRes 1920x1080w` as the first of the `-ExecCmds`. Off screen the game ignores `-ResX` and `-ResY` on their own and renders at 1280x720, which is why the 2026-11-04 cloud timings off screen were lower than windowed. Check the resolution in the CSV's metadata (`systemresolution.resx`, the last line of the file). The CSV also holds the GPU frame (`GPUTime`) and video memory (`GPUMem/LocalUsedMB`). A console variable or a property of a placed actor can be changed for a comparison run in the same `-ExecCmds` (`r.AllowOcclusionQueries 0`, `set VestigeSkyLighting SunStepDegrees 0`). Before a run, check that no other program uses the GPU (Task Manager, or the `GPU Engine` performance counters).
 
+## 2026-12-12 ground material spot-check
+
+An off-screen Development game run of `L_Farm` with the final PBR material graph used 1920x1080 High, an RTX 4070 Ti Super and 1200 CSV frames over 20.47 seconds. Excluding the first 10 seconds left 628 samples: median/p95 `GPUTime` 14.603/21.107 ms, `GPU/NaniteBasePass` 0.263/5.254 ms and `GPU/Basepass` 0.061/0.282 ms. The CSV and log are under `Saved/AgentWork/ground-pbr/gpu-run-final/`.
+
+An earlier off-screen capture of the same PBR sampler graph, before the final Farm Soil normal/roughness scalar values, had median/p95 `GPU/NaniteBasePass` 0.259/5.515 ms and `GPU/Basepass` 0.062/0.581 ms. The scalar-only change added no texture samples. The GPU frame varied between captures, and neither run was paired with the old blockout floor or a grass-disabled run; their whole-scene pass timings cannot be used to calculate the ground's incremental cost. The historic Landscape measurement was +0.07 ms over the floor, leaving 0.03 ms under the 0.10 ms ground budget, but this spot-check does not prove that the final PBR Landscape remains within that increment. Repeat the paired measurement in the system guide before treating the budget as verified.
+
 **What the first baseline says (2026-11-04).**
 
 - **On this PC everything is inside the budget**, with a lot of room on the game thread. Our gameplay code is a small part of the 1.1 ms.

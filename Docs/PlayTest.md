@@ -41,6 +41,13 @@ For the milestone 2 play-test. Commits "Add the farm's Landscape in place of the
 - [ ] **The land beyond the farm** (why a person: whether it reads as natural land, a look judgment): walk to the farm's edge and look out past the boundary. The gentle rolls should look natural, and the flat farm should read as land waiting to be reclaimed rather than a table top.
 - [ ] **The dead grass while walking** (why a person: how it reads and moves past you, a look judgment): walk from the farmhouse out across the land in daylight, at High and at Low. It should read as dead grass, not as withered crops, and as it thins out there should be no visible line or popping where it ends, about 40 m away.
 
+### Licensed PBR detail on farm ground, 2026-12-12
+
+For the milestone 2 play-test. Commit "Add licensed PBR detail to farm ground". Off-screen captures and the material import script check the graph, texture settings, and dry/wet × clean/contaminated states; a person checks how the surfaces read in the camera and lighting.
+
+- [ ] **Landscape surface detail** (why a person: close and player-camera look): at High and Low at `SkipToTime 1200`, inspect the Landscape from the player start and up close. Dust, dead grass, paths, and rubble should stay distinct; fine Brown Mud detail should help the ground read without obvious tiling or a repeated pattern.
+- [ ] **Tilled soil state and cues** (why a person: how wetness, contamination, and crops read together): look at clean and contaminated tilled field tiles in both dry and wet states, with crops at their working distance and once close. Wet soil should read as damp without lacquer-like highlights; dry should remain visibly lighter and more matte; cracks, crop bases, and the ripe-crop cue should remain easy to pick out.
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).
