@@ -3,13 +3,16 @@
 
 r"""Import and wire the CC0 ground PBR maps used by the Landscape and farm soil.
 
+Brown Mud supplies broad Landscape PBR detail; Gravel Floor adds a PathDirt-weighted road surface.
+
 Run with the editor closed:
     UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
         -script="%CD:\=/%/EditorScripts/SetUpGroundPBR.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -AllowCommandletRendering -nosplash
 
-Source JPEGs are retained at Art/Export/GroundPBR. Imported textures use a 2048 maximum size,
+Source maps are retained at Art/Export/GroundPBR. Imported textures use a 2048 maximum size,
 world-aligned UVs, no displacement, and the existing layer, wetness, and contamination branches.
+The OpenGL Gravel Floor normal's green channel is flipped on import for Unreal.
 """
 
 import os
@@ -25,10 +28,13 @@ ASSETS = unreal.EditorAssetLibrary
 SOURCE_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Art", "Export", "GroundPBR"))
 TEXTURE_DIR = "/Game/Vestige/Materials/GroundPBR"
 GRAPH_MARKER = "GroundPBR graph v1"
+LANDSCAPE_GRAVEL_MARKER = "GroundPBR LandscapeGravel graph v1"
+LANDSCAPE_ROAD_LAYER = "PathDirt"
 FARM_SOIL_CALL_MARKER = "GroundPBR FarmSoilCallInput v1"
 FARM_SOIL_DETAIL_MARKER = "GroundPBR FarmSoil detail tuning v1"
 FARM_SOIL_NORMAL_STRENGTH = 0.20
 FARM_SOIL_ROUGHNESS_OFFSET = 0.12
+PARAMETER_TOLERANCE = 0.0001
 
 SETS = {
     "BrownMud": {
@@ -49,6 +55,16 @@ SETS = {
             "BaseColor": "farm_soil_diff_4k.jpg",
             "Normal": "farm_soil_nor_dx_4k.jpg",
             "ARM": "farm_soil_arm_4k.jpg",
+        },
+    },
+    "GravelFloor": {
+        "repeat_cm": 230.0,
+        "albedo_gain": (2.57, 3.81, 6.46),  # inverse linear mean sampled every 16 pixels from the 4K source
+        "albedo_strength": 0.45,
+        "files": {
+            "BaseColor": "gravel_floor_diff_4k.jpg",
+            "NormalGL": "gravel_floor_nor_gl_4k.exr",
+            "Roughness": "gravel_floor_rough_4k.exr",
         },
     },
 }
@@ -85,12 +101,13 @@ def import_map(set_name, map_name, filename):
     if map_name == "BaseColor":
         compression = unreal.TextureCompressionSettings.TC_DEFAULT
         srgb = True
-    elif map_name == "Normal":
+    elif map_name in ("Normal", "NormalGL"):
         compression = unreal.TextureCompressionSettings.TC_NORMALMAP
         srgb = False
     else:
         compression = unreal.TextureCompressionSettings.TC_MASKS
         srgb = False
+    flip_green = map_name == "NormalGL"
     texture.modify()
     for property_name, value in (
             ("srgb", srgb),
@@ -99,13 +116,15 @@ def import_map(set_name, map_name, filename):
             ("lod_group", unreal.TextureGroup.TEXTUREGROUP_WORLD),
             ("address_x", unreal.TextureAddress.TA_WRAP),
             ("address_y", unreal.TextureAddress.TA_WRAP),
+            ("flip_green_channel", flip_green),
             ("max_texture_size", 2048),
             ("never_stream", False)):
         texture.set_editor_property(property_name, value)
     save(texture)
     width, height = texture.blueprint_get_size_x(), texture.blueprint_get_size_y()
-    log("fact %s.%s source=%s size=%dx%d runtime_max=2048 srgb=%s compression=%s mips=%s group=%s wrap=XY" % (
+    log("fact %s.%s source=%s size=%dx%d runtime_max=2048 srgb=%s compression=%s flip_green=%s mips=%s group=%s wrap=XY" % (
         set_name, map_name, filename, width, height, srgb, compression,
+        flip_green,
         texture.get_editor_property("mip_gen_settings"), texture.get_editor_property("lod_group")))
     return texture
 
@@ -224,6 +243,106 @@ def add_pbr(material, set_name, prefix, base_property, roughness_property, norma
     save(material)
     log("fact %s added 3 texture parameters, world repeat %.0fcm, one normal/ARM/albedo set, no WPO" % (
         material.get_name(), settings["repeat_cm"]))
+
+
+def add_landscape_gravel(material):
+    settings = SETS["GravelFloor"]
+    expressions = LIB.get_material_expressions(material)
+    marker_present = any(LANDSCAPE_GRAVEL_MARKER in (expression.get_editor_property("desc") or "")
+                         for expression in expressions)
+    if marker_present:
+        strength = next((expression for expression in expressions
+                         if isinstance(expression, unreal.MaterialExpressionScalarParameter)
+                         and expression.get_editor_property("parameter_name") == "LandscapeRoadAlbedoStrength"), None)
+        if strength is None:
+            fail("Can't find LandscapeRoadAlbedoStrength on the existing Gravel Floor graph")
+        current_strength = strength.get_editor_property("default_value")
+        if abs(current_strength - settings["albedo_strength"]) > PARAMETER_TOLERANCE:
+            material.modify()
+            strength.set_editor_property("default_value", settings["albedo_strength"])
+            errors = LIB.recompile_material(material)
+            if errors:
+                fail("M_Landscape compile failed while updating LandscapeRoadAlbedoStrength: " + "; ".join(str(error) for error in errors))
+            save(material)
+            log("M_Landscape updated LandscapeRoadAlbedoStrength to %.2f" % settings["albedo_strength"])
+        else:
+            log("M_Landscape already has " + LANDSCAPE_GRAVEL_MARKER + " at albedo strength %.2f" % current_strength)
+        return
+    if not any(GRAPH_MARKER in (expression.get_editor_property("desc") or "") for expression in expressions):
+        fail("M_Landscape needs the Brown Mud PBR graph before its PathDirt Gravel Floor detail")
+
+    properties = {
+        "BaseColor": unreal.MaterialProperty.MP_BASE_COLOR,
+        "Roughness": unreal.MaterialProperty.MP_ROUGHNESS,
+        "Normal": unreal.MaterialProperty.MP_NORMAL,
+    }
+    roots = {name: LIB.get_material_property_input_node(material, prop) for name, prop in properties.items()}
+    for name, root in roots.items():
+        if root is None:
+            fail("Missing existing %s surface input on M_Landscape" % name)
+
+    maps = {name: Shared.load(asset_path("T_GravelFloor_%s" % name), fail)
+            for name in ("BaseColor", "NormalGL", "Roughness")}
+    graph = Graph(material)
+    uv = world_uv(graph, settings["repeat_cm"], 1500, 3200,
+                  LANDSCAPE_GRAVEL_MARKER + ": 2.3 m physical tile, blended by PathDirt")
+    diffuse = texture_sample(graph, maps["BaseColor"], "LandscapeRoadAlbedo",
+                             unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, uv, 2350, 3100)
+    normal_gl = texture_sample(graph, maps["NormalGL"], "LandscapeRoadNormalGL",
+                               unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL, uv, 2350, 3500)
+    roughness_sample = texture_sample(graph, maps["Roughness"], "LandscapeRoadRoughness",
+                                      unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, uv, 2350, 3900)
+    roughness = graph.component(roughness_sample, 2650, 3900, r=True, g=False, b=False, a=False)
+    path_weight = graph.node(unreal.MaterialExpressionLandscapeLayerSample, 2350, 4300,
+                             desc=LANDSCAPE_GRAVEL_MARKER + ": existing road paint weight",
+                             parameter_name=LANDSCAPE_ROAD_LAYER)
+
+    gain = graph.node(unreal.MaterialExpressionConstant3Vector, 2650, 3000,
+                      desc=LANDSCAPE_GRAVEL_MARKER + ": neutralizes gravel albedo to retain the painted layer color",
+                      constant=unreal.LinearColor(settings["albedo_gain"][0], settings["albedo_gain"][1],
+                                                  settings["albedo_gain"][2], 1.0))
+    normalized = graph.op(unreal.MaterialExpressionMultiply, 2900, 3100, diffuse, gain)
+    neutral = graph.node(unreal.MaterialExpressionConstant, 2650, 3300,
+                         desc=LANDSCAPE_GRAVEL_MARKER + ": neutral multiplier", r=1.0)
+    strength = graph.node(unreal.MaterialExpressionScalarParameter, 2650, 3500,
+                          desc=LANDSCAPE_GRAVEL_MARKER + ": restrained albedo overlay, also faded by the road weight",
+                          parameter_name="LandscapeRoadAlbedoStrength",
+                          default_value=settings["albedo_strength"], group="Ground PBR")
+    weighted_strength = graph.op(unreal.MaterialExpressionMultiply, 2900, 3750, strength, path_weight)
+    factor = graph.node(unreal.MaterialExpressionLinearInterpolate, 3150, 3100,
+                        desc=LANDSCAPE_GRAVEL_MARKER + ": Gravel Floor color variation only on PathDirt")
+    graph.connect(neutral, factor, "A")
+    graph.connect(normalized, factor, "B")
+    graph.connect(weighted_strength, factor, "Alpha")
+    color_out = graph.op(unreal.MaterialExpressionMultiply, 3450, 3100, roots["BaseColor"], factor,
+                         desc=LANDSCAPE_GRAVEL_MARKER + ": preserves Brown Mud and painted layer color")
+    LIB.connect_material_property(color_out, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    normal_mix = graph.node(unreal.MaterialExpressionLinearInterpolate, 3450, 3500,
+                            desc=LANDSCAPE_GRAVEL_MARKER + ": swaps in the gravel normal by PathDirt weight")
+    graph.connect(roots["Normal"], normal_mix, "A")
+    graph.connect(normal_gl, normal_mix, "B")
+    graph.connect(path_weight, normal_mix, "Alpha")
+    normal_out = graph.node(unreal.MaterialExpressionNormalize, 3700, 3500,
+                            desc=LANDSCAPE_GRAVEL_MARKER + ": normalizes partial layer blends")
+    graph.connect(normal_mix, normal_out, "VectorInput")
+    LIB.connect_material_property(normal_out, "", unreal.MaterialProperty.MP_NORMAL)
+
+    roughness_blend = graph.node(unreal.MaterialExpressionLinearInterpolate, 3450, 3900,
+                                 desc=LANDSCAPE_GRAVEL_MARKER + ": roughness map follows the PathDirt paint weight")
+    graph.connect(roots["Roughness"], roughness_blend, "A")
+    graph.connect(roughness, roughness_blend, "B")
+    graph.connect(path_weight, roughness_blend, "Alpha")
+    LIB.connect_material_property(roughness_blend, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
+    material.modify()
+    errors = LIB.recompile_material(material)
+    if errors:
+        fail("M_Landscape compile failed after adding PathDirt Gravel Floor: " + "; ".join(str(error) for error in errors))
+    save(material)
+    log("fact M_Landscape added Gravel Floor albedo, imported GL normal with flip_green_channel, and roughness on %s only; "
+        "Brown Mud AO and metallic preserved, %.0fcm world repeat, no WPO" % (
+            LANDSCAPE_ROAD_LAYER, settings["repeat_cm"]))
 
 
 def upgrade_farm_soil_call_input(material):
@@ -380,13 +499,14 @@ def main():
     add_pbr(landscape, "BrownMud", "Landscape", unreal.MaterialProperty.MP_BASE_COLOR,
             unreal.MaterialProperty.MP_ROUGHNESS, unreal.MaterialProperty.MP_NORMAL,
             unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, unreal.MaterialProperty.MP_METALLIC)
+    add_landscape_gravel(landscape)
     farm_soil = Shared.load("/Game/Vestige/Materials/M_FarmSoil", fail)
     add_pbr(farm_soil, "FarmSoil", "FarmSoil", unreal.MaterialProperty.MP_BASE_COLOR,
             unreal.MaterialProperty.MP_ROUGHNESS, unreal.MaterialProperty.MP_NORMAL,
             unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, unreal.MaterialProperty.MP_METALLIC)
 
-    for name in ("BrownMud", "FarmSoil"):
-        for map_name in ("BaseColor", "Normal", "ARM"):
+    for name, settings in SETS.items():
+        for map_name in settings["files"]:
             texture = Shared.load(asset_path("T_%s_%s" % (name, map_name)), fail)
             log("fact texture %s size=%dx%d max=%d srgb=%s compression=%s" % (
                 texture.get_path_name(), texture.blueprint_get_size_x(), texture.blueprint_get_size_y(),
