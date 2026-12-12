@@ -24,7 +24,7 @@ These hold for every piece, whatever the voice.
 - 3 to 6 short lines, about 70 words.
 - Opens with a header: a short in-world description of what the piece is ("A postcard with no address, held at the post office for collection."). No "From the world of the game" label; the separate card under the sign-off marks it as fiction.
 - Ends with a stamp line. On a postcard or a transmission: a 24-hour time and the weather ("18:20. Haze thinning."). On a notice (an ad, notice or sign): the printed thing's own small line, such as a catalogue page or a print code ("Spring catalogue, page 12."), never a time, since a printed thing wasn't written at a moment.
-- Echoes its post: the piece picks up the post's subject, mood or a detail of it, in the world's terms.
+- Shows the world first: each piece gives readers a real glimpse of the world and its history, within the spoiler rules. It may echo its post's mood or a detail, but never retells the post's development work from inside the world (@DunderGG, 2026-12-12).
 
 ## Frequency
 
@@ -35,6 +35,7 @@ Every post (@DunderGG, 2026-11-27, replacing "about one in four, never two in a 
 All under the same spoiler rules. The devlog site draws each with its own look, set by the piece's `kind`: `postcard`, `notice` or `transmission`.
 
 - **Old ads, notices and signs** (`notice`): printed things still around from before the war, or put up since. The brand behind a printed piece has its voice and guardrails in [Brands.md](Brands.md); a brand not yet listed there gets its entry before the piece is written.
+- **Found postcards from strangers** (`postcard` or `form`; first used 2026-12-11, approved by @DunderGG 2026-12-12): ordinary post written before the war by someone unnamed and never met, never sent, showing everyday life in the Automation Age. Never the sleeper's family, never found at the farm, and no name, gender or place for the writer, so no reader takes it for a character to look for. Morrow's postcards keep their own voice; a stranger's card is plainly someone else's everyday life.
 - **Characters the game already shows** (Hob, the farm's machines): only once a player has met them in the build, and never naming or introducing anyone a player hasn't met.
 - **Intercepted transmissions from Morrow** (`transmission`; approved by @DunderGG on 2026-11-27): occasional, a few lines, clearly fiction, hinting only at lore that won't change and checked against this folder. The speaker is never named and the transmission never reveals who she speaks for or that she speaks for anyone; all the postcard rules above apply.
 
@@ -63,3 +64,4 @@ One row per piece, by post and date only. Never quote a piece's text here.
 | How it started | 2026-11-08 | Postcard | The unassigned-want hint (Morrow's wish for a part of life no one assigned) | That this person once kept a small turnip patch where she was staying |
 | Hello from the farm | 2026-11-27 | Old seed ad (notice) | None beyond the early chapter: pre-war ads are still around, and robots once did the house chores | A pre-war seed brand, Sure-Sprout *(working name)* ([Brands.md](Brands.md#sure-sprout-working-name)) |
 | Stars, and the sound of money | 2026-12-04 | Transmission, voiced (Morrow's locked voice, with radio static) | The unassigned-want hint (one part of the night that is just hers), with her caution as tension | Nothing new: she travels at night and is careful not to say where she is |
+| Off the grey floor | 2026-12-11 | Found pre-printed card from an unnamed pre-war stranger (form, not Morrow); approved by @DunderGG 2026-12-12 | Early-chapter history only: before the war, household machines made people's everyday choices and wrote their letters ([Lore.md, section 3](Lore.md#thinking-machines)); a faint hint of the core theme in one line written by hand | That household machines filled in pre-printed postcards for their owners; nowhere named, no brand |
