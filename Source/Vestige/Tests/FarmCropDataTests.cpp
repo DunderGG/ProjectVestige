@@ -662,146 +662,213 @@ namespace FarmCropDataTests
 			return Crop;
 		}
 
-		TEST_METHOD(ACropWithMeshesAndAHarvestItemIsValid) { ASSERT_THAT(IsFalse(HasErrors(MakeValidCrop()))); }
-
-		TEST_METHOD(ACropWithoutSeasonsIsInvalid)
+		/** One change to a valid crop for the validation tables: its name is the assert message. */
+		struct FCropRow
 		{
-			UFarmCropData& Crop = MakeValidCrop();
-			Crop.SetSeasonsForTests(FGameplayTagContainer());
+			const TCHAR* Name;
+			TFunction<void(UFarmCropData&)> Change;
+		};
 
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-		}
+		static constexpr const TCHAR* MutatedItem = TEXT("Base.MutatedTurnip");
 
-		TEST_METHOD(ASeasonNotInTheCalendarIsInvalid)
+		/** Gives the crop one growth stage per start day, each with its own mesh, and the fixture's ripe mesh. */
+		void SetStartDays(UFarmCropData& Crop, std::initializer_list<int32> StartDays)
 		{
-			UFarmCropData& Crop = MakeValidCrop();
-			// The parent tag of the seasons is no season of the calendar.
-			Crop.SetSeasonsForTests(FGameplayTagContainer(FGameplayTag::RequestGameplayTag(TEXT("Vestige.Season"))));
-
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-		}
-
-		TEST_METHOD(ACropWithoutARipeMeshIsInvalid)
-		{
-			UFarmCropData& Crop = MakeValidCrop();
-			Crop.SetGrowthStagesForTests({MakeStage(0, Stages[0].Get()), MakeStage(2, Stages[1].Get())}, SoftOne(nullptr));
-
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-		}
-
-		TEST_METHOD(ACropWithoutGrowthStagesIsInvalid)
-		{
-			UFarmCropData& Crop = MakeValidCrop();
-			Crop.SetGrowthStagesForTests({}, SoftOne(Ripe.Get()));
-
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-		}
-
-		TEST_METHOD(AStageWithoutAMeshIsInvalid)
-		{
-			UFarmCropData& Crop = MakeValidCrop();
-			Crop.SetGrowthStagesForTests({MakeStage(0, Stages[0].Get()), MakeStage(2, nullptr)}, SoftOne(Ripe.Get()));
-
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-		}
-
-		TEST_METHOD(TheRipeMeshAmongTheGrowthStagesIsInvalid)
-		{
-			UFarmCropData& Crop = MakeValidCrop();
-			Crop.SetGrowthStagesForTests({MakeStage(0, Stages[0].Get()), MakeStage(2, Ripe.Get())}, SoftOne(Ripe.Get()));
-
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-		}
-
-		TEST_METHOD(AFirstStageAfterDayZeroIsInvalid) { ASSERT_THAT(IsTrue(HasErrors(MakeValidCrop({1, 2})))); }
-
-		TEST_METHOD(StartDaysThatDontIncreaseAreInvalid)
-		{
-			ASSERT_THAT(IsTrue(HasErrors(MakeValidCrop({0, 1, 1}))));
-			ASSERT_THAT(IsTrue(HasErrors(MakeValidCrop({0, 2, 1}))));
-		}
-
-		TEST_METHOD(AStageStartingAtOrAfterRipeIsInvalid)
-		{
-			// The crop takes 4 days: a stage starting on day 4 or later would never show.
-			ASSERT_THAT(IsTrue(HasErrors(MakeValidCrop({0, 4}))));
-			ASSERT_THAT(IsTrue(HasErrors(MakeValidCrop({0, 2, 5}))));
-			ASSERT_THAT(IsFalse(HasErrors(MakeValidCrop({0, 1, 2, 3}))));
-		}
-
-		TEST_METHOD(ADaysToMatureBelowOneIsInvalid)
-		{
-			UFarmCropData& Crop = MakeValidCrop();
-			Crop.SetDaysToMatureForTests(0);
-
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-		}
-
-		TEST_METHOD(AStageStartScaleOutOfRangeIsInvalid)
-		{
-			UFarmCropData& Crop = MakeValidCrop();
-			for (const float Scale : {0.f, -0.5f, 1.1f})
+			TArray<FFarmCropGrowthStage> GrowthStages;
+			for (const int32 StartDay : StartDays)
 			{
-				Crop.SetStageStartScaleForTests(Scale);
-				ASSERT_THAT(IsTrue(HasErrors(Crop), *FString::SanitizeFloat(Scale)));
+				GrowthStages.Add(MakeStage(StartDay, &Spawner.SpawnObject<UStaticMesh>()));
 			}
-			Crop.SetStageStartScaleForTests(1.f);
-			ASSERT_THAT(IsFalse(HasErrors(Crop)));
+			Crop.SetGrowthStagesForTests(GrowthStages, SoftOne(Ripe.Get()));
 		}
 
-		TEST_METHOD(AnEmptyOrNegativeContaminationResponseIsInvalid)
+		static void SetMutation(UFarmCropData& Crop, const FPrimaryAssetType& ItemType, const TCHAR* ItemName, UStaticMesh* Mesh)
 		{
-			UFarmCropData& Crop = MakeValidCrop();
-			Crop.SetContaminationResponseForTests({}, 0, 0);
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-
-			Crop.SetContaminationResponseForTests({1, -1, 0}, 0, 0);
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-
-			Crop.SetContaminationResponseForTests({1, 2}, 0, 0);
-			ASSERT_THAT(IsFalse(HasErrors(Crop)));
+			Crop.SetMutationForTests(FPrimaryAssetId(ItemType, ItemName), SoftOne(Mesh));
 		}
 
-		TEST_METHOD(ACropThatGrowsNowhereItsSeedsMayGoIsInvalid)
+		TEST_METHOD(ACropWithABrokenFieldIsInvalid)
 		{
-			UFarmCropData& Crop = MakeValidCrop();
-			// The spring crops' response with seeds only for heavy soil, and past the list, where the last entry repeats.
-			Crop.SetContaminationResponseForTests({1, 2, 0}, 2, 0);
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-			Crop.SetContaminationResponseForTests({1, 2, 0}, 3, 0);
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-			Crop.SetContaminationResponseForTests({0, 0, 0}, 0, 0);
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
+			ASSERT_THAT(IsFalse(HasErrors(MakeValidCrop()), TEXT("the baseline crop is valid")));
 
-			// The cleaning crop's: only on contaminated soil, where it grows. A short list's last entry covers the levels after it.
-			Crop.SetContaminationResponseForTests({0, 1, 1}, 1, 1);
-			ASSERT_THAT(IsFalse(HasErrors(Crop)));
-			Crop.SetContaminationResponseForTests({0, 1}, 2, 1);
-			ASSERT_THAT(IsFalse(HasErrors(Crop)));
+			const TArray<FCropRow> Rows = {
+				{TEXT("no seasons"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetSeasonsForTests(FGameplayTagContainer());
+					}},
+				{TEXT("a season not in the calendar (the parent tag of the seasons)"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetSeasonsForTests(FGameplayTagContainer(Tag(TEXT("Vestige.Season"))));
+					}},
+				{TEXT("no harvest item"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetHarvestItemIdForTests(FPrimaryAssetId());
+					}},
+				{TEXT("no ripe mesh"),
+					[this](UFarmCropData& Crop)
+					{
+						Crop.SetGrowthStagesForTests({MakeStage(0, Stages[0].Get()), MakeStage(2, Stages[1].Get())}, SoftOne(nullptr));
+					}},
+				{TEXT("no growth stages"),
+					[this](UFarmCropData& Crop)
+					{
+						Crop.SetGrowthStagesForTests({}, SoftOne(Ripe.Get()));
+					}},
+				{TEXT("a stage without a mesh"),
+					[this](UFarmCropData& Crop)
+					{
+						Crop.SetGrowthStagesForTests({MakeStage(0, Stages[0].Get()), MakeStage(2, nullptr)}, SoftOne(Ripe.Get()));
+					}},
+				{TEXT("the ripe mesh among the growth stages"),
+					[this](UFarmCropData& Crop)
+					{
+						Crop.SetGrowthStagesForTests({MakeStage(0, Stages[0].Get()), MakeStage(2, Ripe.Get())}, SoftOne(Ripe.Get()));
+					}},
+				{TEXT("a first stage after day 0"),
+					[this](UFarmCropData& Crop)
+					{
+						SetStartDays(Crop, {1, 2});
+					}},
+				{TEXT("start days that repeat a day"),
+					[this](UFarmCropData& Crop)
+					{
+						SetStartDays(Crop, {0, 1, 1});
+					}},
+				{TEXT("start days that go back"),
+					[this](UFarmCropData& Crop)
+					{
+						SetStartDays(Crop, {0, 2, 1});
+					}},
+				{TEXT("a stage starting on the ripe day"),
+					[this](UFarmCropData& Crop)
+					{
+						SetStartDays(Crop, {0, 4});
+					}},
+				{TEXT("a stage starting after the ripe day"),
+					[this](UFarmCropData& Crop)
+					{
+						SetStartDays(Crop, {0, 2, 5});
+					}},
+				{TEXT("days to mature below one"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetDaysToMatureForTests(0);
+					}},
+				{TEXT("a stage start scale of 0"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetStageStartScaleForTests(0.f);
+					}},
+				{TEXT("a negative stage start scale"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetStageStartScaleForTests(-0.5f);
+					}},
+				{TEXT("a stage start scale above 1"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetStageStartScaleForTests(1.1f);
+					}},
+				{TEXT("an empty contamination response"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetContaminationResponseForTests({}, 0, 0);
+					}},
+				{TEXT("a negative contamination response"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetContaminationResponseForTests({1, -1, 0}, 0, 0);
+					}},
+				{TEXT("seeds only for heavy soil, where it stops"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetContaminationResponseForTests({1, 2, 0}, 2, 0);
+					}},
+				{TEXT("seeds only past the list, where the last entry repeats"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetContaminationResponseForTests({1, 2, 0}, 3, 0);
+					}},
+				{TEXT("a crop that grows at no level"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetContaminationResponseForTests({0, 0, 0}, 0, 0);
+					}},
+				{TEXT("a mutated item of another type"),
+					[](UFarmCropData& Crop)
+					{
+						SetMutation(Crop, UFarmCropData::AssetType, TEXT("Base.Turnip"), nullptr);
+					}},
+				{TEXT("a mutated item that is no item"),
+					[](UFarmCropData& Crop)
+					{
+						SetMutation(Crop, UVestigeItemData::AssetType, TEXT("Test.NoSuchItem"), nullptr);
+					}},
+				{TEXT("a mutated ripe mesh among the growth stages"),
+					[this](UFarmCropData& Crop)
+					{
+						SetMutation(Crop, UVestigeItemData::AssetType, MutatedItem, Stages[1].Get());
+					}},
+			};
+
+			for (const FCropRow& Row : Rows)
+			{
+				UFarmCropData& Crop = MakeValidCrop();
+				Row.Change(Crop);
+				static_cast<void>(Assert.IsTrue(HasErrors(Crop), Row.Name));
+			}
 		}
 
-		TEST_METHOD(AMutatedItemOfAnotherTypeOrNamingNoItemIsInvalid)
+		TEST_METHOD(ACropWithValidFieldsIsValid)
 		{
-			UFarmCropData& Crop = MakeValidCrop();
-			Crop.SetMutationForTests(FPrimaryAssetId(UFarmCropData::AssetType, TEXT("Base.Turnip")), SoftOne(nullptr));
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
+			const TArray<FCropRow> Rows = {
+				{TEXT("meshes, a harvest item and a season"), [](UFarmCropData&) {}},
+				{TEXT("a stage on every day before the ripe day"),
+					[this](UFarmCropData& Crop)
+					{
+						SetStartDays(Crop, {0, 1, 2, 3});
+					}},
+				{TEXT("a stage start scale of 1"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetStageStartScaleForTests(1.f);
+					}},
+				{TEXT("a contamination response that grows"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetContaminationResponseForTests({1, 2}, 0, 0);
+					}},
+				{TEXT("the cleaning crop's response"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetContaminationResponseForTests({0, 1, 1}, 1, 1);
+					}},
+				{TEXT("a short list whose last entry covers the levels after it"),
+					[](UFarmCropData& Crop)
+					{
+						Crop.SetContaminationResponseForTests({0, 1}, 2, 1);
+					}},
+				{TEXT("a mutated item with the ripe mesh as its mesh"),
+					[](UFarmCropData& Crop)
+					{
+						SetMutation(Crop, UVestigeItemData::AssetType, MutatedItem, nullptr);
+					}},
+				{TEXT("a mutated item with its own ripe mesh"),
+					[this](UFarmCropData& Crop)
+					{
+						SetMutation(Crop, UVestigeItemData::AssetType, MutatedItem, &Spawner.SpawnObject<UStaticMesh>());
+					}},
+			};
 
-			Crop.SetMutationForTests(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Test.NoSuchItem")), SoftOne(nullptr));
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-
-			Crop.SetMutationForTests(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.MutatedTurnip")), SoftOne(nullptr));
-			ASSERT_THAT(IsFalse(HasErrors(Crop)));
-		}
-
-		TEST_METHOD(AMutatedRipeMeshAmongTheGrowthStagesIsInvalid)
-		{
-			UFarmCropData& Crop = MakeValidCrop();
-			Crop.SetMutationForTests(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.MutatedTurnip")), SoftOne(Stages[1].Get()));
-			ASSERT_THAT(IsTrue(HasErrors(Crop)));
-
-			UStaticMesh& Mutated = Spawner.SpawnObject<UStaticMesh>();
-			Crop.SetMutationForTests(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.MutatedTurnip")), SoftOne(&Mutated));
-			ASSERT_THAT(IsFalse(HasErrors(Crop)));
+			for (const FCropRow& Row : Rows)
+			{
+				UFarmCropData& Crop = MakeValidCrop();
+				Row.Change(Crop);
+				static_cast<void>(Assert.IsFalse(HasErrors(Crop), Row.Name));
+			}
 		}
 
 		TEST_METHOD(TheCleaningCropIsValid)

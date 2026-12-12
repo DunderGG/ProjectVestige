@@ -282,64 +282,37 @@ namespace VestigeVoiceTests
 			return Set.IsDataValid(Context);
 		}
 
-		TEST_METHOD(AWellFormedVoiceSetIsValid)
+		TEST_METHOD(ABrokenVoiceSetIsAnError)
 		{
-			FDataValidationContext Context;
-			const EDataValidationResult Result =
-				Validate({MakeVoice(TextOf(TEXT("A")), Wave), MakeVoice(TextOf(TEXT("B")), Wave)}, Context);
+			FDataValidationContext BaselineContext;
+			const EDataValidationResult Baseline =
+				Validate({MakeVoice(TextOf(TEXT("A")), Wave), MakeVoice(TextOf(TEXT("B")), Wave)}, BaselineContext);
+			ASSERT_THAT(IsTrue(Baseline != EDataValidationResult::Invalid, TEXT("the baseline set is valid")));
+			ASSERT_THAT(AreEqual(BaselineContext.GetNumErrors(), 0, TEXT("the baseline set has no errors")));
+			ASSERT_THAT(AreEqual(BaselineContext.GetNumWarnings(), 0, TEXT("the baseline set has no warnings")));
 
-			ASSERT_THAT(IsTrue(Result != EDataValidationResult::Invalid));
-			ASSERT_THAT(AreEqual(Context.GetNumErrors(), 0));
-			ASSERT_THAT(AreEqual(Context.GetNumWarnings(), 0));
-		}
+			FVestigeVoiceLine NoRecordedText = MakeVoice(TextOf(TEXT("A")), Wave);
+			NoRecordedText.RecordedText.Empty();
+			struct FRow
+			{
+				const TCHAR* Name;
+				TArray<FVestigeVoiceLine> Voices;
+			};
+			const TArray<FRow> Rows = {
+				{TEXT("a text twice in one set"), {MakeVoice(TextOf(TEXT("A")), Wave), MakeVoice(TextOf(TEXT("A")), Wave)}},
+				{TEXT("a text not from a table"), {MakeVoice(FText::AsCultureInvariant(TEXT("Plain")), Wave)}},
+				{TEXT("a key the table lacks"), {MakeVoice(TextOf(TEXT("Missing")), Wave, TEXT("Words."))}},
+				{TEXT("a row with no sound"), {MakeVoice(TextOf(TEXT("A")), nullptr)}},
+				{TEXT("a row with no recorded text"), {NoRecordedText}},
+			};
 
-		TEST_METHOD(ATextTwiceInOneSetIsAnError)
-		{
-			FDataValidationContext Context;
-			const EDataValidationResult Result =
-				Validate({MakeVoice(TextOf(TEXT("A")), Wave), MakeVoice(TextOf(TEXT("A")), Wave)}, Context);
-
-			ASSERT_THAT(IsTrue(Result == EDataValidationResult::Invalid));
-			ASSERT_THAT(IsTrue(Context.GetNumErrors() >= 1));
-		}
-
-		TEST_METHOD(ATextNotFromATableIsAnError)
-		{
-			FDataValidationContext Context;
-			const EDataValidationResult Result = Validate({MakeVoice(FText::AsCultureInvariant(TEXT("Plain")), Wave)}, Context);
-
-			ASSERT_THAT(IsTrue(Result == EDataValidationResult::Invalid));
-			ASSERT_THAT(IsTrue(Context.GetNumErrors() >= 1));
-		}
-
-		TEST_METHOD(AKeyTheTableLacksIsAnError)
-		{
-			FDataValidationContext Context;
-			const EDataValidationResult Result = Validate({MakeVoice(TextOf(TEXT("Missing")), Wave, TEXT("Words."))}, Context);
-
-			ASSERT_THAT(IsTrue(Result == EDataValidationResult::Invalid));
-			ASSERT_THAT(IsTrue(Context.GetNumErrors() >= 1));
-		}
-
-		TEST_METHOD(ARowWithNoSoundIsAnError)
-		{
-			FDataValidationContext Context;
-			const EDataValidationResult Result = Validate({MakeVoice(TextOf(TEXT("A")), nullptr)}, Context);
-
-			ASSERT_THAT(IsTrue(Result == EDataValidationResult::Invalid));
-			ASSERT_THAT(IsTrue(Context.GetNumErrors() >= 1));
-		}
-
-		TEST_METHOD(ARowWithNoRecordedTextIsAnError)
-		{
-			FVestigeVoiceLine Voice = MakeVoice(TextOf(TEXT("A")), Wave);
-			Voice.RecordedText.Empty();
-			FDataValidationContext Context;
-
-			const EDataValidationResult Result = Validate({Voice}, Context);
-
-			ASSERT_THAT(IsTrue(Result == EDataValidationResult::Invalid));
-			ASSERT_THAT(IsTrue(Context.GetNumErrors() >= 1));
+			for (const FRow& Row : Rows)
+			{
+				FDataValidationContext Context;
+				const EDataValidationResult Result = Validate(Row.Voices, Context);
+				static_cast<void>(Assert.IsTrue(Result == EDataValidationResult::Invalid, Row.Name));
+				static_cast<void>(Assert.IsTrue(Context.GetNumErrors() >= 1, Row.Name));
+			}
 		}
 
 		TEST_METHOD(AVoiceWhoseRecordedTextDiffersWarns)

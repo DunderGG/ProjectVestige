@@ -7,15 +7,12 @@
 #include "Content/FarmCropData.h"
 #include "Content/FarmSeedFragment.h"
 #include "Content/FarmWaterContainerFragment.h"
-#include "Content/VestigeCalendar.h"
-#include "Content/VestigeGameData.h"
 #include "Content/VestigeItemData.h"
 #include "Content/VestigeShopData.h"
 #include "Content/VestigeToolData.h"
 #include "Content/VestigeToolFragment.h"
 #include "CQTest.h"
 #include "Engine/AssetManager.h"
-#include "Engine/StaticMesh.h"
 
 #if WITH_EDITOR
 #include "Misc/DataValidation.h"
@@ -187,121 +184,143 @@ namespace VestigeItemDataTests
 			return Result != EDataValidationResult::Invalid && Context.GetNumErrors() == 0;
 		}
 
-		TEST_METHOD(AnItemWithAKnownSeedCropIsValid)
+		/** One asset for the validation tables: its name is the assert message, Make builds a fresh object each time. */
+		struct FValidationRow
 		{
-			UVestigeItemData& Item = MakeItem();
-			AddSeedFragment(Item, TurnipCropId);
+			const TCHAR* Name;
+			TFunction<const UObject&()> Make;
+		};
 
-			ASSERT_THAT(IsTrue(PassesValidation(Item)));
-		}
-
-		TEST_METHOD(AStackSizeBelowOneIsInvalid)
+		UVestigeItemData& MakeItemWithTool(const FPrimaryAssetId& ToolId)
 		{
-			UVestigeItemData& Item = MakeItem();
-			Item.SetMaxStackSizeForTests(0);
-
-			ASSERT_THAT(IsFalse(PassesValidation(Item)));
-		}
-
-		TEST_METHOD(AnEmptyFragmentEntryIsInvalid)
-		{
-			UVestigeItemData& Item = MakeItem();
-			Item.AddFragmentForTests(nullptr);
-
-			ASSERT_THAT(IsFalse(PassesValidation(Item)));
-		}
-
-		TEST_METHOD(TwoFragmentsOfTheSameClassAreInvalid)
-		{
-			UVestigeItemData& Item = MakeItem();
-			AddSeedFragment(Item, TurnipCropId);
-			AddSeedFragment(Item, TurnipCropId);
-
-			ASSERT_THAT(IsFalse(PassesValidation(Item)));
-		}
-
-		TEST_METHOD(AWaterContainerDoesntStack)
-		{
-			UVestigeItemData& Item = MakeItem();
-			UFarmWaterContainerFragment* Container = NewObject<UFarmWaterContainerFragment>(&Item);
-			Item.AddFragmentForTests(Container);
-
-			Item.SetMaxStackSizeForTests(1);
-			ASSERT_THAT(IsTrue(PassesValidation(*Container)));
-			Item.SetMaxStackSizeForTests(5);
-			ASSERT_THAT(IsFalse(PassesValidation(*Container)));
-		}
-
-		TEST_METHOD(AWaterContainerHoldsAtLeastOne)
-		{
-			UVestigeItemData& Item = MakeItem();
-			Item.SetMaxStackSizeForTests(1);
-			UFarmWaterContainerFragment* Container = NewObject<UFarmWaterContainerFragment>(&Item);
-			Item.AddFragmentForTests(Container);
-
-			Container->SetCapacityForTests(0);
-
-			ASSERT_THAT(IsFalse(PassesValidation(*Container)));
-		}
-
-		TEST_METHOD(ASeedWithoutACropIsInvalid)
-		{
-			UVestigeItemData& Item = MakeItem();
-			AddSeedFragment(Item, FPrimaryAssetId());
-
-			ASSERT_THAT(IsFalse(PassesValidation(Item)));
-		}
-
-		TEST_METHOD(ASeedNamingAnotherContentTypeIsInvalid)
-		{
-			UVestigeItemData& Item = MakeItem();
-			AddSeedFragment(Item, FPrimaryAssetId(UVestigeToolData::AssetType, TEXT("Base.Hoe")));
-
-			ASSERT_THAT(IsFalse(PassesValidation(Item)));
-		}
-
-		TEST_METHOD(ASeedNamingAnUnknownCropIsInvalid)
-		{
-			UVestigeItemData& Item = MakeItem();
-			AddSeedFragment(Item, FPrimaryAssetId(UFarmCropData::AssetType, TEXT("Test.NoSuchCrop")));
-
-			ASSERT_THAT(IsFalse(PassesValidation(Item)));
-		}
-
-		TEST_METHOD(AToolFragmentNeedsAKnownTool)
-		{
-			const FPrimaryAssetId Ids[] = {FPrimaryAssetId(), FPrimaryAssetId(UFarmCropData::AssetType, TEXT("Base.Turnip")),
-				FPrimaryAssetId(UVestigeToolData::AssetType, TEXT("Test.NoSuchTool"))};
-			for (const FPrimaryAssetId& Id : Ids)
-			{
-				UVestigeItemData& Item = MakeItem();
-				UVestigeToolFragment& Tool = Spawner.SpawnObject<UVestigeToolFragment>();
-				Tool.SetToolIdForTests(Id);
-				Item.AddFragmentForTests(&Tool);
-				ASSERT_THAT(IsFalse(PassesValidation(Item), *Id.ToString()));
-			}
-
 			UVestigeItemData& Item = MakeItem();
 			UVestigeToolFragment& Tool = Spawner.SpawnObject<UVestigeToolFragment>();
-			Tool.SetToolIdForTests(FPrimaryAssetId(UVestigeToolData::AssetType, TEXT("Base.Hoe")));
+			Tool.SetToolIdForTests(ToolId);
 			Item.AddFragmentForTests(&Tool);
-			ASSERT_THAT(IsTrue(PassesValidation(Item)));
+			return Item;
 		}
 
-		TEST_METHOD(ACropWithoutAHarvestItemIsInvalid)
+		/** A water container with the stack size and capacity given. */
+		UFarmWaterContainerFragment& MakeWaterContainer(int32 StackSize, int32 Capacity)
 		{
-			UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
-			Crop.SetContentIdForTests(TEXT("Test.Crop"));
-			UStaticMesh& Stage = Spawner.SpawnObject<UStaticMesh>();
-			UStaticMesh& Ripe = Spawner.SpawnObject<UStaticMesh>();
-			FFarmCropGrowthStage GrowthStage;
-			GrowthStage.Mesh = &Stage;
-			Crop.SetGrowthStagesForTests({GrowthStage}, TSoftObjectPtr<UStaticMesh>(&Ripe));
-			Crop.SetSeasonsForTests(FGameplayTagContainer(UVestigeGameData::Get().GetCalendar().GetSeasons()[0].Tag));
-			ASSERT_THAT(IsFalse(PassesValidation(Crop)));
+			UVestigeItemData& Item = MakeItem();
+			Item.SetMaxStackSizeForTests(StackSize);
+			UFarmWaterContainerFragment* Container = NewObject<UFarmWaterContainerFragment>(&Item);
+			Item.AddFragmentForTests(Container);
+			Container->SetCapacityForTests(Capacity);
+			return *Container;
+		}
 
-			Crop.SetHarvestItemIdForTests(TurnipItemId);
-			ASSERT_THAT(IsTrue(PassesValidation(Crop)));
+		TEST_METHOD(AnItemOrFragmentWithABrokenFieldIsInvalid)
+		{
+			UVestigeItemData& Baseline = MakeItem();
+			AddSeedFragment(Baseline, TurnipCropId);
+			ASSERT_THAT(IsTrue(PassesValidation(Baseline), TEXT("the baseline item is valid")));
+			ASSERT_THAT(IsTrue(PassesValidation(MakeWaterContainer(1, 8)), TEXT("the baseline water container is valid")));
+
+			const TArray<FValidationRow> Rows = {
+				{TEXT("a stack size below one"),
+					[this]() -> const UObject&
+					{
+						UVestigeItemData& Item = MakeItem();
+						Item.SetMaxStackSizeForTests(0);
+						return Item;
+					}},
+				{TEXT("an empty fragment entry"),
+					[this]() -> const UObject&
+					{
+						UVestigeItemData& Item = MakeItem();
+						Item.AddFragmentForTests(nullptr);
+						return Item;
+					}},
+				{TEXT("two fragments of the same class"),
+					[this]() -> const UObject&
+					{
+						UVestigeItemData& Item = MakeItem();
+						AddSeedFragment(Item, TurnipCropId);
+						AddSeedFragment(Item, TurnipCropId);
+						return Item;
+					}},
+				{TEXT("a water container that stacks"),
+					[this]() -> const UObject&
+					{
+						return MakeWaterContainer(5, 8);
+					}},
+				{TEXT("a water container that holds none"),
+					[this]() -> const UObject&
+					{
+						return MakeWaterContainer(1, 0);
+					}},
+				{TEXT("a seed without a crop"),
+					[this]() -> const UObject&
+					{
+						UVestigeItemData& Item = MakeItem();
+						AddSeedFragment(Item, FPrimaryAssetId());
+						return Item;
+					}},
+				{TEXT("a seed naming another content type"),
+					[this]() -> const UObject&
+					{
+						UVestigeItemData& Item = MakeItem();
+						AddSeedFragment(Item, FPrimaryAssetId(UVestigeToolData::AssetType, TEXT("Base.Hoe")));
+						return Item;
+					}},
+				{TEXT("a seed naming an unknown crop"),
+					[this]() -> const UObject&
+					{
+						UVestigeItemData& Item = MakeItem();
+						AddSeedFragment(Item, FPrimaryAssetId(UFarmCropData::AssetType, TEXT("Test.NoSuchCrop")));
+						return Item;
+					}},
+				{TEXT("a tool fragment without a tool"),
+					[this]() -> const UObject&
+					{
+						return MakeItemWithTool(FPrimaryAssetId());
+					}},
+				{TEXT("a tool fragment naming another content type"),
+					[this]() -> const UObject&
+					{
+						return MakeItemWithTool(FPrimaryAssetId(UFarmCropData::AssetType, TEXT("Base.Turnip")));
+					}},
+				{TEXT("a tool fragment naming an unknown tool"),
+					[this]() -> const UObject&
+					{
+						return MakeItemWithTool(FPrimaryAssetId(UVestigeToolData::AssetType, TEXT("Test.NoSuchTool")));
+					}},
+			};
+
+			for (const FValidationRow& Row : Rows)
+			{
+				static_cast<void>(Assert.IsFalse(PassesValidation(Row.Make()), Row.Name));
+			}
+		}
+
+		TEST_METHOD(AnItemOrFragmentWithValidFieldsIsValid)
+		{
+			const TArray<FValidationRow> Rows = {
+				{TEXT("a seed with a known crop"),
+					[this]() -> const UObject&
+					{
+						UVestigeItemData& Item = MakeItem();
+						AddSeedFragment(Item, TurnipCropId);
+						return Item;
+					}},
+				{TEXT("a water container that doesn't stack"),
+					[this]() -> const UObject&
+					{
+						return MakeWaterContainer(1, 8);
+					}},
+				{TEXT("a tool fragment with a known tool"),
+					[this]() -> const UObject&
+					{
+						return MakeItemWithTool(FPrimaryAssetId(UVestigeToolData::AssetType, TEXT("Base.Hoe")));
+					}},
+			};
+
+			for (const FValidationRow& Row : Rows)
+			{
+				static_cast<void>(Assert.IsTrue(PassesValidation(Row.Make()), Row.Name));
+			}
 		}
 #endif
 

@@ -77,7 +77,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 - **Saving.** The selected slot is saved with the bag (above). The farming component saves nothing; `Base.Farming`, its old key, is retired and never reused ([section 1](01-Saving.md)), since a new owner of that key would read the old bytes.
 - **Layers.** `UVestigeToolFragment` sits in `Content/` with the seed fragment; `Inventory/` knows nothing about tools; `Farming/` reads the inventory and the fragments; the character (`Player/`) reaches the inventory.
 - **Performance.** No tick. Selecting a slot is a key press. After each inventory change the component compares one index and one pointer. Finding the tool in hand is a search over the item's few fragments and a map find, on a press or a hand change. The hotbar row sets its nine slots up on every inventory change, at most about three times a second while a held key plants or harvests.
-- **Tests:** `Vestige.Inventory.*` for the hotbar, the hand's event (including a handler that selects another slot) and the saved selection; `Vestige.Item.AToolFragmentNeedsAKnownTool`; `Vestige.Farming` for the tool in hand, planting from it, the last seed on a first use and on a repeat, and `ASecondHandChangeDuringTheFirstUseLeavesOneToolAbility` for the queued grant above.
+- **Tests:** `Vestige.Inventory.*` for the hotbar, the hand's event (including a handler that selects another slot) and the saved selection; `Vestige.Item.AnItemOrFragmentWithABrokenFieldIsInvalid` (a tool fragment needs a known tool); `Vestige.Farming` for the tool in hand, planting from it, the last seed on a first use and on a repeat, and `ASecondHandChangeDuringTheFirstUseLeavesOneToolAbility` for the queued grant above.
 
 **Pitfalls:**
 
