@@ -275,6 +275,7 @@ What content does to performance is decided when it is made, so these apply to a
 
 - Use `stat unit`, `stat game`, `stat gpu` and Unreal Insights to find real costs, in a packaged Development build or a Standalone Game launch rather than Play in Editor ([CodingGuidelines.md, section 12.9](CodingGuidelines.md#129-measuring)).
 - At the end of each roadmap milestone, measure on the measuring PC and the laptop against the scaled limits above, in a fixed scene (the farm at midday and at night, the sleep transition, loading in) and add a row to the baseline in [PerformanceBaseline.md](PerformanceBaseline.md). Compare with the previous row; a regression gets fixed or explained.
+- Keep the farm Landscape free of material displacement. The [paired ground measurements](PerformanceBaseline.md#2026-12-12-landscape-displacement) found that tessellation alone exceeded the entire ground allowance.
 
 **Latest results** (2026-11-05, after the instanced tiles; packaged Development build, off screen at 1920x1080 High, a 60 by 60 field of ripe turnips): the frame takes 5.1 ms on average (the GPU 4.6 ms) against the 16.6 ms budget, and the new day 12.6 to 13.5 ms of game thread against its 100 ms. These are from a PC with about three times the target's GPU, not from the target: the GPU's 4.6 ms is over its scaled limit of 3.7 ms. Every run, how it is measured and what it found: [PerformanceBaseline.md](PerformanceBaseline.md).
 

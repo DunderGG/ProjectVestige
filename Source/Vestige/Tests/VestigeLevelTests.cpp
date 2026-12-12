@@ -1286,6 +1286,8 @@ namespace VestigeLevelTests
 			ASSERT_THAT(IsNotNull(BaseMaterial));
 			ASSERT_THAT(IsTrue(BaseMaterial->GetName() == TEXT("M_Landscape")));
 			ASSERT_THAT(IsTrue(Material->GetBlendMode() == BLEND_Opaque));
+			ASSERT_THAT(IsFalse(BaseMaterial->IsTessellationEnabled()));
+			ASSERT_THAT(IsFalse(BaseMaterial->IsPropertyConnected(MP_Displacement)));
 			ASSERT_THAT(IsFalse(BaseMaterial->IsPropertyConnected(MP_WorldPositionOffset)));
 			ASSERT_THAT(IsFalse(BaseMaterial->IsPropertyConnected(MP_PixelDepthOffset)));
 			// The saved usage flag: the editor sets it when it first draws the Nanite mesh, and a package built without it draws nothing.
