@@ -91,7 +91,7 @@ Read these before making larger changes:
 
 ### Style
 
-Low-poly and stylized, with simple shapes and flat or lightly textured colors. The game has one art style, the same in this repository and in the builds that are sold, described in [GameDesign.md, section 12](Docs/GameDesign.md#12-presentation). Look at the existing crops and the watering can in `Content/Vestige/Meshes` for reference; they are the first pass of that style and get improved in place. Readability from the game camera matters more than detail.
+The game's meshes use low-poly, stylized shapes. Materials are usually flat or lightly textured; a documented, scope-specific art direction may call for photoreal surface detail. The Landscape ground is the current approved example ([GameDesign.md, section 12](Docs/GameDesign.md#12-presentation)); don't extend that decision to another asset without its own art direction. Look at the existing crops and the watering can in `Content/Vestige/Meshes` for reference; they are the first pass of the mesh style and get improved in place. Readability from the game camera matters more than detail.
 
 ### From Blender to Unreal
 

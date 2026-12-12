@@ -28,7 +28,7 @@ Read the large docs (`Docs/Architecture.md`, `Docs/GameDesign.md`) by section, n
 
 ## Art direction
 
-The game has one stylized art style, the same in the repository and in sold builds, described in `Docs/GameDesign.md` section 12 (the maintainer's decision of 2026-11-13). The existing low-poly assets are its first pass: match them, and improve assets in place, keeping their content IDs, sizes and pivots. Never make a second, alternative version of an asset for another build. Don't name other games in files, comments or reports.
+Follow the art direction in `Docs/GameDesign.md` section 12, including its scope-specific decisions. The existing low-poly meshes are the game's current direction and are improved in place, keeping their content IDs, sizes and pivots. The Landscape ground is currently approved for photoreal surface treatment (@DunderGG, 2026-12-11); don't extend that decision to meshes or other materials without their own art direction. Never make a second, alternative version of an asset for another build. Don't name other games in files, comments or reports.
 
 ## Question what looks wrong
 
