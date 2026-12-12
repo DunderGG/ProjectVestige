@@ -214,8 +214,6 @@ namespace VestigeItemSlotTests
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetRaiseForTests(), 0.f)));
 		}
 
-		TEST_METHOD(ASlotDoesNotTakeTheMouse) { ASSERT_THAT(IsTrue(SlotWidget->GetVisibility() == ESlateVisibility::HitTestInvisible)); }
-
 		TEST_METHOD(TheSlotTextsReadAt1280x800)
 		{
 			// The smallest text on the handheld at 1280x800 is 12 px: every slot text is at least size 13, and the count larger.

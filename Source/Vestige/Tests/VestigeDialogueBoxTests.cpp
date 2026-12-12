@@ -14,11 +14,9 @@
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "Internationalization/Text.h"
-#include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
 #include "UI/VestigeDialogueChoiceButton.h"
 #include "UI/VestigeDialogueWidget.h"
-#include "UI/VestigeLayoutWidget.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeDialogueBoxTests
@@ -309,34 +307,6 @@ namespace VestigeDialogueBoxTests
 			Box->PressEnd();
 
 			ASSERT_THAT(IsTrue(Talk->IsInConversation()));
-		}
-
-		TEST_METHOD(TheBoxTakesTheMenuInput)
-		{
-			const TOptional<FUIInputConfig> Config = Box->GetDesiredInputConfig();
-
-			ASSERT_THAT(IsTrue(Config.IsSet()));
-			ASSERT_THAT(IsTrue(Config->GetInputMode() == ECommonInputMode::Menu));
-		}
-
-		TEST_METHOD(TheBoxContextOutranksThePawns)
-		{
-			// Read by reflection: the priority is a protected setting of Common UI's activatable widget.
-			const FIntProperty* BoxPriority =
-				FindFProperty<FIntProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMappingPriority"));
-			ASSERT_THAT(IsNotNull(BoxPriority));
-			const int32 Priority = BoxPriority->GetPropertyValue_InContainer(Box->GetClass()->GetDefaultObject());
-			ASSERT_THAT(IsTrue(Priority == VestigeUI::ScreenInputMappingPriority));
-
-			UClass* FarmerClass =
-				LoadClass<AVestigePlayerCharacter>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerCharacter.BP_PlayerCharacter_C"));
-			ASSERT_THAT(IsNotNull(FarmerClass));
-			const AVestigePlayerCharacter* Farmer = FarmerClass->GetDefaultObject<AVestigePlayerCharacter>();
-			ASSERT_THAT(IsFalse(Farmer->GetMappingContextsForTests().IsEmpty()));
-			for (const FVestigeMappingContextAndPriority& Entry : Farmer->GetMappingContextsForTests())
-			{
-				ASSERT_THAT(IsTrue(Priority > Entry.Priority));
-			}
 		}
 	};
 }

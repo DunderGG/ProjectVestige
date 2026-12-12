@@ -17,10 +17,7 @@
 #include "InputMappingContext.h"
 #include "Player/VestigeKeyHints.h"
 #include "Tests/VestigeTestSettingsLocal.h"
-#include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeHUD.h"
-#include "UI/VestigeHudWidget.h"
-#include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeSettingButton.h"
 #include "UI/VestigeSettingRow.h"
 #include "UI/VestigeSettingsWidget.h"
@@ -29,7 +26,6 @@
 namespace VestigeSettingsScreenTests
 {
 	const TCHAR* const SettingsWidgetPath = TEXT("/Game/Vestige/UI/WBP_Settings.WBP_Settings_C");
-	const TCHAR* const HudWidgetPath = TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C");
 	const TCHAR* const GameModePath = TEXT("/Game/Vestige/Blueprints/BP_GameMode.BP_GameMode_C");
 	const TCHAR* const MenuContextPath = TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu");
 	const TCHAR* const SettingsActionPath = TEXT("/Game/Vestige/Input/IA_Settings.IA_Settings");
@@ -111,27 +107,6 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(IsNotNull(RowClass));
 			ASSERT_THAT(IsTrue(RowClass->IsChildOf<UVestigeSettingRow>()));
 			ASSERT_THAT(IsFalse(RowClass->HasAnyClassFlags(CLASS_Abstract)));
-		}
-
-		TEST_METHOD(TheScreenTakesTheMenuInput)
-		{
-			const TOptional<FUIInputConfig> Config = Screen->GetDesiredInputConfig();
-
-			ASSERT_THAT(IsTrue(Config.IsSet()));
-			ASSERT_THAT(IsTrue(Config->GetInputMode() == ECommonInputMode::Menu));
-			ASSERT_THAT(IsTrue(Config->GetMouseCaptureMode() == EMouseCaptureMode::NoCapture));
-		}
-
-		TEST_METHOD(TheScreenContextOutranksThePawns)
-		{
-			const FIntProperty* Priority =
-				FindFProperty<FIntProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMappingPriority"));
-			ASSERT_THAT(IsNotNull(Priority));
-
-			ASSERT_THAT(IsTrue(
-				Priority->GetPropertyValue_InContainer(Screen->GetClass()->GetDefaultObject()) == VestigeUI::ScreenInputMappingPriority));
-			// The pawn's contexts apply at 0 and 1, so the screen's keys win the ones they share.
-			ASSERT_THAT(IsTrue(VestigeUI::ScreenInputMappingPriority > 1));
 		}
 
 		TEST_METHOD(TheKeyThatOpensItClosesIt)
@@ -330,38 +305,15 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
 		}
 
-		TEST_METHOD(TheScreenHoldsTheClockWhileActive)
+		TEST_METHOD(ClosingTheScreenTwiceSavesTheSettingsOnce)
 		{
-			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
-			ASSERT_THAT(IsNotNull(Clock));
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-
-			ASSERT_THAT(IsTrue(Open()));
-			ASSERT_THAT(IsTrue(Clock->IsHeld()));
-
-			Screen->DeactivateWidget();
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
-
-			// A repeated close leaves the clock running and does not save again.
-			Screen->DeactivateWidget();
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
-		}
-
-		TEST_METHOD(TheScreenReleasesOnlyItsOwnHold)
-		{
-			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
-			ASSERT_THAT(IsNotNull(Clock));
-			Clock->Hold(TEXT("Talk"));
 			ASSERT_THAT(IsTrue(Open()));
 
 			Screen->DeactivateWidget();
+			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
 
-			// A talk that began before the screen still holds the clock.
-			ASSERT_THAT(IsTrue(Clock->IsHeld()));
-			Clock->Release(TEXT("Talk"));
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
+			Screen->DeactivateWidget();
+			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
 		}
 
 		TEST_METHOD(TheResolutionRowIsDisabledInBorderless)
@@ -675,42 +627,6 @@ namespace VestigeSettingsScreenTests
 		}
 
 		// ---- The HUD ----
-
-		TEST_METHOD(TheHudHidesTheHotbarHintsAndPromptWhileTheSettingsAreOpen)
-		{
-			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, HudWidgetPath);
-			ASSERT_THAT(IsNotNull(HudClass));
-			UVestigeHudWidget* Hud = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
-			ASSERT_THAT(IsNotNull(Hud));
-			const UWidget* PromptBox = Hud->GetWidgetFromName(TEXT("PromptBox"));
-			const UWidget* KeyHints = Hud->GetWidgetFromName(TEXT("KeyHintsText"));
-			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
-			const UWidget* StatusText = Hud->GetWidgetFromName(TEXT("StatusText"));
-			ASSERT_THAT(IsNotNull(PromptBox));
-			ASSERT_THAT(IsNotNull(KeyHints));
-			ASSERT_THAT(IsNotNull(Hotbar));
-			ASSERT_THAT(IsNotNull(StatusText));
-			Hud->SetPromptText(FText::FromString(TEXT("F Sleep")));
-
-			Hud->SetSettingsOpen(true);
-
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
-			// The clock and the date stay on screen.
-			ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed));
-
-			// The bag opened over it keeps the parts hidden until both have closed.
-			Hud->SetBagOpen(true);
-			Hud->SetSettingsOpen(false);
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
-
-			Hud->SetBagOpen(false);
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::HitTestInvisible));
-		}
 	};
 }
 

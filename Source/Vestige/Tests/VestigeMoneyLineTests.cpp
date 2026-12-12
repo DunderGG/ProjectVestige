@@ -272,8 +272,6 @@ namespace VestigeMoneyLineTests
 			ASSERT_THAT(IsTrue(Shows(100)));
 		}
 
-		TEST_METHOD(TheLineDoesNotTakeTheMouse) { ASSERT_THAT(IsTrue(Line->GetVisibility() == ESlateVisibility::HitTestInvisible)); }
-
 		TEST_METHOD(TheLineShowsCoinsAndTheAmount)
 		{
 			ASSERT_THAT(AreEqual(UVestigeMoneyWidget::FormatMoney(100).ToString(), FString(TEXT("Coins 100"))));

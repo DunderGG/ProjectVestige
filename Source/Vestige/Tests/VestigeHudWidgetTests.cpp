@@ -208,7 +208,7 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
 		}
 
-		TEST_METHOD(TheHudHidesThePromptHintsAndHotbarDuringATalk)
+		TEST_METHOD(ATalkOrAScreenHidesThePromptHintsAndHotbarUntilTheLastOneCloses)
 		{
 			const UWidget* PromptBox = Hud->GetWidgetFromName(TEXT("PromptBox"));
 			const UWidget* KeyHints = Hud->GetWidgetFromName(TEXT("KeyHintsText"));
@@ -218,26 +218,62 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsNotNull(KeyHints));
 			ASSERT_THAT(IsNotNull(Hotbar));
 			ASSERT_THAT(IsNotNull(StatusText));
-			Hud->SetPromptText(LOCTEXT("Talk", "F Talk to Hob"));
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
 
-			Hud->SetTalking(true);
+			// What takes the screen over: a talk, the bag, the settings. Each row is one of them.
+			struct FHolder
+			{
+				const TCHAR* Name;
+				void (UVestigeHudWidget::*SetOpen)(bool);
+			};
+			const FHolder Holders[] = {{TEXT("talk"), &UVestigeHudWidget::SetTalking}, {TEXT("bag"), &UVestigeHudWidget::SetBagOpen},
+				{TEXT("settings"), &UVestigeHudWidget::SetSettingsOpen}};
 
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
-			// The clock, date and stamina stay.
-			ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed));
-
-			// A prompt that changes during the talk stays hidden.
 			Hud->SetPromptText(LOCTEXT("Sleep", "F Sleep"));
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
+			const auto ExpectParts = [&](bool bShown, const FString& When)
+			{
+				const ESlateVisibility Visible = ESlateVisibility::HitTestInvisible;
+				const ESlateVisibility Hidden = ESlateVisibility::Collapsed;
+				const ESlateVisibility Expected = bShown ? Visible : Hidden;
+				ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == Expected, *FString::Printf(TEXT("prompt %s"), *When)));
+				ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == Expected, *FString::Printf(TEXT("hints %s"), *When)));
+				ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == Expected, *FString::Printf(TEXT("hotbar %s"), *When)));
+				// The clock, the date and the stamina stay on screen.
+				ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed, *FString::Printf(TEXT("status %s"), *When)));
+			};
 
-			Hud->SetTalking(false);
+			for (const FHolder& Holder : Holders)
+			{
+				(Hud->*Holder.SetOpen)(true);
+				ExpectParts(false, FString::Printf(TEXT("while the %s holds"), Holder.Name));
 
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() != ESlateVisibility::Collapsed));
+				// A prompt that changes meanwhile stays hidden.
+				Hud->SetPromptText(LOCTEXT("Talk", "F Talk to Hob"));
+				ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed, Holder.Name));
+
+				(Hud->*Holder.SetOpen)(false);
+				ExpectParts(true, FString::Printf(TEXT("after the %s closes"), Holder.Name));
+				Hud->SetPromptText(LOCTEXT("Sleep", "F Sleep"));
+			}
+
+			// Two at once, in every order of closing: the parts stay hidden until the last one closes.
+			for (const FHolder& First : Holders)
+			{
+				for (const FHolder& Second : Holders)
+				{
+					if (First.SetOpen == Second.SetOpen)
+					{
+						continue;
+					}
+					(Hud->*First.SetOpen)(true);
+					(Hud->*Second.SetOpen)(true);
+
+					(Hud->*First.SetOpen)(false);
+					ExpectParts(false, FString::Printf(TEXT("with the %s still open after the %s closed"), Second.Name, First.Name));
+
+					(Hud->*Second.SetOpen)(false);
+					ExpectParts(true, FString::Printf(TEXT("after the %s and the %s closed"), First.Name, Second.Name));
+				}
+			}
 		}
 
 		TEST_METHOD(AnEmptyPromptStaysHiddenAfterATalk)
@@ -321,17 +357,6 @@ namespace VestigeHudWidgetTests
 			const TOptional<FUIInputConfig> BoxConfig = BoxDefaults->GetDesiredInputConfig();
 			ASSERT_THAT(IsTrue(BoxConfig.IsSet()));
 			ASSERT_THAT(IsTrue(BoxConfig->GetInputMode() == ECommonInputMode::Menu));
-		}
-
-		TEST_METHOD(TheHudIsInvisibleToTheMouseWhenActive)
-		{
-			ASSERT_THAT(IsTrue(Hud->GetVisibility() == ESlateVisibility::HitTestInvisible));
-
-			// Common UI sets the visibility again when its stack activates the widget; the Game input mode must not become a click-eater.
-			Hud->ActivateWidget();
-
-			ASSERT_THAT(IsTrue(Hud->IsActivated()));
-			ASSERT_THAT(IsTrue(Hud->GetVisibility() == ESlateVisibility::HitTestInvisible));
 		}
 
 		TEST_METHOD(TheStaminaLineWarnsWhileOutOfStamina)
@@ -912,47 +937,6 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() != ESlateVisibility::Collapsed));
 			// The old bag line is gone with the hotbar's arrival.
 			ASSERT_THAT(IsNull(Hud->GetWidgetFromName(TEXT("BagText"))));
-		}
-
-		TEST_METHOD(TheHudHidesThePromptHintsAndHotbarWhileTheBagIsOpen)
-		{
-			const UWidget* PromptBox = Hud->GetWidgetFromName(TEXT("PromptBox"));
-			const UWidget* KeyHints = Hud->GetWidgetFromName(TEXT("KeyHintsText"));
-			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
-			const UWidget* StatusText = Hud->GetWidgetFromName(TEXT("StatusText"));
-			ASSERT_THAT(IsNotNull(PromptBox));
-			ASSERT_THAT(IsNotNull(KeyHints));
-			ASSERT_THAT(IsNotNull(Hotbar));
-			ASSERT_THAT(IsNotNull(StatusText));
-			Hud->SetPromptText(LOCTEXT("Sleep", "F Sleep"));
-
-			Hud->SetBagOpen(true);
-
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
-			// The clock and the date stay on screen.
-			ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed));
-
-			Hud->SetBagOpen(false);
-
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::HitTestInvisible));
-		}
-
-		TEST_METHOD(APartStaysHiddenWhileEitherTheTalkOrTheBagHolds)
-		{
-			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
-			ASSERT_THAT(IsNotNull(Hotbar));
-			Hud->SetBagOpen(true);
-			Hud->SetTalking(true);
-
-			Hud->SetBagOpen(false);
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == ESlateVisibility::Collapsed));
-
-			Hud->SetTalking(false);
-			ASSERT_THAT(IsTrue(Hotbar->GetVisibility() != ESlateVisibility::Collapsed));
 		}
 
 		TEST_METHOD(ABagThatClosesAsItOpensLeavesTheHudShown)

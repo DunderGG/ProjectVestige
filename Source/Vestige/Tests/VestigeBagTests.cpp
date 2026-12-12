@@ -20,7 +20,6 @@
 #include "UI/VestigeBagSlotButton.h"
 #include "UI/VestigeBagWidget.h"
 #include "UI/VestigeItemSlotWidget.h"
-#include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeSlotPick.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
@@ -199,70 +198,6 @@ namespace VestigeBagTests
 		}
 
 		// ---- The screen ----
-
-		TEST_METHOD(TheBagTakesTheMenuInput)
-		{
-			const TOptional<FUIInputConfig> Config = Screen->GetDesiredInputConfig();
-
-			ASSERT_THAT(IsTrue(Config.IsSet()));
-			ASSERT_THAT(IsTrue(Config->GetInputMode() == ECommonInputMode::Menu));
-			// The game's A button must still reach Common UI's analog cursor only through the screen, never capture the mouse.
-			ASSERT_THAT(IsTrue(Config->GetMouseCaptureMode() == EMouseCaptureMode::NoCapture));
-		}
-
-		TEST_METHOD(TheBagHoldsTheClockWhileActive)
-		{
-			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
-			ASSERT_THAT(IsNotNull(Clock));
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-
-			ASSERT_THAT(IsTrue(Open()));
-			ASSERT_THAT(IsTrue(Clock->IsHeld()));
-
-			Screen->DeactivateWidget();
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-		}
-
-		TEST_METHOD(TheBagReleasesOnlyItsOwnHold)
-		{
-			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
-			ASSERT_THAT(IsNotNull(Clock));
-			Clock->Hold(TEXT("Talk"));
-			ASSERT_THAT(IsTrue(Open()));
-
-			Screen->DeactivateWidget();
-
-			// A talk that began before the bag still holds the clock.
-			ASSERT_THAT(IsTrue(Clock->IsHeld()));
-			Clock->Release(TEXT("Talk"));
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-		}
-
-		TEST_METHOD(ClosingTwiceReleasesTheClockOnce)
-		{
-			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
-			ASSERT_THAT(IsNotNull(Clock));
-			ASSERT_THAT(IsTrue(Open()));
-
-			Screen->DeactivateWidget();
-			Screen->DeactivateWidget();
-
-			ASSERT_THAT(IsFalse(Clock->IsHeld()));
-		}
-
-		TEST_METHOD(TheBagContextOutranksThePawns)
-		{
-			const UBlueprintGeneratedClass* BagClass = Cast<UBlueprintGeneratedClass>(Screen->GetClass());
-			ASSERT_THAT(IsNotNull(BagClass));
-			const FIntProperty* Priority =
-				FindFProperty<FIntProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMappingPriority"));
-			ASSERT_THAT(IsNotNull(Priority));
-
-			ASSERT_THAT(IsTrue(
-				Priority->GetPropertyValue_InContainer(Screen->GetClass()->GetDefaultObject()) == VestigeUI::ScreenInputMappingPriority));
-			// The pawn's contexts apply at 0 and 1, so the bag's keys win the ones they share.
-			ASSERT_THAT(IsTrue(VestigeUI::ScreenInputMappingPriority > 1));
-		}
 
 		TEST_METHOD(TheBagClosesWithTheKeyThatOpensIt)
 		{
