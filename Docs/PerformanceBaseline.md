@@ -11,11 +11,53 @@ The measurements [Architecture.md, section 10](Architecture.md#measuring) asks f
 
 Since 2026-11-05 the capture runs off screen, so no game window opens on the desktop: `-RenderOffScreen -ResX=1920 -ResY=1080 -ForceRes`, with `r.SetRes 1920x1080w` as the first of the `-ExecCmds`. Off screen the game ignores `-ResX` and `-ResY` on their own and renders at 1280x720, which is why the 2026-11-04 cloud timings off screen were lower than windowed. Check the resolution in the CSV's metadata (`systemresolution.resx`, the last line of the file). The CSV also holds the GPU frame (`GPUTime`) and video memory (`GPUMem/LocalUsedMB`). A console variable or a property of a placed actor can be changed for a comparison run in the same `-ExecCmds` (`r.AllowOcclusionQueries 0`, `set VestigeSkyLighting SunStepDegrees 0`). Before a run, check that no other program uses the GPU (Task Manager, or the `GPU Engine` performance counters).
 
+## 2026-12-12 Landscape displacement
+
+**Rejected and removed.** The 0.02 magnitude, zero-center preview exceeded the [0.10 ms ground allowance](Systems/30-Landscape.md#cost-and-measuring) at every view. Even with `r.Nanite.Tessellation 0`, the preview scene exceeded the old floor by 0.686 ms at Player Start, 1.259 ms at the far corner and 1.195 ms at the west edge. The runtime switch leaves the preview material loaded.
+
+UE 5.8.4 Development editor in off-screen game mode, RTX 4070 Ti Super, D3D12 SM6, 1920×1080 High, day 1 at noon, VSync off. Each CSV covers six seconds after ten seconds of settling. The blockout used the current binaries and assets with the floor map from `10b7b23`. The current run used the local `L_Farm`. Camera XY and angles matched across maps. The camera sat 7.86 cm lower on the Landscape at the corner and 7.85 cm lower at the edge, with less than 0.01 cm difference at Player Start. All three current settings used identical camera transforms within each view.
+
+Median GPU times in ms. Bare means `grass.Enable 0`. Off and On toggle tessellation at runtime with grass enabled. Full is On minus Floor. Grass subtracts the bare comparison from Full. Tessellation is On minus Off. Deltas use unrounded medians.
+
+| View | Floor | Floor bare | Off | On | On bare | Full | Grass | Tessellation |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Player Start | 3.101 | 3.107 | 3.787 | 4.254 | 4.276 | 1.154 | -0.016 | 0.467 |
+| Far corner | 2.932 | 2.927 | 4.191 | 4.864 | 4.833 | 1.932 | 0.026 | 0.673 |
+| West edge | 2.768 | 2.762 | 3.963 | 4.434 | 4.415 | 1.667 | 0.014 | 0.471 |
+
+Pass and game thread deltas in ms. Shadows and Lumen each group the matching CSV pass names per frame before taking medians. These medians need not sum to the GPU frame delta.
+
+| View and comparison | Nanite visibility | Nanite base | Base | Shadows | Lumen | Game thread |
+|---|---:|---:|---:|---:|---:|---:|
+| Player Start / Full | 0.576 | 0.311 | -0.024 | 0.277 | -0.001 | -0.099 |
+| Player Start / Grass | 0.012 | 0.000 | 0.000 | 0.023 | -0.001 | 0.081 |
+| Player Start / Tessellation | 0.411 | 0.001 | 0.000 | 0.141 | 0.000 | 0.112 |
+| Far corner / Full | 0.644 | 0.311 | -0.001 | 0.591 | -0.001 | 0.216 |
+| Far corner / Grass | 0.008 | -0.002 | 0.000 | 0.010 | 0.000 | 0.060 |
+| Far corner / Tessellation | 0.500 | 0.005 | 0.000 | 0.252 | 0.000 | 0.148 |
+| West edge / Full | 0.604 | 0.285 | 0.000 | 0.327 | 0.011 | 0.116 |
+| West edge / Grass | 0.011 | 0.002 | 0.000 | 0.006 | 0.001 | -0.056 |
+| West edge / Tessellation | 0.446 | 0.001 | 0.000 | 0.113 | 0.000 | -0.048 |
+
+The tessellation increase is concentrated in Nanite visibility and shadows. The full comparison includes all map differences. Small grass estimates are sensitive to noise, including ordinary background GPU activity. Negative estimates do not establish savings. These stationary captures do not measure walking hitches. Local evidence lives in `Saved/AgentWork/road-gravel-displacement/` under `profile-parent`, `profile-current` and `results-profile-current.json`.
+
+### Committed ground without displacement
+
+A separate run used the actual map and ground assets from `45807ca` in an isolated copy with the same binary, views, settings and timing. It reused the floor captures above. PBR and Bare are median GPU ms. Full, grass and pass deltas in ms use the same definitions as above, with the committed assets replacing the preview. The final six columns compare full scenes.
+
+| View | PBR | Bare | Full | Grass | Nanite visibility | Nanite base | Base | Shadows | Lumen | Game thread |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Player Start | 3.592 | 3.628 | 0.491 | -0.031 | 0.154 | 0.296 | -0.024 | 0.080 | -0.001 | -0.268 |
+| Far corner | 3.937 | 3.919 | 1.006 | 0.014 | 0.133 | 0.295 | -0.001 | 0.304 | -0.001 | 0.136 |
+| West edge | 3.769 | 3.740 | 1.001 | 0.023 | 0.143 | 0.277 | 0.000 | 0.192 | 0.011 | -0.087 |
+
+All three views exceeded the 0.10 ms limit without any displacement branch. Nanite base pass alone rose by 0.277–0.296 ms. The two maps differ in terrain coverage and other content, so this cannot isolate the cost of the texture samples. Compare simpler materials on the same terrain before changing PBR quality. Local evidence is in `profile-head` and `results-profile-head.json` beside the trial captures.
+
 ## 2026-12-12 ground material spot-check
 
 An off-screen Development game run of `L_Farm` with the final PBR material graph used 1920x1080 High, an RTX 4070 Ti Super and 1200 CSV frames over 20.47 seconds. Excluding the first 10 seconds left 628 samples: median/p95 `GPUTime` 14.603/21.107 ms, `GPU/NaniteBasePass` 0.263/5.254 ms and `GPU/Basepass` 0.061/0.282 ms. The CSV and log are under `Saved/AgentWork/ground-pbr/gpu-run-final/`.
 
-An earlier off-screen capture of the same PBR sampler graph, before the final Farm Soil normal/roughness scalar values, had median/p95 `GPU/NaniteBasePass` 0.259/5.515 ms and `GPU/Basepass` 0.062/0.581 ms. The scalar-only change added no texture samples. The GPU frame varied between captures, and neither run was paired with the old blockout floor or a grass-disabled run; their whole-scene pass timings cannot be used to calculate the ground's incremental cost. The historic Landscape measurement was +0.07 ms over the floor, leaving 0.03 ms under the 0.10 ms ground budget, but this spot-check does not prove that the final PBR Landscape remains within that increment. Repeat the paired measurement in the system guide before treating the budget as verified.
+An earlier off-screen capture of the same PBR sampler graph, before the final Farm Soil normal/roughness scalar values, had median/p95 `GPU/NaniteBasePass` 0.259/5.515 ms and `GPU/Basepass` 0.062/0.581 ms. The scalar-only change added no texture samples. The GPU frame varied between captures, and neither run was paired with the old blockout floor or a grass-disabled run; their whole-scene pass timings cannot be used to calculate the ground's incremental cost. The historic Landscape measurement was +0.07 ms over the floor, leaving 0.03 ms under the 0.10 ms ground budget, but this spot-check does not prove that the final PBR Landscape remains within that increment. The [paired measurements above](#2026-12-12-landscape-displacement) supersede this spot-check.
 
 **What the first baseline says (2026-11-04).**
 
