@@ -10,15 +10,20 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
         -script="%CD:\=/%/EditorScripts/SetUpGroundMaterial.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -AllowCommandletRendering -nosplash
 
-1. T_GroundNoise (/Game/Vestige/Environment/Ground): imported from Art/Export/T_GroundNoise.png, 512 x 512 greyscale,
-   sRGB off, Grayscale compression, mips on, Texture Group World, wrapped on both axes.
+1. T_GroundNoise (/Game/Vestige/Environment/Ground): imported from Art/Export/T_GroundNoise.png, 512 x 512 RGB,
+   sRGB off, Masks compression, mips on, Texture Group World, wrapped on both axes. Red is the mottling mask, green is
+   the color-detail multiplier, and blue is the organic-fragment mask.
 2. M_Landscape (same folder): the Landscape's material. Opaque, lit, no World Position Offset, no Pixel Depth Offset, no
    normal map. Four layers blended by weight, in the order the Landscape's layer infos use: Dust (the base), DeadGrass,
    PathDirt, Rubble. Two Landscape Layer Blend nodes (one for the colour, one for the roughness) feed Base Color and
    Roughness, so Substrate gets one surface however many layers there are. Each layer has a <Layer>Colour, a
-   <Layer>Roughness and a <Layer>NoiseAmount parameter. T_GroundNoise is sampled at the world position over 7 m and over
-   31 m, the two samples are averaged, and each layer's colour is multiplied by 1 + noise x NoiseAmount (noise from about -1 to
-   1), so the wear is a few big shapes and the repeat doesn't show. "Used with Nanite" is set and saved on the material.
+   <Layer>Roughness and a <Layer>NoiseAmount parameter. T_GroundNoise red is sampled at the world position over 2 m,
+   7 m and 31 m and averaged for soft broad variation. Green and blue are sampled at a 4 m repeat for larger grit,
+   stones and olive organic fragments that survive material mips. The broad noise adds a small roughness variation.
+   This uses one sampler. Each layer's colour is multiplied by 1 + noise x NoiseAmount (noise from about -1 to 1), then
+   by the grayscale detail multiplier and receives a very subtle organic tint from the blue mask.
+   "Used with Nanite" is set and saved
+   on the material.
 3. MI_Landscape_Farm (same folder): the farm's instance of M_Landscape; it sets every colour, roughness and noise
    amount. Tune the look here (the constants below) and run the script again.
 
@@ -44,14 +49,17 @@ TEXTURE_FILE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__f
                                              TEXTURE_NAME + ".png"))
 
 # Bump when the graph's shape or a parameter's default changes, so a rerun rebuilds it.
-GRAPH_VERSION = 5
+GRAPH_VERSION = 10
 VERSION_COMMENT = ("1. The surface's world position, in centimetres. "
                    "Built by EditorScripts/SetUpGroundMaterial.py, graph version %d." % GRAPH_VERSION)
 
-NOISE_SCALES_CM = (700.0, 3100.0)  # one repeat of T_GroundNoise, near and far
+NOISE_SCALES_CM = (200.0, 700.0, 3100.0)  # one repeat of T_GroundNoise, fine, medium and broad
+DETAIL_SCALE_CM = 400.0  # larger detail repeat helps inclusions survive mips at both camera distances
+DETAIL_NEUTRAL = 0.8  # neutral RGB multiplier stored in the texture; the graph restores it to 1.0
 # The averaged samples (mean 0.5) spread only about +-0.23 (5th to 95th percentile, measured on the texture), so the centred
 # noise is scaled by this to span about -1 to 1 for 90 % of the ground; the tails go past it, so NoiseAmount means the swing.
 NOISE_CONTRAST = 4.4
+ROUGHNESS_VARIATION = 0.018
 PARAMETER_GROUP = "Ground"
 NOISE_PARAMETER = "GroundNoise"
 GRASS_TYPE_NAME = "LGT_DeadGrass"
@@ -111,7 +119,7 @@ def import_texture():
     texture = Shared.load(path, fail)
     settings = {
         "srgb": False,
-        "compression_settings": unreal.TextureCompressionSettings.TC_GRAYSCALE,
+        "compression_settings": unreal.TextureCompressionSettings.TC_MASKS,
         "mip_gen_settings": unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE,
         "lod_group": unreal.TextureGroup.TEXTUREGROUP_WORLD,
         "address_x": unreal.TextureAddress.TA_WRAP,
@@ -201,22 +209,42 @@ def build_graph(material, texture):
                         g.node(unreal.MaterialExpressionWorldPosition, -2500, 0, VERSION_COMMENT))
     ground_xy = g.single(unreal.MaterialExpressionComponentMask, -2100, 0, position, r=True, g=True, b=False, a=False)
     noise_object = g.node(unreal.MaterialExpressionTextureObjectParameter, -1900, -250,
-                          "2. T_GroundNoise, sampled twice (7 m and 31 m repeats) and averaged",
+                          "2. T_GroundNoise red sampled at 2 m, 7 m and 31 m; green/blue detail sampled once",
                           parameter_name=NOISE_PARAMETER, texture=texture, group=PARAMETER_GROUP,
-                          sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
+                          sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
     samples = []
     for index, scale in enumerate(NOISE_SCALES_CM):
         uv = g.op(unreal.MaterialExpressionMultiply, -1900, 100 + 250 * index, ground_xy, const_b=1.0 / scale)
         sample = g.node(unreal.MaterialExpressionTextureSample, -1650, 100 + 250 * index,
-                        sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
+                        sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
         g.connect(uv, sample, "UVs")
         g.connect(noise_object, sample, "Tex")
         samples.append(g.single(unreal.MaterialExpressionComponentMask, -1500, 100 + 250 * index, sample,
-                                r=True, g=False, b=False, a=False))  # red is the greyscale value
-    average = g.op(unreal.MaterialExpressionMultiply, -1250, 250,
-                   g.op(unreal.MaterialExpressionAdd, -1450, 250, samples[0], samples[1]), const_b=0.5)
-    centred = g.op(unreal.MaterialExpressionMultiply, -1000, 250,
-                   g.op(unreal.MaterialExpressionSubtract, -1150, 250, average, const_b=0.5), const_b=NOISE_CONTRAST,
+                                r=True, g=False, b=False, a=False))  # red is the broad noise mask
+    detail_uv = g.op(unreal.MaterialExpressionMultiply, -1900, -500, ground_xy,
+                     const_b=1.0 / DETAIL_SCALE_CM)
+    detail_sample = g.node(unreal.MaterialExpressionTextureSample, -1650, -500,
+                           "Green grayscale detail plus blue organic inclusion mask",
+                           sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+    g.connect(detail_uv, detail_sample, "UVs")
+    g.connect(noise_object, detail_sample, "Tex")
+    detail_green = g.single(unreal.MaterialExpressionComponentMask, -1500, -500, detail_sample,
+                            r=False, g=True, b=False, a=False)
+    detail_multiplier = g.op(unreal.MaterialExpressionMultiply, -1250, -500, detail_green,
+                             const_b=1.0 / DETAIL_NEUTRAL,
+                             comment="Green is stored around DETAIL_NEUTRAL as a linear grayscale multiplier")
+    organic_mask = g.single(unreal.MaterialExpressionComponentMask, -1500, -700, detail_sample,
+                            r=False, g=False, b=True, a=False)
+    organic_tint = g.node(unreal.MaterialExpressionVectorParameter, -1250, -700,
+                          "A restrained olive shift for procedural organic fragments", parameter_name="OrganicTint",
+                          default_value=unreal.LinearColor(0.010, 0.018, -0.003, 1.0), group=PARAMETER_GROUP)
+    organic_shift = g.op(unreal.MaterialExpressionMultiply, -1000, -700, organic_mask, organic_tint)
+
+    sample_sum = g.op(unreal.MaterialExpressionAdd, -1250, 250, samples[0], samples[1])
+    sample_sum = g.op(unreal.MaterialExpressionAdd, -1050, 250, sample_sum, samples[2])
+    average = g.op(unreal.MaterialExpressionMultiply, -850, 250, sample_sum, const_b=1.0 / len(samples))
+    centred = g.op(unreal.MaterialExpressionMultiply, -650, 250,
+                   g.op(unreal.MaterialExpressionSubtract, -750, 250, average, const_b=0.5), const_b=NOISE_CONTRAST,
                    comment="3. Noise around 0, about -1 to 1 for 90 % of the ground (NOISE_CONTRAST)")
 
     # 2. Per layer: its colour (a parameter) times 1 + noise x its NoiseAmount, and its roughness (a parameter).
@@ -230,8 +258,17 @@ def build_graph(material, texture):
                       g.op(unreal.MaterialExpressionMultiply, -550, y, centred, amount), const_b=1.0)
         tinted = g.op(unreal.MaterialExpressionMultiply, 0, y, g.colour(name + "Colour", layer["colour"], -350, y + 120),
                       factor)
-        connect_layer(g, tinted, colour_blend, name)
-        connect_layer(g, g.scalar(name + "Roughness", layer["roughness"], 0, 900 + 150 * index), roughness_blend, name)
+        detail_color = g.op(unreal.MaterialExpressionMultiply, 250, y, tinted, detail_multiplier,
+                            comment="A 4 m repeat adds the fine grayscale color detail")
+        detailed_tinted = g.op(unreal.MaterialExpressionAdd, 400, y, detail_color, organic_shift,
+                               comment="Low-contrast organic flecks add a subtle olive tint")
+        connect_layer(g, detailed_tinted, colour_blend, name)
+        roughness_detail = g.op(unreal.MaterialExpressionMultiply, -350, 900 + 150 * index, centred,
+                                const_b=ROUGHNESS_VARIATION,
+                                comment="Small roughness change from the same detail mask; no added sampler")
+        roughness = g.op(unreal.MaterialExpressionAdd, 0, 900 + 150 * index,
+                         g.scalar(name + "Roughness", layer["roughness"], 0, 900 + 150 * index), roughness_detail)
+        connect_layer(g, roughness, roughness_blend, name)
 
     LIB.connect_material_property(colour_blend, "", unreal.MaterialProperty.MP_BASE_COLOR)
     LIB.connect_material_property(roughness_blend, "", unreal.MaterialProperty.MP_ROUGHNESS)
