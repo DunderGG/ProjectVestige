@@ -68,6 +68,40 @@ Saved material minus the December 13 PBR control in ms. The final two columns co
 
 Local logs, CSVs, camera readbacks and screenshots are under `Saved/AgentWork/ground-isolation/`. In table order the material trials are `pbr`, `pack`, `single`, `bias`, `repeat` and `final`. The controls are `block`, `old` and `pre`. The reverse grass run is `reverse` and the enlarged floor is `coverage`. Use `compare.html` for the screenshots.
 
+### 2026-12-13 Landscape shadow casting and west-edge grass
+
+The off-screen game used a fresh copy of the saved `L_Farm` at `70b66a9` and the optimized material. It reused the three cameras and settled noon above at 1920×1080 High and 100% render scale, with Nanite and virtual shadow maps enabled and tessellation off. The temporary override toggled Cast Shadow on the 16 regular Landscape components and the one Nanite terrain component. The grass meshes, their bounds and shadow flags, the terrain material assignments, and shadow flags on the other 126 primitives matched within each shadow pair. The west-edge grass comparison used the production terrain shadow flags. Eight grass components were present with grass on and zero with grass off.
+
+**Keep Landscape shadow casting enabled.** The shadow passes got cheaper in both capture orders. Depth and projection together dropped by about 0.02 ms at the Player Start and west edge and 0.12 ms at the far corner. Whole-frame GPU time saved 0.009–0.024 ms at Player Start and changed sign at both outward views. Nanite visibility, base passes and median game thread time show no consistent response. These small or inconsistent frame savings leave the budget gap open.
+
+Each timing window ran for six seconds after at least ten seconds stationary. The shadow order was on, off, off, on at each view. Values are differences between unrounded capture medians in ms, always **shadow off minus on**, with negative values indicating savings. Pass medians need not add to the frame delta.
+
+| View | Order | GPU | Nanite visibility | Nanite base | Regular base | Shadow depth | Shadow projection | Game thread |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Player Start | On then off | −0.024 | 0.000 | 0.000 | 0.000 | −0.011 | −0.010 | +0.020 |
+| Player Start | Off then on | −0.009 | 0.000 | −0.001 | 0.000 | −0.010 | −0.012 | −0.025 |
+| Far corner | On then off | −0.024 | 0.000 | +0.001 | 0.000 | −0.070 | −0.052 | +0.008 |
+| Far corner | Off then on | +0.039 | 0.000 | +0.001 | 0.000 | −0.068 | −0.052 | +0.005 |
+| West edge | On then off | −0.079 | 0.000 | 0.000 | 0.000 | −0.014 | −0.006 | −0.028 |
+| West edge | Off then on | +0.087 | 0.000 | 0.000 | 0.000 | −0.014 | −0.007 | +0.008 |
+
+**The stationary grass repeat did not reproduce the earlier west-edge excess.** Grass ran on, off, on, off, on. Each off capture is compared with its two neighbouring on captures, so the four deltas share captures. Whole-frame results range from −0.046 to +0.035 ms, compared with the earlier +0.075 and +0.074 ms. Nanite visibility and the Nanite base pass each rose a few microseconds with grass. Whole-frame variability leaves compliance with the 0.05 ms grass share unresolved. These stationary captures did not measure walking hitches or grass build spikes during traversal.
+
+| Neighbouring captures | GPU | Nanite visibility | Nanite base | Regular base | Shadow depth | Shadow projection | Game thread |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| On 1 − off 2 | +0.035 | +0.003 | +0.003 | 0.000 | 0.000 | 0.000 | +0.018 |
+| On 3 − off 2 | −0.012 | +0.004 | +0.003 | 0.000 | +0.001 | 0.000 | +0.040 |
+| On 3 − off 4 | −0.024 | +0.003 | +0.001 | 0.000 | 0.000 | −0.001 | +0.030 |
+| On 5 − off 4 | −0.046 | +0.003 | +0.002 | 0.000 | 0.000 | −0.002 | +0.009 |
+
+During the 17 timing windows, sampled external 3D engine use was at most 3% in aggregate, with up to 8% on Brave's video decode engine and one 3% copy sample during grass off. The GPU clock was 2745 MHz during shadow captures and stepped to 2730 MHz during the last three grass captures. These results describe this monitored session. Use the paired pass timings and capture medians with that variability in mind.
+
+The eight screenshots in `Saved/AgentWork/ground-isolation/shadow-grass-visual/Saved/Screenshots/` and the `shadow-grass-visual.png` contact sheet show no clear loss of terrain shading in these three noon views. The farmhouse and object shadows are still visible. Removing the grass exposes the bare road shoulders and leaves the painted colour variation. The shadow look check covers the current terrain at noon.
+
+The timing CSVs are in `Saved/AgentWork/ground-isolation/shadow-grass-timing/Saved/Profiling/CSV/`. The `shadow-grass-timing.log`, `shadow-grass-timing.gpu`, `shadow-grass-timing-summary.txt` and `shadow-grass-timing-counters.txt` in the parent work folder hold the capture tags, readbacks, raw GPU engine samples and summaries.
+
+The original blockout floor remains the budget baseline. After the material pass, the remaining gap above the 0.10 ms allowance was +0.479, +1.195 and +1.249 ms at the three views. The enlarged floor remains a coverage diagnostic. Against it, the optimized Landscape was +0.334, +0.390 and +0.207 ms slower.
+
 ## 2026-12-12 Landscape displacement
 
 **Rejected and removed.** The 0.02 magnitude, zero-center preview exceeded the [0.10 ms ground allowance](Systems/30-Landscape.md#cost-and-measuring) at every view. Even with `r.Nanite.Tessellation 0`, the preview scene exceeded the old floor by 0.686 ms at Player Start, 1.259 ms at the far corner and 1.195 ms at the west edge. The runtime switch leaves the preview material loaded.
