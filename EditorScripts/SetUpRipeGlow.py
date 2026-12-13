@@ -37,7 +37,12 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
 Every line it prints starts with "SetUpRipeGlow:", and it ends with the facts of what it made.
 """
 
+import os
+import sys
+
 import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the project folder, for the EditorScripts package
 from EditorScripts import Shared
 
 MATERIAL_FOLDER = "/Game/Vestige/Materials"
@@ -89,14 +94,8 @@ def fail(message):
 
 
 def srgb_to_linear(hex_color):
-    """A colour written as sRGB hex ("FFE0A8"), as linear (r, g, b)."""
-    if len(hex_color) != 6:
-        fail("Not an RRGGBB colour: " + hex_color)
-    result = []
-    for i in range(3):
-        c = int(hex_color[2 * i:2 * i + 2], 16) / 255.0
-        result.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
-    return tuple(result)
+    """A colour written as sRGB hex, as linear (r, g, b)."""
+    return Shared.srgb_to_linear(hex_color, fail)
 
 
 def emissive_plan(current_input_is_glow, glow_feeds_current_input, has_other_input):
@@ -148,55 +147,9 @@ def set_up_collection():
 
 # 2. MF_RipeGlow
 
-class FunctionGraph:
-    """Adds nodes to a material function and connects them, failing on the first connection the library refuses."""
-
-    def __init__(self, function):
-        self.function = function
-
-    def node(self, expression_class, x, y, comment=None, **properties):
-        expression = LIB.create_material_expression_in_function(self.function, expression_class, x, y)
-        if expression is None:
-            fail("Can't create " + expression_class.__name__)
-        for name, value in properties.items():
-            expression.set_editor_property(name, value)
-        if comment:
-            expression.set_editor_property("desc", comment)
-        return expression
-
-    def connect(self, source, target, target_input="", source_output=""):
-        if not LIB.connect_material_expressions(source, source_output, target, target_input):
-            fail("Can't connect %s to %s.%s" % (source.get_name(), target.get_name(), target_input or "(input)"))
-
-    def op(self, expression_class, x, y, a, b=None, comment=None, **properties):
-        """A two-input node (A, B), or one input when b is None (the other side a constant property)."""
-        expression = self.node(expression_class, x, y, comment, **properties)
-        self.connect(a, expression, "A")
-        if b is not None:
-            self.connect(b, expression, "B")
-        return expression
-
-    def single(self, expression_class, x, y, source, comment=None, **properties):
-        expression = self.node(expression_class, x, y, comment, **properties)
-        self.connect(source, expression)
-        return expression
-
-    def lerp(self, x, y, a, b, alpha, comment=None, **properties):
-        expression = self.node(unreal.MaterialExpressionLinearInterpolate, x, y, comment, **properties)
-        if a is not None:
-            self.connect(a, expression, "A")
-        if b is not None:
-            self.connect(b, expression, "B")
-        self.connect(alpha, expression, "Alpha")
-        return expression
-
-    def scalar(self, name, x, y, comment=None, group=PARAMETER_GROUP):
-        return self.node(unreal.MaterialExpressionScalarParameter, x, y, comment, parameter_name=name,
-                         default_value=SCALARS[name], group=group)
-
 
 def build_function_graph(function, collection, output):
-    g = FunctionGraph(function)
+    g = Shared.FunctionGraph(function, fail, SCALARS, PARAMETER_GROUP)
 
     # 1. Ripe: the tile's custom data 5, 1 on a ripe crop, 0 otherwise and on meshes drawn outside the field.
     ripe = g.node(unreal.MaterialExpressionPerInstanceCustomData, -2400, -300,

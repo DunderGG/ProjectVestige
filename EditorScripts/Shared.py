@@ -131,7 +131,77 @@ def create_asset_import_task(source_file, destination, name, save=True):
 	return task
 
 
+def srgb_to_linear(hex_color, fail=None):
+	"""A colour written as sRGB hex ("FFE0A8"), as linear (r, g, b)."""
+	if len(hex_color) != 6:
+		message = "Not an RRGGBB colour: " + hex_color
+		if fail is None:
+			raise RuntimeError(message)
+		fail(message)
+	result = []
+	for i in range(3):
+		c = int(hex_color[2 * i:2 * i + 2], 16) / 255.0
+		result.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+	return tuple(result)
+
+
+class FunctionGraph:
+	"""Adds nodes to a material function and connects them, failing on the first connection the library refuses.
+
+	scalars maps a scalar parameter's name to its default; group is the parameter group scalar() puts them in.
+	"""
+
+	def __init__(self, function, fail, scalars, group):
+		self.function = function
+		self.fail = fail
+		self.scalars = scalars
+		self.group = group
+
+	def node(self, expression_class, x, y, comment=None, **properties):
+		expression = unreal.MaterialEditingLibrary.create_material_expression_in_function(
+			self.function, expression_class, x, y)
+		if expression is None:
+			self.fail("Can't create " + expression_class.__name__)
+		for name, value in properties.items():
+			expression.set_editor_property(name, value)
+		if comment:
+			expression.set_editor_property("desc", comment)
+		return expression
+
+	def connect(self, source, target, target_input="", source_output=""):
+		if not unreal.MaterialEditingLibrary.connect_material_expressions(source, source_output, target, target_input):
+			self.fail("Can't connect %s to %s.%s" % (source.get_name(), target.get_name(), target_input or "(input)"))
+
+	def op(self, expression_class, x, y, a, b=None, comment=None, **properties):
+		"""A two-input node (A, B), or one input when b is None (the other side a constant property)."""
+		expression = self.node(expression_class, x, y, comment, **properties)
+		self.connect(a, expression, "A")
+		if b is not None:
+			self.connect(b, expression, "B")
+		return expression
+
+	def single(self, expression_class, x, y, source, comment=None, **properties):
+		expression = self.node(expression_class, x, y, comment, **properties)
+		self.connect(source, expression)
+		return expression
+
+	def lerp(self, x, y, a, b, alpha, comment=None, **properties):
+		"""A linear interpolate; an a or b of None is left to its constant property."""
+		expression = self.node(unreal.MaterialExpressionLinearInterpolate, x, y, comment, **properties)
+		if a is not None:
+			self.connect(a, expression, "A")
+		if b is not None:
+			self.connect(b, expression, "B")
+		self.connect(alpha, expression, "Alpha")
+		return expression
+
+	def scalar(self, name, x, y, comment=None, group=None):
+		return self.node(unreal.MaterialExpressionScalarParameter, x, y, comment, parameter_name=name,
+			default_value=self.scalars[name], group=group or self.group)
+
+
 __all__ = (
+	"FunctionGraph",
 	"create_asset_import_task",
 	"fail",
 	"import_wave",
@@ -144,6 +214,7 @@ __all__ = (
 	"save",
 	"set_properties_if_different",
 	"set_property_if_different",
+	"srgb_to_linear",
 )
 
 
