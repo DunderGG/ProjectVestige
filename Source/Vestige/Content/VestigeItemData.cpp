@@ -46,6 +46,12 @@ EDataValidationResult UVestigeItemData::IsDataValid(FDataValidationContext& Cont
 			LOCTEXT("NoIcon", "Icon is empty, so the item's slot shows its name. Set a 128 by 128 texture from Content/Vestige/UI/Icons."));
 	}
 
+	if (Description.IsEmptyOrWhitespace())
+	{
+		// Valid: the detail panel shows no description. A warning, so a mod's item without one is still allowed.
+		Context.AddWarning(LOCTEXT("NoDescription", "Description is empty, so the bag's detail panel shows only the item's name."));
+	}
+
 	TSet<const UClass*> FragmentClasses;
 	for (const UVestigeItemFragment* Fragment : Fragments)
 	{

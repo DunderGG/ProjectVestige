@@ -6,7 +6,7 @@ Descriptions for the nine everyday farm items, written by the writer on 2026-12-
 
 **What these texts are for:** the player should learn what the thing in hand is good for, and smile once.
 
-- **Status: Ready.** Each text goes into the item's description field, as asset text. The names are already in the game and don't change.
+- **Status: Ready.** Each text goes into the item's `Description`, as asset text; `EditorScripts/SetUpItemDescriptions.py` reads them from this table, so run it after changing one. The names are already in the game and don't change.
 - **Length:** at most about 150 characters and two sentences, with no numbers, so a tuning change stays a data change.
 - **No new lore**, so there is no decision log entry. No brand is named: the maker names are still working names, and nothing settles who made these things.
 

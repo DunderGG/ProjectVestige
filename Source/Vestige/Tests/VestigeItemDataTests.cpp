@@ -356,10 +356,32 @@ namespace VestigeItemDataTests
 			ASSERT_THAT(IsTrue(Checked >= 13));
 		}
 
+		TEST_METHOD(EveryBaseItemHasADescription)
+		{
+			TArray<FPrimaryAssetId> Ids;
+			UAssetManager::Get().GetPrimaryAssetIdList(UVestigeItemData::AssetType, Ids);
+			int32 Checked = 0;
+			for (const FPrimaryAssetId& Id : Ids)
+			{
+				if (!Id.PrimaryAssetName.ToString().StartsWith(TEXT("Base.")))
+				{
+					continue;
+				}
+				const UVestigeItemData* Item = LoadContent<UVestigeItemData>(Id);
+				ASSERT_THAT(IsNotNull(Item, *Id.ToString()));
+				ASSERT_THAT(IsFalse(Item->GetDescription().IsEmptyOrWhitespace(), *Id.ToString()));
+				// Localizable: gathered with a key, not a culture-invariant string set from a script.
+				ASSERT_THAT(IsFalse(Item->GetDescription().IsCultureInvariant(), *Id.ToString()));
+				++Checked;
+			}
+			ASSERT_THAT(IsTrue(Checked >= 14));
+		}
+
 #if WITH_EDITOR
 		TEST_METHOD(AnItemWithoutAnIconWarnsButIsValid)
 		{
 			UVestigeItemData& Item = MakeItem();
+			Item.SetDescriptionForTests(FText::FromString(TEXT("A description.")));
 			FDataValidationContext Context;
 
 			const EDataValidationResult Result = Item.IsDataValid(Context);
@@ -369,10 +391,34 @@ namespace VestigeItemDataTests
 			ASSERT_THAT(IsTrue(Context.GetNumWarnings() == 1));
 		}
 
+		TEST_METHOD(AnItemWithoutADescriptionWarnsButIsValid)
+		{
+			UVestigeItemData& Item = MakeItem();
+			Item.SetIconForTests(TSoftObjectPtr<UTexture2D>(FSoftObjectPath(TEXT("/Game/Vestige/UI/Icons/T_Icon_Turnip.T_Icon_Turnip"))));
+			FDataValidationContext Context;
+
+			const EDataValidationResult Result = Item.IsDataValid(Context);
+
+			ASSERT_THAT(IsTrue(Result != EDataValidationResult::Invalid));
+			ASSERT_THAT(IsTrue(Context.GetNumErrors() == 0));
+			ASSERT_THAT(IsTrue(Context.GetNumWarnings() == 1));
+
+			Item.SetDescriptionForTests(FText::FromString(TEXT("   ")));
+			FDataValidationContext Blank;
+			Item.IsDataValid(Blank);
+			ASSERT_THAT(IsTrue(Blank.GetNumWarnings() == 1));
+
+			Item.SetDescriptionForTests(FText::FromString(TEXT("A description.")));
+			FDataValidationContext Filled;
+			Item.IsDataValid(Filled);
+			ASSERT_THAT(IsTrue(Filled.GetNumWarnings() == 0));
+		}
+
 		TEST_METHOD(AnItemWithAnIconDoesNotWarn)
 		{
 			UVestigeItemData& Item = MakeItem();
 			Item.SetIconForTests(TSoftObjectPtr<UTexture2D>(FSoftObjectPath(TEXT("/Game/Vestige/UI/Icons/T_Icon_Turnip.T_Icon_Turnip"))));
+			Item.SetDescriptionForTests(FText::FromString(TEXT("A description.")));
 			FDataValidationContext Context;
 
 			Item.IsDataValid(Context);

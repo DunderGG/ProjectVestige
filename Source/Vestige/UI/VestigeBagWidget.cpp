@@ -278,13 +278,20 @@ void UVestigeBagWidget::RefreshDetail()
 {
 	const UVestigeInventoryComponent* Followed = Inventory.Get();
 	FText Detail;
+	FText Description;
 	if (Followed && Followed->GetSlots().IsValidIndex(FocusedSlot))
 	{
+		const FVestigeInventorySlot& FocusedItemSlot = Followed->GetSlots()[FocusedSlot];
 		const FText Label = VestigeItemTexts::MakeSlotLabel(*Followed, FocusedSlot, UVestigeContentCatalog::Get(GetWorld()));
-		Detail = Label.IsEmpty() ? Label : VestigeItemTexts::FormatItemDetail(Label, Followed->GetSlots()[FocusedSlot].Count);
+		Detail = Label.IsEmpty() ? Label : VestigeItemTexts::FormatItemDetail(Label, FocusedItemSlot.Count);
+		if (const UVestigeItemData* FocusedItem = FocusedItemSlot.Item.Get())
+		{
+			Description = FocusedItem->GetDescription();
+		}
 	}
+	// Both stay visible when empty: a collapsed text drops its box's minimum height and the panel would jump.
 	DetailText->SetText(Detail);
-	DetailText->SetVisibility(Detail.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	DescriptionText->SetText(Description);
 }
 
 FText UVestigeBagWidget::FormatHint(EVestigeHintDevice Device, bool bPicked, const FText& BagKey, const FText& BackKey)
@@ -434,9 +441,9 @@ FText UVestigeBagWidget::GetDetailTextForTests() const
 	return DetailText->GetText();
 }
 
-bool UVestigeBagWidget::IsDetailShownForTests() const
+FText UVestigeBagWidget::GetDescriptionTextForTests() const
 {
-	return DetailText->GetVisibility() != ESlateVisibility::Collapsed;
+	return DescriptionText->GetText();
 }
 
 FText UVestigeBagWidget::GetHintTextForTests() const

@@ -394,14 +394,37 @@ namespace VestigeBagTests
 			ASSERT_THAT(IsTrue(Open()));
 
 			GetButton(1)->OnSlotFocused.Broadcast(1);
-			ASSERT_THAT(IsTrue(Screen->IsDetailShownForTests()));
 			ASSERT_THAT(AreEqual(Screen->GetDetailTextForTests().ToString(), FString(TEXT("Seeds ×9"))));
 
 			// One item: the name alone. An empty slot: nothing.
 			GetButton(0)->OnSlotFocused.Broadcast(0);
 			ASSERT_THAT(AreEqual(Screen->GetDetailTextForTests().ToString(), FString(TEXT("Hoe"))));
 			GetButton(5)->OnSlotFocused.Broadcast(5);
-			ASSERT_THAT(IsFalse(Screen->IsDetailShownForTests()));
+			ASSERT_THAT(IsTrue(Screen->GetDetailTextForTests().IsEmpty()));
+		}
+
+		TEST_METHOD(TheDescriptionFollowsTheFocusedItem)
+		{
+			UVestigeItemData& Described = Spawner.SpawnObject<UVestigeItemData>();
+			Described.SetContentIdForTests(TEXT("Test.Described"));
+			Described.SetDisplayNameForTests(FText::FromString(TEXT("Described")));
+			Described.SetMaxStackSizeForTests(1);
+			Described.SetDescriptionForTests(FText::FromString(TEXT("A fine thing.")));
+			Catalog->AddForTests(Described);
+			FVestigeInventorySaveData Start;
+			Start.Slots = {{0, Described.GetContentId(), 1}, {1, Seeds->GetContentId(), 9}};
+			ASSERT_THAT(IsTrue(Inventory->RestoreFromSaveData(Start) == 0));
+			ASSERT_THAT(IsTrue(Open()));
+
+			GetButton(0)->OnSlotFocused.Broadcast(0);
+			ASSERT_THAT(AreEqual(Screen->GetDescriptionTextForTests().ToString(), FString(TEXT("A fine thing."))));
+
+			// An item without a text, and an empty slot: no description.
+			GetButton(1)->OnSlotFocused.Broadcast(1);
+			ASSERT_THAT(IsTrue(Screen->GetDescriptionTextForTests().IsEmpty()));
+			GetButton(0)->OnSlotFocused.Broadcast(0);
+			GetButton(5)->OnSlotFocused.Broadcast(5);
+			ASSERT_THAT(IsTrue(Screen->GetDescriptionTextForTests().IsEmpty()));
 		}
 
 		TEST_METHOD(TheHintNamesTheNextPress)

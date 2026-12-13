@@ -10,7 +10,7 @@ The player-facing names and descriptions for the contamination slice ([Roadmap.m
 
 - **Status: Ready** for both tables below: final wording, checked against the lore's food-safety rules ([Lore.md, section 4](../Lore.md#cinderium-dust-and-land-recovery)) and the item names already in the game.
 - **Names** go into each asset's `DisplayName` (`UVestigeContentData`), as asset text.
-- **Descriptions have no field yet.** No content asset has a description today, so the descriptions wait for one. When the field comes (a data asset field, so a design for the architect), these are the texts. Until then the implementer enters the names only.
+- **Descriptions** go into the item's `Description` (`UVestigeItemData`). `EditorScripts/SetUpItemDescriptions.py` reads them from these tables, so run it after changing one.
 - **Length.** The longest name in hand, "Sinkwort Seeds (5 days to ripen)" on the status line, is shorter than "Cabbage Seeds (10 days to ripen)", which already fits. "Buy Sinkwort Seeds (15)" and "Shipped: Bloom Cabbage ×1. The bin pays in the morning." are as long as lines the game already shows. Each description is at most about 150 characters, two sentences.
 - **No numbers in the texts.** "Sells for more" rather than "twice", so a change to the price stays a data change.
 - The content IDs are the design's and never shown. A name change renames no asset.

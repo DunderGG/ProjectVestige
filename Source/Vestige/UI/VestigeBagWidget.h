@@ -78,7 +78,7 @@ public:
 	void PressSlotForTests(int32 SlotIndex) { PressSlot(SlotIndex); }
 
 	FText GetDetailTextForTests() const;
-	bool IsDetailShownForTests() const;
+	FText GetDescriptionTextForTests() const;
 	FText GetHintTextForTests() const;
 	bool AreIconsLoadingForTests() const { return IconLoader.IsLoading(); }
 #endif
@@ -157,9 +157,13 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> TitleText;
 
-	/** The focused slot's item and count. Collapsed for an empty slot. */
+	/** The focused slot's item and count. Empty, not collapsed, for an empty slot, so the panel keeps its height. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> DetailText;
+
+	/** The focused item's description. Empty, not collapsed, when the slot or the description is empty. */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> DescriptionText;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> HintText;

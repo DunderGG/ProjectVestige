@@ -43,6 +43,9 @@ public:
 	 */
 	const TSoftObjectPtr<UTexture2D>& GetIcon() const { return Icon; }
 
+	/** What the bag's detail panel tells the player about the item. Empty for an item without one (a mod's item). */
+	const FText& GetDescription() const { return Description; }
+
 	/** Whether the shipping bin takes this item: its sell price is above 0 (0 means "not for sale", never "sell at a default"). */
 	bool CanBeSold() const { return SellPrice > 0; }
 
@@ -53,7 +56,7 @@ public:
 	template <typename T> const T* FindFragment() const { return Cast<T>(FindFragmentByClass(T::StaticClass())); }
 
 #if WITH_EDITOR
-	/** Warns about a missing icon, and reports a stack size below one, empty fragment entries, two fragments of one class, and each fragment's own mistakes. */
+	/** Warns about a missing icon or description, and reports a stack size below one, empty fragment entries, two fragments of one class, and each fragment's own mistakes. */
 	virtual EDataValidationResult IsDataValid(FDataValidationContext& Context) const override;
 #endif
 
@@ -61,6 +64,7 @@ public:
 	/** For tests only. Items get their stack size and fragments in the editor. */
 	void SetMaxStackSizeForTests(int32 InMaxStackSize) { MaxStackSize = InMaxStackSize; }
 	void SetIconForTests(const TSoftObjectPtr<UTexture2D>& InIcon) { Icon = InIcon; }
+	void SetDescriptionForTests(const FText& InDescription) { Description = InDescription; }
 	void AddFragmentForTests(UVestigeItemFragment* Fragment) { Fragments.Add(Fragment); }
 #endif
 
@@ -75,6 +79,10 @@ private:
 	/** The picture in the item's slot (see GetIcon). The Icons bundle is what lets a widget load it by the item's ID. */
 	UPROPERTY(EditDefaultsOnly, Category = "Item", meta = (AllowPrivateAccess = "true", AssetBundles = "Icons"))
 	TSoftObjectPtr<UTexture2D> Icon;
+
+	/** The text under the item's name in the bag's detail panel (see GetDescription). Two lines at most, in the game's voice. */
+	UPROPERTY(EditDefaultsOnly, Category = "Item", meta = (AllowPrivateAccess = "true", MultiLine = true))
+	FText Description;
 
 	/** What the shipping bin pays for one of this item, in coins. 0 for an item the bin won't take. */
 	UPROPERTY(EditDefaultsOnly, Category = "Economy", meta = (AllowPrivateAccess = "true", ClampMin = 0))
