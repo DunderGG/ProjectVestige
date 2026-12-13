@@ -120,6 +120,54 @@ The December captures show 0.96–1.16 ms game thread and 2.85–4.36 ms render 
 
 The [approved policy](Systems/30-Landscape.md#cost-and-measuring) uses the optimized art as a provisional regression reference beside the unchanged whole-frame budget. Equal-coverage material and separate grass pairs provide attribution. The [packaged workload](Roadmap.md#46-interface-and-input) must confirm the regression triggers and identify savings before a permanent ground allocation is made.
 
+## 2026-12-13 Packaged Home Farm ground benchmark
+
+Win64 Development package, UE 5.8.4, RTX 4070 Ti Super and Ryzen 7 9800X3D. D3D12 SM6 at 1920×1080 High and 100% render scale, off screen with audio disabled, VSync and frame cap off. The package used the saved production `L_Farm` and optimized `M_Landscape` byte for byte. The capture driver and both control maps lived in a scratch copy. Each launch used its own profile directory for settings and saves.
+
+The stationary test used the three cameras and settled noon above. Each timing window ran for six seconds after at least eleven seconds stationary. The plain material uses constant base colour and roughness on the same Landscape, with the same 16 components, Nanite representation and shadow flags. Both material variants ran with grass off. The flat floor uses the same home farm scene and a 504 × 504 m cube with the old blockout material and shadow flags. It is a coverage comparison with different geometry, relief and shading. The 62 × 37 m historical floor still tracks scene growth.
+
+The ground material adds 0.110–0.122 ms to the Nanite base pass across the six matched comparisons. Nanite visibility and the regular base pass changed by at most 0.005 ms each. Whole-frame results are less stable, especially at the west edge, where reversing the order flipped the sign of the plain-material and flat-floor comparisons. All plain Landscape and equal-area floor captures still exceeded the 3.7 ms desktop guardrail.
+
+| View | Order | Optimized GPU | Plain GPU | Flat floor GPU | Optimized − plain Nanite base | Optimized − floor GPU |
+|---|---|---:|---:|---:|---:|---:|
+| Player Start | Forward | 4.209 | 4.139 | 3.901 | +0.110 | +0.307 |
+| Player Start | Reverse | 4.173 | 4.050 | 3.895 | +0.113 | +0.277 |
+| Far corner | Forward | 4.570 | 4.447 | 4.120 | +0.119 | +0.451 |
+| Far corner | Reverse | 4.492 | 4.438 | 4.179 | +0.122 | +0.313 |
+| West edge | Forward | 4.292 | 4.190 | 4.132 | +0.114 | +0.160 |
+| West edge | Reverse | 4.187 | 4.296 | 4.226 | +0.113 | −0.039 |
+
+Values are median milliseconds, with deltas taken before rounding. Forward ran optimized, plain, flat floor in Player Start, far corner, west order. Reverse ran flat floor, plain, optimized in west, far corner, Player Start order. The capture logs confirm the material bound to Nanite in each Landscape. The matched screenshots show comparable coverage in the three views.
+
+With production grass and shadows, the noon GPU frame exceeded 3.7 ms by **0.481, 0.813 and 0.576 ms** at Player Start, far corner and west. Against the [desktop pass shares](Systems/29-Lighting.md#the-performance-budget-for-lighting), shadow depths are over 0.48 ms at Start and corner, clouds are over 0.40 ms at west, and TSR is over 0.53 ms at all three. Nanite visibility and the two base passes total about 0.75, 0.72 and 0.65 ms per view, close to the 0.75 ms share at Start. These times leave no demonstrated headroom for a permanent ground allowance. Clouds and directional shadows remain the next tests under the approved policy.
+
+| Production view | GPU | Nanite visibility | Nanite base | Regular base | Shadow depth | Shadow projection | Direct lights | Clouds | TSR | Game thread | Render thread |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Player Start | 4.181 | 0.297 | 0.396 | 0.059 | 0.508 | 0.290 | 0.206 | 0.016 | 0.617 | 0.755 | 4.589 |
+| Far corner | 4.513 | 0.284 | 0.394 | 0.044 | 0.609 | 0.283 | 0.209 | 0.403 | 0.574 | 0.758 | 4.836 |
+| West edge | 4.276 | 0.273 | 0.364 | 0.011 | 0.400 | 0.147 | 0.057 | 0.547 | 0.573 | 0.787 | 3.062 |
+
+The named Lumen scene buffer update, scene update and screen-probe gather passes totalled 0.081, 0.082 and 0.078 ms respectively. The GPU frame column is the budget measure.
+
+**Steady west-edge grass stayed below the provisional 0.1 ms investigation trigger in this session.** The two sequences alternated on/off/on/off/on and off/on/off/on/off. Eight grass components were present when enabled and none when disabled. Grass-on minus grass-off GPU medians for adjacent windows were 0.000, +0.010, +0.029 and +0.020 ms in the first sequence and +0.002, +0.031, +0.042 and +0.035 ms in the second. Adjacent pairs share captures. Nanite visibility rose 0.002–0.003 ms and Nanite base 0.002–0.005 ms. The stationary west frame had spikes over 16 ms with both grass states and on the flat floor. The traversal below tests the walking workload separately.
+
+The walking test used normal character movement, the production camera collision and the normal clock speed of 40 real seconds per game hour. It started with 400 ripe turnips and followed the same eight waypoints through the field, into and out of the farmhouse and along the west grass edge. The primary grass-on and grass-off walks used no Insights trace. Separate traced walks checked grass generation.
+
+**All four normal walks stayed below the 16 ms desktop hitch threshold.** The 107.5 m route took about 23.8 seconds per run. Grass-on minus grass-off changed median GPU time by −0.007 ms at low sun and +0.011 ms at night. The walks still exceeded the 3.7 ms GPU guardrail even with grass disabled.
+
+| Walk time | Grass | Median GPU | Median game thread | Median render thread | Frame p99 | Worst frame | Frames over 16 ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 19:12–19:48 | On | 4.904 | 0.943 | 5.236 | 8.044 | 10.079 | 0 |
+| 19:12–19:48 | Off | 4.911 | 0.937 | 5.243 | 8.164 | 9.564 | 0 |
+| 22:12–22:48 | Off | 4.974 | 0.953 | 5.326 | 8.275 | 10.639 | 0 |
+| 22:12–22:48 | On | 4.985 | 0.967 | 5.350 | 8.327 | 10.490 | 0 |
+
+The warm low-sun trace recorded grass updates during the walk, with no new grass-map generation starts. In a separate stress run we enabled grass at the first recorded movement frame. Insights showed four new map-generation starts during the route. The worst frame in that run was 9.316 ms. Both traced processes returned exit code 777003 during shutdown after logging successful capture completion. The CSVs and traces were readable through the route end, and all four untraced walks exited successfully.
+
+Sampled external GPU-engine activity was at most 3% 3D, 8% video decode and 2% copy during the recorded windows. The GPU clock was 2730–2745 MHz. This is a desktop Development benchmark of the current route and scene. The laptop milestone check and target-class confirmation remain open.
+
+Local evidence is under `Saved/AgentWork/ground-packaged/`. The `package-final.log` records the successful build, cook, stage and archive. Use `packaged-ground-controls.png` for the matched screenshots and `captures-summary.txt`, `comparisons-summary.txt`, `counters-summary.txt` and `traces-summary.txt` for the 37 capture windows. Each folder under `Runs/` holds its command arguments, game and GPU logs, and raw CSVs under `Saved/Profiling/CSV/`. The two traced runs also hold their Insights trace and exported events.
+
 ## 2026-12-12 Landscape displacement
 
 **Rejected and removed.** The 0.02 magnitude, zero-center preview exceeded the former 0.10 ms ground allowance at every view. Even with `r.Nanite.Tessellation 0`, the preview scene exceeded the old floor by 0.686 ms at Player Start, 1.259 ms at the far corner and 1.195 ms at the west edge. The runtime switch leaves the preview material loaded.
