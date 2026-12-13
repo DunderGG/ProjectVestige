@@ -51,7 +51,11 @@ namespace FarmPlacementTests
 {
 	const FName FarmId(TEXT("Base.Farm"));
 	const FName SprinklerName(TEXT("Base.Sprinkler"));
-	const FPrimaryAssetId SprinklerId(UVestigeItemData::AssetType, SprinklerName);
+	/** Built on use: AssetType is a static of another file, so a namespace-scope ID could be built before it. */
+	FPrimaryAssetId SprinklerId()
+	{
+		return FPrimaryAssetId(UVestigeItemData::AssetType, SprinklerName);
+	}
 	const FIntPoint TargetTile(3, 0);
 	const FIntPoint RetargetedTile(2, 1);
 
@@ -125,7 +129,7 @@ namespace FarmPlacementTests
 
 		const UFarmPlaceableFragment* FindSprinkler() const
 		{
-			const UVestigeItemData* Item = Catalog->Find<UVestigeItemData>(SprinklerId);
+			const UVestigeItemData* Item = Catalog->Find<UVestigeItemData>(SprinklerId());
 			return Item ? Item->FindFragment<UFarmPlaceableFragment>() : nullptr;
 		}
 
@@ -300,13 +304,13 @@ namespace FarmPlacementTests
 			const FDelegateHandle BagChanged = Inventory->OnInventoryChanged.AddLambda(
 				[this, &bSawCommittedOccupancy]
 				{
-					bSawCommittedOccupancy = Field().IsOccupied(TargetTile) && Inventory->GetItemCount(SprinklerId) == 1;
+					bSawCommittedOccupancy = Field().IsOccupied(TargetTile) && Inventory->GetItemCount(SprinklerId()) == 1;
 				});
 			const FDelegateHandle Placed = Field().OnObjectPlaced.AddLambda(
 				[this, &PlacementEvents](const FIntPoint& Tile)
 				{
 					ASSERT_THAT(IsTrue(Tile == TargetTile));
-					ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId)));
+					ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId())));
 					++PlacementEvents;
 				});
 			ON_SCOPE_EXIT
@@ -318,14 +322,14 @@ namespace FarmPlacementTests
 			ASSERT_THAT(IsTrue(bSawCommittedOccupancy));
 			ASSERT_THAT(AreEqual(1, PlacementEvents));
 			ASSERT_THAT(IsNull(Inventory->GetItemInHand()));
-			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId)));
+			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId())));
 			ASSERT_THAT(IsFalse(Farmer->FindComponentByClass<UFarmingComponent>()->IsToolUseHeld()));
 
 			ASSERT_THAT(IsTrue(Inventory->SelectHotbarSlot(0)));
 			SendUseEvent(ETriggerEvent::Completed);
 			SendUseEvent(ETriggerEvent::Started);
 			ASSERT_THAT(AreEqual(1, PlacementEvents));
-			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId)));
+			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId())));
 			ASSERT_THAT(IsFalse(Farmer->FindComponentByClass<UFarmingComponent>()->IsToolUseHeld()));
 		}
 
@@ -389,13 +393,13 @@ namespace FarmPlacementTests
 			Targeting->AimAt(FVector::RightVector);
 			ASSERT_THAT(IsTrue(Targeting->GetTargetTile() == RetargetedTile));
 			SendUseEvent(ETriggerEvent::Triggered);
-			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId)));
+			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId())));
 			ASSERT_THAT(IsFalse(Field().IsOccupied(RetargetedTile)));
 
 			SendUseEvent(ETriggerEvent::Completed);
 			SendUseEvent(ETriggerEvent::Started);
 			ASSERT_THAT(IsTrue(Field().IsOccupied(RetargetedTile)));
-			ASSERT_THAT(AreEqual(0, Inventory->GetItemCount(SprinklerId)));
+			ASSERT_THAT(AreEqual(0, Inventory->GetItemCount(SprinklerId())));
 		}
 
 		TEST_METHOD(TheUpperCollisionHullBlocksPlacementButSupportingGroundDoesNot)
@@ -408,13 +412,13 @@ namespace FarmPlacementTests
 			UBoxComponent& UpperBlocker = AddBlocker(Base + FVector(0.0, 0.0, 46.0), FVector(4.0, 4.0, 1.0));
 			SendUseEvent(ETriggerEvent::Started);
 			ASSERT_THAT(IsFalse(Field().IsOccupied(TargetTile)));
-			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId)));
+			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId())));
 
 			UpperBlocker.SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			SendUseEvent(ETriggerEvent::Completed);
 			SendUseEvent(ETriggerEvent::Started);
 			ASSERT_THAT(IsTrue(Field().IsOccupied(TargetTile)));
-			ASSERT_THAT(AreEqual(0, Inventory->GetItemCount(SprinklerId)));
+			ASSERT_THAT(AreEqual(0, Inventory->GetItemCount(SprinklerId())));
 		}
 
 		TEST_METHOD(ThePlayersCapsuleCanBlockTheNeighboringTile)
@@ -427,7 +431,7 @@ namespace FarmPlacementTests
 			ASSERT_THAT(IsTrue(Targeting->GetTargetTile() == TargetTile));
 			SendUseEvent(ETriggerEvent::Started);
 			ASSERT_THAT(IsFalse(Field().IsOccupied(TargetTile)));
-			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId)));
+			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId())));
 		}
 
 		TEST_METHOD(FacingAwayFromTheFieldRefusesWithoutConsumptionOrToolUse)
@@ -451,7 +455,7 @@ namespace FarmPlacementTests
 			};
 
 			SendUseEvent(ETriggerEvent::Started);
-			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId)));
+			ASSERT_THAT(AreEqual(1, Inventory->GetItemCount(SprinklerId())));
 			ASSERT_THAT(AreEqual(1, Tags.Num()));
 			ASSERT_THAT(IsTrue(Tags[0] == VestigeGameplayTags::Feedback_Farm_PlacementNoTarget));
 			ASSERT_THAT(IsTrue(Field().GetPlacements().IsEmpty()));
@@ -740,7 +744,7 @@ namespace FarmPlacementTests
 			Handle->GetRequestedAssets(Requested);
 			const FSoftObjectPath MeshPath(Mesh);
 			ASSERT_THAT(IsTrue(Requested.Contains(MeshPath)));
-			const FAssetBundleEntry Visuals = UAssetManager::Get().GetAssetBundleEntry(SprinklerId, UVestigeContentData::VisualsBundle);
+			const FAssetBundleEntry Visuals = UAssetManager::Get().GetAssetBundleEntry(SprinklerId(), UVestigeContentData::VisualsBundle);
 			ASSERT_THAT(IsTrue(Visuals.AssetPaths.Contains(MeshPath.GetAssetPath())));
 		}
 	};
