@@ -54,6 +54,12 @@ For the milestone 2 play-test. Commit "Make dry crops look paler". A growing cro
 
 - [ ] **A dry crop reads as thirsty, not dead** (why a person: a look judgment in motion): in Play in Editor at High, plant a few crops and water only some. Walking the field by day, the dry ones should read as thirsty (paler, slightly lower) and clearly different from a withered crop and a ripe one; watering one should turn it back at once. Look hardest at the Sinkwort and at freshly planted sprouts, where the change is smallest.
 
+### Mutated crops show their own meshes, 2026-12-13
+
+For the milestone 2 play-test. Commit "Show the mutated meshes on mutated crops". A mutated ripe turnip, potato or cabbage now has its own taller, twisted mesh (with the magenta glow) instead of the ripe mesh alone. That every crop that can mutate has such a mesh, taller than the ripe one, at most 0.6 m wide and drawn with instancing-ready materials is automated (`Vestige.FarmCrop.*`).
+
+- [ ] **Mutated crops read as mutated** (why a person: a look and feel judgment while moving): in Play in Editor at High, get some ripe crops to mutate (plant on contaminated soil) and walk round them by day. They should read as overgrown and twisted, odd but not unpleasant (no gore), stay clearly a turnip, a potato or a cabbage, and not crowd their neighbours.
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).

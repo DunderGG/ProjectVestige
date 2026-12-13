@@ -34,7 +34,7 @@ Contents
   3. [4.5](#45-automation-and-selling): the sprinkler's morning watering and seed-shop offer were implemented on 2026-12-04. The first-season balance check is in the milestone play-test.
   4. Dirty water gameplay and its placeable blockout source are ready ([4.2 archive](RoadmapArchive.md#42-farming-depth)).
   5. The home farm blockout was laid out on 2026-12-05 ([4.7 archive](RoadmapArchive.md#47-starting-and-testing-the-slice)), so the screenshot art pass's ground dressing can follow it.
-  6. What a first-time player needs to see: a dry crop that looks thirsty (done 2026-12-13), the mutated ripe meshes and item descriptions ([4.2](#42-farming-depth)), and the feel pass on the four farming actions ([4.6](#46-interface-and-input), done 2026-12-11).
+  6. What a first-time player needs to see: a dry crop that looks thirsty and the mutated ripe meshes (both done 2026-12-13), item descriptions ([4.2](#42-farming-depth)), and the feel pass on the four farming actions ([4.6](#46-interface-and-input), done 2026-12-11).
   7. The HUD layout pass ([4.6](#46-interface-and-input)), laid out for handheld PCs and for translation, as @DunderGG decided on 2026-11-26 ([GameDesign.md, section 14](GameDesign.md#14-decision-log)).
   8. [4.7](#47-starting-and-testing-the-slice): the title screen and the day-1 save.
   9. A day-one test with one person who hasn't seen the game ([4.7](#47-starting-and-testing-the-slice)), so Hob's tutorial teaches what that person actually missed.
@@ -163,7 +163,6 @@ The code changes that the slice's content depends on. Doing them first means add
 
 - [ ] Rename the soil's Blender material `M_Soil` in `Art/Blender/make_farm_assets.py` (`SM_Soil_Tilled`'s slot still carries the deleted material's name) at the next re-export, and reimport with no materials made (art review, 2026-11-20)
 - Replacing the well splash: done with a recorded pour ([sound list](Systems/14-AudioSounds.md), 2026-12-01)
-- [ ] Mutated ripe crops that read at a glance: the mutated ripe meshes the [contamination guide](Systems/27-Contamination.md) plans (`MutatedRipeMesh`, one per spring crop) in place of the pink tint alone, striking enough (oversized, twisted or faintly glowing) to read in a greyscale screenshot from the game camera, so they work for colour-blind players and in devlog images. How they look is @DunderGG's art-direction call, prepared by the artist with options (2026-11-26, [RoadmapSuggestions.md](RoadmapSuggestions.md) item 16)
 - [ ] The caretaker reminds the player of crops at risk in the season's last days: "at risk" when the nights a crop still needs equal the days left, "lost" when they are more ([GameDesign.md, section 6](GameDesign.md#6-farming); game designer, 2026-11-20)
 - [ ] Rename `UFarmGameplayAbility_Harvest`, `HarvestToolId` and `UFarmingComponent::Harvest` now that the hand also clears withered crops, with `[CoreRedirects]` and a test, in a commit of its own (design review, 2026-11-20)
 - [ ] A description field on content items, a design for the architect (a data asset field, with where the player reads it): the writer's Ready descriptions for the cleaning crop's pod and seeds and the three mutated crops wait for it in [Spoilers/Items/Contamination.md](Spoilers/Items/Contamination.md), which hold the names only today (2026-11-22)

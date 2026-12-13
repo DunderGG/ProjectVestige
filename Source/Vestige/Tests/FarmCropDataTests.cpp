@@ -339,6 +339,19 @@ namespace FarmCropDataTests
 					ASSERT_THAT(IsTrue(After.Z >= Before.Z * MinimumGrowth, *StageName));
 					ASSERT_THAT(IsTrue(GetSpread(*StageMeshes[Index]) >= GetSpread(*StageMeshes[Index - 1]) * MinimumGrowth, *StageName));
 				}
+
+				// A crop that can mutate shows its own mutated mesh: taller than the ripe one, narrow enough to leave a gap.
+				if (Crop->CanMutate())
+				{
+					const UStaticMesh* MutatedMesh = Crop->GetMutatedRipeMesh();
+					ASSERT_THAT(IsNotNull(MutatedMesh, *Name));
+					ASSERT_THAT(IsTrue(MutatedMesh != RipeMesh, *FString::Printf(TEXT("%s has no mutated mesh of its own"), *Name)));
+					ASSERT_THAT(IsTrue(
+						GetSize(*MutatedMesh).Z > GetSize(*RipeMesh).Z, *FString::Printf(TEXT("%s mutated mesh is not taller"), *Name)));
+					ASSERT_THAT(IsTrue(GetSpread(*MutatedMesh) <= MaximumSpread * (1.f + Tolerance),
+						*FString::Printf(TEXT("%s mutated spread %.1f"), *Name, GetSpread(*MutatedMesh))));
+					ASSERT_THAT(IsTrue(HasInstancedMaterials(*MutatedMesh), *Name));
+				}
 			}
 		}
 
