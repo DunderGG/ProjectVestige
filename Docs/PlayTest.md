@@ -48,6 +48,12 @@ For the milestone 2 play-test. Commits "Add licensed PBR detail to farm ground",
 - [ ] **Landscape surface detail** (why a person: close and player-camera look): at High and Low at `SkipToTime 1200`, inspect the Landscape from the player start and up close. Dust, dead grass, and rubble should stay distinct; fine Brown Mud detail should help the ground read, while the `PathDirt` road, routes and service pad should show Gravel Floor against their surroundings. Neither texture should tile obviously, and the farm should still read as worn, not paved.
 - [ ] **Tilled soil state and cues** (why a person: how wetness, contamination, and crops read together): look at clean and contaminated tilled field tiles in both dry and wet states, with crops at their working distance and once close. Wet soil should read as damp without lacquer-like highlights; dry should remain visibly lighter and more matte; cracks, crop bases, and the ripe-crop cue should remain easy to pick out.
 
+### Dry crops look paler, 2026-12-13
+
+For the milestone 2 play-test. Commit "Make dry crops look paler". A growing crop on dry soil is paler and drooped a little (85% height) until it is watered. Which crops are thirsty, the height, the placeholder's colour, the custom data and what the materials read are automated (`Vestige.FarmTileLooks.*`, `Vestige.FarmFieldMeshes.*`).
+
+- [ ] **A dry crop reads as thirsty, not dead** (why a person: a look judgment in motion): in Play in Editor at High, plant a few crops and water only some. Walking the field by day, the dry ones should read as thirsty (paler, slightly lower) and clearly different from a withered crop and a ripe one; watering one should turn it back at once. Look hardest at the Sinkwort and at freshly planted sprouts, where the change is smallest.
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).

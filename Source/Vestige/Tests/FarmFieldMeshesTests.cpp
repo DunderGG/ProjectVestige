@@ -640,6 +640,24 @@ namespace FarmFieldMeshesTests
 			ASSERT_THAT(IsTrue(PlaceholderCount(Looks().PlaceholderCropMesh) == CropsBefore));
 			ASSERT_THAT(IsTrue(Meshes->GetTotalInstanceCount() == TotalBefore));
 		}
+
+		/** M_Crop (the withered material is an instance of it) reads custom data 7; the placeholder's colour comes from C++. */
+		TEST_METHOD(TheCropMaterialReadsTheThirstAndThePlaceholderMaterialDoesnt)
+		{
+			const AFarmGrid* BlueprintGrid = SpawnBlueprintGrid();
+			ASSERT_THAT(IsNotNull(BlueprintGrid));
+			const FFarmTileLookSettings& BlueprintLooks = BlueprintGrid->GetMeshes()->GetLookSettings();
+			ASSERT_THAT(IsNotNull(BlueprintLooks.WitheredCropMaterial.Get()));
+			ASSERT_THAT(IsNotNull(BlueprintLooks.PlaceholderMaterial.Get()));
+			ASSERT_THAT(IsTrue(BlueprintLooks.WitheredCropMaterial->GetMaterial()->GetName() == TEXT("M_Crop")));
+			ASSERT_THAT(IsFalse(BlueprintLooks.WitheredCropMaterial->GetMaterial()->IsUsageFlagDirty(MATUSAGE_InstancedStaticMeshes)));
+#if WITH_EDITORONLY_DATA
+			ASSERT_THAT(IsTrue(ReadsCustomData(
+				BlueprintLooks.WitheredCropMaterial->GetMaterial()->GetExpressions(), FarmTileLooks::ThirstCustomDataIndex)));
+			ASSERT_THAT(IsFalse(ReadsCustomData(
+				BlueprintLooks.PlaceholderMaterial->GetMaterial()->GetExpressions(), FarmTileLooks::ThirstCustomDataIndex)));
+#endif
+		}
 	};
 }
 
