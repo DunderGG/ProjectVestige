@@ -221,7 +221,7 @@ namespace VestigeGameplayTags
 	/** The save subsystem: the game was saved. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Save_Saved);
 
-	/** The save subsystem: the save couldn't be written, and the previous one is kept. */
+	/** The save subsystem: the save couldn't be cleared or written. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Save_Failed);
 
 	/** The save subsystem: content the save names no longer exists and was left out. */

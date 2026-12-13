@@ -5,6 +5,7 @@
 
 #include "CoreMinimal.h"
 #include "Core/VestigeFeedbackSubsystem.h"
+#include "Engine/EngineBaseTypes.h"
 #include "Engine/World.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "VestigeSaveSubsystem.generated.h"
@@ -52,9 +53,8 @@ struct FVestigeLoadDecision
  * The save files, following the rules in Architecture.md, section 6 and Systems.md, section 1. Reads the save once per
  * game, when the game's first map is initialised and before any of its actors begins play, and hands its records to
  * UVestigeSaveRegistry, which gives each owner its part; tells the player how loading went once that map has begun play.
- * Writes every record the registry holds each time a new day starts. Saves alternate between two slots, so a failed write
- * keeps the last good save. A save that can't be loaded is left untouched, and saving stays off until the player starts a
- * new game. Knows no owner of saved state.
+ * Writes every record after an explicit new game's map begins play and each time a new day starts. Alternates slots
+ * without overwriting the newest good save. A refused save is protected until an explicit new game. Knows no owner of saved state.
  * A game-instance subsystem, so the save is read once and travelling to another map doesn't load it again.
  */
 UCLASS()
@@ -81,8 +81,8 @@ public:
 	virtual void Deinitialize() override;
 
 	/**
-	 * Deletes both save slots, starts a new game in every saved owner and opens the map again. This is the player's
-	 * explicit choice, so it also replaces a save that couldn't be loaded, and saving is allowed again.
+	 * Requests a restart of the current map. Only that destination clears the slots (including a refused save),
+	 * starts the registry's new game and writes its day-one checkpoint.
 	 */
 	void StartNewGame();
 
@@ -90,17 +90,35 @@ public:
 	bool IsSavingAllowed() const { return bSavingAllowed; }
 
 private:
-	/** Loads the save when the game's first map is initialised. Bound to FWorldDelegates::OnPostWorldInitialization. */
-	void LoadOnFirstMap(UWorld* World, const UWorld::InitializationValues InitializationValues);
+	enum class EVestigeMapStart : uint8
+	{
+		FirstLoad,
+		NewGame,
+		ResetFailed
+	};
+
+	enum class EVestigeSavePoint : uint8
+	{
+		NewDay,
+		NewGame
+	};
+
+	void PrepareMap(UWorld* World, const UWorld::InitializationValues InitializationValues);
+	void AcceptNewGameRequest(const FActorsInitializedParams& Params);
+	void CancelFailedTravel(UWorld* World, ETravelFailure::Type FailureType, const FString& Error);
+	/** Returns false without resetting the registry if an existing slot cannot be cleared. */
+	bool ResetForNewGame();
+	void FinishMapStart(EVestigeMapStart Result);
+	void UnbindStartingWorld();
 
 	/** Reads the slots and hands the newest good save to the registry, or turns saving off if it can't be loaded. */
 	void LoadGame();
 
-	/** Tells the player how loading went. Bound to the first map's OnWorldBeginPlay, once the HUD listens. */
+	/** Tells the player how loading went once the first map's HUD listens. */
 	void TellPlayerAboutLoad();
 
-	/** Writes every record to the slot that doesn't hold the newest good save. Bound to the clock's OnNewDayFinished. */
-	void SaveGame(int32 NewDay);
+	/** Writes every record at the new game's checkpoint or on the clock's OnNewDayFinished. */
+	void SaveGame(int32 NewDay, EVestigeSavePoint SavePoint);
 
 	/** Turns saving off for the rest of the session and keeps Reason, a Vestige.Feedback tag, to report to the player. */
 	void RefuseToSave(const FGameplayTag& Reason);
@@ -114,11 +132,10 @@ private:
 	UPROPERTY()
 	TObjectPtr<UVestigeClockSubsystem> Clock;
 
-	/** The first map, until the player has been told how loading went. */
-	TWeakObjectPtr<UWorld> LoadedWorld;
+	/** The full map and private option queued by OpenLevel. Empty when no restart is outstanding. */
+	FString RequestedNewGameURL;
 
-	FDelegateHandle WorldInitializedHandle;
-	FDelegateHandle WorldBeginPlayHandle;
+	TWeakObjectPtr<UWorld> StartingWorld;
 
 	/** What is reported to the player once the first map has begun play. */
 	TArray<FVestigeFeedbackReport> PendingReports;

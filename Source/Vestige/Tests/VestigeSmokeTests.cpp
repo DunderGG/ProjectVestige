@@ -39,18 +39,23 @@
 #include "GameplayTagContainer.h"
 #include "GenericPlatform/GenericPlatformOutputDevices.h"
 #include "HAL/FileManager.h"
+#include "Internationalization/Regex.h"
 #include "Internationalization/Text.h"
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Inventory/VestigeInventoryComponent.h"
+#include "Inventory/VestigeInventorySaveData.h"
 #include "Inventory/VestigeWalletComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDeviceRedirector.h"
+#include "Misc/Paths.h"
+#include "PlatformFeatures.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Save/VestigeSaveGame.h"
 #include "Save/VestigeSaveSubsystem.h"
 #include "Tests/VestigeTestGame.h"
+#include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeBagWidget.h"
 #include "UI/VestigeDialogueWidget.h"
@@ -190,6 +195,23 @@ namespace VestigeSmokeTests
 	const TCHAR* const BoundaryProfile = TEXT("VestigeBoundary");
 
 	using VestigeTestGame::FindGameWorld;
+
+	/** Match the verifier's unique game run, not merely a -userdir switch or a folder named AgentWork. No slot I/O. */
+	bool IsVerifierSaveDirectory()
+	{
+		const FString WorkDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Saved/AgentWork"));
+		const FString RunLogPath = FPaths::ConvertRelativePathToFull(FGenericPlatformOutputDevices::GetAbsoluteLogFilename());
+		if (!FPaths::IsUnderDirectory(RunLogPath, WorkDir))
+		{
+			return false;
+		}
+		// Tools/Verify-Vestige.ps1: <task>/<UTC timestamp>_<GUID>/game-tests.log, beside the disposable user directory.
+		const FRegexPattern RunLogPattern(TEXT("^[A-Za-z0-9_-]+/[0-9]{8}T[0-9]{9}Z_[0-9a-f]{32}/game-tests\\.log$"));
+		FRegexMatcher RunLog(RunLogPattern, RunLogPath.Mid(WorkDir.Len() + 1));
+		return RunLog.FindNext()
+			&& FPaths::IsSamePath(
+				FPaths::ProjectSavedDir() / TEXT("SaveGames"), FPaths::GetPath(RunLogPath) / TEXT("user/Saved/SaveGames"));
+	}
 
 	APlayerController* FindController()
 	{
@@ -643,6 +665,21 @@ namespace VestigeSmokeTests
 		return true;
 	}
 
+	/** Between NewGame and the first sleep, only the first slot should exist. Keep its bytes, not just its day and sequence. */
+	bool ReadSoleCheckpoint(TArray<uint8>& OutBytes)
+	{
+		return !UGameplayStatics::DoesSaveGameExist(UVestigeSaveGame::SlotNames[1], UVestigeSaveGame::UserIndex)
+			&& UGameplayStatics::LoadDataFromSlot(OutBytes, UVestigeSaveGame::SlotNames[0], UVestigeSaveGame::UserIndex)
+			&& !OutBytes.IsEmpty();
+	}
+
+	/** A missing or incompatible part would start its owner from defaults instead of restoring the checkpoint. */
+	template <typename T> bool ReadSavedPart(const TMap<FName, FVestigeSaveRecord>& Records, FName Key, T& OutData)
+	{
+		const FVestigeSaveRecord* Record = Records.Find(Key);
+		return Record && Record->GetVersion() == T::Version && Record->Read(OutData);
+	}
+
 	/**
 	 * Puts the farmer beside Target, facing it, as walking up to it does: tries each side of its interaction box until the
 	 * farmer's own interaction scan offers it. False when no side works.
@@ -868,6 +905,18 @@ namespace VestigeSmokeTests
 		/** The settings the settings method found, put back by AFTER_EACH. */
 		FFoundSettings Found;
 
+		BEFORE_EACH()
+		{
+			// A failed CQTest setup skips the method entirely, before any NewGame, night, slot read or settings change.
+			// Only the generic singleton is known to store its slots under ProjectSavedDir. A platform override need not.
+			IPlatformFeaturesModule& Platform = IPlatformFeaturesModule::Get();
+			ASSERT_THAT(IsTrue(Platform.GetSaveGameSystem() == Platform.IPlatformFeaturesModule::GetSaveGameSystem(),
+				TEXT("Refusing to run Smoke: the active save backend is not the generic file backend.")));
+			ASSERT_THAT(IsTrue(IsVerifierSaveDirectory(),
+				TEXT("Refusing to run Smoke outside the verifier's isolated save directory. Use Tools/Verify-Vestige.ps1 -Game -Filter "
+					 "Vestige.Smoke.")));
+		}
+
 		/** A load that never fired must not hand its save to the next method's world, and changed settings go back to what they were. */
 		AFTER_EACH()
 		{
@@ -936,7 +985,7 @@ namespace VestigeSmokeTests
 						UWorld* World = FindGameWorld();
 						const TSharedRef<TMap<FName, FVestigeSaveRecord>> Records = MakeShared<TMap<FName, FVestigeSaveRecord>>();
 						ASSERT_THAT(IsNotNull(World));
-						ASSERT_THAT(IsTrue(ReadNewestSave(*Records)));
+						ASSERT_THAT(IsTrue(ReadNewestSave(*Records), TEXT("There is no loadable checkpoint to reopen.")));
 						const TWeakObjectPtr<UVestigeSaveRegistry> Registry(UVestigeSaveRegistry::Get(World));
 						ASSERT_THAT(IsTrue(Registry.IsValid()));
 						*OldWorld = World;
@@ -1296,6 +1345,98 @@ namespace VestigeSmokeTests
 					ASSERT_THAT(IsNotNull(Clock));
 					ASSERT_THAT(AreEqual(1, Clock->GetCurrentDay()));
 					ASSERT_THAT(IsTrue(Clock->GetTimeOfDay() >= StartHour && Clock->GetTimeOfDay() < StartHour + StartHourSlack));
+				});
+		}
+
+		/** Quitting before the first sleep must leave a checkpoint of the replacement farm, not the outgoing farmer. */
+		TEST_METHOD(ANewGameSavesDayOneBeforeTheFirstSleep)
+		{
+			const TSharedRef<TWeakObjectPtr<UWorld>> OldWorld = MakeShared<TWeakObjectPtr<UWorld>>();
+			WaitForTheFarm();
+			TestCommandBuilder
+				.Then(
+					[this, OldWorld]()
+					{
+						UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
+						ASSERT_THAT(IsNotNull(Bag));
+						Bag->SelectHotbarSlot(WateringCanSlot);
+						ASSERT_THAT(AreEqual(WateringCanSlot, Bag->GetSelectedHotbarSlot()));
+						*OldWorld = FindGameWorld();
+						RunConsoleCommand(TEXT("NewGame"));
+						// OpenLevel queued the travel. In this same frame the outgoing farmer can still end a day.
+						RunConsoleCommand(TEXT("SkipDay"));
+					})
+				.Until(
+					TEXT("the replacement farm has begun play"),
+					[OldWorld]()
+					{
+						return IsAnotherWorldPlaying(*OldWorld);
+					},
+					SetupTimeout);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					TMap<FName, FVestigeSaveRecord> Records;
+					ASSERT_THAT(IsTrue(ReadNewestSave(Records), TEXT("NewGame left no loadable checkpoint before the first sleep.")));
+					FVestigeClockSaveData Clock;
+					ASSERT_THAT(IsTrue(ReadSavedPart(Records, TEXT("Base.Clock"), Clock)));
+					ASSERT_THAT(AreEqual(1, Clock.Day, TEXT("The outgoing SkipDay must not become the replacement farm's checkpoint.")));
+					ASSERT_THAT(AreEqual(1, CurrentDay()));
+					ASSERT_THAT(IsFalse(UGameplayStatics::DoesSaveGameExist(UVestigeSaveGame::SlotNames[1], UVestigeSaveGame::UserIndex),
+						TEXT("The outgoing night must not leave an extra save.")));
+					ASSERT_THAT(IsTrue(Clock.TimeOfDay >= StartHour && Clock.TimeOfDay < StartHour + StartHourSlack));
+					FVestigeInventorySaveData Bag;
+					ASSERT_THAT(IsTrue(ReadSavedPart(Records, TEXT("Base.Inventory"), Bag)));
+					ASSERT_THAT(AreEqual(HoeSlot, Bag.SelectedHotbarSlot));
+					ASSERT_THAT(IsTrue(Bag.Slots.ContainsByPredicate(
+						[](const FVestigeInventorySlotSaveData& Slot)
+						{
+							return Slot.Slot == HoeSlot && Slot.ItemId == TEXT("Base.Hoe") && Slot.Count == 1;
+						})));
+				});
+		}
+
+		/** A normal reopen does not write another checkpoint. The first sleep keeps the original as the loadable backup. */
+		TEST_METHOD(ANewGameKeepsItsCheckpointThroughReopenAndTheFirstSleep)
+		{
+			const TSharedRef<TArray<uint8>> Checkpoint = MakeShared<TArray<uint8>>();
+			const TSharedRef<int32> SavedReports = MakeShared<int32>(0);
+			const FString SavedTag = VestigeGameplayTags::Feedback_Save_Saved.GetTag().ToString();
+			StartANewGame();
+			TestCommandBuilder.Then(
+				[this, Checkpoint, SavedReports, SavedTag]()
+				{
+					ASSERT_THAT(IsTrue(ReadSoleCheckpoint(*Checkpoint), TEXT("Expected just the day-one Farm checkpoint before travel.")));
+					*SavedReports = CountLogLinesContaining(SavedTag);
+					ASSERT_THAT(IsTrue(*SavedReports > 0, TEXT("The explicit checkpoint must report a successful save.")));
+				});
+			ReloadTheSave();
+			TestCommandBuilder.Then(
+				[this, Checkpoint, SavedReports, SavedTag]()
+				{
+					TArray<uint8> AfterReopen;
+					ASSERT_THAT(IsTrue(ReadSoleCheckpoint(AfterReopen), TEXT("Ordinary travel must leave just the Farm checkpoint.")));
+					ASSERT_THAT(IsTrue(AfterReopen == *Checkpoint, TEXT("Ordinary travel changed the day-one checkpoint bytes.")));
+					// Even a fresh sequence-one checkpoint with byte-identical starter records is a second save.
+					ASSERT_THAT(AreEqual(*SavedReports, CountLogLinesContaining(SavedTag), TEXT("Ordinary travel reported another save.")));
+				});
+			SleepInBed();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					TMap<int32, int32> SavedDayBySequence;
+					for (const TCHAR* SlotName : UVestigeSaveGame::SlotNames)
+					{
+						const UVestigeSaveGame* Save =
+							Cast<UVestigeSaveGame>(UGameplayStatics::LoadGameFromSlot(SlotName, UVestigeSaveGame::UserIndex));
+						ASSERT_THAT(IsNotNull(Save));
+						FVestigeClockSaveData Clock;
+						ASSERT_THAT(IsTrue(ReadSavedPart(Save->Records, TEXT("Base.Clock"), Clock)));
+						SavedDayBySequence.Add(Save->SaveSequence, Clock.Day);
+					}
+					ASSERT_THAT(AreEqual(1, SavedDayBySequence.FindRef(1), TEXT("The day-one checkpoint must remain as the backup.")));
+					ASSERT_THAT(
+						AreEqual(2, SavedDayBySequence.FindRef(2), TEXT("The first sleep, not the reopen, must write the second save.")));
 				});
 		}
 

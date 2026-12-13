@@ -8,14 +8,38 @@
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "Core/VestigeSaveLog.h"
 #include "Core/VestigeSaveRegistry.h"
+#include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/Guid.h"
+#include "PlatformFeatures.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Save/VestigeSaveGame.h"
+#include "SaveGameSystem.h"
 #include "Time/VestigeClockSubsystem.h"
+#include "UObject/Package.h"
+
+namespace VestigeSaveTravel
+{
+	constexpr TCHAR RequestKey[] = TEXT("VestigeNewGame=");
+
+	FString GetMapPackage(const UWorld& World)
+	{
+		return UWorld::RemovePIEPrefix(World.GetPackage()->GetName());
+	}
+}
 
 namespace VestigeSaveSlots
 {
+	bool IsSlotAbsent(const TCHAR* SlotName)
+	{
+		// A corrupt slot or a backend error is not proof that we are creating a file.
+		ISaveGameSystem* SaveSystem = IPlatformFeaturesModule::Get().GetSaveGameSystem();
+		return SaveSystem
+			&& SaveSystem->DoesSaveGameExistWithResult(SlotName, UVestigeSaveGame::UserIndex)
+			== ISaveGameSystem::ESaveExistsResult::DoesNotExist;
+	}
+
 	FVestigeSaveSlotRead ReadSlot(const TCHAR* SlotName)
 	{
 		FVestigeSaveSlotRead Read;
@@ -83,22 +107,19 @@ void UVestigeSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Clock = Collection.InitializeDependency<UVestigeClockSubsystem>();
 	if (Clock)
 	{
-		Clock->OnNewDayFinished.AddUObject(this, &UVestigeSaveSubsystem::SaveGame);
+		Clock->OnNewDayFinished.AddUObject(this, &UVestigeSaveSubsystem::SaveGame, EVestigeSavePoint::NewDay);
 	}
 
-	// The game's first map is initialised after the game instance, and before any of its actors begins play. A test's
-	// game instance is made for a map that already exists, so it never loads the player's save. Once there is a main
-	// menu, the menu's Continue loads instead (Systems.md, section 1).
-	WorldInitializedHandle = FWorldDelegates::OnPostWorldInitialization.AddUObject(this, &UVestigeSaveSubsystem::LoadOnFirstMap);
+	FWorldDelegates::OnPostWorldInitialization.AddUObject(this, &UVestigeSaveSubsystem::PrepareMap);
+	GEngine->OnTravelFailure().AddUObject(this, &UVestigeSaveSubsystem::CancelFailedTravel);
 }
 
 void UVestigeSaveSubsystem::Deinitialize()
 {
-	FWorldDelegates::OnPostWorldInitialization.Remove(WorldInitializedHandle);
-	if (UWorld* World = LoadedWorld.Get())
-	{
-		World->OnWorldBeginPlay.Remove(WorldBeginPlayHandle);
-	}
+	FWorldDelegates::OnPostWorldInitialization.RemoveAll(this);
+	GEngine->OnTravelFailure().RemoveAll(this);
+	UnbindStartingWorld();
+	RequestedNewGameURL.Reset();
 	if (Clock)
 	{
 		Clock->OnNewDayFinished.RemoveAll(this);
@@ -108,43 +129,129 @@ void UVestigeSaveSubsystem::Deinitialize()
 
 void UVestigeSaveSubsystem::StartNewGame()
 {
-	for (const TCHAR* SlotName : UVestigeSaveGame::SlotNames)
+	const UGameInstance* GameInstance = GetGameInstance();
+	const UWorld* World = GameInstance ? GameInstance->GetWorld() : nullptr;
+	if (!World || !World->IsGameWorld() || !World->HasBegunPlay())
 	{
-		UGameplayStatics::DeleteGameInSlot(SlotName, UVestigeSaveGame::UserIndex);
+		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't start a new game without a playing game world.");
+		return;
+	}
+	if (World->bIsTearingDown)
+	{
+		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't start a new game while the world is tearing down.");
+		return;
+	}
+	if (World->GetGameInstance() != GameInstance)
+	{
+		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't start a new game in another game instance's world.");
+		return;
+	}
+	if (!GEngine || !GEngine->GetWorldContextFromWorld(World))
+	{
+		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't start a new game without a world context for travel.");
+		return;
+	}
+	if (!Registry || !Clock)
+	{
+		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't start a new game without the {Dependency}.",
+			!Registry ? TEXT("save registry") : TEXT("clock"));
+		return;
 	}
 
-	if (Registry)
+	const FString Map = VestigeSaveTravel::GetMapPackage(*World);
+	if (Map.IsEmpty())
 	{
-		Registry->StartNewGame();
+		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't start a new game: the current map has no package name.");
+		return;
 	}
+
+	const FString Option = VestigeSaveTravel::RequestKey + FGuid::NewGuid().ToString();
+	RequestedNewGameURL = Map + TEXT("?") + Option;
+	UGameplayStatics::OpenLevel(World, FName(*Map), true, Option);
+}
+
+void UVestigeSaveSubsystem::CancelFailedTravel(UWorld* World, ETravelFailure::Type FailureType, const FString& Error)
+{
+	const FWorldContext* Context = GetGameInstance()->GetWorldContext();
+	// Browse clears its queued URL on entry. If our URL is still queued, this failure was for an earlier attempt.
+	if (!RequestedNewGameURL.IsEmpty() && World && Context && Context->World() == World && Context->TravelURL != RequestedNewGameURL)
+	{
+		RequestedNewGameURL.Reset();
+	}
+}
+
+void UVestigeSaveSubsystem::PrepareMap(UWorld* World, const UWorld::InitializationValues InitializationValues)
+{
+	if (!World || !World->IsGameWorld() || World->GetGameInstance() != GetGameInstance())
+	{
+		return;
+	}
+	if (!RequestedNewGameURL.IsEmpty())
+	{
+		if (World == GetGameInstance()->GetWorld())
+		{
+			UnbindStartingWorld();
+			StartingWorld = World;
+			World->OnActorsInitialized.AddUObject(this, &UVestigeSaveSubsystem::AcceptNewGameRequest);
+		}
+		return;
+	}
+	// A test world must never trigger the automatic first-map load.
+	if (bGameStarted || GIsAutomationTesting)
+	{
+		return;
+	}
+
+	LoadGame();
+	StartingWorld = World;
+	World->OnWorldBeginPlay.AddUObject(this, &UVestigeSaveSubsystem::FinishMapStart, EVestigeMapStart::FirstLoad);
+}
+
+void UVestigeSaveSubsystem::AcceptNewGameRequest(const FActorsInitializedParams& Params)
+{
+	UWorld* World = Params.World;
+	World->OnActorsInitialized.RemoveAll(this);
+	if (World != GetGameInstance()->GetWorld())
+	{
+		return;
+	}
+	// Match the actual package as well as the option; ordinary travel to the same map must not authorize deletion.
+	const TCHAR* RequestId = World->URL.GetOption(VestigeSaveTravel::RequestKey, TEXT(""));
+	const FString Destination = VestigeSaveTravel::GetMapPackage(*World) + TEXT("?") + VestigeSaveTravel::RequestKey + RequestId;
+	const bool bMatches = RequestedNewGameURL.Equals(Destination, ESearchCase::CaseSensitive);
+	RequestedNewGameURL.Reset();
+	if (!bMatches)
+	{
+		StartingWorld.Reset();
+		return;
+	}
+
+	const EVestigeMapStart Result = ResetForNewGame() ? EVestigeMapStart::NewGame : EVestigeMapStart::ResetFailed;
+	World->OnWorldBeginPlay.AddUObject(this, &UVestigeSaveSubsystem::FinishMapStart, Result);
+}
+
+bool UVestigeSaveSubsystem::ResetForNewGame()
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeSaveSubsystem::ResetForNewGame);
+
+	const int32 FirstSlot = GetSlotToWrite(NewestSlot);
+	for (const int32 Slot : {FirstSlot, GetSlotToWrite(FirstSlot)})
+	{
+		const TCHAR* SlotName = UVestigeSaveGame::SlotNames[Slot];
+		if (UGameplayStatics::DoesSaveGameExist(SlotName, UVestigeSaveGame::UserIndex)
+			&& !UGameplayStatics::DeleteGameInSlot(SlotName, UVestigeSaveGame::UserIndex))
+		{
+			VESTIGE_LOG(this, LogVestigeSave, Error, "Couldn't clear slot {Slot}. The new game wasn't started.", SlotName);
+			return false;
+		}
+	}
+
+	Registry->StartNewGame();
 	bGameStarted = true;
 	bSavingAllowed = true;
 	NewestSlot = INDEX_NONE;
 	NewestSequence = 0;
-
-	const UWorld* World = GetGameInstance()->GetWorld();
-	UGameplayStatics::OpenLevel(World, FName(*UGameplayStatics::GetCurrentLevelName(World)));
-}
-
-void UVestigeSaveSubsystem::LoadOnFirstMap(UWorld* World, const UWorld::InitializationValues InitializationValues)
-{
-	if (bGameStarted || !World || !World->IsGameWorld() || World->GetGameInstance() != GetGameInstance())
-	{
-		return;
-	}
-
-	// A test that plays a map gets a real game instance; it must neither read nor overwrite the player's save. Without a
-	// load the game never starts here, so nothing is saved either.
-	if (GIsAutomationTesting)
-	{
-		VESTIGE_LOG(this, LogVestigeSave, Log, "Automation tests are running, so the save isn't loaded and nothing is saved.");
-		return;
-	}
-
-	FWorldDelegates::OnPostWorldInitialization.Remove(WorldInitializedHandle);
-	LoadGame();
-	LoadedWorld = World;
-	WorldBeginPlayHandle = World->OnWorldBeginPlay.AddUObject(this, &UVestigeSaveSubsystem::TellPlayerAboutLoad);
+	return true;
 }
 
 void UVestigeSaveSubsystem::LoadGame()
@@ -216,14 +323,35 @@ void UVestigeSaveSubsystem::LoadGame()
 	PendingReports.Add({LoadedTag, Calendar.GetReportValues(LoadedDay)});
 }
 
+void UVestigeSaveSubsystem::UnbindStartingWorld()
+{
+	if (UWorld* World = StartingWorld.Get())
+	{
+		World->OnActorsInitialized.RemoveAll(this);
+		World->OnWorldBeginPlay.RemoveAll(this);
+	}
+	StartingWorld.Reset();
+}
+
+void UVestigeSaveSubsystem::FinishMapStart(EVestigeMapStart Result)
+{
+	UnbindStartingWorld();
+	switch (Result)
+	{
+	case EVestigeMapStart::FirstLoad:
+		TellPlayerAboutLoad();
+		return;
+	case EVestigeMapStart::NewGame:
+		SaveGame(Clock->GetCurrentDay(), EVestigeSavePoint::NewGame);
+		return;
+	case EVestigeMapStart::ResetFailed:
+		ReportToPlayer(VestigeGameplayTags::Feedback_Save_Failed);
+		return;
+	}
+}
+
 void UVestigeSaveSubsystem::TellPlayerAboutLoad()
 {
-	if (UWorld* World = LoadedWorld.Get())
-	{
-		World->OnWorldBeginPlay.Remove(WorldBeginPlayHandle);
-	}
-	LoadedWorld.Reset();
-
 	// The map's owners have read their parts in their BeginPlay by now, so the registry knows what was left out.
 	if (Registry && Registry->GetLeftOutCount() > 0)
 	{
@@ -240,7 +368,7 @@ void UVestigeSaveSubsystem::TellPlayerAboutLoad()
 	PendingReports.Reset();
 }
 
-void UVestigeSaveSubsystem::SaveGame(int32 NewDay)
+void UVestigeSaveSubsystem::SaveGame(int32 NewDay, EVestigeSavePoint SavePoint)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeSaveSubsystem::SaveGame);
 
@@ -261,10 +389,17 @@ void UVestigeSaveSubsystem::SaveGame(int32 NewDay)
 	Save->Records = Registry->CollectRecords();
 
 	const int32 Slot = GetSlotToWrite(NewestSlot);
-	if (!UGameplayStatics::SaveGameToSlot(Save, UVestigeSaveGame::SlotNames[Slot], UVestigeSaveGame::UserIndex))
+	const TCHAR* SlotName = UVestigeSaveGame::SlotNames[Slot];
+	const bool bCreatingCheckpoint = SavePoint == EVestigeSavePoint::NewGame && VestigeSaveSlots::IsSlotAbsent(SlotName);
+	if (!UGameplayStatics::SaveGameToSlot(Save, SlotName, UVestigeSaveGame::UserIndex))
 	{
-		VESTIGE_LOG(this, LogVestigeSave, Error, "Couldn't write the save to slot {Slot}. The previous save is kept.",
-			UVestigeSaveGame::SlotNames[Slot]);
+		VESTIGE_LOG(this, LogVestigeSave, Error, "Couldn't write the save to slot {Slot}.", SlotName);
+		// A failed writer can leave an unreadable first checkpoint that would disable saving on the next launch.
+		if (bCreatingCheckpoint && !VestigeSaveSlots::IsSlotAbsent(SlotName)
+			&& !UGameplayStatics::DeleteGameInSlot(SlotName, UVestigeSaveGame::UserIndex))
+		{
+			VESTIGE_LOG(this, LogVestigeSave, Error, "Couldn't remove the incomplete checkpoint from slot {Slot}.", SlotName);
+		}
 		ReportToPlayer(VestigeGameplayTags::Feedback_Save_Failed);
 		return;
 	}

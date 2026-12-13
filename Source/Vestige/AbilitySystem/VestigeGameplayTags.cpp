@@ -122,7 +122,7 @@ namespace VestigeGameplayTags
 		"Feedback: a save was loaded on its season's last day; the day values.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Save_Saved, "Vestige.Feedback.Save.Saved", "Feedback: the game was saved.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
-		Feedback_Save_Failed, "Vestige.Feedback.Save.Failed", "Feedback: the save couldn't be written; the previous one is kept.");
+		Feedback_Save_Failed, "Vestige.Feedback.Save.Failed", "Feedback: the save couldn't be cleared or written.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Feedback_Save_ContentMissing, "Vestige.Feedback.Save.ContentMissing", "Feedback: saved content no longer exists.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(

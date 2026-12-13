@@ -36,14 +36,14 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 
   ```cpp
   VESTIGE_LOG(this, LogFarm, Warning, "The Harvest Tool Id ({ToolId}) names no tool, so nothing can be harvested.", HarvestToolId.ToString());
-  VESTIGE_LOG(this, LogVestigeSave, Error, "Couldn't write the save to slot {Slot}. The previous save is kept.", SlotName);
+  VESTIGE_LOG(this, LogVestigeSave, Error, "Couldn't write the save to slot {Slot}.", SlotName);
   ```
 
   prints
 
   ```
   LogFarm: Warning: [BP_PlayerCharacter_C_0.Farming] UFarmingComponent::BeginPlay: The Harvest Tool Id (VestigeTool:Base.Hand) names no tool, so nothing can be harvested.
-  LogVestigeSave: Error: [VestigeSaveSubsystem_0] UVestigeSaveSubsystem::SaveGame: Couldn't write the save to slot Farm. The previous save is kept.
+  LogVestigeSave: Error: [VestigeSaveSubsystem_0] UVestigeSaveSubsystem::SaveGame: Couldn't write the save to slot Farm.
   ```
 
    - The sender is any `UObject`: `this` in members; in a static or free function the object the line is about (the world for `VestigeActorLookup::FindSingle`), or `nullptr`. Its name comes from `VestigeLog::GetSenderName`: an actor's or subsystem's own name (`FarmGrid_1`), a component's owner and name (`BP_PlayerCharacter_C_0.FarmingComponent`, since a component's name alone isn't unique), `None` for `nullptr`.
