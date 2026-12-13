@@ -43,7 +43,7 @@ For the milestone 2 play-test. Commits "Add the farm's Landscape in place of the
 
 ### Licensed PBR detail on farm ground, 2026-12-12
 
-For the milestone 2 play-test. Commits "Add licensed PBR detail to farm ground" and "Add gravel detail to the farm road". Off-screen captures and the material import script check the graph, texture settings, and dry/wet × clean/contaminated states; a person checks how the surfaces read in the camera and lighting.
+For the milestone 2 play-test. Commits "Add licensed PBR detail to farm ground", "Add gravel detail to the farm road" and "Reduce off-path gravel sampling cost on the farm". Off-screen captures and the material import script check the graph, texture settings, and dry/wet × clean/contaminated states; a person checks how the surfaces read in the camera and lighting.
 
 - [ ] **Landscape surface detail** (why a person: close and player-camera look): at High and Low at `SkipToTime 1200`, inspect the Landscape from the player start and up close. Dust, dead grass, and rubble should stay distinct; fine Brown Mud detail should help the ground read, while the `PathDirt` road, routes and service pad should show Gravel Floor against their surroundings. Neither texture should tile obviously, and the farm should still read as worn, not paved.
 - [ ] **Tilled soil state and cues** (why a person: how wetness, contamination, and crops read together): look at clean and contaminated tilled field tiles in both dry and wet states, with crops at their working distance and once close. Wet soil should read as damp without lacquer-like highlights; dry should remain visibly lighter and more matte; cracks, crop bases, and the ripe-crop cue should remain easy to pick out.

@@ -4,6 +4,7 @@
 r"""Import and wire the CC0 ground PBR maps used by the Landscape and farm soil.
 
 Brown Mud supplies broad Landscape PBR detail; Gravel Floor adds a PathDirt-weighted road surface.
+Where the paint weight is zero the three gravel samples use coarse mips.
 
 Run with the editor closed:
     UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
@@ -32,6 +33,8 @@ TEXTURE_DIR = "/Game/Vestige/Materials/GroundPBR"
 GRAPH_MARKER = "GroundPBR graph v1"
 LANDSCAPE_GRAVEL_MARKER = "GroundPBR LandscapeGravel graph v1"
 LANDSCAPE_ROAD_LAYER = "PathDirt"
+GRAVEL_MIP_MARKER = "Gravel mips: "
+GRAVEL_MIP_BIAS = 11.0  # log2 of the 2048 px texture cap
 FARM_SOIL_CALL_MARKER = "GroundPBR FarmSoilCallInput v1"
 FARM_SOIL_DETAIL_MARKER = "GroundPBR FarmSoil detail tuning v1"
 FARM_SOIL_NORMAL_STRENGTH = 0.20
@@ -273,32 +276,92 @@ def add_pbr(material, set_name, prefix, base_property, roughness_property, norma
         material.get_name(), settings["repeat_cm"]))
 
 
+def check_gravel_mips(material, nodes, weight, samples):
+    by_type = {type(node): node for node in nodes}
+    covered = by_type.get(unreal.MaterialExpressionCeil)
+    empty = by_type.get(unreal.MaterialExpressionOneMinus)
+    bias = by_type.get(unreal.MaterialExpressionMultiply)
+    if len(nodes) != 3 or None in (covered, empty, bias):
+        fail("Expected one Ceil, OneMinus and Multiply in the gravel mip chain")
+
+    # UE returns one entry per pin, including None for the unconnected B that uses const_b.
+    def inputs(node):
+        return list(LIB.get_inputs_for_material_expression(material, node))
+
+    if (inputs(covered) != [weight] or inputs(empty) != [covered] or inputs(bias) != [empty, None]
+            or bias.get_editor_property("const_b") != GRAVEL_MIP_BIAS):
+        fail("Expected the gravel mip bias to come from (1 - ceil(PathDirt)) times the coarse mip bias")
+    for sample in samples:
+        pins = dict(zip(LIB.get_material_expression_input_names(sample), inputs(sample)))
+        if (sample.get_editor_property("mip_value_mode") != unreal.TextureMipValueMode.TMVM_MIP_BIAS
+                or pins.get("Bias") != bias):
+            fail("Missing gravel mip bias on " + str(sample.get_editor_property("parameter_name")))
+
+
+def gravel_parameter(expressions, kind, name):
+    matches = [node for node in expressions if isinstance(node, kind)
+               and str(node.get_editor_property("parameter_name")) == name]
+    if len(matches) != 1:
+        fail("Expected one %s on M_Landscape, found %d" % (name, len(matches)))
+    return matches[0]
+
+
+def ensure_gravel_mips(material, expressions):
+    weight = gravel_parameter(expressions, unreal.MaterialExpressionLandscapeLayerSample, LANDSCAPE_ROAD_LAYER)
+    samples = [gravel_parameter(expressions, unreal.MaterialExpressionTextureSampleParameter2D, name)
+               for name in ("LandscapeRoadAlbedo", "LandscapeRoadNormalGL", "LandscapeRoadRoughness")]
+    nodes = [node for node in expressions if (node.get_editor_property("desc") or "").startswith(GRAVEL_MIP_MARKER)]
+    if nodes:
+        check_gravel_mips(material, nodes, weight, samples)
+        return False
+    if any(sample.get_editor_property("mip_value_mode") != unreal.TextureMipValueMode.TMVM_NONE for sample in samples):
+        fail("Unexpected mip mode on the original gravel samples")
+
+    # Paint weights are in [0, 1]. Any contribution, even at a feathered edge, keeps the original mip.
+    material.modify()
+    Shared.set_property_if_different(weight, "material_expression_editor_x", 1000)
+    graph = Graph(material)
+    covered = graph.node(unreal.MaterialExpressionCeil, 1300, 4300, GRAVEL_MIP_MARKER + "any paint")
+    graph.connect(weight, covered)
+    empty = graph.node(unreal.MaterialExpressionOneMinus, 1550, 4300, GRAVEL_MIP_MARKER + "unpainted")
+    graph.connect(covered, empty)
+    bias = graph.op(unreal.MaterialExpressionMultiply, 1800, 4300, empty, const_b=GRAVEL_MIP_BIAS,
+                    desc=GRAVEL_MIP_MARKER + "coarse only off the path")
+    for sample in samples:
+        sample.set_editor_property("mip_value_mode", unreal.TextureMipValueMode.TMVM_MIP_BIAS)
+        graph.connect(bias, sample, "Bias")
+    check_gravel_mips(material, [covered, empty, bias], weight, samples)
+    return True
+
+
 def add_landscape_gravel(material):
     settings = SETS["GravelFloor"]
     expressions = LIB.get_material_expressions(material)
     marker_present = any(LANDSCAPE_GRAVEL_MARKER in (expression.get_editor_property("desc") or "")
                          for expression in expressions)
-    if marker_present:
-        strength = next((expression for expression in expressions
-                         if isinstance(expression, unreal.MaterialExpressionScalarParameter)
-                         and expression.get_editor_property("parameter_name") == "LandscapeRoadAlbedoStrength"), None)
-        if strength is None:
-            fail("Can't find LandscapeRoadAlbedoStrength on the existing Gravel Floor graph")
-        current_strength = strength.get_editor_property("default_value")
-        if abs(current_strength - settings["albedo_strength"]) > PARAMETER_TOLERANCE:
-            material.modify()
-            strength.set_editor_property("default_value", settings["albedo_strength"])
-            errors = LIB.recompile_material(material)
-            if errors:
-                fail("M_Landscape compile failed while updating LandscapeRoadAlbedoStrength: " + "; ".join(str(error) for error in errors))
-            save(material)
-            log("M_Landscape updated LandscapeRoadAlbedoStrength to %.2f" % settings["albedo_strength"])
-        else:
-            log("M_Landscape already has " + LANDSCAPE_GRAVEL_MARKER + " at albedo strength %.2f" % current_strength)
-        return
-    if not any(GRAPH_MARKER in (expression.get_editor_property("desc") or "") for expression in expressions):
-        fail("M_Landscape needs the Brown Mud PBR graph before its PathDirt Gravel Floor detail")
+    if not marker_present:
+        if not any(GRAPH_MARKER in (expression.get_editor_property("desc") or "") for expression in expressions):
+            fail("M_Landscape needs the Brown Mud PBR graph before its PathDirt Gravel Floor detail")
+        build_landscape_gravel(material, settings)
+        expressions = LIB.get_material_expressions(material)
 
+    strength = gravel_parameter(expressions, unreal.MaterialExpressionScalarParameter, "LandscapeRoadAlbedoStrength")
+    added_bias = ensure_gravel_mips(material, expressions)
+    if abs(strength.get_editor_property("default_value") - settings["albedo_strength"]) > PARAMETER_TOLERANCE:
+        material.modify()
+        strength.set_editor_property("default_value", settings["albedo_strength"])
+    elif not added_bias:
+        log("M_Landscape already has the Gravel Floor strength and off-path mip bias")
+        return
+    errors = LIB.recompile_material(material)
+    if errors:
+        fail("M_Landscape compile failed after updating Gravel Floor: " + "; ".join(str(error) for error in errors))
+    save(material)
+    log("fact M_Landscape Gravel Floor on %s at %.0f cm, strength %.2f, off-path mip bias %.0f" % (
+        LANDSCAPE_ROAD_LAYER, settings["repeat_cm"], settings["albedo_strength"], GRAVEL_MIP_BIAS))
+
+
+def build_landscape_gravel(material, settings):
     properties = {
         "BaseColor": unreal.MaterialProperty.MP_BASE_COLOR,
         "Roughness": unreal.MaterialProperty.MP_ROUGHNESS,
@@ -321,7 +384,7 @@ def add_landscape_gravel(material):
     roughness_sample = texture_sample(graph, maps["Roughness"], "LandscapeRoadRoughness",
                                       unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, uv, 2350, 3900)
     roughness = graph.component(roughness_sample, 2650, 3900, r=True, g=False, b=False, a=False)
-    path_weight = graph.node(unreal.MaterialExpressionLandscapeLayerSample, 2350, 4300,
+    path_weight = graph.node(unreal.MaterialExpressionLandscapeLayerSample, 1000, 4300,
                              desc=LANDSCAPE_GRAVEL_MARKER + ": existing road paint weight",
                              parameter_name=LANDSCAPE_ROAD_LAYER)
 
@@ -362,15 +425,6 @@ def add_landscape_gravel(material):
     graph.connect(roughness, roughness_blend, "B")
     graph.connect(path_weight, roughness_blend, "Alpha")
     LIB.connect_material_property(roughness_blend, "", unreal.MaterialProperty.MP_ROUGHNESS)
-
-    material.modify()
-    errors = LIB.recompile_material(material)
-    if errors:
-        fail("M_Landscape compile failed after adding PathDirt Gravel Floor: " + "; ".join(str(error) for error in errors))
-    save(material)
-    log("fact M_Landscape added Gravel Floor albedo, imported GL normal with flip_green_channel, and roughness on %s only; "
-        "Brown Mud AO and metallic preserved, %.0fcm world repeat, no WPO" % (
-            LANDSCAPE_ROAD_LAYER, settings["repeat_cm"]))
 
 
 def upgrade_farm_soil_call_input(material):
