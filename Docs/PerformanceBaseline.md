@@ -11,6 +11,63 @@ The measurements [Architecture.md, section 10](Architecture.md#measuring) asks f
 
 Since 2026-11-05 the capture runs off screen, so no game window opens on the desktop: `-RenderOffScreen -ResX=1920 -ResY=1080 -ForceRes`, with `r.SetRes 1920x1080w` as the first of the `-ExecCmds`. Off screen the game ignores `-ResX` and `-ResY` on their own and renders at 1280x720, which is why the 2026-11-04 cloud timings off screen were lower than windowed. Check the resolution in the CSV's metadata (`systemresolution.resx`, the last line of the file). The CSV also holds the GPU frame (`GPUTime`) and video memory (`GPUMem/LocalUsedMB`). A console variable or a property of a placed actor can be changed for a comparison run in the same `-ExecCmds` (`r.AllowOcclusionQueries 0`, `set VestigeSkyLighting SunStepDegrees 0`). Before a run, check that no other program uses the GPU (Task Manager, or the `GPU Engine` performance counters).
 
+## 2026-12-12 Matched Landscape materials
+
+**The material accounts for part of the gap.** On identical terrain, adding Brown Mud and Gravel Floor to the last procedural material cost 0.098–0.106 ms in the Nanite base pass. Nanite visibility changed by at most 0.001 ms. Even the procedural surface exceeded the [0.10 ms ground allowance](Systems/30-Landscape.md#cost-and-measuring) at every camera.
+
+UE 5.8.4 Development editor in off-screen game mode, RTX 4070 Ti Super, D3D12 SM6, 1920×1080 High, VSync and frame cap off. After `scalability 2` the engine reported **87%** screen percentage. We set `sg.ResolutionQuality 100` and `r.ScreenPercentage 100` and checked the readback and CSV output resolution. Use the matched controls below for comparisons. The [earlier measurements](#2026-12-12-landscape-displacement) checked output size alone.
+
+The Landscape runs used byte-identical copies of `07ddca9`'s `L_Farm`, Nanite enabled, tessellation off, grass enabled at 0.8 density. The December 11 control used `2780629`'s material, instance and noise texture. The last pre-PBR control substituted only `c2e867a`'s material. All other assets, including tilled soil, stayed current. We checked camera transforms, sun rotation and the grass components' meshes and bounds across materials. At the far corner, grass streaming removed two distant components between the screenshot and capture, consistently across runs.
+
+Day 1, `SkipToTime 1200`, with the farm clock slowed to 600000 real seconds per game hour to hold noon while exposure settled. Horizontal FOV 90°, farmer hidden. World camera positions in cm, pitch and yaw in degrees were (−120, 1506.41, 291.65), (−30, −90) at Player Start, (5845.79, 4525.79, 228.45), (−20, −135) at the far corner and (−3028.74, 1060, 174.81), (−12, 180) at the west edge. Six seconds of CSV after ten seconds at each camera. Other programs had light GPU use during captures.
+
+Median GPU frame in ms. The **floor** column alone uses the map from `10b7b23`. Its 62 × 37 m floor covers the foreground at Player Start. At the corner it appears as a distant platform and at the west edge the camera sees only sky. The floor comparison includes the cost of filling those views with terrain.
+
+| View | Floor | Dec 11 | Last pre-PBR | PBR at `07ddca9` | PBR − floor |
+|---|---:|---:|---:|---:|---:|
+| Player Start | 3.582 | 3.982 | 3.980 | 4.190 | +0.608 |
+| Far corner | 3.195 | 4.483 | 4.453 | 4.601 | +1.406 |
+| West edge | 3.036 | 4.235 | 4.175 | 4.359 | +1.323 |
+
+Differences between unrounded medians in ms. Shadows sum depth and projection per frame before taking the median. Pass medians need not add to the frame delta. The game thread column uses `GameThreadTime`.
+
+| View and comparison | GPU | Nanite visibility | Nanite base | Base | Shadows | Game thread |
+|---|---:|---:|---:|---:|---:|---:|
+| Start, pre-PBR − floor | +0.398 | +0.160 | +0.220 | −0.035 | +0.068 | +0.039 |
+| Corner, pre-PBR − floor | +1.258 | +0.124 | +0.213 | −0.001 | +0.345 | −0.007 |
+| West, pre-PBR − floor | +1.139 | +0.140 | +0.187 | 0.000 | +0.222 | +0.093 |
+| Start, PBR − pre-PBR | +0.210 | 0.000 | +0.098 | 0.000 | +0.027 | +0.097 |
+| Corner, PBR − pre-PBR | +0.148 | 0.000 | +0.105 | 0.000 | +0.016 | +0.059 |
+| West, PBR − pre-PBR | +0.185 | −0.001 | +0.106 | 0.000 | +0.001 | +0.029 |
+
+### 2026-12-13 Gravel sampling
+
+**Keep both normals.** The current graph samples Brown Mud and Gravel Floor separately and blends their normals once. The selected change biases all three gravel reads toward coarse mips only where `PathDirt` is zero. It keeps both 2K sets and adds three arithmetic nodes. The six matched screenshots include the three timing views and close looks at the service pad, road shoulder and doorway.
+
+Median Nanite base pass in ms on the same saved terrain. The first three timing columns ran December 12 and the last three December 13. The prototype and the saved material use the same bias calculation.
+
+| View | Original PBR | Gravel roughness in diffuse alpha | Mud normal only | Bias prototype | Original PBR repeat | Saved material |
+|---|---:|---:|---:|---:|---:|---:|
+| Player Start | 0.409 | 0.400 | 0.392 | 0.393 | 0.402 | 0.392 |
+| Far corner | 0.413 | 0.404 | 0.398 | 0.392 | 0.409 | 0.391 |
+| West edge | 0.382 | 0.376 | 0.366 | 0.364 | 0.379 | 0.363 |
+
+Packing removed a texture read and saved 0.006–0.010 ms in this pass, with an extra step to generate the packed texture. Removing the gravel normal saved 0.015–0.017 ms but put mud ridges across the gravel. The bias preserved the stones and the soft path edge. The saved material reduced Nanite base pass time by 0.010–0.019 ms compared with the repeat control. Whole-frame and game thread differences varied in both directions. Neither shows a reliable speedup.
+
+Saved material minus the December 13 PBR control in ms. The final two columns compare with the original December 12 floor and subtract the 0.10 ms allowance respectively.
+
+| View | GPU | Nanite visibility | Nanite base | Base | Shadows | Game thread | GPU over floor | Over budget |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Player Start | −0.029 | 0.000 | −0.010 | 0.000 | −0.004 | −0.012 | +0.579 | +0.479 |
+| Far corner | −0.065 | +0.001 | −0.019 | 0.000 | +0.008 | −0.034 | +1.295 | +1.195 |
+| West edge | +0.043 | +0.001 | −0.015 | 0.000 | +0.002 | +0.112 | +1.349 | +1.249 |
+
+**Grass remains unverified against its 0.05 ms share.** With the saved material, grass on minus off cost +0.062, −0.085 and +0.075 ms at Start, corner and west. Reversing the capture order gave +0.030, +0.051 and +0.074 ms. Both west readings exceed the limit. Nanite visibility rose by 0.003–0.008 ms across the six pairs. These stationary captures did not measure walking hitches.
+
+**Floor coverage diagnostic.** In a separate copy of the old map we extended the same floor to the Landscape's 504 × 504 m footprint, keeping its height and material. GPU medians rose to 3.827, 4.100 and 4.178 ms, up 0.245, 0.905 and 1.141 ms respectively. The optimized Landscape still cost 0.334, 0.390 and 0.207 ms more than that enlarged floor. This comparison includes geometry, grass, shading and other map differences. The original floor remains the budget reference.
+
+Local logs, CSVs, camera readbacks and screenshots are under `Saved/AgentWork/ground-isolation/`. In table order the material trials are `pbr`, `pack`, `single`, `bias`, `repeat` and `final`. The controls are `block`, `old` and `pre`. The reverse grass run is `reverse` and the enlarged floor is `coverage`. Use `compare.html` for the screenshots.
+
 ## 2026-12-12 Landscape displacement
 
 **Rejected and removed.** The 0.02 magnitude, zero-center preview exceeded the [0.10 ms ground allowance](Systems/30-Landscape.md#cost-and-measuring) at every view. Even with `r.Nanite.Tessellation 0`, the preview scene exceeded the old floor by 0.686 ms at Player Start, 1.259 ms at the far corner and 1.195 ms at the west edge. The runtime switch leaves the preview material loaded.
