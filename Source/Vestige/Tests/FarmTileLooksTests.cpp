@@ -53,10 +53,11 @@ namespace FarmTileLooksTests
 			return Tile;
 		}
 
-		static FFarmTileState PlantedTile(const UFarmCropData& Crop, int32 GrowthDays)
+		/** A planted tile, dry unless Water says otherwise: a dry growing crop is thirsty, so tests about other things pass Water. */
+		static FFarmTileState PlantedTile(const UFarmCropData& Crop, int32 GrowthDays, int32 Water = 0)
 		{
 			FFarmTileState Tile;
-			Tile.Restore(SavedTile(EFarmTileState::Planted, 0, GrowthDays), &Crop, MaxWater, MaxContamination);
+			Tile.Restore(SavedTile(EFarmTileState::Planted, Water, GrowthDays), &Crop, MaxWater, MaxContamination);
 			return Tile;
 		}
 
@@ -176,7 +177,7 @@ namespace FarmTileLooksTests
 		{
 			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
 
-			const FFarmTileLook Seedling = ::FarmTileLooks::GetLook(PlantedTile(Crop, 0), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Seedling = ::FarmTileLooks::GetLook(PlantedTile(Crop, 0, 1), Settings, MaxWater, MaxContamination);
 			const FFarmTileLook Ripe =
 				::FarmTileLooks::GetLook(PlantedTile(Crop, Crop.GetDaysToMature()), Settings, MaxWater, MaxContamination);
 
@@ -263,7 +264,7 @@ namespace FarmTileLooksTests
 			const FFarmCropGrowthLook GrowthLook = Crop.GetGrowthLook(1);
 			ASSERT_THAT(IsTrue(GrowthLook.Scale < 1.f));
 
-			const FFarmTileLook Look = ::FarmTileLooks::GetLook(PlantedTile(Crop, 1), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Look = ::FarmTileLooks::GetLook(PlantedTile(Crop, 1, 1), Settings, MaxWater, MaxContamination);
 
 			ASSERT_THAT(IsTrue(Look.Crop.IsSet()));
 			ASSERT_THAT(IsTrue(Look.Crop->Transform.GetScale3D().Equals(FVector(GrowthLook.Scale))));
@@ -332,7 +333,7 @@ namespace FarmTileLooksTests
 		TEST_METHOD(AWitheredPlaceholderIsBrownGreyAndLowerWithItsBottomOnTheSoil)
 		{
 			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
-			const FFarmTileLook Growing = ::FarmTileLooks::GetLook(PlantedTile(Crop, 1), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Growing = ::FarmTileLooks::GetLook(PlantedTile(Crop, 1, 1), Settings, MaxWater, MaxContamination);
 
 			const FFarmTileLook Withered = ::FarmTileLooks::GetLook(WitheredTile(Crop, 1, 0), Settings, MaxWater, MaxContamination);
 
@@ -607,6 +608,77 @@ namespace FarmTileLooksTests
 			ASSERT_THAT(IsTrue(Tilled.Soil.RipeGlow == 0.f));
 			ASSERT_THAT(IsTrue(Ripe.Soil.RipeGlow == 0.f));
 			ASSERT_THAT(IsTrue(Grass.Soil.MutatedGlow == 0.f && Tilled.Soil.MutatedGlow == 0.f && Ripe.Soil.MutatedGlow == 0.f));
+		}
+
+		// The thirsty look (Systems/22-FarmFields.md): a growing crop on dry soil is paler and a little lower.
+		TEST_METHOD(ADryGrowingCropIsThirstyAndOneWaterStepEndsIt)
+		{
+			AddSoilArt();
+			UStaticMesh* RipeMesh = nullptr;
+			const UFarmCropData& Crop = MeshedCrop(10, RipeMesh);
+			const float Scale = Crop.GetGrowthLook(1).Scale;
+
+			const FFarmTileLook Dry = ::FarmTileLooks::GetLook(PlantedTile(Crop, 1), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Wet = ::FarmTileLooks::GetLook(PlantedTile(Crop, 1, 1), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Dry.Crop.IsSet() && Wet.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Dry.Crop->Thirst == 1.f));
+			ASSERT_THAT(IsTrue(Wet.Crop->Thirst == 0.f));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Dry.Crop->Transform.GetScale3D().Z, Scale * Settings.ThirstyCropHeightScale, 0.0001f)));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Dry.Crop->Transform.GetScale3D().X, Scale)));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Wet.Crop->Transform.GetScale3D().Z, Scale)));
+		}
+
+		TEST_METHOD(ARipeAMutatedOrAWitheredDryCropIsntThirstyAndKeepsItsOwnHeight)
+		{
+			AddSoilArt();
+			UStaticMesh* RipeMesh = nullptr;
+			UFarmCropData& Crop = MeshedCrop(4, RipeMesh);
+			Crop.SetMutationForTests(MutatedItemId(), TSoftObjectPtr<UStaticMesh>());
+			const float RipeScale = Crop.GetGrowthLook(4).Scale;
+
+			const FFarmTileLook Ripe = ::FarmTileLooks::GetLook(PlantedTile(Crop, 4), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Mutated = ::FarmTileLooks::GetLook(MutatedTile(Crop), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Withered = ::FarmTileLooks::GetLook(WitheredTile(Crop, 2, 0), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Ripe.Crop.IsSet() && Mutated.Crop.IsSet() && Withered.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Ripe.Crop->Thirst == 0.f && Mutated.Crop->Thirst == 0.f && Withered.Crop->Thirst == 0.f));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Ripe.Crop->Transform.GetScale3D().Z, RipeScale)));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Mutated.Crop->Transform.GetScale3D().Z, RipeScale)));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(
+				Withered.Crop->Transform.GetScale3D().Z, Crop.GetGrowthLook(2).Scale * Settings.WitheredCropHeightScale, 0.0001f)));
+		}
+
+		TEST_METHOD(TheSoilIsNeverThirsty)
+		{
+			AddSoilArt();
+			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+
+			const FFarmTileLook Grass = ::FarmTileLooks::GetLook(FFarmTileState(), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Tilled = ::FarmTileLooks::GetLook(TilledTile(), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Planted = ::FarmTileLooks::GetLook(PlantedTile(Crop, 1), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Planted.Crop.IsSet() && Planted.Crop->Thirst == 1.f));
+			ASSERT_THAT(IsTrue(Grass.Soil.Thirst == 0.f && Tilled.Soil.Thirst == 0.f && Planted.Soil.Thirst == 0.f));
+		}
+
+		TEST_METHOD(AThirstyPlaceholderIsPalerAndLowerWithItsBottomOnTheSoilAndWateringRestoresIt)
+		{
+			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+
+			const FFarmTileLook Dry = ::FarmTileLooks::GetLook(PlantedTile(Crop, 1), Settings, MaxWater, MaxContamination);
+			const FFarmTileLook Wet = ::FarmTileLooks::GetLook(PlantedTile(Crop, 1, 1), Settings, MaxWater, MaxContamination);
+
+			ASSERT_THAT(IsTrue(Dry.Crop.IsSet() && Wet.Crop.IsSet()));
+			ASSERT_THAT(IsTrue(Wet.Crop->Color == ::FarmTileLooks::GrowingColor));
+			ASSERT_THAT(IsTrue(Dry.Crop->Color == ::FarmTileLooks::ThirstyColor));
+			ASSERT_THAT(IsTrue(::FarmTileLooks::ThirstyColor != ::FarmTileLooks::WitheredColor));
+			const float WetHeight = Wet.Crop->Transform.GetScale3D().Z;
+			const float DryHeight = Dry.Crop->Transform.GetScale3D().Z;
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(DryHeight, WetHeight * Settings.ThirstyCropHeightScale, 0.001f)));
+			const float DryBottom = Dry.Crop->Transform.GetLocation().Z - DryHeight * 50.f;
+			const float WetBottom = Wet.Crop->Transform.GetLocation().Z - WetHeight * 50.f;
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(DryBottom, WetBottom, 0.01f)));
 		}
 	};
 }

@@ -79,6 +79,12 @@ namespace FarmTileLooks
 			return FMath::Clamp(static_cast<float>(Tile.GetGrowthDays()) / DaysToMature, 0.f, 1.f);
 		}
 
+		/** Whether the tile's crop is planted and growing (not ripe, not withered) while the soil has no water. */
+		bool IsCropThirsty(const FFarmTileState& Tile)
+		{
+			return Tile.GetCrop() && !Tile.IsRipe() && !Tile.IsWithered() && !Tile.IsWatered();
+		}
+
 		/** The placeholder cylinder's color for a planted or withered tile's crop. */
 		FLinearColor GetPlaceholderCropColor(const FFarmTileState& Tile)
 		{
@@ -90,7 +96,11 @@ namespace FarmTileLooks
 			{
 				return MutatedColor;
 			}
-			return Tile.IsRipe() ? RipeColor : GrowingColor;
+			if (Tile.IsRipe())
+			{
+				return RipeColor;
+			}
+			return IsCropThirsty(Tile) ? ThirstyColor : GrowingColor;
 		}
 
 		FFarmTilePartLook GetCropLook(const FFarmTileState& Tile, const FFarmTileLookSettings& Settings, float WaterFraction)
@@ -103,7 +113,11 @@ namespace FarmTileLooks
 			const bool bMutated = Tile.IsMutated();
 			Crop.RipeGlow = (Tile.IsRipe() && !bMutated && !bWithered) ? 1.f : 0.f;
 			Crop.MutatedGlow = (Tile.IsRipe() && bMutated && !bWithered) ? 1.f : 0.f;
+			const bool bThirsty = IsCropThirsty(Tile);
+			Crop.Thirst = bThirsty ? 1.f : 0.f;
 			const float WitheredHeight = FMath::Clamp(Settings.WitheredCropHeightScale, 0.1f, 1.f);
+			const float ThirstyHeight = FMath::Clamp(Settings.ThirstyCropHeightScale, 0.1f, 1.f);
+			const float HeightFactor = bWithered ? WitheredHeight : (bThirsty ? ThirstyHeight : 1.f);
 			const float SurfaceZ = Settings.TilledSoilMesh ? Settings.SoilSurfaceHeight : SoilTop;
 			const UFarmCropData* CropData = Tile.GetCrop();
 			FFarmCropGrowthLook GrowthLook = CropData ? CropData->GetGrowthLook(Tile.GetGrowthDays()) : FFarmCropGrowthLook();
@@ -119,19 +133,18 @@ namespace FarmTileLooks
 				if (bWithered)
 				{
 					Crop.Material = Settings.WitheredCropMaterial;
-					Scale.Z *= WitheredHeight;
 				}
 				else if (bMutated)
 				{
 					Crop.Material = Settings.MutatedCropMaterial;
 				}
+				Scale.Z *= HeightFactor;
 				Crop.Transform = FTransform(FQuat::Identity, FVector(0.f, 0.f, SurfaceZ), Scale);
 				return Crop;
 			}
 
 			// The placeholder ignores the stage scale: its height already follows the whole growth.
-			const float HeightScale =
-				FMath::Lerp(CropSeedlingHeightScale, CropRipeHeightScale, GetGrowthFraction(Tile)) * (bWithered ? WitheredHeight : 1.f);
+			const float HeightScale = FMath::Lerp(CropSeedlingHeightScale, CropRipeHeightScale, GetGrowthFraction(Tile)) * HeightFactor;
 			Crop.Mesh = Settings.PlaceholderCropMesh;
 			Crop.Material = Settings.PlaceholderMaterial;
 			Crop.Transform = FTransform(FQuat::Identity, FVector(0.f, 0.f, SurfaceZ + HeightScale * CylinderHalfHeight),

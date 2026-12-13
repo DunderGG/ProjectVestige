@@ -49,6 +49,13 @@ struct FFarmTileLookSettings
 	UPROPERTY(EditAnywhere, Category = "Farming", meta = (ClampMin = 0.1, ClampMax = 1))
 	float WitheredCropHeightScale = 0.75f;
 
+	/**
+	 * How much of its height a thirsty crop (growing, with dry soil) keeps: a slight droop, less than withered. Also applies to the
+	 * placeholder.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Farming", meta = (ClampMin = 0.1, ClampMax = 1))
+	float ThirstyCropHeightScale = 0.85f;
+
 	/** Placeholder for soil without art, and for grass: the engine cube, flattened into a slab. */
 	UPROPERTY(EditAnywhere, Category = "Farming|Placeholders")
 	TObjectPtr<UStaticMesh> PlaceholderSoilMesh;
@@ -100,6 +107,12 @@ struct FFarmTilePartLook
 	 * placeholder's material for the mutated glow, in its own colour. Set on the crop only; 0 on the soil.
 	 */
 	float MutatedGlow = 0.f;
+
+	/**
+	 * 1 while the crop is planted, not ripe, not withered and its tile is dry, else 0: per-instance custom data 7, read by the
+	 * crop's material to look paler. Set on the crop only; 0 on the soil.
+	 */
+	float Thirst = 0.f;
 };
 
 /** How a whole tile is drawn. */
@@ -116,9 +129,9 @@ namespace FarmTileLooks
 {
 	/**
 	 * How many floats of per-instance custom data each tile instance has: the color's red, green and blue, then the water, then
-	 * the contamination, then the ripe glow, then the mutated glow.
+	 * the contamination, then the ripe glow, then the mutated glow, then the thirst.
 	 */
-	constexpr int32 NumCustomDataFloats = 7;
+	constexpr int32 NumCustomDataFloats = 8;
 
 	/** The index of the water fraction in the custom data. */
 	constexpr int32 WaterCustomDataIndex = 3;
@@ -132,6 +145,9 @@ namespace FarmTileLooks
 	/** The index of the mutated glow switch (0 or 1) in the custom data. */
 	constexpr int32 MutatedGlowCustomDataIndex = 6;
 
+	/** The index of the thirst switch (0 or 1) in the custom data. */
+	constexpr int32 ThirstCustomDataIndex = 7;
+
 	// Placeholder colors until there is art for everything.
 	inline const FLinearColor GrassColor(0.15f, 0.45f, 0.10f);
 	inline const FLinearColor TilledColor(0.35f, 0.20f, 0.08f);
@@ -139,6 +155,9 @@ namespace FarmTileLooks
 	inline const FLinearColor GrowingColor(0.20f, 0.70f, 0.15f);
 	inline const FLinearColor RipeColor(1.00f, 0.60f, 0.05f);
 	inline const FLinearColor WitheredColor(0.25f, 0.18f, 0.08f);
+
+	/** A thirsty growing crop's placeholder: paler and lighter than GrowingColor. */
+	inline const FLinearColor ThirstyColor(0.42f, 0.58f, 0.28f);
 
 	/** The contamination cue's magenta, for a mutated ripe crop's placeholder. */
 	inline const FLinearColor MutatedColor(0.80f, 0.05f, 0.60f);
@@ -149,6 +168,8 @@ namespace FarmTileLooks
 	 * and a lower scale; a mutated ripe crop with its mutated mesh and the mutated material. The water of the soil and the crop is
 	 * the tile's level as a fraction of MaxWaterLevel, the field's cap; the soil's contamination is the tile's level as a fraction
 	 * of MaxContaminationLevel. A ripe crop that is neither withered nor mutated has its ripe glow on; a ripe mutated crop that isn't withered has its mutated glow on.
+	 * A planted crop that is neither ripe nor withered, on a tile with no water, is thirsty: its thirst is on, and it keeps
+	 * ThirstyCropHeightScale of its height and (as a placeholder) is drawn in ThirstyColor.
 	 */
 	FFarmTileLook GetLook(
 		const FFarmTileState& Tile, const FFarmTileLookSettings& Settings, int32 MaxWaterLevel, int32 MaxContaminationLevel);

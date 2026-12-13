@@ -7,6 +7,7 @@
 #include "Content/FarmCropData.h"
 #include "Content/VestigeContentCatalog.h"
 #include "CQTest.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "EngineUtils.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmFieldMeshesComponent.h"
@@ -411,7 +412,7 @@ namespace FarmFieldMeshesTests
 
 			ASSERT_THAT(IsTrue(Meshes->GetSoilCustomData(FIntPoint(0, 0)).Num() == FarmTileLooks::NumCustomDataFloats));
 			ASSERT_THAT(IsTrue(Meshes->GetCropCustomData(FIntPoint(4, 4)).Num() == FarmTileLooks::NumCustomDataFloats));
-			ASSERT_THAT(IsTrue(FarmTileLooks::NumCustomDataFloats == FarmTileLooks::MutatedGlowCustomDataIndex + 1));
+			ASSERT_THAT(IsTrue(FarmTileLooks::NumCustomDataFloats == FarmTileLooks::ThirstCustomDataIndex + 1));
 		}
 
 		TEST_METHOD(ATileWithoutACropHasNoCropCustomData)
@@ -594,6 +595,50 @@ namespace FarmFieldMeshesTests
 			ASSERT_THAT(IsTrue(BaseMaterial->GetName() == TEXT("M_Crop")));
 			ASSERT_THAT(IsFalse(BaseMaterial->IsUsageFlagDirty(MATUSAGE_InstancedStaticMeshes)));
 			ASSERT_THAT(IsTrue(Mutated != GetDefault<AFarmGrid>(GridClass)->GetMeshes()->GetLookSettings().WitheredCropMaterial));
+		}
+
+		// The thirsty crop look (Systems/22-FarmFields.md).
+		static float ThirstOf(const TArray<float>& CustomData)
+		{
+			return CustomData.IsValidIndex(FarmTileLooks::ThirstCustomDataIndex) ? CustomData[FarmTileLooks::ThirstCustomDataIndex] : -1.f;
+		}
+
+		/** The Z scale of the only placeholder crop instance, found through the grid's instanced mesh components; -1 if there isn't one. */
+		float PlaceholderCropHeight() const
+		{
+			TArray<UInstancedStaticMeshComponent*> Components;
+			Grid->GetComponents(Components);
+			for (const UInstancedStaticMeshComponent* Component : Components)
+			{
+				FTransform Transform;
+				if (Component->GetStaticMesh() == Looks().PlaceholderCropMesh && Component->GetInstanceCount() == 1
+					&& Component->GetInstanceTransform(0, Transform))
+				{
+					return static_cast<float>(Transform.GetScale3D().Z);
+				}
+			}
+			return -1.f;
+		}
+
+		TEST_METHOD(WateringACropsTileEndsItsThirstInPlaceWithoutChangingTheInstanceSet)
+		{
+			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+			const FIntPoint Tile(4, 4);
+			Field->Till(Tile);
+			Field->Plant(Tile, &Crop);
+			ASSERT_THAT(IsTrue(ThirstOf(Meshes->GetCropCustomData(Tile)) == 1.f));
+			ASSERT_THAT(IsTrue(ThirstOf(Meshes->GetSoilCustomData(Tile)) == 0.f));
+			const int32 CropsBefore = PlaceholderCount(Looks().PlaceholderCropMesh);
+			const int32 TotalBefore = Meshes->GetTotalInstanceCount();
+			const float DryHeight = PlaceholderCropHeight();
+			ASSERT_THAT(IsTrue(DryHeight > 0.f));
+
+			Field->Water(Tile);
+
+			ASSERT_THAT(IsTrue(ThirstOf(Meshes->GetCropCustomData(Tile)) == 0.f));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(PlaceholderCropHeight(), DryHeight / Looks().ThirstyCropHeightScale, 0.0001f)));
+			ASSERT_THAT(IsTrue(PlaceholderCount(Looks().PlaceholderCropMesh) == CropsBefore));
+			ASSERT_THAT(IsTrue(Meshes->GetTotalInstanceCount() == TotalBefore));
 		}
 	};
 }
