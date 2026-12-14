@@ -8,6 +8,12 @@ The HUD should keep farm work readable while giving the screen a visual identity
 
 The pre-war interface style is established in the lore as friendly and homely: cream enamel, chrome and brass, rounded forms, warm orange glow tubes, and small print ([GameDesign.md section 12](GameDesign.md#12-presentation); [Lore.md section 3](Spoilers/Lore.md#3-before-the-war-the-automation-age)). The HUD should carry that style. The exact amount of wear and decorative treatment on its panels remains open for the artist's pass. Lore-specific illustrations should come from this game's places, machines, and characters rather than generic farm decoration.
 
+## Saved concept image
+
+![Exploratory HUD concept with a player-centred compass, matching corner cards, a level vignette, and general target information](HUDDesign-Concept-2026-12-14.png)
+
+This is the latest exploratory mockup, saved as a design reference rather than approved production art. Its provenance and license record are in [LICENSING.md](../LICENSING.md#ai-generated-images).
+
 ## Current layout direction
 
 ### Top: compass
@@ -39,21 +45,21 @@ The pre-war interface style is established in the lore as friendly and homely: c
 
 The small lights in the HUD frame should read as illuminated indicators with a visible glow. They have meaning: they can pulse to give a quick visual cue for the current game state, rather than serving as static decoration.
 
-- @DunderGG's example is a nearby-enemy cue that could glow red. Enemies are future work, not part of the current slice.
-- Red already marks the low-stamina warning in the HUD guide. If a future threat cue uses red, it needs a distinct symbol or shape as well; colour alone must not carry the meaning.
+- @DunderGG's direction is to use red for something hostile or dangerous nearby, not for low stamina. The current HUD still turns the stamina text red at zero; treat that as existing behavior to replace during the visual pass. This does not mean a threat indicator exists in the current slice.
+- Nearby enemies are a future example, not part of the current slice. Pair a red threat cue with a distinct symbol or shape; colour alone must not carry the meaning.
 - Keep the established water and contamination cues distinct. Pair important state colours with a shape, symbol, or text cue so the information remains readable without colour distinction.
 - **Recommendation to review:** use a steady glow while a state remains active and a slow, smooth pulse for a new or attention-worthy state. Avoid rapid flashing; retain a readable non-animated signal. The final pulse behaviour and which states get lights are open decisions.
 
 ## Confirmed direction and open decisions
 
-**Direction from @DunderGG:** a level-specific picture in the lower-left card; general information about the current target in the lower-right card; small HUD lights that visibly glow and may pulse to communicate state; a top compass centred over the player; equal-sized lower-corner cards; no separate tiny lower-right controls box in the current concept.
+**Direction from @DunderGG:** a level-specific picture in the lower-left card; general information about the current target in the lower-right card; small HUD lights that visibly glow and may pulse to communicate state; red for nearby hostile or dangerous cues, not low stamina; a top compass centred over the player; equal-sized lower-corner cards; no separate tiny lower-right controls box in the current concept.
 
 **Still to decide before implementation:**
 
 - The artwork and format for each level picture. The current home-farm vignette is a sketch, not approved final art.
 - Which target types get information, how the panel behaves when there is no useful target, and how it handles targets without authored text.
 - Where persistent non-contextual controls hints belong, if they remain on the HUD.
-- Which game states deserve a light, their unique colour and symbol, and when they glow or pulse. Nearby enemies are a future example; red cannot be the sole cue because it already warns about low stamina.
+- Which game states deserve a light, their symbol, and when they glow or pulse. Red is reserved for nearby hostile or dangerous cues; other state mappings remain open.
 - Whether compass landmark silhouettes stay in the design. Direction labels and the player-centred heading marker are the current core.
 - Pulse timing, intensity, and the accessibility option for reduced motion.
 
@@ -63,3 +69,5 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 - Keep the world visible around the cards; keep illustrations behind empty portions of panels, away from live text.
 - Follow the event-driven UMG practices in [Systems/06-UserInterface.md](Systems/06-UserInterface.md): no per-frame widget bindings or Blueprint Tick, and only a few restrained HUD animations.
 - Add manual checks for visual clarity and feel when the HUD pass is implemented. The [roadmap item](Roadmap.md#46-interface-and-input) remains open.
+
+**Image provenance:** generated with OpenAI's image-generation tool available through Codex; the tool did not expose a model ID. The prompt used @DunderGG's HUD direction and referenced an existing gameplay screenshot, the Hob concept sheet, and the Hearthwell brand visual. This is a concept reference, not production or in-game art.
