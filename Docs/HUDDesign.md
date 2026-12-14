@@ -39,6 +39,7 @@ This is the latest exploratory mockup, saved as a design reference rather than a
 - A growing plant can show its name, growth progress, and whether it can grow tonight; for example, `Turnip · Growth 2/3 · Dry — no growth tonight`. Use actual growth state rather than a calendar-days estimate: dry nights pause growth, and contamination can slow it.
 - A ripe crop can show `Ready to harvest`; keep the existing specific interaction prompt, such as `F Harvest`, as the action cue.
 - Other targets should show the most useful short description or current state available for that target. The lower-right panel in the concept is general information, not an inventory-item description pasted onto every target. Inventory descriptions continue to describe the held or harvested item in the bag.
+- When there is no useful target, keep the card in place and show the calm instruction `Face an object or farm tile to see details.` Clear the previous target's information immediately so it cannot appear to describe the new focus.
 - The separate fixed lower-right controls box is omitted from the current concept. Specific action prompts remain. Where always-available hints such as `E Use item` and `Tab Bag` belong is still open.
 
 ## State lights
@@ -46,9 +47,10 @@ This is the latest exploratory mockup, saved as a design reference rather than a
 The small lights in the HUD frame should read as illuminated indicators with a visible glow. They have meaning: they can pulse to give a quick visual cue for the current game state, rather than serving as static decoration.
 
 - @DunderGG's direction is to use red for something hostile or dangerous nearby, not for low stamina. The current HUD still turns the stamina text red at zero; treat that as existing behavior to replace during the visual pass. This does not mean a threat indicator exists in the current slice.
-- Nearby enemies are a future example, not part of the current slice. Pair a red threat cue with a distinct symbol or shape; colour alone must not carry the meaning.
+- Turn the red threat cue on when a hostile is within its effective threat range: the encounter-defined range from which it can detect, close on, or attack the player. Do not require line of sight, so walls and cover do not hide a nearby threat from the cue.
+- Keep the cue active while at least one hostile qualifies. Use a slightly wider exit threshold than entry threshold to avoid flicker at the boundary; give a slow pulse when the cue first activates, then hold a steady glow until it clears. Nearby enemies are future work, not part of the current slice, and each cue still needs a distinct symbol or shape; colour alone must not carry the meaning.
 - Keep the established water and contamination cues distinct. Pair important state colours with a shape, symbol, or text cue so the information remains readable without colour distinction.
-- **Recommendation to review:** use a steady glow while a state remains active and a slow, smooth pulse for a new or attention-worthy state. Avoid rapid flashing; retain a readable non-animated signal. The final pulse behaviour and which states get lights are open decisions.
+- For state lights other than the nearby-threat cue above, **recommendation:** use a steady glow while a state remains active and a slow, smooth pulse for a new or attention-worthy state. Avoid rapid flashing; retain a readable non-animated signal. Their final pulse behaviour and which states get lights are open decisions.
 
 ## Confirmed direction and open decisions
 
@@ -57,9 +59,9 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 **Still to decide before implementation:**
 
 - The artwork and format for each level picture. The current home-farm vignette is a sketch, not approved final art.
-- Which target types get information, how the panel behaves when there is no useful target, and how it handles targets without authored text.
+- Which target types get information and how the panel handles targets without authored text.
 - Where persistent non-contextual controls hints belong, if they remain on the HUD.
-- Which game states deserve a light, their symbol, and when they glow or pulse. Red is reserved for nearby hostile or dangerous cues; other state mappings remain open.
+- Which game states beyond nearby hostiles or immediate danger deserve a light and their symbols; the precise threat range and exit margin will be tuned with enemy encounters.
 - Whether compass landmark silhouettes stay in the design. Direction labels and the player-centred heading marker are the current core.
 - Pulse timing, intensity, and the accessibility option for reduced motion.
 
