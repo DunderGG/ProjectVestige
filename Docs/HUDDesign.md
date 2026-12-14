@@ -88,22 +88,23 @@ The frame end caps are deliberately unlit in these static images. The separate s
 
 The small lights in the HUD frame should read as illuminated indicators with a visible glow. They have meaning: they can pulse to give a quick visual cue for the current game state, rather than serving as static decoration.
 
-- @DunderGG's direction is to use red for something hostile or dangerous nearby, not for low stamina. The current HUD still turns the stamina text red at zero; treat that as existing behavior to replace during the visual pass. This does not mean a threat indicator exists in the current slice.
-- Turn the red threat cue on when a hostile is within its effective threat range: the encounter-defined range from which it can detect, close on, or attack the player. Do not require line of sight, so walls and cover do not hide a nearby threat from the cue.
-- Keep the cue active while at least one hostile qualifies. Use a slightly wider exit threshold than entry threshold to avoid flicker at the boundary; give a slow pulse when the cue first activates, then hold a steady glow until it clears. Nearby enemies are future work, not part of the current slice, and each cue still needs a distinct symbol or shape; colour alone must not carry the meaning.
+- Reserve red for an immediate threat close to the player: a hostile inside its effective threat range or an active environmental hazard that can harm the player now. Pair it with a threat or hazard symbol, or a short label; colour alone must not carry the meaning. The red warning light is future work and does not exist in the current slice.
+- At zero stamina, keep the warning explicit with amber `Exhausted`, the numeric `0`, and an empty-meter shape. The current HUD turns the stamina text red at zero; replace that color cue during the visual pass without removing the warning.
+- Turn the hostile cue on when a hostile is within its effective threat range: the encounter-defined range from which it can detect, close on, or attack the player. Do not require line of sight, so walls and cover do not hide a nearby threat from the cue. For other immediate hazards, show the matching hazard symbol or label while its active warning state poses immediate risk.
+- Keep the hostile cue active while at least one hostile qualifies. Use a slightly wider exit threshold than entry threshold to avoid flicker at the boundary; give a slow pulse when it first activates, then hold a steady glow until it clears. Nearby enemies and danger lights are future work, not part of the current slice.
 - Keep the established water and contamination cues distinct. Pair important state colours with a shape, symbol, or text cue so the information remains readable without colour distinction.
-- For state lights other than the nearby-threat cue above, **recommendation:** use a steady glow while a state remains active and a slow, smooth pulse for a new or attention-worthy state. Avoid rapid flashing; retain a readable non-animated signal. Their final pulse behaviour and which states get lights are open decisions.
+- For state lights other than the immediate-danger cues above, **recommendation:** use a steady glow while a state remains active and a slow, smooth pulse for a new or attention-worthy state. Avoid rapid flashing; retain a readable non-animated signal. Their final pulse behaviour and which states get lights are open decisions.
 
 ## Confirmed direction and open decisions
 
-**Direction from @DunderGG:** a level-specific picture in the lower-left card; general information about the current target in the lower-right card; small HUD lights that visibly glow and may pulse to communicate state; red for nearby hostile or dangerous cues, not low stamina; a top compass centred over the player; equal-sized lower-corner cards; no separate tiny lower-right controls box in the current concept.
+**Direction from @DunderGG:** a level-specific picture in the lower-left card; general information about the current target in the lower-right card; small HUD lights that visibly glow and may pulse to communicate state; red for immediate nearby hostility or danger with a non-color cue, and amber `Exhausted` with an empty-meter shape and `0` at zero stamina; a top compass centred over the player; equal-sized lower-corner cards; no separate tiny lower-right controls box in the current concept.
 
 **Still to decide before implementation:**
 
 - The final artwork and format for each level vignette and panorama. The current home-farm vignette is a sketch, not approved final art.
 - Which target types get authored information, and the final mix and breadth of tips and lore in the idle pool.
 - Where persistent non-contextual controls hints belong, if they remain on the HUD.
-- Which game states beyond nearby hostiles or immediate danger deserve a light and their symbols; the precise threat range and exit margin will be tuned with enemy encounters.
+- Which non-urgent game states, if any, deserve a light and their symbols; the precise hostile threat range and exit margin will be tuned with enemy encounters.
 - Which discovered, reachable destinations receive compass markers, and how names and crowded bearings are handled.
 - Pulse timing, intensity, and the accessibility option for reduced motion.
 
