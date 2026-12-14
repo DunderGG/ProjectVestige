@@ -91,7 +91,7 @@ The frame end caps are deliberately unlit in these static images. The separate s
 The small lights in the HUD frame should read as illuminated indicators with a visible glow. They have meaning: they can pulse to give a quick visual cue for the current game state, rather than serving as static decoration.
 
 - Reserve red for an immediate threat close to the player: a hostile inside its effective threat range or an active environmental hazard that can harm the player now. Pair it with a threat or hazard symbol, or a short label; colour alone must not carry the meaning. The red warning light is future work and does not exist in the current slice.
-- At zero stamina, keep the warning explicit with amber `Exhausted`, the numeric `0`, and an empty-meter shape. The current HUD turns the stamina text red at zero; replace that color cue during the visual pass without removing the warning.
+- At zero stamina, show an explicit amber `No stamina` warning with the numeric `0` and an empty-meter shape. This is the current zero-value state, not the separate saved late-night `Exhausted` state; both may be true at once. The current HUD turns the stamina text red at zero; replace that color cue during the visual pass without removing the warning.
 - Turn the hostile cue on when a hostile is within its effective threat range: the encounter-defined range from which it can detect, close on, or attack the player. Do not require line of sight, so walls and cover do not hide a nearby threat from the cue. For other immediate hazards, show the matching hazard symbol or label while its active warning state poses immediate risk.
 - Keep the hostile cue active while at least one hostile qualifies. Use a slightly wider exit threshold than entry threshold to avoid flicker at the boundary; give a slow pulse when it first activates, then hold a steady glow until it clears. Nearby enemies and danger lights are future work, not part of the current slice.
 - Keep the established water and contamination cues distinct. Pair important state colours with a shape, symbol, or text cue so the information remains readable without colour distinction.
@@ -99,7 +99,7 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 
 ## Confirmed direction and open decisions
 
-**Direction from @DunderGG:** a level-specific picture in the lower-left card; general information about the current target in the lower-right card; small HUD lights that visibly glow and may pulse to communicate state; red for immediate nearby hostility or danger with a non-color cue, and amber `Exhausted` with an empty-meter shape and `0` at zero stamina; a top compass centred over the player; equal-sized lower-corner cards; no separate tiny lower-right controls box in the current concept.
+**Direction from @DunderGG:** a level-specific picture in the lower-left card; general information about the current target in the lower-right card; small HUD lights that visibly glow and may pulse to communicate state; red for immediate nearby hostility or danger with a non-color cue, and amber `No stamina` with an empty-meter shape and `0` at zero stamina; a top compass centred over the player; equal-sized lower-corner cards; no separate tiny lower-right controls box in the current concept.
 
 **Still to decide before implementation:**
 
