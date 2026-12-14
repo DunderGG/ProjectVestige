@@ -26,6 +26,12 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### HUD layout, 2026-12-14
+
+For the milestone 2 play-test. Commit "Improve HUD layout readability". The status card stays at upper-left, the interaction and faced-tile cues sit near lower-centre, feedback stays above the item label, and the hotbar stays bottom-centre. Bottom-right action hints now appear one per line in a padded translucent panel; the key hint font is 16. In Unreal 5.8, the exact 1280x800 preview is not available in the device presets; use the 1440x900 preview as the same 16:10 ratio and check 1920x1080 too. The game designer's layout decisions are in [GameDesign.md, section 14](GameDesign.md#14-decision-log).
+
+- [ ] **HUD readability and translation room** (why a person: whether the HUD is readable at the intended device size and long text still reads cleanly): at 1280x800 and 1920x1080, read the status card and action hints at a glance; check a long date, large coin total and hints at least a third longer than English. The groups should not overlap, and feedback should grow upward while the hotbar stays in place.
+
 ### The level look, exposure range and night bias, 2026-12-11
 
 For the milestone 2 play-test. Commit "Add BP_LevelLook and set up the farm's sun, sky light, fog and night exposure". The farm gets one level look (exposure range, adaptation speeds, vignette) and the night's exposure bias goes from -2.5 to -1.0 to match the new exposure floor. Everything that can be measured is automated or was checked off-screen: at High and Low the night's stills are as dark as before outside and the farmhouse room shows no sheen from the sky.

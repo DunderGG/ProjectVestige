@@ -193,10 +193,6 @@ The code changes that the slice's content depends on. Doing them first means add
 
 Needed for the slice play-test, so a first-time player sees what they carry:
 
-- [ ] A layout pass on the HUD once the vertical slice's features are in: the status line now carries the date, the clock, the item in hand with a seed's days to ripen, and the stamina, and @DunderGG expects the interface to need a rework anyway (play-test note, 2026-11-20). Plan it with the hotbar and the bag on screen, and design it first with the game designer
-   - Laid out for handheld PCs and for translation (@DunderGG, 2026-11-26): every screen reads at 1280x800 and 16:10 with the smallest text at least 12 pixels tall there, every menu works with a gamepad alone, room for text a third longer than English, no text in fixed-size boxes or images, and a font set with fallbacks for Cyrillic, Chinese, Japanese and Korean. English only ships for now; the rules are in [GameDesign.md, section 14](GameDesign.md#14-decision-log)
-   - The bag slots show uneven light grey strips at their sides, probably the Common UI button style's own brush around `WBP_ItemSlot`; clear the style's brushes in `WBP_BagSlot` (code review of the hotbar and the bag, 2026-11-28). The hoe icon's blade is thin at 44 px, and the mutated icons may look more saturated than the field (art review, 2026-11-28)
-
 Polish, after the slice's features unless cheap alongside them:
 
 - [ ] Holding F to harvest along a row of ripe crops, as holding E repeats a tool (found with harvesting with F, 2026-11-07)

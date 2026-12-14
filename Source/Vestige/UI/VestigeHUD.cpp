@@ -75,7 +75,7 @@ namespace VestigeHudHints
 {
 	FText Format(const FVestigeKeyHint& Hint)
 	{
-		return FText::FormatNamed(LOCTEXT("KeyHint", "{Key} {Action}"), TEXT("Key"), Hint.Key, TEXT("Action"), Hint.Action);
+		return FText::FormatNamed(LOCTEXT("KeyHint", "[{Key}] {Action}"), TEXT("Key"), Hint.Key, TEXT("Action"), Hint.Action);
 	}
 }
 
@@ -704,7 +704,7 @@ void AVestigeHUD::RefreshKeyHintsText()
 	{
 		Groups.Add(VestigeHudHints::Format(Hint));
 	}
-	HudWidget->SetKeyHintsText(FText::Join(FText::AsCultureInvariant(TEXT("   |   ")), Groups));
+	HudWidget->SetKeyHintsText(FText::Join(FText::AsCultureInvariant(TEXT("\n")), Groups));
 }
 
 void AVestigeHUD::ShowFeedback(const FVestigeFeedbackReport& Report)
