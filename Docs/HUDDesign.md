@@ -1,6 +1,6 @@
 # HUD design
 
-**Status:** Living design record, started 2026-12-14. This captures the HUD direction and sketches-in-progress; it is not an implementation specification. [GameDesign.md section 12](GameDesign.md#12-presentation) remains the source for the game's overall presentation style. When a direction below is settled or revised, update this document and the game design decision log.
+**Status:** Living HUD design record, started 2026-12-14. It owns detailed HUD composition, exploratory visuals, and player-facing HUD behavior. [GameDesign.md sections 12](GameDesign.md#12-presentation) and [14](GameDesign.md#14-decision-log) are authoritative for player-facing presentation decisions and their rationale; keep them in sync with this document when a direction is settled or revised. This document does not define runtime ownership or Unreal implementation. Those technical decisions and their rationale belong in [Architecture.md, Part B](Architecture.md#13-systems-and-ownership) and [DecisionLog.md](DecisionLog.md); Unreal UI and interaction implementation guidance belongs in [Systems/06-UserInterface.md](Systems/06-UserInterface.md) and [Systems/07-Interaction.md](Systems/07-Interaction.md).
 
 **Idle-card copy:** The [draft pool](Spoilers/HUD/IdleCardPool.md) contains 20 spoiler-free level notes and 20 tips based on settled mechanics. Entries remain Draft pending layout, localization, and licensing review.
 
