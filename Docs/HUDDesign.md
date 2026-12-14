@@ -60,7 +60,27 @@ These are prototype illustrations for the planned compass feature. They do not a
 ### Art layers
 
 - Build the HUD from separate UMG image and text elements. Use artwork as image or brush layers behind live labels, values, prompts and target text; do not bake those changing elements into a complete HUD image.
-- Keep the horizon panorama, lower-left level vignette and each transparent compass-location icon as separate assets. This lets one image identify the current level while compass markers move with bearing and discovery state.
+- Keep the horizon panorama, lower-left level vignette, each transparent compass-location icon, and each panel frame as separate assets. This lets the panorama align to world bearings, the vignette identify the current level, markers move independently, and UMG render live content above the frame art.
+
+#### Exploratory HUD frame candidates
+
+These three frame images explore the cream-enamel, chrome and brass treatment for the compass, hotbar, and status cards. They have transparent exterior pixels and blank enamel interiors; UMG supplies the heading labels, slots, values, prompts, illustrations, and other live content as separate elements.
+
+**Compass surround** — wide frame for the player-centred compass. Its rails stay plain for nine-slice scaling.
+
+![Exploratory compass surround](../Images/ConceptArt/HUDFrames/CompassFrame-Codex.png)
+
+**Hotbar surround** — shallow tray frame behind the separate item slots and selection state.
+
+![Exploratory hotbar surround](../Images/ConceptArt/HUDFrames/HotbarFrame-Codex.png)
+
+**Status-card surround** — reusable frame for the lower-corner information cards.
+
+![Exploratory status-card surround](../Images/ConceptArt/HUDFrames/StatusFrame-Codex.png)
+
+These are exploratory candidates, not imported or integrated production assets. They were generated with OpenAI's image-generation tool through Codex; the tool did not expose a model ID. Source and licensing details are recorded in [CREDITS.md](../CREDITS.md) and [LICENSING.md](../LICENSING.md#ai-generated-images). The independent art review approved the three candidates with one low-priority follow-up: confirm the nine-slice margins and status-card fit at actual UMG dimensions. The status frame has a taller aspect than the concept mockup; nine-slice can expand its plain center without distorting the rounded corners, but the result still needs checking in the assembled widget.
+
+The frame end caps are deliberately unlit in these static images. The separate state-light elements carry live status meaning and should be rendered and animated by UMG, following [State lights](#state-lights).
 
 ## State lights
 
