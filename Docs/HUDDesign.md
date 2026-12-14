@@ -41,6 +41,8 @@ These are prototype illustrations for a later compass feature. They do not add l
 - Keep the date, clock, stamina, and coins in a compact information card at the lower left.
 - Reserve a small picture area in the card for an illustration of the level currently being played. The home-farm sketch uses a farmhouse and field vignette; its exact picture is still to be planned. Other levels should use pictures that identify those places.
 - Match the lower-left and lower-right cards in outer size and in their distance from their respective screen edges. Align their bottom edges and leave a clear gap around the bottom-centred hotbar.
+- Give each card a fixed outer frame covering one quarter of the viewport's width and height: 320x200 px at 1280x800 with a 24 px edge margin, and 480x270 px at 1920x1080 with a 36 px margin. Use a 16 px inner text inset at 1280x800 (24 px at 1920x1080); preserve equal card bounds at each resolution. This is a narrow exception to the general localization rule against fixed-size text boxes: the outer card stays fixed, while its live text wraps within a measured region.
+- Let date and clock use up to two lines together, stamina and currency one line each, target name two lines, target details three lines, and idle copy four lines. Card text must render at least 12 px tall at 1280x800 and must not shrink below that floor at 1920x1080. Fit translations up to 33% longer than the English copy by wrapping within these limits; never clip, ellipsize, scroll or auto-shrink the text. If localized wording still exceeds its line cap, rewrite it to a concise equivalent or adjust the interior layout while keeping the full meaning and the fixed outer frame.
 
 ### Bottom centre: hotbar
 
