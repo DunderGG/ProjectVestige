@@ -21,8 +21,9 @@ This is the latest exploratory mockup, saved as a design reference rather than a
 ### Top: compass
 
 - Place the compass along the top of the screen.
-- Align the compass midpoint and current-heading marker with the player's horizontal screen position, directly above the character. Do not anchor it to the viewport centre when the character is offset by the camera.
-- Use a level-specific horizon panorama as the background, aligned to world bearings. It moves under the stationary player-heading marker as the player turns, keeping each visible feature at its correct bearing. Cardinal and intercardinal labels remain a separate UI layer.
+- Keep the compass band and its clipped viewport fixed in the top safe area. Anchor only the heading marker to the player's projected horizontal screen position; the strip itself does not follow the player, so an offset camera cannot drag it off-screen.
+- Drive the bearing from the active camera/view's world yaw, ignoring pitch and roll. Do not use the pawn's body rotation or farm-aim direction. The marker sits at the view heading above the player's horizontal screen position.
+- Put the horizon panorama and every cardinal or intercardinal label on the same world-bearing axis. The zone's authored north yaw maps N; labels shift with the panorama under the marker, so N is at the marker only while the view faces north. Map each bearing to its shortest signed offset from view yaw in [-180°, 180°). Treat 0° and 360° as the same seam, wrap there without a jump, and clip at the viewport edge without clamping a bearing at the seam.
 - Draw each navigable destination as its own icon above the panorama, positioned by its bearing relative to the player's heading. Show only destinations the player has discovered and can currently reach in this level. The compass communicates direction, not distance; the icon is not baked into the panorama, because it must move independently and reflect discovery.
 
 #### Exploratory home-farm landmark icons
