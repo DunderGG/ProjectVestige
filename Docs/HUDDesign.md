@@ -20,9 +20,20 @@ This is the latest exploratory mockup, saved as a design reference rather than a
 
 ### Top: compass
 
-- Place the compass at the top centre of the screen.
-- Align its midpoint and current-heading marker with the player's screen centreline, directly above the character. The direction strip moves around that centre marker as the player turns.
-- Cardinal and intercardinal directions are the starting scope. Small silhouettes of established landmarks are an optional visual idea from the sketches; they do not imply waypoints or a map system.
+- Place the compass along the top of the screen.
+- Align the compass midpoint and current-heading marker with the player's horizontal screen position, directly above the character. Do not anchor it to the viewport centre when the character is offset by the camera.
+- Use a level-specific horizon panorama as the background, aligned to world bearings. It moves under the stationary player-heading marker as the player turns, keeping each visible feature at its correct bearing. Cardinal and intercardinal labels remain a separate UI layer.
+- Draw each navigable destination as its own icon above the panorama, positioned by its bearing relative to the player's heading. Show only destinations the player has discovered and can currently reach in this level. The compass communicates direction, not distance; the icon is not baked into the panorama, because it must move independently and reflect discovery.
+
+#### Exploratory home-farm landmark icons
+
+This artist exploration turns the visible landmark types from the spoiler-free final table in [Region.md](Spoilers/Region.md#seen-from-the-farm) into separate transparent images. The contact sheet below shows the original illustrated treatment; the individual exports can be placed independently by bearing if this direction is carried into a later HUD pass.
+
+![Exploratory transparent compass-location icons for the home farm](../Art/Export/Icons/CompassLocations/CompassLocation_ContactSheet.png)
+
+In the sheet, the top row shows [farmstead ruin](../Art/Export/Icons/CompassLocations/T_Compass_farmstead_ruin.png), [distant skyline](../Art/Export/Icons/CompassLocations/T_Compass_city_skyline.png), [broadcast tower](../Art/Export/Icons/CompassLocations/T_Compass_broadcast_tower.png), and [dam](../Art/Export/Icons/CompassLocations/T_Compass_dam.png); the bottom row shows the [mountain range](../Art/Export/Icons/CompassLocations/T_Compass_mountains.png), [power pylons](../Art/Export/Icons/CompassLocations/T_Compass_pylon_line.png), [town settlement](../Art/Export/Icons/CompassLocations/T_Compass_settlement.png), and [solar field](../Art/Export/Icons/CompassLocations/T_Compass_solar_field.png). See the [32 px legibility preview](../Art/Export/Icons/CompassLocations/CompassLocation_ContactSheet_32px.png) and the [source images and exact prompts](../Art/Icons/CompassLocations/prompts.md); [prepare_icons.py](../Art/Icons/CompassLocations/prepare_icons.py) builds the exports and sheets.
+
+These are exploratory landmark illustrations only. They do not add location data, discovery or reachability rules, waypoint behavior, or navigability to the current game, and they do not settle which future destinations should receive compass markers. The mountain range, dam, and distant skyline are only visible in clear conditions, as described in [Region.md](Spoilers/Region.md#seen-from-the-farm).
 
 ### Lower left: level and status
 
@@ -41,8 +52,15 @@ This is the latest exploratory mockup, saved as a design reference rather than a
 - A growing plant can show its name, growth progress, and whether it can grow tonight; for example, `Turnip · Growth 2/3 · Dry — no growth tonight`. Use actual growth state rather than a calendar-days estimate: dry nights pause growth, and contamination can slow it.
 - A ripe crop can show `Ready to harvest`; keep the existing specific interaction prompt, such as `F Harvest`, as the action cue.
 - Other targets should show the most useful short description or current state available for that target. The lower-right panel in the concept is general information, not an inventory-item description pasted onto every target. Inventory descriptions continue to describe the held or harvested item in the bag.
-- When there is no useful target, keep the card in place and show the calm instruction `Face an object or farm tile to see details.` Clear the previous target's information immediately so it cannot appear to describe the new focus.
+- When there is no useful target, show one gameplay tip or spoiler-free lore note relevant to the current level. Start each level with a tip, then alternate tips and lore notes; if one type has no eligible note, use the other. The initial display interval is 45 seconds. Keep each full message still and readable while it is displayed; do not scroll it like a ticker.
+- Target information immediately replaces the idle message. Pause rotation while a target is showing, a dialogue or menu is open, or the game is paused. When the card returns to idle, resume the same message with a fresh 45-second interval. If neither type has an eligible message, use the neutral prompt `Face an object or farm tile to see details.` Clear stale target details before showing idle content.
+- Tips reinforce play and never replace the tutorial or stable control discovery. The writer authors lore notes in `Docs/Spoilers/`; keep major reveals and undiscovered people or places out of ordinary HUD content.
 - The separate fixed lower-right controls box is omitted from the current concept. Specific action prompts remain. Where always-available hints such as `E Use item` and `Tab Bag` belong is still open.
+
+### Art layers
+
+- Build the HUD from separate UMG image and text elements. Use artwork as image or brush layers behind live labels, values, prompts and target text; do not bake those changing elements into a complete HUD image.
+- Keep the horizon panorama, lower-left level vignette and each transparent compass-location icon as separate assets. This lets one image identify the current level while compass markers move with bearing and discovery state.
 
 ## State lights
 
@@ -60,11 +78,11 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 
 **Still to decide before implementation:**
 
-- The artwork and format for each level picture. The current home-farm vignette is a sketch, not approved final art.
-- Which target types get information and how the panel handles targets without authored text.
+- The final artwork and format for each level vignette and panorama. The current home-farm vignette is a sketch, not approved final art.
+- Which target types get authored information, and the final mix and breadth of tips and lore in the idle pool.
 - Where persistent non-contextual controls hints belong, if they remain on the HUD.
 - Which game states beyond nearby hostiles or immediate danger deserve a light and their symbols; the precise threat range and exit margin will be tuned with enemy encounters.
-- Whether compass landmark silhouettes stay in the design. Direction labels and the player-centred heading marker are the current core.
+- Which discovered, reachable destinations receive compass markers, and how names and crowded bearings are handled.
 - Pulse timing, intensity, and the accessibility option for reduced motion.
 
 ## Constraints for the visual pass
@@ -74,4 +92,4 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 - Follow the event-driven UMG practices in [Systems/06-UserInterface.md](Systems/06-UserInterface.md): no per-frame widget bindings or Blueprint Tick, and only a few restrained HUD animations.
 - Add manual checks for visual clarity and feel when the HUD pass is implemented. The [roadmap item](Roadmap.md#46-interface-and-input) remains open.
 
-**Image provenance:** generated with OpenAI's image-generation tool available through Codex; the tool did not expose a model ID. The prompt used @DunderGG's HUD direction and referenced an existing gameplay screenshot, the Hob concept sheet, and the Hearthwell brand visual. This is a concept reference, not production or in-game art.
+**Image provenance:** the saved HUD concept image was generated with OpenAI's image-generation tool available through Codex; the tool did not expose a model ID. Its prompt used @DunderGG's HUD direction and referenced an existing gameplay screenshot, the Hob concept sheet, and the Hearthwell brand visual. The compass-location icons were generated separately with the same tool; their exact prompts and source-file mapping are in [Art/Icons/CompassLocations/prompts.md](../Art/Icons/CompassLocations/prompts.md). Both are exploratory references, not integrated in-game assets. See the AI-generated-art notes in [LICENSING.md](../LICENSING.md#ai-generated-images).
