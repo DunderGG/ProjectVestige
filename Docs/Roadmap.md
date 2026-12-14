@@ -35,7 +35,7 @@ Contents
   4. Dirty water gameplay and its placeable blockout source are ready ([4.2 archive](RoadmapArchive.md#42-farming-depth)).
   5. The home farm blockout was laid out on 2026-12-05 ([4.7 archive](RoadmapArchive.md#47-starting-and-testing-the-slice)), so the screenshot art pass's ground dressing can follow it.
   6. What a first-time player needs to see: a dry crop that looks thirsty, the mutated ripe meshes and item descriptions (all done 2026-12-13), and the feel pass on the four farming actions ([4.6](#46-interface-and-input), done 2026-12-11).
-  7. The HUD's visual redesign and compass ([4.6](#46-interface-and-input)): lore-inspired panel artwork and a compass bar along the top.
+  7. The HUD's visual redesign and compass ([4.6](#46-interface-and-input), [HUDDesign.md](HUDDesign.md)): a current-level picture, general target information, state lights and a player-centred compass.
   8. [4.7](#47-starting-and-testing-the-slice): the title screen and the day-1 save.
   9. A day-one test with one person who hasn't seen the game ([4.7](#47-starting-and-testing-the-slice)), so Hob's tutorial teaches what that person actually missed.
   10. Hob's tutorial and his reminders of crops at risk ([4.4](#44-the-caretaker-robot), [4.2](#42-farming-depth)), which need Hob and dialogue.
@@ -196,7 +196,7 @@ Needed for the slice play-test, so a first-time player sees what they carry:
 Polish, after the slice's features unless cheap alongside them:
 
 - [ ] Holding F to harvest along a row of ripe crops, as holding E repeats a tool (found with harvesting with F, 2026-11-07)
-- [ ] A full visual pass on the HUD: use illustrations tied to established lore as panel backgrounds, in the clear, light pre-war interface style ([GameDesign.md, section 12](GameDesign.md#12-presentation)); add a compass bar along the top showing cardinal directions and the player's heading. Keep live readings and text legible at 1280x800 and 1920x1080, and plan the artwork with the writer and artist. The simpler layout pass is done ([archive](RoadmapArchive.md#46-interface-and-input)).
+- [ ] A full visual pass on the HUD ([HUDDesign.md](HUDDesign.md)): add a picture of the current level to the lower-left status card, a general target-info panel lower-right, luminous state lights, and a compass centred over the player. Keep live readings and text legible at 1280x800 and 1920x1080, and plan the artwork with the writer and artist. The simpler layout pass is done ([archive](RoadmapArchive.md#46-interface-and-input)).
 - [ ] Tests for the HUD's other bindings (the prompt, the money and the stamina lines: binding on a new pawn, unbinding when the pawn changes and when the HUD ends), which have none; they can use the test hooks `AVestigeHUD::SetHudWidgetForTests` and `FollowPawnForTests` added for the tile line (code review, 2026-11-22)
 - [ ] Test the dialogue box's typing over time: move the characters-shown count out of `UVestigeDialogueWidget::NativeTick` into a function a test can call with a time step (code review of Hob's dialogue, 2026-11-26)
 - [ ] A marker on what F would use (an outline on the bed, a highlight on the ripe tile), if the prompt and the tile frame aren't enough in play
