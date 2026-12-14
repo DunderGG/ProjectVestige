@@ -2,6 +2,8 @@
 
 **Status:** Living design record, started 2026-12-14. This captures the HUD direction and sketches-in-progress; it is not an implementation specification. [GameDesign.md section 12](GameDesign.md#12-presentation) remains the source for the game's overall presentation style. When a direction below is settled or revised, update this document and the game design decision log.
 
+**Idle-card copy:** The [draft pool](Spoilers/HUD/IdleCardPool.md) contains 20 spoiler-free level notes and 20 tips based on settled mechanics. Entries remain Draft pending layout, localization, and licensing review.
+
 ## Purpose
 
 The HUD should keep farm work readable while giving the screen a visual identity drawn from Project Vestige's world. It should show the player where they are, what their current target is doing, and important changes in state without covering the farm view.
