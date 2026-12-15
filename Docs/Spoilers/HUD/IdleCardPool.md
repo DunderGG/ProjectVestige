@@ -48,7 +48,7 @@
 | G13 | You can water tilled soil before planting; the water stays on the tile. | [GameDesign: Tiles](../../GameDesign.md#tiles) |
 | G14 | A ripe crop needs no more water. | [GameDesign: Tiles](../../GameDesign.md#tiles) |
 | G15 | Crops in the shipping bin sell overnight. | [GameDesign: Buildings and machines](../../GameDesign.md#buildings-and-machines) |
-| G16 | Seeds can only be planted in a season they list. | [GameDesign: Seeds and the end of the season](../../GameDesign.md#seeds-and-the-end-of-the-season) |
+| G16 | Seeds can only be planted in a season they list. | [GameDesign: Seeds and the end of the season](../../GameDesign.md#crops) |
 | G17 | Check days to ripe against the days left in the season. | [GameDesign: Crops](../../GameDesign.md#crops) |
 | G18 | A second watering press adds another step to the same tile. | [GameDesign: Tiles](../../GameDesign.md#tiles) |
 | G19 | When you stop moving, your targeted tile stays selected. | [GameDesign: Tiles](../../GameDesign.md#tiles) |

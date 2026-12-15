@@ -11,6 +11,8 @@
 #include "CommonInputSubsystem.h"
 #include "CommonInputTypeEnum.h"
 #include "Content/VestigeCalendar.h"
+#include "Content/VestigeContentCatalog.h"
+#include "Content/VestigeZoneData.h"
 #include "Characters/VestigeConversationComponent.h"
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "Core/VestigeLog.h"
@@ -118,6 +120,20 @@ void AVestigeHUD::BeginPlay()
 		VESTIGE_LOG(this, LogVestige, Error, "No HUD Widget Class is set, so the HUD shows nothing. Set it on BP_HUD.");
 		SetActorTickEnabled(false);
 		return;
+	}
+	const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(World);
+	const UVestigeZoneData* ResolvedZone = Catalog ? Catalog->Find<UVestigeZoneData>(ZoneId) : nullptr;
+	if (!ResolvedZone)
+	{
+		VESTIGE_LOG(this, LogVestige, Error, "HUD zone {ZoneId} is missing from the content catalogue.", ZoneId.ToString());
+	}
+	else if (!ResolvedZone->MatchesMapPackage(World->GetOutermost()->GetName()))
+	{
+		VESTIGE_LOG(this, LogVestige, Error, "HUD zone {ZoneId} does not name this map.", ZoneId.ToString());
+	}
+	else
+	{
+		ZoneData = ResolvedZone;
 	}
 	if (!DialogueWidgetClass)
 	{
@@ -250,6 +266,7 @@ void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		HudWidget->RemoveFromParent();
 	}
 	HudWidget = nullptr;
+	ZoneData = nullptr;
 	Super::EndPlay(EndPlayReason);
 }
 

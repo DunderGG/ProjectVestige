@@ -29,6 +29,7 @@ class UVestigeInteractionComponent;
 class UVestigeLayoutWidget;
 class UVestigeSettingsWidget;
 class UVestigeVoiceComponent;
+class UVestigeZoneData;
 struct FGameplayTag;
 struct FVestigeDate;
 struct FVestigeFeedbackReport;
@@ -80,6 +81,9 @@ public:
 	/** Pushes the settings screen onto the menu layer, unless the one it pushed is still open. Called by the player controller's menu key. */
 	void ShowSettings();
 
+	/** The current map's resolved static presentation data, or null when the HUD is unconfigured. */
+	const UVestigeZoneData* GetZoneData() const { return ZoneData; }
+
 	/**
 	 * The status line's date, counting up through the season: "Spring, Day 3", or "Day 31" (the day count) when SeasonName is
 	 * empty because the calendar has no seasons. The days left are the morning message's.
@@ -108,6 +112,14 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	/** The zone definition for the map whose game mode selects this HUD. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
+	FPrimaryAssetId ZoneId;
+
+	/** Resolved from the content catalogue on start. */
+	UPROPERTY(Transient)
+	TObjectPtr<const UVestigeZoneData> ZoneData;
+
 	/** The root layout with the game and menu layers (WBP_Layout). Without one the HUD logs an error and shows nothing. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UVestigeLayoutWidget> LayoutWidgetClass;
