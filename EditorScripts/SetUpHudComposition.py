@@ -24,6 +24,7 @@ TEXTURES = "/Game/Vestige/UI/HUD"
 SOURCE = os.path.join(PROJECT, "Art", "Export", "HUD")
 TEXT_SIZE = 18
 INSET = 24
+CARD_TOP_INSET = 48
 MARGIN = 36
 HUD_BLUEPRINT = None
 
@@ -141,6 +142,26 @@ def captions(widget):
     return found
 
 
+def update_card_insets(blueprint, tree):
+    slots = []
+    for name in ("HudStatusLines", "TargetLines"):
+        widget = unreal.find_object(tree, name)
+        if not widget or not isinstance(widget.slot, unreal.CanvasPanelSlot):
+            fail("Missing canvas slot for " + name)
+        offsets = widget.slot.get_offsets()
+        if abs(offsets.top - CARD_TOP_INSET) > 0.01:
+            slots.append((widget.slot, offsets))
+    if not slots:
+        return
+    blueprint.modify()
+    for slot, offsets in slots:
+        offsets.top = CARD_TOP_INSET
+        slot.set_offsets(offsets)
+    compile_checked(blueprint)
+    save(blueprint)
+    log("Updated HUD card top insets.")
+
+
 def main():
     global HUD_BLUEPRINT
     blueprint = unreal.load_asset(HUD)
@@ -149,7 +170,8 @@ def main():
     if not blueprint or not tree:
         fail("Missing HUD blueprint or widget tree.")
     if unreal.find_object(tree, "HudCompositionRoot"):
-        log("HUD composition already exists. Inspect it before changing the layout.")
+        update_card_insets(blueprint, tree)
+        log("HUD composition already exists.")
         return
 
     required = ("StatusText", "StaminaText", "MoneyLine", "PromptBox", "KeyHintsText", "Hotbar", "MessageList")
@@ -179,7 +201,7 @@ def main():
     target = card(root, "TargetCard", "TargetFrame", status_frame, False)
 
     status_lines = make(unreal.VerticalBox, "HudStatusLines", status)
-    canvas_place(status, status_lines, (0, 0), (0.73, 1), (INSET, INSET, 0, INSET))
+    canvas_place(status, status_lines, (0, 0), (0.73, 1), (INSET, CARD_TOP_INSET, 0, INSET))
     for name in ("StatusText", "StaminaText", "MoneyLine"):
         widget = parts[name]
         if name != "MoneyLine":
@@ -190,7 +212,7 @@ def main():
     canvas_place(status, vignette, (0.73, 0.55), (1, 1), (0, 0, INSET, INSET))
 
     target_lines = make(unreal.VerticalBox, "TargetLines", target)
-    canvas_place(target, target_lines, (0, 0), (1, 1), (INSET, INSET, INSET, INSET))
+    canvas_place(target, target_lines, (0, 0), (1, 1), (INSET, CARD_TOP_INSET, INSET, INSET))
     label(target_lines, "TargetNameText", "Target details")
     style_text(tile)
     target_lines.add_child_to_vertical_box(tile)

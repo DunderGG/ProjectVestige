@@ -1,0 +1,129 @@
+# Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+# SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
+
+"""Add the UI scale controls and scrolling to WBP_Settings. Run after building VestigeEditor.
+
+Run with UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
+-EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash.
+"""
+
+import os
+import sys
+
+import unreal
+
+PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, PROJECT)
+from EditorScripts import Shared
+
+SETTINGS = "/Game/Vestige/UI/WBP_Settings"
+BUTTON = "/Game/Vestige/UI/WBP_SettingButton"
+
+
+def log(message):
+    Shared.log("SetUpSettingsUIScale", message)
+
+
+def fail(message):
+    Shared.fail("SetUpSettingsUIScale", message)
+
+
+def compile_and_save(blueprint):
+    unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
+    status = str(blueprint.get_editor_property("status")).upper().replace("_", "")
+    if "UPTODATE" not in status:
+        fail("Settings blueprint compilation failed: " + status)
+    Shared.save(blueprint, log, fail)
+
+
+def style_panel(tree):
+    panel = unreal.find_object(tree, "Panel")
+    if not isinstance(panel, unreal.Border):
+        fail("Expected the settings panel border.")
+    color = panel.get_editor_property("brush_color")
+    desired = (0.0, 0.0, 0.0, 0.96)
+    if all(abs(actual - wanted) < 0.001 for actual, wanted in zip((color.r, color.g, color.b, color.a), desired)):
+        return False
+    panel.set_brush_color(unreal.LinearColor(*desired))
+    return True
+
+
+def configure():
+    blueprint = unreal.load_asset(SETTINGS)
+    tree = unreal.load_object(None, SETTINGS + ".WBP_Settings:WidgetTree")
+    if not blueprint or not tree:
+        fail("Missing settings blueprint or widget tree.")
+    blueprint.modify()
+    panel_changed = style_panel(tree)
+    if unreal.find_object(tree, "UIScaleSlider"):
+        if panel_changed:
+            compile_and_save(blueprint)
+        log("UI scale controls already exist.")
+        return
+
+    rows = unreal.find_object(tree, "RowList")
+    parent = rows.get_parent() if rows else None
+    button_class = unreal.EditorAssetLibrary.load_blueprint_class(BUTTON)
+    if not isinstance(parent, unreal.VerticalBox) or not button_class:
+        fail("Expected a vertical settings panel and the setting button class.")
+
+    def make(cls, name, panel):
+        widget = unreal.VestigeWidgetAuthoringLibrary.add_named_widget(blueprint, cls, name, panel)
+        if not widget:
+            fail("Could not register " + name)
+        return widget
+
+    def restore_slot(slot, values):
+        slot.set_padding(values[0])
+        slot.set_size(values[1])
+        slot.set_horizontal_alignment(values[2])
+        slot.set_vertical_alignment(values[3])
+
+    def slot_values(widget):
+        slot = widget.slot
+        return (slot.get_editor_property("padding"), slot.get_editor_property("size"),
+                slot.get_editor_property("horizontal_alignment"), slot.get_editor_property("vertical_alignment"))
+
+    # Register the new panel before moving existing bindings through the tree.
+    frame = make(unreal.SizeBox, "SettingsScrollFrame", parent)
+    frame.set_height_override(500)
+    scroll = make(unreal.ScrollBox, "SettingsScroll", frame)
+    scroll.set_editor_property("scroll_when_focus_changes", unreal.ScrollWhenFocusChanges.INSTANT_SCROLL)
+    scroll.set_editor_property("navigation_destination", unreal.DescendantScrollDestination.INTO_VIEW)
+    content = make(unreal.VerticalBox, "SettingsScrollContent", scroll)
+
+    # Replace the original row-list slot in place and preserve the surrounding slots.
+    children = list(parent.get_all_children())
+    index = children.index(rows)
+    following = [(child, slot_values(child)) for child in children[index + 1:] if child != frame]
+    row_slot = slot_values(rows)
+    parent.remove_child(rows)
+    parent.remove_child(frame)
+    for child, _ in following:
+        parent.remove_child(child)
+    restore_slot(parent.add_child_to_vertical_box(frame), row_slot)
+    for child, values in following:
+        restore_slot(parent.add_child_to_vertical_box(child), values)
+    content.add_child_to_vertical_box(rows)
+
+    label = make(unreal.TextBlock, "UIScaleText", content)
+    label.set_text(unreal.Text("UI scale: 100%"))
+    font = label.get_editor_property("font")
+    font.set_editor_property("size", 18)
+    label.set_font(font)
+    label.set_color_and_opacity(unreal.SlateColor(unreal.LinearColor(1, 1, 1, 1)))
+    slider = make(unreal.AnalogSlider, "UIScaleSlider", content)
+    slider.set_editor_property("is_focusable", True)
+    slider.set_editor_property("mouse_uses_step", True)
+    slider.set_step_size(1.0 / 7.0)
+    slider.set_slider_handle_color(unreal.LinearColor(0.85, 0.6, 0.15, 1.0))
+    reset = make(button_class, "ResetUIScaleButton", content)
+    for widget in (label, slider, reset):
+        widget.slot.set_padding(unreal.Margin(8, 4, 8, 4))
+
+    compile_and_save(blueprint)
+    log("UI scale controls and focus scrolling installed.")
+
+
+if __name__ == "__main__":
+    configure()

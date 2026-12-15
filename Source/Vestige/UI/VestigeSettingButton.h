@@ -27,8 +27,9 @@ public:
 protected:
 	virtual void NativeOnInitialized() override;
 
-	/** The mouse moves the focus, as it does on the rows. */
-	virtual void NativeOnHovered() override;
+	/** Move focus only on actual pointer movement or a click, as on the rows. */
+	virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual FReply NativeOnPreviewMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
 	virtual void NativeOnAddedToFocusPath(const FFocusEvent& InFocusEvent) override;
 	virtual void NativeOnRemovedFromFocusPath(const FFocusEvent& InFocusEvent) override;

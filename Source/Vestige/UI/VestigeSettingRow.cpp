@@ -5,6 +5,9 @@
 
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
+#include "Input/Events.h"
+#include "Input/Reply.h"
+#include "InputCoreTypes.h"
 
 namespace VestigeSettingRowSteps
 {
@@ -129,10 +132,22 @@ TSharedPtr<SWidget> UVestigeSettingRow::HandleNavigation(EUINavigation Direction
 	return nullptr;
 }
 
-void UVestigeSettingRow::NativeOnHovered()
+FReply UVestigeSettingRow::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-	Super::NativeOnHovered();
-	SetFocus();
+	if (!InMouseEvent.IsTouchEvent() && !InMouseEvent.GetCursorDelta().IsZero() && !HasKeyboardFocus() && !HasFocusedDescendants())
+	{
+		SetFocus();
+	}
+	return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
+}
+
+FReply UVestigeSettingRow::NativeOnPreviewMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton || InMouseEvent.IsTouchEvent())
+	{
+		SetFocus();
+	}
+	return Super::NativeOnPreviewMouseButtonDown(InGeometry, InMouseEvent);
 }
 
 void UVestigeSettingRow::NativeOnAddedToFocusPath(const FFocusEvent& InFocusEvent)

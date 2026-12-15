@@ -27,4 +27,9 @@ void UVestigeTestSettingsLocal::ApplyGraphicsNow()
 	CallOrder.Add(TEXT("Graphics"));
 }
 
+void UVestigeTestSettingsLocal::ApplyUIScaleNow()
+{
+	// Most tests exercise settings behavior without changing the process-wide viewport scale.
+}
+
 #endif

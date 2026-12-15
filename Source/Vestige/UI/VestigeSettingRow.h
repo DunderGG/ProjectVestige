@@ -62,8 +62,9 @@ protected:
 	virtual FNavigationReply NativeOnNavigation(
 		const FGeometry& MyGeometry, const FNavigationEvent& InNavigationEvent, const FNavigationReply& InDefaultReply) override;
 
-	/** The mouse moves the focus, as it does on the bag's slots. */
-	virtual void NativeOnHovered() override;
+	/** Move focus only on actual pointer movement or a click, so scrolling cannot steal keyboard focus. */
+	virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual FReply NativeOnPreviewMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
 	virtual void NativeOnAddedToFocusPath(const FFocusEvent& InFocusEvent) override;
 	virtual void NativeOnRemovedFromFocusPath(const FFocusEvent& InFocusEvent) override;

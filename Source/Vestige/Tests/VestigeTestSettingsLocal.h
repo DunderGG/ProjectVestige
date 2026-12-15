@@ -35,6 +35,7 @@ public:
 protected:
 	virtual void ApplyDisplayNow() override;
 	virtual void ApplyGraphicsNow() override;
+	virtual void ApplyUIScaleNow() override;
 };
 
 #endif

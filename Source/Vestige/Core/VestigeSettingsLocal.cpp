@@ -5,6 +5,7 @@
 
 #include "Core/VestigeSettingsLog.h"
 #include "Engine/Engine.h"
+#include "Engine/UserInterfaceSettings.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Scalability.h"
 
@@ -31,6 +32,56 @@ UVestigeSettingsLocal::UVestigeSettingsLocal(const FObjectInitializer& ObjectIni
 UVestigeSettingsLocal* UVestigeSettingsLocal::Get()
 {
 	return GEngine ? Cast<UVestigeSettingsLocal>(GEngine->GetGameUserSettings()) : nullptr;
+}
+
+int32 UVestigeSettingsLocal::ClampUIScalePercent(int32 Percent)
+{
+	const int32 Clamped = FMath::Clamp(Percent, VestigeUIScale::MinPercent, VestigeUIScale::MaxPercent);
+	return VestigeUIScale::MinPercent
+		+ FMath::RoundToInt(float(Clamped - VestigeUIScale::MinPercent) / VestigeUIScale::StepPercent) * VestigeUIScale::StepPercent;
+}
+
+int32 UVestigeSettingsLocal::GetUIScalePercent() const
+{
+	return ClampUIScalePercent(UIScalePercent);
+}
+
+void UVestigeSettingsLocal::SetUIScalePercent(int32 Percent)
+{
+	const int32 NewPercent = ClampUIScalePercent(Percent);
+	if (UIScalePercent == NewPercent)
+	{
+		return;
+	}
+	UIScalePercent = NewPercent;
+	ApplyUIScale();
+	UIScaleChanged.Broadcast(NewPercent);
+}
+
+void UVestigeSettingsLocal::ResetUIScale()
+{
+	SetUIScalePercent(VestigeUIScale::DefaultPercent);
+}
+
+void UVestigeSettingsLocal::ApplyUIScale()
+{
+	ApplyUIScaleNow();
+}
+
+void UVestigeSettingsLocal::ApplyUIScaleNow()
+{
+	GetMutableDefault<UUserInterfaceSettings>()->ApplicationScale = GetUIScalePercent() / 100.f;
+}
+
+void UVestigeSettingsLocal::ApplyNonResolutionSettings()
+{
+	Super::ApplyNonResolutionSettings();
+	// The editor also applies game settings during startup. Leave its UI scale alone until a PIE HUD starts,
+	// after the editor module has captured the original value.
+	if (!GIsEditor)
+	{
+		ApplyUIScale();
+	}
 }
 
 const int32& UVestigeSettingsLocal::VolumeOf(EVestigeVolumeCategory Category) const
@@ -204,6 +255,7 @@ void UVestigeSettingsLocal::SetToDefaults()
 	MusicVolume = VestigeVolume::MaxPercent;
 	EffectsVolume = VestigeVolume::MaxPercent;
 	VoiceVolume = VestigeVolume::MaxPercent;
+	ResetUIScale();
 }
 
 void UVestigeSettingsLocal::SaveSettings()

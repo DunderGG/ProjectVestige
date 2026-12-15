@@ -11,6 +11,7 @@
 #include "VestigeSettingsWidget.generated.h"
 
 class UCommonInputSubsystem;
+class UAnalogSlider;
 class UInputAction;
 class UTextBlock;
 class UVerticalBox;
@@ -129,6 +130,9 @@ public:
 	UWidget* GetConfirmPanelForTests() const { return ConfirmPanel.Get(); }
 	UTextBlock* GetConfirmTextForTests() const { return ConfirmText; }
 	UWidget* GetRowListForTests() const;
+	UAnalogSlider* GetUIScaleSliderForTests() const { return UIScaleSlider; }
+	UVestigeSettingButton* GetResetUIScaleButtonForTests() const { return ResetUIScaleButton; }
+	UTextBlock* GetUIScaleTextForTests() const { return UIScaleText; }
 #endif
 
 protected:
@@ -152,9 +156,15 @@ private:
 
 	/** Makes one row for each id, once. */
 	void BuildRows();
+	/** Connect the scale controls to the rows even when the scroll box clips the next control. */
+	void ConfigureScaleNavigation();
 
 	/** Sets every row up from the settings. */
 	void RefreshRows();
+	void RefreshUIScale();
+	UFUNCTION()
+	void HandleUIScaleChanged(float Value);
+	void ResetUIScale();
 
 	/** Sets one row up from the settings. */
 	void RefreshRow(EVestigeSettingRowId Id);
@@ -196,6 +206,15 @@ private:
 	/** Where the rows go, one under the other. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVerticalBox> RowList;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UAnalogSlider> UIScaleSlider;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> UIScaleText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UVestigeSettingButton> ResetUIScaleButton;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> HintText;
@@ -254,6 +273,7 @@ private:
 	FTSTicker::FDelegateHandle ConfirmTicker;
 	int32 SecondsLeft = 0;
 	bool bConfirming = false;
+	bool bRefreshingUIScale = false;
 
 	/** Set when a confirm ends, until the screen is activated or deactivated: the focus goes to the Window mode row. */
 	bool bFocusWindowMode = false;

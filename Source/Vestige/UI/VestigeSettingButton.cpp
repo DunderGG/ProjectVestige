@@ -5,6 +5,9 @@
 
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
+#include "Input/Events.h"
+#include "Input/Reply.h"
+#include "InputCoreTypes.h"
 
 void UVestigeSettingButton::NativeOnInitialized()
 {
@@ -27,10 +30,22 @@ void UVestigeSettingButton::ShowFocusLook(bool bFocused)
 	Highlight->SetBrushColor(bFocused ? FocusedColor : UnfocusedColor);
 }
 
-void UVestigeSettingButton::NativeOnHovered()
+FReply UVestigeSettingButton::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-	Super::NativeOnHovered();
-	SetFocus();
+	if (!InMouseEvent.IsTouchEvent() && !InMouseEvent.GetCursorDelta().IsZero() && !HasKeyboardFocus() && !HasFocusedDescendants())
+	{
+		SetFocus();
+	}
+	return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
+}
+
+FReply UVestigeSettingButton::NativeOnPreviewMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton || InMouseEvent.IsTouchEvent())
+	{
+		SetFocus();
+	}
+	return Super::NativeOnPreviewMouseButtonDown(InGeometry, InMouseEvent);
 }
 
 void UVestigeSettingButton::NativeOnAddedToFocusPath(const FFocusEvent& InFocusEvent)

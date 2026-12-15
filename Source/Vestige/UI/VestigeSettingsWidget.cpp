@@ -4,6 +4,7 @@
 #include "UI/VestigeSettingsWidget.h"
 
 #include "Algo/IndexOf.h"
+#include "AnalogSlider.h"
 #include "CommonInputSubsystem.h"
 #include "CommonInputTypeEnum.h"
 #include "Components/TextBlock.h"
@@ -112,6 +113,17 @@ void UVestigeSettingsWidget::NativeOnInitialized()
 	ApplyButton->OnClicked().AddUObject(this, &UVestigeSettingsWidget::PressApply);
 	KeepButton->OnClicked().AddUObject(this, &UVestigeSettingsWidget::PressKeep);
 	RevertButton->OnClicked().AddUObject(this, &UVestigeSettingsWidget::PressRevert);
+	if (UIScaleSlider && UIScaleText && ResetUIScaleButton)
+	{
+		UIScaleSlider->SetStepSize(1.f / ((VestigeUIScale::MaxPercent - VestigeUIScale::MinPercent) / VestigeUIScale::StepPercent));
+		UIScaleSlider->OnValueChanged.AddDynamic(this, &UVestigeSettingsWidget::HandleUIScaleChanged);
+		ResetUIScaleButton->SetLabel(LOCTEXT("ResetUIScale", "Reset UI scale"));
+		ResetUIScaleButton->OnClicked().AddUObject(this, &UVestigeSettingsWidget::ResetUIScale);
+	}
+	else
+	{
+		VESTIGE_LOG(this, LogVestigeSettings, Error, "UI scale controls are missing on {Class}.", GetClass()->GetName());
+	}
 	ConfirmPanel->SetVisibility(ESlateVisibility::Collapsed);
 
 	if (!CloseAction || !BackAction || !ApplyAction)
@@ -167,6 +179,11 @@ void UVestigeSettingsWidget::NativeOnActivated()
 	bFocusWindowMode = false;
 	ConfirmPanel->SetVisibility(ESlateVisibility::Collapsed);
 	RowList->SetIsEnabled(true);
+	if (UIScaleSlider && ResetUIScaleButton)
+	{
+		UIScaleSlider->SetIsEnabled(true);
+		ResetUIScaleButton->SetIsEnabled(true);
+	}
 
 	BuildRows();
 	ReadPendingDisplay();
@@ -191,6 +208,11 @@ void UVestigeSettingsWidget::NativeOnDeactivated()
 	}
 	ConfirmPanel->SetVisibility(ESlateVisibility::Collapsed);
 	RowList->SetIsEnabled(true);
+	if (UIScaleSlider && ResetUIScaleButton)
+	{
+		UIScaleSlider->SetIsEnabled(true);
+		ResetUIScaleButton->SetIsEnabled(true);
+	}
 	ActiveSettings.Reset();
 	if (const APlayerController* Controller = GetOwningPlayer())
 	{
@@ -267,6 +289,25 @@ void UVestigeSettingsWidget::BuildRows()
 		}
 		Rows.Add(Row);
 	}
+	ConfigureScaleNavigation();
+}
+
+void UVestigeSettingsWidget::ConfigureScaleNavigation()
+{
+	const int32 VSyncIndex = static_cast<int32>(EVestigeSettingRowId::VSync);
+	if (!Rows.IsValidIndex(VSyncIndex) || !UIScaleSlider || !ResetUIScaleButton)
+	{
+		return;
+	}
+
+	// The scroll box can clip the next control before Slate's geometric navigation finds it.
+	// Explicit links let focus move there and the scroll box bring it into view.
+	UVestigeSettingRow* VSyncRow = Rows[VSyncIndex];
+	VSyncRow->SetNavigationRuleExplicit(EUINavigation::Down, UIScaleSlider);
+	UIScaleSlider->SetNavigationRuleExplicit(EUINavigation::Up, VSyncRow);
+	UIScaleSlider->SetNavigationRuleExplicit(EUINavigation::Down, ResetUIScaleButton);
+	ResetUIScaleButton->SetNavigationRuleExplicit(EUINavigation::Up, UIScaleSlider);
+	ApplyButton->SetNavigationRuleExplicit(EUINavigation::Up, ResetUIScaleButton);
 }
 
 void UVestigeSettingsWidget::RefreshRows()
@@ -277,8 +318,49 @@ void UVestigeSettingsWidget::RefreshRows()
 	{
 		RefreshRow(static_cast<EVestigeSettingRowId>(Index));
 	}
+	RefreshUIScale();
 	RefreshApplyButton();
 	RefreshHint();
+}
+
+void UVestigeSettingsWidget::RefreshUIScale()
+{
+	const UVestigeSettingsLocal* Current = ActiveSettings.Get();
+	if (!Current || !UIScaleSlider || !UIScaleText)
+	{
+		return;
+	}
+	const int32 Percent = Current->GetUIScalePercent();
+	TGuardValue<bool> Guard(bRefreshingUIScale, true);
+	UIScaleSlider->SetValue(float(Percent - VestigeUIScale::MinPercent) / (VestigeUIScale::MaxPercent - VestigeUIScale::MinPercent));
+	UIScaleText->SetText(FText::FormatNamed(LOCTEXT("UIScale", "UI scale: {Scale}"), TEXT("Scale"), FText::AsPercent(Percent / 100.f)));
+}
+
+void UVestigeSettingsWidget::HandleUIScaleChanged(float Value)
+{
+	if (bRefreshingUIScale || bConfirming)
+	{
+		return;
+	}
+	if (UVestigeSettingsLocal* Current = ActiveSettings.Get())
+	{
+		const float Percent =
+			VestigeUIScale::MinPercent + FMath::Clamp(Value, 0.f, 1.f) * (VestigeUIScale::MaxPercent - VestigeUIScale::MinPercent);
+		Current->SetUIScalePercent(FMath::RoundToInt(Percent));
+		RefreshUIScale();
+	}
+}
+
+void UVestigeSettingsWidget::ResetUIScale()
+{
+	if (!bConfirming)
+	{
+		if (UVestigeSettingsLocal* Current = ActiveSettings.Get())
+		{
+			Current->ResetUIScale();
+			RefreshUIScale();
+		}
+	}
 }
 
 void UVestigeSettingsWidget::RefreshRow(EVestigeSettingRowId Id)
@@ -451,8 +533,20 @@ bool UVestigeSettingsWidget::HasPendingDisplay() const
 void UVestigeSettingsWidget::RefreshApplyButton()
 {
 	// SetIsEnabled(false), so navigation skips the button while there is nothing to apply. The confirm takes its place while it is up.
-	ApplyButton->SetIsEnabled(!bConfirming && HasPendingDisplay());
+	const bool bCanApply = !bConfirming && HasPendingDisplay();
+	ApplyButton->SetIsEnabled(bCanApply);
 	ApplyButton->SetVisibility(bConfirming ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	if (ResetUIScaleButton)
+	{
+		if (bCanApply)
+		{
+			ResetUIScaleButton->SetNavigationRuleExplicit(EUINavigation::Down, ApplyButton);
+		}
+		else
+		{
+			ResetUIScaleButton->SetNavigationRuleBase(EUINavigation::Down, EUINavigationRule::Escape);
+		}
+	}
 }
 
 void UVestigeSettingsWidget::PressApply()
@@ -504,6 +598,11 @@ void UVestigeSettingsWidget::StartConfirm()
 	ConfirmPanel->SetVisibility(ESlateVisibility::Visible);
 	RequestRefreshFocus();
 	RowList->SetIsEnabled(false);
+	if (UIScaleSlider && ResetUIScaleButton)
+	{
+		UIScaleSlider->SetIsEnabled(false);
+		ResetUIScaleButton->SetIsEnabled(false);
+	}
 	RefreshApplyButton();
 
 	// Real time: a world timer stops while the game is paused, and would leave the confirm up for good.
@@ -526,6 +625,11 @@ void UVestigeSettingsWidget::EndConfirm()
 
 	// In this order: the rows show the applied values again, the focus moves to the Window mode row, then the panel goes.
 	RowList->SetIsEnabled(true);
+	if (UIScaleSlider && ResetUIScaleButton)
+	{
+		UIScaleSlider->SetIsEnabled(true);
+		ResetUIScaleButton->SetIsEnabled(true);
+	}
 	ReadPendingDisplay();
 	RefreshRows();
 	bFocusWindowMode = true;

@@ -26,6 +26,12 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### UI scale, 2026-12-15
+
+For the milestone 2 play-test. Commit "Add a persistent UI scale setting".
+
+- [ ] **Reading comfort** (why a person: comfortable size on a real display depends on viewing distance and hardware): on the target handheld and PC, choose a comfortable UI scale while farming and navigating menus. Check that the larger HUD still leaves the field easy to see and the slider feels controllable.
+
 <a id="hud-layout-2026-12-14"></a>
 
 ### HUD visual pass, 2026-12-15

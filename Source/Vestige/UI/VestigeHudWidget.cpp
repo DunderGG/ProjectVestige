@@ -13,6 +13,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Core/VestigeLog.h"
+#include "Core/VestigeSettingsLocal.h"
 #include "Content/VestigeZoneData.h"
 #include "Engine/AssetManager.h"
 #include "Engine/EngineBaseTypes.h"
@@ -33,6 +34,13 @@ namespace VestigeHudLayout
 {
 	/** The corner margin as a fraction of viewport width at both reference resolutions. */
 	constexpr float CardMarginFraction = 0.01875f;
+	constexpr float CardGap = 6.f;
+	constexpr float HotbarWidth = 780.f;
+	constexpr float HotbarHeight = 150.f;
+	constexpr float StackedGap = 12.f;
+	constexpr float HintsGap = 10.f;
+	constexpr float PreferredCardWidth = 432.f;
+	constexpr float PreferredCardHeight = 270.f;
 }
 
 UVestigeHudWidget::UVestigeHudWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
@@ -56,6 +64,17 @@ void UVestigeHudWidget::NativeConstruct()
 	Super::NativeConstruct();
 	bStatusConstructed = true;
 	LoadVignette();
+	if (UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get())
+	{
+#if WITH_EDITOR
+		if (const UWorld* World = GetWorld(); World && World->WorldType == EWorldType::PIE)
+		{
+			Settings->ApplyUIScale();
+		}
+#endif
+		ScaleSettings = Settings;
+		Settings->OnUIScaleChanged().AddUObject(this, &UVestigeHudWidget::OnUIScaleChanged);
+	}
 	if (!WidgetTree)
 	{
 		return;
@@ -70,19 +89,20 @@ void UVestigeHudWidget::NativeConstruct()
 	}
 	HotbarTray = WidgetTree->FindWidget(TEXT("HotbarTraySize"));
 	ActionHintsPanel = WidgetTree->FindWidget(TEXT("ActionHintsPanel"));
+	if (const UWidget* Tray = HotbarTray.Get())
+	{
+		HotbarTraySlot = Cast<UCanvasPanelSlot>(Tray->Slot);
+	}
+	if (const UWidget* Hints = WidgetTree->FindWidget(TEXT("ActionHints")))
+	{
+		ActionHintsSlot = Cast<UCanvasPanelSlot>(Hints->Slot);
+	}
 	if (!StatusCardSlot.IsValid() && !TargetCardSlot.IsValid())
 	{
 		return;
 	}
 	ViewportResizedHandle = FViewport::ViewportResizedEvent.AddUObject(this, &UVestigeHudWidget::OnViewportResized);
-	const UWorld* World = GetWorld();
-	UGameViewportClient* ViewportClient = World ? World->GetGameViewport() : nullptr;
-	if (ViewportClient)
-	{
-		FVector2D ViewportSize;
-		ViewportClient->GetViewportSize(ViewportSize);
-		UpdateCardMargins(ViewportSize.X, UWidgetLayoutLibrary::GetViewportScale(ViewportClient));
-	}
+	RefreshCardLayout();
 }
 
 void UVestigeHudWidget::NativeDestruct()
@@ -99,12 +119,19 @@ void UVestigeHudWidget::NativeDestruct()
 	}
 	bWasOutOfStamina = false;
 	ReleaseVignette();
+	if (UVestigeSettingsLocal* Settings = ScaleSettings.Get())
+	{
+		Settings->OnUIScaleChanged().RemoveAll(this);
+	}
+	ScaleSettings.Reset();
 	FViewport::ViewportResizedEvent.Remove(ViewportResizedHandle);
 	ViewportResizedHandle.Reset();
 	StatusCardSlot.Reset();
 	TargetCardSlot.Reset();
 	HotbarTray.Reset();
 	ActionHintsPanel.Reset();
+	ActionHintsSlot.Reset();
+	HotbarTraySlot.Reset();
 	Super::NativeDestruct();
 }
 
@@ -116,27 +143,82 @@ void UVestigeHudWidget::OnViewportResized(FViewport* Viewport, uint32)
 	{
 		return;
 	}
-	const FIntPoint ViewportSize = Viewport->GetSizeXY();
-	UpdateCardMargins(ViewportSize.X, UWidgetLayoutLibrary::GetViewportScale(ViewportClient));
+	RefreshCardLayout();
 }
 
-void UVestigeHudWidget::UpdateCardMargins(float ViewportWidth, float ViewportScale)
+void UVestigeHudWidget::OnUIScaleChanged(int32)
 {
-	if (ViewportWidth <= 0.f || ViewportScale <= 0.f)
+	RefreshCardLayout();
+}
+
+void UVestigeHudWidget::RefreshCardLayout()
+{
+	const UWorld* World = GetWorld();
+	UGameViewportClient* ViewportClient = World ? World->GetGameViewport() : nullptr;
+	if (!ViewportClient)
 	{
 		return;
 	}
-	const float Margin = ViewportWidth * VestigeHudLayout::CardMarginFraction / ViewportScale;
-	for (UCanvasPanelSlot* CardSlot : {StatusCardSlot.Get(), TargetCardSlot.Get()})
+	FVector2D ViewportSize;
+	ViewportClient->GetViewportSize(ViewportSize);
+	const float ViewportScale = UWidgetLayoutLibrary::GetViewportScale(ViewportClient);
+	if (ViewportScale > 0.f)
 	{
-		if (CardSlot)
+		UpdateCardLayout(ViewportSize / ViewportScale);
+	}
+}
+
+FVestigeHudCardLayout UVestigeHudWidget::CalculateCardLayout(FVector2D ViewportSizeInLayoutUnits)
+{
+	using namespace VestigeHudLayout;
+	FVestigeHudCardLayout Layout;
+	const float Width = ViewportSizeInLayoutUnits.X;
+	const float Height = ViewportSizeInLayoutUnits.Y;
+	if (Width <= 0.f || Height <= 0.f)
+	{
+		return Layout;
+	}
+	Layout.Margin = Width * CardMarginFraction;
+	const float AvailableWidth = FMath::Max(0.f, (Width - 2.f * Layout.Margin - CardGap) * 0.5f);
+	Layout.CardSize.X = FMath::Min(FMath::Max(Width * 0.25f, PreferredCardWidth), AvailableWidth);
+	Layout.bAboveHotbar = 2.f * (Layout.CardSize.X + Layout.Margin + CardGap) + HotbarWidth > Width;
+	Layout.CardBottom = Layout.Margin + (Layout.bAboveHotbar ? HotbarHeight + StackedGap : 0.f);
+	const float AvailableHeight = FMath::Max(0.f, Height - Layout.CardBottom - Layout.Margin);
+	Layout.CardSize.Y = FMath::Min(FMath::Max(Height * 0.25f, PreferredCardHeight), AvailableHeight);
+	return Layout;
+}
+
+void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits)
+{
+	const FVestigeHudCardLayout Layout = CalculateCardLayout(ViewportSizeInLayoutUnits);
+	if (Layout.CardSize.IsZero())
+	{
+		return;
+	}
+	for (const bool bRight : {false, true})
+	{
+		if (UCanvasPanelSlot* CardSlot = bRight ? TargetCardSlot.Get() : StatusCardSlot.Get())
 		{
-			FMargin Offsets = CardSlot->GetOffsets();
-			// Shift both edges together so the card retains its quarter-viewport height.
-			Offsets.Top = -Margin;
-			Offsets.Bottom = Margin;
-			CardSlot->SetOffsets(Offsets);
+			const float Side = bRight ? 1.f : 0.f;
+			CardSlot->SetAnchors(FAnchors(Side, 1.f, Side, 1.f));
+			CardSlot->SetAlignment(FVector2D(Side, 1.f));
+			CardSlot->SetAutoSize(false);
+			CardSlot->SetOffsets(
+				FMargin(bRight ? -Layout.Margin : Layout.Margin, -Layout.CardBottom, Layout.CardSize.X, Layout.CardSize.Y));
 		}
+	}
+	if (UCanvasPanelSlot* HintsSlot = ActionHintsSlot.Get())
+	{
+		HintsSlot->SetAnchors(FAnchors(1.f, 1.f, 1.f, 1.f));
+		HintsSlot->SetAlignment(FVector2D(1.f, 1.f));
+		HintsSlot->SetAutoSize(true);
+		HintsSlot->SetOffsets(FMargin(-Layout.Margin, -Layout.CardBottom - Layout.CardSize.Y - VestigeHudLayout::HintsGap, 0.f, 0.f));
+	}
+	if (UCanvasPanelSlot* TraySlot = HotbarTraySlot.Get())
+	{
+		FMargin Offsets = TraySlot->GetOffsets();
+		Offsets.Top = -Layout.Margin;
+		TraySlot->SetOffsets(Offsets);
 	}
 }
 

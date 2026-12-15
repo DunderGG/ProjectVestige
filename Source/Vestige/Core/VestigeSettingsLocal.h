@@ -59,6 +59,15 @@ struct FVestigeDisplayMode
 
 /** Broadcast when a volume changes: the category and its new percent. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnVestigeVolumeChanged, EVestigeVolumeCategory /* Category */, int32 /* Percent */);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnVestigeUIScaleChanged, int32 /* Percent */);
+
+namespace VestigeUIScale
+{
+	constexpr int32 MinPercent = 80;
+	constexpr int32 MaxPercent = 150;
+	constexpr int32 DefaultPercent = 100;
+	constexpr int32 StepPercent = 10;
+}
 
 /**
  * The player's settings for this machine, the engine's user settings object (DefaultEngine.ini, GameUserSettingsClassName): the four
@@ -84,6 +93,15 @@ public:
 	void SetVolumePercent(EVestigeVolumeCategory Category, int32 Percent);
 
 	FOnVestigeVolumeChanged& OnVolumeChanged() { return VolumeChanged; }
+
+	/** The scale multiplier as a percentage of the resolution's DPI scale. */
+	int32 GetUIScalePercent() const;
+	static int32 ClampUIScalePercent(int32 Percent);
+	void SetUIScalePercent(int32 Percent);
+	void ResetUIScale();
+	void ApplyUIScale();
+	FOnVestigeUIScaleChanged& OnUIScaleChanged() { return UIScaleChanged; }
+	virtual void ApplyNonResolutionSettings() override;
 
 	/** The graphics preset 0 (Low) to 3 (Epic), or INDEX_NONE (custom) while the groups differ. Ignores the render resolution. */
 	int32 GetQualityPreset() const { return GetPresetOf(ScalabilityQuality); }
@@ -136,6 +154,9 @@ protected:
 	/** Applies the quality and V-sync. Virtual for the same reason. */
 	virtual void ApplyGraphicsNow();
 
+	/** Applies the multiplier to the engine UI settings. Overridden by tests to avoid changing the process. */
+	virtual void ApplyUIScaleNow();
+
 private:
 	/** The volume percents. The names are the keys of GameUserSettings.ini, so they are never renamed. */
 	UPROPERTY(Config)
@@ -150,10 +171,15 @@ private:
 	UPROPERTY(Config)
 	int32 VoiceVolume = VestigeVolume::MaxPercent;
 
+	/** The persistent display preference, in percent. */
+	UPROPERTY(Config)
+	int32 UIScalePercent = VestigeUIScale::DefaultPercent;
+
 	const int32& VolumeOf(EVestigeVolumeCategory Category) const;
 	int32& VolumeOf(EVestigeVolumeCategory Category);
 
 	FOnVestigeVolumeChanged VolumeChanged;
+	FOnVestigeUIScaleChanged UIScaleChanged;
 
 	/** The display to go back to, set by the first ApplyDisplay before a keep. Transient: never saved. */
 	TOptional<FVestigeDisplayMode> KeptDisplay;

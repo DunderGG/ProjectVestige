@@ -3,12 +3,16 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AnalogSlider.h"
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "CommonActivatableWidget.h"
+#include "Components/ScrollBox.h"
+#include "Components/SizeBox.h"
 #include "Core/VestigeSettingsLocal.h"
 #include "CQTest.h"
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/UserInterfaceSettings.h"
 #include "EnhancedInputSubsystems.h"
 #include "Farming/FarmingComponent.h"
 #include "Framework/Application/SlateApplication.h"
@@ -28,6 +32,34 @@
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeSettingsInputTests
 {
+	/** Restore the process-wide DPI multiplier after the scaled input test. */
+	class FScopedLargeScale
+	{
+	public:
+		FScopedLargeScale() : Original(GetDefault<UUserInterfaceSettings>()->ApplicationScale)
+		{
+			GetMutableDefault<UUserInterfaceSettings>()->ApplicationScale = 1.5f;
+		}
+		void ForceScroll(USizeBox* InFrame)
+		{
+			Frame = InFrame;
+			OriginalHeight = InFrame->GetHeightOverride();
+			InFrame->SetHeightOverride(180.f);
+		}
+		~FScopedLargeScale()
+		{
+			GetMutableDefault<UUserInterfaceSettings>()->ApplicationScale = Original;
+			if (USizeBox* Current = Frame.Get())
+			{
+				Current->SetHeightOverride(OriginalHeight);
+			}
+		}
+
+	private:
+		float Original;
+		float OriginalHeight = 0.f;
+		TWeakObjectPtr<USizeBox> Frame;
+	};
 	/** How long the game gets to show the HUD, map the menu key and open the screen. */
 	const FTimespan SetupTimeout = FTimespan::FromSeconds(15.0);
 
@@ -206,11 +238,44 @@ namespace VestigeSettingsInputTests
 		SendKeyUp(Key);
 	}
 
+	/** Focuses a widget using the local player's Slate user. */
+	bool FocusWidget(const UWidget* Widget)
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		const TSharedPtr<SWidget> Cached = Widget ? Widget->GetCachedWidget() : nullptr;
+		return LocalPlayer && Cached && FSlateApplication::IsInitialized()
+			&& FSlateApplication::Get().SetUserFocus(LocalPlayer->GetControllerId(), Cached);
+	}
+
+	/** Sends a real Slate mouse click at a fraction of a widget's width. */
+	void ClickWidget(const UWidget* Widget, float Fraction)
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		if (!Widget || !LocalPlayer || !FSlateApplication::IsInitialized())
+		{
+			return;
+		}
+		const FGeometry& Geometry = Widget->GetCachedGeometry();
+		const FVector2D Size = Geometry.GetLocalSize();
+		const FVector2D Position = Geometry.LocalToAbsolute(FVector2D(Size.X * Fraction, Size.Y * 0.5));
+		const uint32 UserIndex = LocalPlayer->GetControllerId();
+		const FPointerEvent Move(UserIndex, 0, Position, Position, TSet<FKey>(), EKeys::Invalid, 0.f, FModifierKeysState());
+		FSlateApplication::Get().ProcessMouseMoveEvent(Move, true);
+		const FPointerEvent Down(
+			UserIndex, 0, Position, Position, TSet<FKey>{EKeys::LeftMouseButton}, EKeys::LeftMouseButton, 0.f, FModifierKeysState());
+		const FPointerEvent Up(UserIndex, 0, Position, Position, TSet<FKey>(), EKeys::LeftMouseButton, 0.f, FModifierKeysState());
+		FSlateApplication::Get().ProcessMouseButtonDownEvent(TSharedPtr<FGenericWindow>(), Down);
+		FSlateApplication::Get().ProcessMouseButtonUpEvent(Up);
+	}
+
 	/** Keys sent to the settings in the running game. Runs only in an off-screen game (Tools/Verify-Vestige.ps1 -Game). */
 	TEST_CLASS_WITH_FLAGS(SettingsInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
 		int32 FramesWaited = 0;
 		UVestigeTestSettingsLocal* TestSettings = nullptr;
+		TSharedPtr<FScopedLargeScale> LargeScale;
 
 		/** Opens the screen, swaps in test settings, steps the window mode to Windowed with the D-pad and waits for Apply to be enabled. */
 		void OpenWithAPendingDisplay()
@@ -453,15 +518,9 @@ namespace VestigeSettingsInputTests
 					KeyTimeout);
 		}
 
-		TEST_METHOD(EscapeOpensAndClosesTheSettings)
-		{
-			ExpectKeyToOpenAndCloseTheSettings(EKeys::Escape);
-		}
+		TEST_METHOD(EscapeOpensAndClosesTheSettings) { ExpectKeyToOpenAndCloseTheSettings(EKeys::Escape); }
 
-		TEST_METHOD(GamepadMenuOpensAndClosesTheSettings)
-		{
-			ExpectKeyToOpenAndCloseTheSettings(EKeys::Gamepad_Special_Right);
-		}
+		TEST_METHOD(GamepadMenuOpensAndClosesTheSettings) { ExpectKeyToOpenAndCloseTheSettings(EKeys::Gamepad_Special_Right); }
 
 		TEST_METHOD(GamepadBClosesTheSettings)
 		{
@@ -639,6 +698,237 @@ namespace VestigeSettingsInputTests
 				});
 		}
 
+		TEST_METHOD(UIScaleRespondsToKeyboardAndScrollsToReset)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					TestSettings = MakeTestSettings();
+					FindSettings()->UseSettingsForTests(TestSettings);
+					TestSettings->SetUIScalePercent(100);
+					LargeScale = MakeShared<FScopedLargeScale>();
+					// Force overflow to exercise Slate's focus scrolling even on a large game window.
+					USizeBox* Frame = Cast<USizeBox>(FindSettings()->GetWidgetFromName(TEXT("SettingsScrollFrame")));
+					ASSERT_THAT(IsNotNull(Frame));
+					LargeScale->ForceScroll(Frame);
+					SendKey(EKeys::LeftShift);
+				});
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						FocusRow(EVestigeSettingRowId::VSync);
+					})
+				.Until(
+					TEXT("V-sync has focus"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::VSync;
+					},
+					KeyTimeout);
+			// Let the scroll box arrange the newly focused row before asking Slate to navigate from it.
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Down);
+					})
+				.Until(
+					TEXT("keyboard navigation reaches the scale slider"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetUIScaleSliderForTests());
+					},
+					KeyTimeout);
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Right);
+					})
+				.Until(
+					TEXT("the keyboard steps the scale"),
+					[this]()
+					{
+						return TestSettings && TestSettings->GetUIScalePercent() == 110;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Down);
+					})
+				.Until(
+					TEXT("keyboard navigation reaches reset"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetResetUIScaleButtonForTests());
+					},
+					KeyTimeout);
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						const UScrollBox* Scroll = Cast<UScrollBox>(FindSettings()->GetWidgetFromName(TEXT("SettingsScroll")));
+						ASSERT_THAT(IsNotNull(Scroll));
+						ASSERT_THAT(IsTrue(Scroll->GetScrollWhenFocusChanges() != EScrollWhenFocusChanges::NoScroll));
+						ASSERT_THAT(IsTrue(Scroll->GetScrollOffset() > 0.f));
+						SendKey(EKeys::Enter);
+					})
+				.Until(
+					TEXT("keyboard reset restores 100 percent"),
+					[this]()
+					{
+						return TestSettings && TestSettings->GetUIScalePercent() == 100;
+					},
+					KeyTimeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(IsFocused(FindSettings()->GetResetUIScaleButtonForTests())));
+						LargeScale.Reset();
+						FindSettings()->DeactivateWidget();
+					});
+		}
+
+		TEST_METHOD(UIScaleAndResetRespondToMouse)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					TestSettings = MakeTestSettings();
+					FindSettings()->UseSettingsForTests(TestSettings);
+					TestSettings->SetUIScalePercent(100);
+					LargeScale = MakeShared<FScopedLargeScale>();
+					SendKey(EKeys::LeftShift);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					FocusWidget(FindSettings()->GetUIScaleSliderForTests());
+				});
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						ClickWidget(FindSettings()->GetUIScaleSliderForTests(), 0.75f);
+					})
+				.Until(
+					TEXT("a mouse click changes the scale"),
+					[this]()
+					{
+						return TestSettings && TestSettings->GetUIScalePercent() >= 130;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						FocusWidget(FindSettings()->GetResetUIScaleButtonForTests());
+					});
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						ClickWidget(FindSettings()->GetResetUIScaleButtonForTests(), 0.5f);
+					})
+				.Until(
+					TEXT("the mouse reset restores 100 percent"),
+					[this]()
+					{
+						return TestSettings && TestSettings->GetUIScalePercent() == 100;
+					},
+					KeyTimeout)
+				.Then(
+					[this]()
+					{
+						LargeScale.Reset();
+						FindSettings()->DeactivateWidget();
+					});
+		}
+
+		TEST_METHOD(UIScaleRespondsToThePadAndResetKeepsFocus)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						TestSettings = MakeTestSettings();
+						FindSettings()->UseSettingsForTests(TestSettings);
+						TestSettings->SetUIScalePercent(100);
+						UAnalogSlider* Slider = FindSettings()->GetUIScaleSliderForTests();
+						const APlayerController* Controller = FindController();
+						const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+						ASSERT_THAT(IsTrue(Slider && LocalPlayer && FSlateApplication::IsInitialized()));
+						FSlateApplication::Get().SetUserFocus(LocalPlayer->GetControllerId(), Slider->GetCachedWidget());
+					})
+				.Until(
+					TEXT("the UI scale slider has focus"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetUIScaleSliderForTests());
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Right);
+					})
+				.Until(
+					TEXT("the slider increases UI scale by one step"),
+					[this]()
+					{
+						return TestSettings && TestSettings->GetUIScalePercent() == 110;
+					},
+					KeyTimeout)
+				.Then(
+					[this]()
+					{
+						const APlayerController* Controller = FindController();
+						const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+						UVestigeSettingButton* Reset = FindSettings()->GetResetUIScaleButtonForTests();
+						ASSERT_THAT(IsTrue(LocalPlayer && Reset));
+						FSlateApplication::Get().SetUserFocus(LocalPlayer->GetControllerId(), Reset->GetCachedWidget());
+					})
+				.Until(
+					TEXT("reset has focus"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetResetUIScaleButtonForTests());
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_FaceButton_Bottom);
+					})
+				.Until(
+					TEXT("reset restores 100 percent"),
+					[this]()
+					{
+						return TestSettings && TestSettings->GetUIScalePercent() == 100;
+					},
+					KeyTimeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(IsFocused(FindSettings()->GetResetUIScaleButtonForTests())));
+						FindSettings()->DeactivateWidget();
+					});
+		}
+
 		TEST_METHOD(TheSettingsHoldTheClock)
 		{
 			StartFromAClosedGame();
@@ -738,15 +1028,9 @@ namespace VestigeSettingsInputTests
 					KeyTimeout);
 		}
 
-		TEST_METHOD(FAppliesAPendingDisplay)
-		{
-			ExpectKeyToApply(EKeys::F);
-		}
+		TEST_METHOD(FAppliesAPendingDisplay) { ExpectKeyToApply(EKeys::F); }
 
-		TEST_METHOD(GamepadXAppliesAPendingDisplay)
-		{
-			ExpectKeyToApply(EKeys::Gamepad_FaceButton_Left);
-		}
+		TEST_METHOD(GamepadXAppliesAPendingDisplay) { ExpectKeyToApply(EKeys::Gamepad_FaceButton_Left); }
 
 		TEST_METHOD(EnterOnKeepKeeps)
 		{
@@ -782,20 +1066,14 @@ namespace VestigeSettingsInputTests
 				});
 		}
 
-		TEST_METHOD(GamepadBRevertsDuringTheConfirm)
-		{
-			ExpectKeyToRevert(EKeys::Gamepad_FaceButton_Right);
-		}
+		TEST_METHOD(GamepadBRevertsDuringTheConfirm) { ExpectKeyToRevert(EKeys::Gamepad_FaceButton_Right); }
 
-		TEST_METHOD(EscapeRevertsDuringTheConfirmAndTheScreenStaysOpen)
-		{
-			ExpectKeyToRevert(EKeys::Escape);
-		}
+		TEST_METHOD(EscapeRevertsDuringTheConfirmAndTheScreenStaysOpen) { ExpectKeyToRevert(EKeys::Escape); }
 
 		TEST_METHOD(TheDpadDownReachesApplyWhileAChangeIsPending)
 		{
 			OpenWithAPendingDisplay();
-			// Windowed enables the resolution row, so the way down is Resolution, V-sync, Apply.
+			// Windowed enables Resolution. The scale controls sit between V-sync and Apply.
 			TestCommandBuilder
 				.Then(
 					[]()
@@ -819,6 +1097,30 @@ namespace VestigeSettingsInputTests
 					[]()
 					{
 						return FindFocusedRow() == EVestigeSettingRowId::VSync;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Down);
+					})
+				.Until(
+					TEXT("the focus reached UI scale"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetUIScaleSliderForTests());
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Down);
+					})
+				.Until(
+					TEXT("the focus reached reset"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetResetUIScaleButtonForTests());
 					},
 					KeyTimeout)
 				.Then(

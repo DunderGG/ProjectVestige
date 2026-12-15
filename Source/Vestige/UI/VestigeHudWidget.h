@@ -22,7 +22,17 @@ class UVestigeHotbarWidget;
 class UVestigeCompassWidget;
 class UVestigeHudMessageWidget;
 class UVestigeZoneData;
+class UVestigeSettingsLocal;
 struct FVestigeHudMessage;
+
+/** Card positions and sizes in viewport layout units. */
+struct FVestigeHudCardLayout
+{
+	FVector2D CardSize = FVector2D::ZeroVector;
+	float Margin = 0.f;
+	float CardBottom = 0.f;
+	bool bAboveHotbar = false;
+};
 
 /**
  * The farming HUD's layout: the base of WBP_Hud (Content/Vestige/UI), which holds the layout and style (Systems.md,
@@ -44,6 +54,8 @@ public:
 
 	/** "Spring, Day 3   18:40   |   Hoe". */
 	void SetStatusText(const FText& Text);
+
+	static FVestigeHudCardLayout CalculateCardLayout(FVector2D ViewportSizeInLayoutUnits);
 
 	/**
 	 * "Stamina 85 / 100", with the numbers it shows. The line takes StaminaWarningColor while the player is out of
@@ -71,6 +83,7 @@ public:
 #if WITH_DEV_AUTOMATION_TESTS
 	int32 GetStaminaPulseStartsForTests() const { return StaminaPulseStarts; }
 	FSoftObjectPath GetVignettePathForTests() const { return VignettePath; }
+	void UpdateCardLayoutForTests(FVector2D ViewportSizeInLayoutUnits) { UpdateCardLayout(ViewportSizeInLayoutUnits); }
 #endif
 
 	/** Give the compass its zone artwork and north alignment. */
@@ -137,14 +150,19 @@ private:
 	void ReleaseVignette();
 	void LoadVignette();
 	void OnVignetteLoaded(FSoftObjectPath LoadedPath);
-	/** Repositions the cards when the viewport changes size, keeping their margin proportional to its width. */
+	/** Repositions the cards when the viewport or UI scale changes. */
 	void OnViewportResized(FViewport* Viewport, uint32);
-	void UpdateCardMargins(float ViewportWidth, float ViewportScale);
+	void OnUIScaleChanged(int32 Percent);
+	void RefreshCardLayout();
+	void UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits);
 
 	TWeakObjectPtr<UCanvasPanelSlot> StatusCardSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> TargetCardSlot;
 	TWeakObjectPtr<UWidget> HotbarTray;
 	TWeakObjectPtr<UWidget> ActionHintsPanel;
+	TWeakObjectPtr<UCanvasPanelSlot> ActionHintsSlot;
+	TWeakObjectPtr<UCanvasPanelSlot> HotbarTraySlot;
+	TWeakObjectPtr<UVestigeSettingsLocal> ScaleSettings;
 	FDelegateHandle ViewportResizedHandle;
 
 	/** Shows or collapses the prompt box: shown while the prompt has a text and no talk runs. */
