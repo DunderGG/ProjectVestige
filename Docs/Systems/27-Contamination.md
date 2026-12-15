@@ -122,3 +122,5 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 - Inserting a mutated stage or tile state: mutation is a flag on a ripe tile, not a new `EFarmTileState`, so every planted check keeps working.
 - Seeding the new-game seed from `FMath::Rand`: whether the global generator is seeded at startup isn't something to rely on; a new GUID's hash always differs.
 - A crop asset that saved `ContaminationTolerance`: harmless on load, but resave it so the dead value leaves the package.
+
+**Next-night preview:** FFarmTileState exposes a read-only evaluation of the same growth decision used by AdvanceDay. It distinguishes a non-growing tile, zero cadence at this contamination, a dry night, a watered night short of the cadence, and a growth day. A partial result reports how many watered nights remain after this night. The HUD formats the result and never advances a copy of the tile or maintains its own cadence rules. Tests compare the preview with the actual transition for dry, partial, blocked and advancing crops.

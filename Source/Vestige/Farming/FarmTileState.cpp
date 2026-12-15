@@ -93,14 +93,38 @@ bool FFarmTileState::IsRipe() const
 	return State == EFarmTileState::Planted && Crop && Crop->IsRipeAt(GrowthDays);
 }
 
+FFarmNextNightGrowth FFarmTileState::EvaluateNextNightGrowth() const
+{
+	if (State != EFarmTileState::Planted || !Crop || IsRipe())
+	{
+		return {};
+	}
+	const int32 Cadence = Crop->GetWateredNightsPerGrowthDay(Contamination);
+	if (Cadence <= 0)
+	{
+		return {EFarmNextNightGrowth::Blocked, 0};
+	}
+	if (!IsWatered())
+	{
+		return {EFarmNextNightGrowth::Dry, 0};
+	}
+	const int32 Remaining = FMath::Max(0, Cadence - WateredNights - 1);
+	return Remaining > 0 ? FFarmNextNightGrowth{EFarmNextNightGrowth::Partial, Remaining}
+						 : FFarmNextNightGrowth{EFarmNextNightGrowth::Grows, 0};
+}
+
 bool FFarmTileState::AdvanceDay(int32 NightlyFall)
 {
 	bool bRipenedTonight = false;
 	if (State == EFarmTileState::Planted && IsWatered() && !IsRipe())
 	{
 		// A dry night counts nothing, so a slowed crop grows on every Nth watered night, not every Nth night.
-		const int32 NightsPerGrowthDay = Crop->GetWateredNightsPerGrowthDay(Contamination);
-		if (NightsPerGrowthDay > 0 && ++WateredNights >= NightsPerGrowthDay)
+		const EFarmNextNightGrowth Result = EvaluateNextNightGrowth().Result;
+		if (Result == EFarmNextNightGrowth::Partial)
+		{
+			++WateredNights;
+		}
+		else if (Result == EFarmNextNightGrowth::Grows)
 		{
 			++GrowthDays;
 			WateredNights = 0;

@@ -10,6 +10,21 @@
 class UFarmCropData;
 struct FFarmTileSaveData;
 
+enum class EFarmNextNightGrowth : uint8
+{
+	NotGrowing,
+	Blocked,
+	Dry,
+	Partial,
+	Grows
+};
+
+struct FFarmNextNightGrowth
+{
+	EFarmNextNightGrowth Result = EFarmNextNightGrowth::NotGrowing;
+	int32 RemainingNights = 0;
+};
+
 /** What is on a farm tile. Water is separate, because tilled and planted soil can both be wet. */
 UENUM(BlueprintType)
 enum class EFarmTileState : uint8
@@ -88,6 +103,9 @@ public:
 	 * tile loses NightlyFall steps. Returns true when the crop became ripe tonight.
 	 */
 	bool AdvanceDay(int32 NightlyFall);
+
+	/** Evaluate the next overnight transition without changing the tile. */
+	FFarmNextNightGrowth EvaluateNextNightGrowth() const;
 
 	/**
 	 * Sets the contamination to Level, clamped to 0..MaxLevel, whatever is on the tile. Returns false, changing nothing, when the
