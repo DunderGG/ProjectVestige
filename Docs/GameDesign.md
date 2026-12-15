@@ -431,6 +431,7 @@ The farm grows over the game: more field, and room for the buildings and machine
 ## 12. Presentation
 
 - **HUD frames:** the status and target cards share a size and use the same cream-enamel finish as the hotbar and compass frames. Dark, unshadowed card text stays readable against the enamel. Stacked action hints sit above the target card and fit their longest line (reversible decision, 2026-12-15). See [HUDDesign.md](HUDDesign.md).
+- **HUD compass:** a brass pointer marks the view bearing above the player's projected position. The horizon and direction labels show a 120-degree span in the fixed top frame (reversible decision, 2026-12-15).
 
 - **Camera:** third-person, as now. Other camera angles (for example a higher, angled view) may be added later, so camera code should not be hard-wired into gameplay.
 - **Art:** one coherent look, the same in the repository and in sold builds, all of it in the repository. Chunky, slightly exaggerated silhouettes that read from the game camera (crop stages, tile states, robots); materials are usually flat or lightly textured, while a documented, scope-specific art direction may call for photoreal surface detail, always subordinate to gameplay cues; colour tells the land's story, a washed-out wasteland and a farm that grows more saturated as it heals, with contamination and water state each given a colour cue nothing else uses. Lumen lighting carries the mood. The current low-poly assets are the first pass of this direction and are improved in place (same IDs, sizes and pivots), never replaced by a second set.

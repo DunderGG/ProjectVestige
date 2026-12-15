@@ -8,6 +8,8 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Audio/VestigeVoiceComponent.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Camera/PlayerCameraManager.h"
 #include "CommonInputSubsystem.h"
 #include "CommonInputTypeEnum.h"
 #include "Content/VestigeCalendar.h"
@@ -36,6 +38,7 @@
 #include "Time/VestigeClockSubsystem.h"
 #include "TimerManager.h"
 #include "UI/VestigeBagWidget.h"
+#include "UI/VestigeCompassWidget.h"
 #include "UI/VestigeDialogueWidget.h"
 #include "UI/VestigeFeedbackResponses.h"
 #include "UI/VestigeHudSettings.h"
@@ -83,10 +86,9 @@ namespace VestigeHudHints
 
 AVestigeHUD::AVestigeHUD()
 {
-	// The HUD ticks for the clock alone: the time changes every frame with no event (the clock broadcasts only whole
-	// hours, Roadmap.md), so Tick compares two numbers and rebuilds the status line only when the shown minute changes.
-	// The tick is turned off when there is no widget or no clock to show.
+	// The camera is updated by the world before PostUpdateWork. The compass needs the final view for this frame.
 	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
 
 	Voice = CreateDefaultSubobject<UVestigeVoiceComponent>(TEXT("Voice"));
 
@@ -186,7 +188,12 @@ void AVestigeHUD::BeginPlay()
 
 	// Each follow refreshes its texts at once, which now reach the widget.
 	Clock = UVestigeClockSubsystem::Get(World);
-	SetActorTickEnabled(Clock.IsValid());
+	HudWidget->SetCompassZone(ZoneData);
+	SetActorTickEnabled(Clock.IsValid() || ZoneData != nullptr);
+	if (ZoneData)
+	{
+		RefreshCompass();
+	}
 	PlayerOwner->OnPossessedPawnChanged.AddDynamic(this, &AVestigeHUD::FollowPawn);
 	FollowPawn(nullptr, PlayerOwner->GetPawn());
 	FollowConversation();
@@ -274,6 +281,11 @@ void AVestigeHUD::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	// Keep sampling a configured compass even while an input is missing, so it can recover.
+	if (ZoneData)
+	{
+		RefreshCompass();
+	}
 	const UVestigeClockSubsystem* CurrentClock = Clock.Get();
 	if (!CurrentClock)
 	{
@@ -283,6 +295,33 @@ void AVestigeHUD::Tick(float DeltaSeconds)
 	{
 		RefreshStatusText();
 	}
+}
+
+void AVestigeHUD::RefreshCompass()
+{
+	if (!HudWidget)
+	{
+		return;
+	}
+	const APawn* ViewedPawn = PlayerOwner ? PlayerOwner->GetPawn() : nullptr;
+	const APlayerCameraManager* Camera = PlayerOwner ? PlayerOwner->PlayerCameraManager : nullptr;
+	FVector2D ScreenPosition;
+	int32 ViewportWidth = 0;
+	int32 ViewportHeight = 0;
+	if (ZoneData && ViewedPawn && Camera)
+	{
+		PlayerOwner->GetViewportSize(ViewportWidth, ViewportHeight);
+	}
+	const float ViewportScale = UWidgetLayoutLibrary::GetViewportScale(this);
+	if (!ZoneData || !ViewedPawn || !Camera || ViewportWidth <= 0 || ViewportHeight <= 0 || ViewportScale <= 0.f
+		|| !PlayerOwner->ProjectWorldLocationToScreen(ViewedPawn->GetActorLocation(), ScreenPosition, true))
+	{
+		HudWidget->SetCompassAvailable(false);
+		return;
+	}
+	HudWidget->SetCompassView(
+		UVestigeCompassWidget::GetViewYaw(Camera->GetCameraRotation()), ScreenPosition.X / ViewportScale, ViewportWidth / ViewportScale);
+	HudWidget->SetCompassAvailable(true);
 }
 
 void AVestigeHUD::RefreshStatusText()

@@ -1,0 +1,135 @@
+// Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Blueprint/UserWidget.h"
+#include "Components/ActorTestSpawner.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/Image.h"
+#include "Components/TextBlock.h"
+#include "Content/VestigeContentCatalog.h"
+#include "Content/VestigeZoneData.h"
+#include "CQTest.h"
+#include "UI/VestigeCompassWidget.h"
+
+namespace VestigeCompassTests
+{
+	TEST_CLASS(Compass, "Vestige")
+	{
+		TEST_METHOD(BearingsWrapAcrossNorth)
+		{
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::RelativeBearing(0.f, 360.f), 0.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::RelativeBearing(1.f, 359.f), 2.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::RelativeBearing(359.f, 1.f), -2.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::RelativeBearing(180.f, 0.f), -180.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::RelativeBearing(720.f, -1.f), 1.f, UE_KINDA_SMALL_NUMBER));
+		}
+
+		TEST_METHOD(ViewYawIgnoresPitchAndRoll)
+		{
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::GetViewYaw(FRotator(0.f, 42.f, 0.f)), 42.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::GetViewYaw(FRotator(-60.f, 42.f, 35.f)), 42.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::GetViewYaw(FRotator(75.f, -17.f, -80.f)), -17.f, UE_KINDA_SMALL_NUMBER));
+		}
+		FActorTestSpawner Spawner;
+		UVestigeCompassWidget* CompassWidget = nullptr;
+		TSharedPtr<SWidget> SlateWidget;
+
+		void MakeCompass()
+		{
+			UClass* CompassClass = LoadClass<UVestigeCompassWidget>(nullptr, TEXT("/Game/Vestige/UI/WBP_Compass.WBP_Compass_C"));
+			ASSERT_THAT(IsNotNull(CompassClass));
+			CompassWidget = CreateWidget<UVestigeCompassWidget>(&Spawner.GetWorld(), CompassClass);
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			SlateWidget = CompassWidget->TakeWidget();
+		}
+
+		TEST_METHOD(MarkerAndLabelsFollowTheViewOnTheClippedBand)
+		{
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			const UCanvasPanel* Viewport = Cast<UCanvasPanel>(CompassWidget->GetWidgetFromName(TEXT("CompassViewport")));
+			const UImage* Marker = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("HeadingMarker")));
+			const UTextBlock* North = Cast<UTextBlock>(CompassWidget->GetWidgetFromName(TEXT("DirectionN")));
+			const UTextBlock* East = Cast<UTextBlock>(CompassWidget->GetWidgetFromName(TEXT("DirectionE")));
+			const UImage* Panorama = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("PanoramaA")));
+			ASSERT_THAT(IsNotNull(Viewport));
+			ASSERT_THAT(IsNotNull(Marker));
+			ASSERT_THAT(IsNotNull(North));
+			ASSERT_THAT(IsNotNull(East));
+			ASSERT_THAT(IsNotNull(Panorama));
+			ASSERT_THAT(IsNotNull(Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("PanoramaB")))));
+			ASSERT_THAT(IsTrue(Viewport->GetClipping() == EWidgetClipping::ClipToBounds));
+			UCanvasPanelSlot* MarkerSlot = Cast<UCanvasPanelSlot>(Marker->Slot);
+			UCanvasPanelSlot* NorthSlot = Cast<UCanvasPanelSlot>(North->Slot);
+			UCanvasPanelSlot* EastSlot = Cast<UCanvasPanelSlot>(East->Slot);
+			UCanvasPanelSlot* PanoramaSlot = Cast<UCanvasPanelSlot>(Panorama->Slot);
+			ASSERT_THAT(IsNotNull(MarkerSlot));
+			ASSERT_THAT(IsNotNull(NorthSlot));
+			ASSERT_THAT(IsNotNull(EastSlot));
+			ASSERT_THAT(IsNotNull(PanoramaSlot));
+
+			CompassWidget->SetView(-1.f, 960.f, 1920.f);
+			const FMargin Before = PanoramaSlot->GetOffsets();
+			CompassWidget->SetView(0.f, 960.f, 1920.f);
+			const FMargin After = PanoramaSlot->GetOffsets();
+			const float Travel = FMath::Fmod(Before.Left - After.Left + Before.Right, Before.Right);
+			ASSERT_THAT(IsNear(Travel, Before.Right / 360.f, 0.1f));
+			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 460.0, 0.1));
+			ASSERT_THAT(IsNear(NorthSlot->GetPosition().X, 460.0, 0.1));
+
+			CompassWidget->SetView(90.f, 1000.f, 1920.f);
+			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 500.0, 0.1));
+			ASSERT_THAT(IsNear(EastSlot->GetPosition().X, 500.0, 0.1));
+			ASSERT_THAT(IsTrue(NorthSlot->GetPosition().X < 0.f));
+		}
+
+		TEST_METHOD(CompassRecoversWhenViewBecomesAvailable)
+		{
+			Spawner.InitializeGameSubsystems();
+			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Catalog));
+			TArray<const UVestigeContentData*> Definitions;
+			Catalog->FindAll(UVestigeZoneData::AssetType, Definitions);
+			ASSERT_THAT(IsFalse(Definitions.IsEmpty()));
+			const UVestigeZoneData* Zone = Cast<UVestigeZoneData>(Definitions[0]);
+			ASSERT_THAT(IsNotNull(Zone));
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			CompassWidget->SetZone(Zone);
+			CompassWidget->SetView(Zone->GetNorthYaw(), 960.f, 1920.f);
+			CompassWidget->SetAvailable(true);
+			TestCommandBuilder
+				.Until(
+					TEXT("the compass loads its panorama"),
+					[this]() { return CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible; },
+					FTimespan::FromSeconds(15.0))
+				.Then(
+					[this]()
+					{
+						CompassWidget->SetAvailable(false);
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
+						CompassWidget->SetAvailable(true);
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible));
+						CompassWidget->SetView(0.f, 0.f, 0.f);
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
+						CompassWidget->SetView(0.f, 960.f, 1920.f);
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible));
+					});
+		}
+		TEST_METHOD(LabelsShareTheWorldBearingAxis)
+		{
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::DirectionYaw(30.f, 0), 30.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::DirectionYaw(30.f, 1), 75.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::DirectionYaw(30.f, 7), 345.f, UE_KINDA_SMALL_NUMBER));
+			const float East = UVestigeCompassWidget::DirectionYaw(30.f, 2);
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::RelativeBearing(East, 30.f), 90.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::RelativeBearing(East, 75.f), 45.f, UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsNear(UVestigeCompassWidget::RelativeBearing(East, 120.f), 0.f, UE_KINDA_SMALL_NUMBER));
+		}
+	};
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

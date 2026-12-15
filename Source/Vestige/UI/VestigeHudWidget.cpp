@@ -15,6 +15,7 @@
 #include "Engine/World.h"
 #include "Slate/SceneViewport.h"
 #include "UnrealClient.h"
+#include "UI/VestigeCompassWidget.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
@@ -125,6 +126,30 @@ TOptional<FUIInputConfig> UVestigeHudWidget::GetDesiredInputConfig() const
 void UVestigeHudWidget::SetStatusText(const FText& Text)
 {
 	StatusText->SetText(Text);
+}
+
+void UVestigeHudWidget::SetCompassZone(const UVestigeZoneData* Zone)
+{
+	if (Compass)
+	{
+		Compass->SetZone(Zone);
+	}
+}
+
+void UVestigeHudWidget::SetCompassView(float ViewYaw, float PlayerScreenX, float ViewportWidth)
+{
+	if (Compass)
+	{
+		Compass->SetView(ViewYaw, PlayerScreenX, ViewportWidth);
+	}
+}
+
+void UVestigeHudWidget::SetCompassAvailable(bool bAvailable)
+{
+	if (Compass)
+	{
+		Compass->SetAvailable(bAvailable);
+	}
 }
 
 void UVestigeHudWidget::SetStamina(const FText& Text, int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted)

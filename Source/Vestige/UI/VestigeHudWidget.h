@@ -14,7 +14,9 @@ class UVerticalBox;
 class UCanvasPanelSlot;
 class FViewport;
 class UVestigeHotbarWidget;
+class UVestigeCompassWidget;
 class UVestigeHudMessageWidget;
+class UVestigeZoneData;
 struct FVestigeHudMessage;
 
 /**
@@ -52,6 +54,15 @@ public:
 
 	/** "Lightly contaminated" for the faced tile, or empty. Does nothing while the widget has no TileText. */
 	void SetTileText(const FText& Text);
+
+	/** Give the compass its zone artwork and north alignment. */
+	void SetCompassZone(const UVestigeZoneData* Zone);
+
+	/** Update the compass from the active view and the projected player position. */
+	void SetCompassView(float ViewYaw, float PlayerScreenX, float ViewportWidth);
+
+	/** Hide the compass until its view and projection are available. */
+	void SetCompassAvailable(bool bAvailable);
 
 	/**
 	 * Hides the prompt box, the key hints and the hotbar row while a talk runs, and shows them again after: the box has its own
@@ -155,6 +166,9 @@ private:
 	 */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVestigeHotbarWidget> Hotbar;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UVestigeCompassWidget> Compass;
 
 	/** The backdrop around PromptText, collapsed while the prompt is empty. */
 	UPROPERTY(meta = (BindWidget))

@@ -175,6 +175,9 @@ private:
 	/** Rebuilds the date and clock line and remembers the day and minute it shows; the date only on a new day. */
 	void RefreshStatusText();
 
+	/** Sample the active camera and player projection after the camera update. */
+	void RefreshCompass();
+
 	/** Pushes the bag screen onto the menu layer, unless the one it pushed is still open. Bound to the farmer's OnBagRequested. */
 	void ShowBag();
 

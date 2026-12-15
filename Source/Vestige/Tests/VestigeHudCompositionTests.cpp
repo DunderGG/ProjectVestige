@@ -12,6 +12,7 @@
 #include "Components/TextBlock.h"
 #include "CQTest.h"
 #include "Engine/UserInterfaceSettings.h"
+#include "UI/VestigeCompassWidget.h"
 #include "UI/VestigeHudWidget.h"
 
 namespace VestigeHudCompositionTests
@@ -61,18 +62,25 @@ namespace VestigeHudCompositionTests
 			const UCanvasPanel* Root = Cast<UCanvasPanel>(Hud->GetWidgetFromName(TEXT("HudCompositionRoot")));
 			const UCanvasPanel* Status = Cast<UCanvasPanel>(Hud->GetWidgetFromName(TEXT("StatusCard")));
 			const UCanvasPanel* Target = Cast<UCanvasPanel>(Hud->GetWidgetFromName(TEXT("TargetCard")));
-			const UCanvasPanel* Compass = Cast<UCanvasPanel>(Hud->GetWidgetFromName(TEXT("CompassViewport")));
+			const UVestigeCompassWidget* Compass = Cast<UVestigeCompassWidget>(Hud->GetWidgetFromName(TEXT("Compass")));
+			ASSERT_THAT(IsNotNull(Compass));
+			const UCanvasPanel* CompassRoot = Cast<UCanvasPanel>(Compass->GetWidgetFromName(TEXT("CompassRoot")));
+			const UCanvasPanel* CompassViewport = Cast<UCanvasPanel>(Compass->GetWidgetFromName(TEXT("CompassViewport")));
+			const UImage* CompassFrame = Cast<UImage>(Compass->GetWidgetFromName(TEXT("CompassFrame")));
 			ASSERT_THAT(IsNotNull(Root));
 			ASSERT_THAT(IsNotNull(Status));
 			ASSERT_THAT(IsNotNull(Target));
-			ASSERT_THAT(IsNotNull(Compass));
+			ASSERT_THAT(IsNotNull(CompassRoot));
+			ASSERT_THAT(IsNotNull(CompassViewport));
+			ASSERT_THAT(IsNotNull(CompassFrame));
 			ASSERT_THAT(IsTrue(IsInside(Status, Root)));
 			ASSERT_THAT(IsTrue(IsInside(Target, Root)));
 			ASSERT_THAT(IsTrue(IsInside(Compass, Root)));
-			ASSERT_THAT(IsTrue(Compass->GetClipping() == EWidgetClipping::ClipToBounds));
+			ASSERT_THAT(IsTrue(IsInside(CompassViewport, CompassRoot)));
+			ASSERT_THAT(IsTrue(IsInside(CompassFrame, CompassRoot)));
+			ASSERT_THAT(IsTrue(CompassViewport->GetClipping() == EWidgetClipping::ClipToBounds));
 			ASSERT_THAT(IsTrue(IsInside(Cast<UImage>(Hud->GetWidgetFromName(TEXT("StatusFrame"))), Status)));
 			ASSERT_THAT(IsTrue(IsInside(Cast<UImage>(Hud->GetWidgetFromName(TEXT("TargetFrame"))), Target)));
-			ASSERT_THAT(IsTrue(IsInside(Cast<UImage>(Hud->GetWidgetFromName(TEXT("CompassFrame"))), Compass)));
 			ASSERT_THAT(IsTrue(IsInside(Cast<UImage>(Hud->GetWidgetFromName(TEXT("ZoneVignette"))), Status)));
 		}
 
