@@ -448,3 +448,5 @@ void UVestigeHudWidget::AddMessageBoxes(int32 Count)
 		MessageBoxes.Add(MessageBox);
 	}
 }
+
+#undef LOCTEXT_NAMESPACE
