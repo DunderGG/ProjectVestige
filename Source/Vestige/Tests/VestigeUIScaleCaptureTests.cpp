@@ -116,7 +116,7 @@ namespace VestigeUIScaleCaptureTests
 					{
 						OriginalPercent = UVestigeSettingsLocal::Get()->GetUIScalePercent();
 					});
-			for (const int32 Percent : {80, 100, 150})
+			for (const int32 Percent : {60, 100, 150})
 			{
 				Capture(Percent, false);
 				Capture(Percent, true);

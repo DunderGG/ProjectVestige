@@ -55,7 +55,8 @@ public:
 	/** "Spring, Day 3   18:40   |   Hoe". */
 	void SetStatusText(const FText& Text);
 
-	static FVestigeHudCardLayout CalculateCardLayout(FVector2D ViewportSizeInLayoutUnits);
+	static FVestigeHudCardLayout CalculateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent = 100);
+	static float CalculateCompassFrameWidth(float ViewportWidth, int32 UIScalePercent);
 
 	/**
 	 * "Stamina 85 / 100", with the numbers it shows. The line takes StaminaWarningColor while the player is out of
@@ -83,7 +84,11 @@ public:
 #if WITH_DEV_AUTOMATION_TESTS
 	int32 GetStaminaPulseStartsForTests() const { return StaminaPulseStarts; }
 	FSoftObjectPath GetVignettePathForTests() const { return VignettePath; }
-	void UpdateCardLayoutForTests(FVector2D ViewportSizeInLayoutUnits) { UpdateCardLayout(ViewportSizeInLayoutUnits); }
+	void UpdateCardLayoutForTests(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent = 100)
+	{
+		UpdateCardLayout(ViewportSizeInLayoutUnits, UIScalePercent);
+	}
+	float GetCompassFrameWidthForTests() const { return CompassFrameWidth; }
 #endif
 
 	/** Give the compass its zone artwork and north alignment. */
@@ -154,7 +159,8 @@ private:
 	void OnViewportResized(FViewport* Viewport, uint32);
 	void OnUIScaleChanged(int32 Percent);
 	void RefreshCardLayout();
-	void UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits);
+	void UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent);
+	void UpdateCompassFrame(float ViewportWidth, int32 UIScalePercent);
 
 	TWeakObjectPtr<UCanvasPanelSlot> StatusCardSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> TargetCardSlot;
@@ -162,7 +168,9 @@ private:
 	TWeakObjectPtr<UWidget> ActionHintsPanel;
 	TWeakObjectPtr<UCanvasPanelSlot> ActionHintsSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> HotbarTraySlot;
+	TWeakObjectPtr<UCanvasPanelSlot> CompassFrameSlot;
 	TWeakObjectPtr<UVestigeSettingsLocal> ScaleSettings;
+	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;
 
 	/** Shows or collapses the prompt box: shown while the prompt has a text and no talk runs. */

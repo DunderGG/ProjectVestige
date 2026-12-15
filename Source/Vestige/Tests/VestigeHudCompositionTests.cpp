@@ -101,6 +101,44 @@ namespace VestigeHudCompositionTests
 				Target, FVector2D(1280, 800), SmallScale, FVector2D(936, 600 - AuthoredMargin), FVector2D(1256, 800 - AuthoredMargin))));
 		}
 
+		TEST_METHOD(RuntimeFramesScaleBelowTheReferenceSize)
+		{
+			// Construct the HUD so its runtime canvas slots are available.
+			const TSharedPtr<SWidget> Slate = Hud->TakeWidget();
+			ASSERT_THAT(IsTrue(Slate.IsValid()));
+			const UWidget* Status = Hud->GetWidgetFromName(TEXT("StatusCard"));
+			const UWidget* Target = Hud->GetWidgetFromName(TEXT("TargetCard"));
+			const UWidget* Compass = Hud->GetWidgetFromName(TEXT("Compass"));
+			const UCanvasPanelSlot* StatusSlot = Status ? Cast<UCanvasPanelSlot>(Status->Slot) : nullptr;
+			const UCanvasPanelSlot* TargetSlot = Target ? Cast<UCanvasPanelSlot>(Target->Slot) : nullptr;
+			const UCanvasPanelSlot* CompassSlot = Compass ? Cast<UCanvasPanelSlot>(Compass->Slot) : nullptr;
+			ASSERT_THAT(IsTrue(StatusSlot && TargetSlot && CompassSlot));
+
+			Hud->UpdateCardLayoutForTests(FVector2D(1920, 1080), 100);
+			const FMargin NormalStatus = StatusSlot->GetOffsets();
+			const FMargin NormalTarget = TargetSlot->GetOffsets();
+			const FMargin NormalCompass = CompassSlot->GetOffsets();
+			ASSERT_THAT(IsNear(Hud->GetCompassFrameWidthForTests(), 960.f, 0.1f));
+
+			Hud->UpdateCardLayoutForTests(FVector2D(3200, 1800), 60);
+			const FMargin SmallStatus = StatusSlot->GetOffsets();
+			const FMargin SmallTarget = TargetSlot->GetOffsets();
+			const FMargin SmallCompass = CompassSlot->GetOffsets();
+			ASSERT_THAT(IsNear(SmallStatus.Right * 0.6f, NormalStatus.Right * 0.6f, 0.1f));
+			ASSERT_THAT(IsNear(SmallStatus.Bottom * 0.6f, NormalStatus.Bottom * 0.6f, 0.1f));
+			ASSERT_THAT(IsNear(SmallStatus.Left * 0.6f, NormalStatus.Left * 0.6f, 0.1f));
+			ASSERT_THAT(IsNear(SmallTarget.Right, SmallStatus.Right, 0.1f));
+			ASSERT_THAT(IsNear(SmallTarget.Bottom, SmallStatus.Bottom, 0.1f));
+			ASSERT_THAT(IsNear(SmallCompass.Right * 0.6f, NormalCompass.Right * 0.6f, 0.1f));
+			ASSERT_THAT(IsNear(Hud->GetCompassFrameWidthForTests(), SmallCompass.Right, 0.1f));
+			ASSERT_THAT(IsNear(CompassSlot->GetAnchors().Minimum.X, 0.5, 0.1));
+
+			Hud->UpdateCardLayoutForTests(FVector2D(1280, 720), 150);
+			ASSERT_THAT(IsNear(CompassSlot->GetOffsets().Right, 640.f, 0.1f));
+			ASSERT_THAT(IsNear(Hud->GetCompassFrameWidthForTests(), 640.f, 0.1f));
+			ASSERT_THAT(IsTrue(StatusSlot->GetOffsets().Top < -150.f));
+		}
+
 		/** The frame and its hints disappear with their contents when a screen is open. */
 		void CheckControlsVisibility(bool bHidden)
 		{

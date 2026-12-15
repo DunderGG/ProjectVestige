@@ -50,7 +50,11 @@ namespace VestigeUIScaleTests
 			FScopedApplicationScale Restore;
 			UVestigeSettingsLocal* Settings = NewObject<UVestigeSettingsLocal>();
 			Settings->SetUIScalePercent(0);
-			ASSERT_THAT(IsTrue(Settings->GetUIScalePercent() == 80));
+			ASSERT_THAT(IsTrue(Settings->GetUIScalePercent() == 60));
+			Settings->SetUIScalePercent(64);
+			ASSERT_THAT(IsTrue(Settings->GetUIScalePercent() == 60));
+			Settings->SetUIScalePercent(66);
+			ASSERT_THAT(IsTrue(Settings->GetUIScalePercent() == 70));
 			Settings->SetUIScalePercent(114);
 			ASSERT_THAT(IsTrue(Settings->GetUIScalePercent() == 110));
 			Settings->SetUIScalePercent(116);
@@ -106,8 +110,8 @@ namespace VestigeUIScaleTests
 			}
 			Settings->SetUIScalePercent(150);
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Ui->ApplicationScale, 1.5f)));
-			Settings->SetUIScalePercent(80);
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Ui->GetDPIScaleBasedOnSize(Sizes[0]), Baselines[0] * 0.8f)));
+			Settings->SetUIScalePercent(60);
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Ui->GetDPIScaleBasedOnSize(Sizes[0]), Baselines[0] * 0.6f)));
 		}
 
 		TEST_METHOD(ScaleSurvivesAConfigRoundTrip)
@@ -140,6 +144,47 @@ namespace VestigeUIScaleTests
 			ASSERT_THAT(IsTrue(Large.CardSize.X >= 432 && Large.CardSize.Y >= 270));
 			ASSERT_THAT(IsTrue(Large.bAboveHotbar));
 			ASSERT_THAT(IsTrue(Large.CardBottom >= Large.Margin + 162));
+		}
+
+		TEST_METHOD(FramesFollowTheScaleBelowOneHundredPercent)
+		{
+			// A 1920x1080 viewport has 1920x1080 layout units at 100%, 3200x1800 at 60%.
+			const FVestigeHudCardLayout Normal = UVestigeHudWidget::CalculateCardLayout(FVector2D(1920, 1080), 100);
+			const FVestigeHudCardLayout Small = UVestigeHudWidget::CalculateCardLayout(FVector2D(3200, 1800), 60);
+			ASSERT_THAT(IsTrue((Small.CardSize * 0.6).Equals(Normal.CardSize * 0.6, 0.1)));
+			ASSERT_THAT(IsNear(Small.Margin * 0.6f, Normal.Margin * 0.6f, 0.1f));
+			ASSERT_THAT(IsNear(Small.CardBottom * 0.6f, Normal.CardBottom * 0.6f, 0.1f));
+			ASSERT_THAT(IsFalse(Small.bAboveHotbar));
+
+			// At 150%, retain the existing layout calculated from the actual layout viewport.
+			const FVestigeHudCardLayout Large = UVestigeHudWidget::CalculateCardLayout(FVector2D(1280, 720), 150);
+			const FVestigeHudCardLayout Previous = UVestigeHudWidget::CalculateCardLayout(FVector2D(1280, 720));
+			ASSERT_THAT(IsTrue(Large.CardSize.Equals(Previous.CardSize, 0.1)));
+			ASSERT_THAT(IsNear(Large.Margin, Previous.Margin, 0.1f));
+			ASSERT_THAT(IsNear(Large.CardBottom, Previous.CardBottom, 0.1f));
+			ASSERT_THAT(IsTrue(Large.bAboveHotbar == Previous.bAboveHotbar));
+		}
+
+		TEST_METHOD(CardsStayInsideTheActualViewport)
+		{
+			for (const int32 Percent : {60, 100, 150})
+			{
+				const FVector2D Viewport(500, 400);
+				const FVestigeHudCardLayout Layout = UVestigeHudWidget::CalculateCardLayout(Viewport, Percent);
+				ASSERT_THAT(IsTrue(Layout.CardSize.X > 0 && Layout.CardSize.Y > 0));
+				ASSERT_THAT(IsTrue(2 * (Layout.Margin + Layout.CardSize.X) <= Viewport.X));
+				ASSERT_THAT(IsTrue(Layout.CardBottom + Layout.CardSize.Y + Layout.Margin <= Viewport.Y));
+			}
+		}
+
+		TEST_METHOD(CompassFrameWidthScalesBelowOneHundredPercent)
+		{
+			const float Normal = UVestigeHudWidget::CalculateCompassFrameWidth(1920.f, 100);
+			const float Small = UVestigeHudWidget::CalculateCompassFrameWidth(3200.f, 60);
+			const float Large = UVestigeHudWidget::CalculateCompassFrameWidth(1280.f, 150);
+			ASSERT_THAT(IsNear(Normal, 960.f, 0.1f));
+			ASSERT_THAT(IsNear(Small * 0.6f, Normal * 0.6f, 0.1f));
+			ASSERT_THAT(IsNear(Large, 640.f, 0.1f));
 		}
 	};
 }

@@ -3,6 +3,8 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include <limits>
+
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/CanvasPanel.h"
@@ -71,16 +73,16 @@ namespace VestigeCompassTests
 			ASSERT_THAT(IsNotNull(EastSlot));
 			ASSERT_THAT(IsNotNull(PanoramaSlot));
 
-			CompassWidget->SetView(-1.f, 960.f, 1920.f);
+			CompassWidget->SetView(-1.f, 960.f, 1920.f, 960.f);
 			const FMargin Before = PanoramaSlot->GetOffsets();
-			CompassWidget->SetView(0.f, 960.f, 1920.f);
+			CompassWidget->SetView(0.f, 960.f, 1920.f, 960.f);
 			const FMargin After = PanoramaSlot->GetOffsets();
 			const float Travel = FMath::Fmod(Before.Left - After.Left + Before.Right, Before.Right);
 			ASSERT_THAT(IsNear(Travel, Before.Right / 360.f, 0.1f));
 			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 460.0, 0.1));
 			ASSERT_THAT(IsNear(NorthSlot->GetPosition().X, 460.0, 0.1));
 
-			CompassWidget->SetView(90.f, 1000.f, 1920.f);
+			CompassWidget->SetView(90.f, 1000.f, 1920.f, 960.f);
 			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 500.0, 0.1));
 			ASSERT_THAT(IsNear(EastSlot->GetPosition().X, 500.0, 0.1));
 			ASSERT_THAT(IsTrue(NorthSlot->GetPosition().X < 0.f));
@@ -99,12 +101,15 @@ namespace VestigeCompassTests
 			MakeCompass();
 			ASSERT_THAT(IsNotNull(CompassWidget));
 			CompassWidget->SetZone(Zone);
-			CompassWidget->SetView(Zone->GetNorthYaw(), 960.f, 1920.f);
+			CompassWidget->SetView(Zone->GetNorthYaw(), 960.f, 1920.f, 960.f);
 			CompassWidget->SetAvailable(true);
 			TestCommandBuilder
 				.Until(
 					TEXT("the compass loads its panorama"),
-					[this]() { return CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible; },
+					[this]()
+					{
+						return CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible;
+					},
 					FTimespan::FromSeconds(15.0))
 				.Then(
 					[this]()
@@ -113,11 +118,50 @@ namespace VestigeCompassTests
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
 						CompassWidget->SetAvailable(true);
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible));
-						CompassWidget->SetView(0.f, 0.f, 0.f);
+						CompassWidget->SetView(0.f, 0.f, 0.f, 0.f);
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
-						CompassWidget->SetView(0.f, 960.f, 1920.f);
+						CompassWidget->SetView(0.f, 960.f, 1920.f, 0.f);
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
+						CompassWidget->SetView(0.f, 960.f, 1920.f, -1.f);
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
+						CompassWidget->SetView(0.f, 960.f, 1920.f, 2000.f);
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
+						CompassWidget->SetView(0.f, 960.f, 1920.f, std::numeric_limits<float>::quiet_NaN());
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
+						CompassWidget->SetView(0.f, 960.f, 1920.f, 960.f);
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible));
 					});
+		}
+
+		TEST_METHOD(ChangingFrameWidthKeepsBearingsOnThePlayerProjection)
+		{
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			UWidget* Marker = CompassWidget->GetWidgetFromName(TEXT("HeadingMarker"));
+			UWidget* North = CompassWidget->GetWidgetFromName(TEXT("DirectionN"));
+			UWidget* NorthEast = CompassWidget->GetWidgetFromName(TEXT("DirectionNE"));
+			UWidget* Panorama = CompassWidget->GetWidgetFromName(TEXT("PanoramaA"));
+			UCanvasPanelSlot* MarkerSlot = Marker ? Cast<UCanvasPanelSlot>(Marker->Slot) : nullptr;
+			UCanvasPanelSlot* NorthSlot = North ? Cast<UCanvasPanelSlot>(North->Slot) : nullptr;
+			UCanvasPanelSlot* NorthEastSlot = NorthEast ? Cast<UCanvasPanelSlot>(NorthEast->Slot) : nullptr;
+			UCanvasPanelSlot* PanoramaSlot = Panorama ? Cast<UCanvasPanelSlot>(Panorama->Slot) : nullptr;
+			ASSERT_THAT(IsTrue(MarkerSlot && NorthSlot && NorthEastSlot && PanoramaSlot));
+
+			// A 60% UI uses a narrower physical frame while its marker still projects onto the player.
+			CompassWidget->SetView(0.f, 1640.f, 3200.f, 960.f);
+			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 500.0, 0.1));
+			ASSERT_THAT(IsNear(NorthSlot->GetPosition().X, 500.0, 0.1));
+			ASSERT_THAT(IsNear(NorthEastSlot->GetPosition().X, 845.0, 0.1));
+			ASSERT_THAT(IsNear(PanoramaSlot->GetOffsets().Right, 2760.f, 0.1f));
+
+			// A frame-width-only change must invalidate the cached view.
+			CompassWidget->SetView(0.f, 1640.f, 3200.f, 600.f);
+			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 320.0, 0.1));
+			ASSERT_THAT(IsNear(NorthSlot->GetPosition().X, 320.0, 0.1));
+			ASSERT_THAT(IsNear(NorthEastSlot->GetPosition().X, 530.0, 0.1));
+			ASSERT_THAT(IsNear(PanoramaSlot->GetOffsets().Right, 1680.f, 0.1f));
+			CompassWidget->SetView(0.f, 300.f, 3200.f, 600.f);
+			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, -1020.0, 0.1));
 		}
 		TEST_METHOD(LabelsShareTheWorldBearingAxis)
 		{

@@ -36,8 +36,8 @@ public:
 	/** Set the zone's panorama and north. A null zone releases its artwork. */
 	void SetZone(const UVestigeZoneData* Zone);
 
-	/** PlayerScreenX and ViewportWidth are in DPI-adjusted Slate units. */
-	void SetView(float ViewYaw, float PlayerScreenX, float ViewportWidth);
+	/** PlayerScreenX, ViewportWidth and FrameWidth are in DPI-adjusted Slate units. */
+	void SetView(float ViewYaw, float PlayerScreenX, float ViewportWidth, float FrameWidth);
 
 	/** Hide when the HUD cannot obtain the camera or player projection. */
 	void SetAvailable(bool bAvailable);
@@ -95,6 +95,7 @@ private:
 	float CurrentYaw = 0.f;
 	float CurrentPlayerX = 0.f;
 	float CurrentWidth = 0.f;
+	float CurrentFrameWidth = 0.f;
 	bool bConstructed = false;
 	bool bAvailable = false;
 	bool bHasView = false;

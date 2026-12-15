@@ -592,12 +592,16 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(IsNotNull(Screen->GetResetUIScaleButtonForTests()));
 			ASSERT_THAT(IsNotNull(Screen->GetUIScaleTextForTests()));
 			Settings->SetVolumePercent(EVestigeVolumeCategory::Music, 40);
+			Slider->SetValue(0.f);
+			ASSERT_THAT(IsTrue(Settings->GetUIScalePercent() == 60));
+			Slider->SetValue(1.f / 9.f);
+			ASSERT_THAT(IsTrue(Settings->GetUIScalePercent() == 70));
 			Slider->SetValue(1.f);
 			ASSERT_THAT(IsTrue(Settings->GetUIScalePercent() == 150));
 			Screen->GetResetUIScaleButtonForTests()->OnClicked().Broadcast();
 			ASSERT_THAT(IsTrue(Settings->GetUIScalePercent() == 100));
 			ASSERT_THAT(IsTrue(Settings->GetVolumePercent(EVestigeVolumeCategory::Music) == 40));
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Slider->GetValue(), 2.f / 7.f)));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Slider->GetValue(), 4.f / 9.f)));
 			ASSERT_THAT(AreEqual(Screen->GetResetUIScaleButtonForTests()->GetLabel().ToString(), FString(TEXT("Reset UI scale"))));
 			ASSERT_THAT(IsTrue(Screen->GetResetUIScaleButtonForTests()->GetIsEnabled()));
 		}

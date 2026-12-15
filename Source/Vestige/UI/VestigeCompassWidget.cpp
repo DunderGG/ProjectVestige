@@ -15,9 +15,8 @@
 
 namespace VestigeCompass
 {
-	// The viewport is inset inside the fixed, half-screen frame authored in WBP_Compass.
+	// The viewport is inset inside the frame placed by the HUD.
 	constexpr float HorizontalInset = 20.f;
-	constexpr float FrameWidthFraction = 0.5f;
 	constexpr float VisibleDegrees = 120.f;
 	constexpr float FullTurn = 360.f;
 	constexpr float HalfTurn = FullTurn / 2.f;
@@ -114,22 +113,24 @@ void UVestigeCompassWidget::SetZone(const UVestigeZoneData* Zone)
 	}
 }
 
-void UVestigeCompassWidget::SetView(float ViewYaw, float PlayerScreenX, float ViewportWidth)
+void UVestigeCompassWidget::SetView(float ViewYaw, float PlayerScreenX, float ViewportWidth, float FrameWidth)
 {
-	if (!FMath::IsFinite(ViewYaw) || !FMath::IsFinite(PlayerScreenX) || !FMath::IsFinite(ViewportWidth)
-		|| ViewportWidth * VestigeCompass::FrameWidthFraction <= 2.f * VestigeCompass::HorizontalInset)
+	if (!FMath::IsFinite(ViewYaw) || !FMath::IsFinite(PlayerScreenX) || !FMath::IsFinite(ViewportWidth) || !FMath::IsFinite(FrameWidth)
+		|| FrameWidth <= 2.f * VestigeCompass::HorizontalInset || FrameWidth > ViewportWidth)
 	{
 		bHasView = false;
 		UpdateVisibility();
 		return;
 	}
-	if (bHasView && CurrentYaw == ViewYaw && CurrentPlayerX == PlayerScreenX && CurrentWidth == ViewportWidth)
+	if (bHasView && CurrentYaw == ViewYaw && CurrentPlayerX == PlayerScreenX && CurrentWidth == ViewportWidth
+		&& CurrentFrameWidth == FrameWidth)
 	{
 		return;
 	}
 	CurrentYaw = ViewYaw;
 	CurrentPlayerX = PlayerScreenX;
 	CurrentWidth = ViewportWidth;
+	CurrentFrameWidth = FrameWidth;
 	bHasView = true;
 	if (bConstructed)
 	{
@@ -193,9 +194,8 @@ void UVestigeCompassWidget::OnPanoramaLoaded(FSoftObjectPath LoadedPath)
 
 void UVestigeCompassWidget::UpdateLayout()
 {
-	const float ViewWidth = CurrentWidth * VestigeCompass::FrameWidthFraction - 2.f * VestigeCompass::HorizontalInset;
-	const float MarkerX =
-		CurrentPlayerX - (CurrentWidth * (1.f - VestigeCompass::FrameWidthFraction) / 2.f + VestigeCompass::HorizontalInset);
+	const float ViewWidth = CurrentFrameWidth - 2.f * VestigeCompass::HorizontalInset;
+	const float MarkerX = CurrentPlayerX - (CurrentWidth - CurrentFrameWidth) / 2.f - VestigeCompass::HorizontalInset;
 	const float StripWidth = ViewWidth * VestigeCompass::FullTurn / VestigeCompass::VisibleDegrees;
 	// North is at the centre of the authored panorama and south is at the seam. Put the first copy's
 	// left edge at or before the viewport's left edge, then place the second copy beside it.

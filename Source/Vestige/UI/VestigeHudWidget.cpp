@@ -41,6 +41,12 @@ namespace VestigeHudLayout
 	constexpr float HintsGap = 10.f;
 	constexpr float PreferredCardWidth = 432.f;
 	constexpr float PreferredCardHeight = 270.f;
+	constexpr float CompassWidthFraction = 0.5f;
+
+	float ReferenceScale(int32 UIScalePercent)
+	{
+		return FMath::Clamp(UIScalePercent / 100.f, 0.f, 1.f);
+	}
 }
 
 UVestigeHudWidget::UVestigeHudWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
@@ -97,6 +103,10 @@ void UVestigeHudWidget::NativeConstruct()
 	{
 		ActionHintsSlot = Cast<UCanvasPanelSlot>(Hints->Slot);
 	}
+	if (Compass)
+	{
+		CompassFrameSlot = Cast<UCanvasPanelSlot>(Compass->Slot);
+	}
 	if (!StatusCardSlot.IsValid() && !TargetCardSlot.IsValid())
 	{
 		return;
@@ -132,6 +142,8 @@ void UVestigeHudWidget::NativeDestruct()
 	ActionHintsPanel.Reset();
 	ActionHintsSlot.Reset();
 	HotbarTraySlot.Reset();
+	CompassFrameSlot.Reset();
+	CompassFrameWidth = 0.f;
 	Super::NativeDestruct();
 }
 
@@ -164,37 +176,69 @@ void UVestigeHudWidget::RefreshCardLayout()
 	const float ViewportScale = UWidgetLayoutLibrary::GetViewportScale(ViewportClient);
 	if (ViewportScale > 0.f)
 	{
-		UpdateCardLayout(ViewportSize / ViewportScale);
+		const UVestigeSettingsLocal* Settings = ScaleSettings.Get();
+		UpdateCardLayout(ViewportSize / ViewportScale, Settings ? Settings->GetUIScalePercent() : VestigeUIScale::DefaultPercent);
 	}
 }
 
-FVestigeHudCardLayout UVestigeHudWidget::CalculateCardLayout(FVector2D ViewportSizeInLayoutUnits)
+FVestigeHudCardLayout UVestigeHudWidget::CalculateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent)
 {
 	using namespace VestigeHudLayout;
 	FVestigeHudCardLayout Layout;
 	const float Width = ViewportSizeInLayoutUnits.X;
 	const float Height = ViewportSizeInLayoutUnits.Y;
-	if (Width <= 0.f || Height <= 0.f)
+	if (!FMath::IsFinite(Width) || !FMath::IsFinite(Height) || Width <= 0.f || Height <= 0.f)
 	{
 		return Layout;
 	}
-	Layout.Margin = Width * CardMarginFraction;
+	const float Scale = ReferenceScale(UIScalePercent);
+	const float ReferenceWidth = Width * Scale;
+	const float ReferenceHeight = Height * Scale;
+	Layout.Margin = ReferenceWidth * CardMarginFraction;
 	const float AvailableWidth = FMath::Max(0.f, (Width - 2.f * Layout.Margin - CardGap) * 0.5f);
-	Layout.CardSize.X = FMath::Min(FMath::Max(Width * 0.25f, PreferredCardWidth), AvailableWidth);
+	Layout.CardSize.X = FMath::Min(FMath::Max(ReferenceWidth * 0.25f, PreferredCardWidth), AvailableWidth);
 	Layout.bAboveHotbar = 2.f * (Layout.CardSize.X + Layout.Margin + CardGap) + HotbarWidth > Width;
 	Layout.CardBottom = Layout.Margin + (Layout.bAboveHotbar ? HotbarHeight + StackedGap : 0.f);
 	const float AvailableHeight = FMath::Max(0.f, Height - Layout.CardBottom - Layout.Margin);
-	Layout.CardSize.Y = FMath::Min(FMath::Max(Height * 0.25f, PreferredCardHeight), AvailableHeight);
+	Layout.CardSize.Y = FMath::Min(FMath::Max(ReferenceHeight * 0.25f, PreferredCardHeight), AvailableHeight);
 	return Layout;
 }
 
-void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits)
+float UVestigeHudWidget::CalculateCompassFrameWidth(float ViewportWidth, int32 UIScalePercent)
 {
-	const FVestigeHudCardLayout Layout = CalculateCardLayout(ViewportSizeInLayoutUnits);
+	return FMath::IsFinite(ViewportWidth) && ViewportWidth > 0.f
+		? ViewportWidth * VestigeHudLayout::CompassWidthFraction * VestigeHudLayout::ReferenceScale(UIScalePercent)
+		: 0.f;
+}
+
+void UVestigeHudWidget::UpdateCompassFrame(float ViewportWidth, int32 UIScalePercent)
+{
+	const float NewWidth = CalculateCompassFrameWidth(ViewportWidth, UIScalePercent);
+	if (NewWidth == CompassFrameWidth)
+	{
+		return;
+	}
+	CompassFrameWidth = NewWidth;
+	if (UCanvasPanelSlot* FrameSlot = CompassFrameSlot.Get(); FrameSlot && NewWidth > 0.f)
+	{
+		FMargin Offsets = FrameSlot->GetOffsets();
+		Offsets.Left = 0.f;
+		Offsets.Right = NewWidth;
+		FrameSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
+		FrameSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		FrameSlot->SetAutoSize(false);
+		FrameSlot->SetOffsets(Offsets);
+	}
+}
+
+void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent)
+{
+	const FVestigeHudCardLayout Layout = CalculateCardLayout(ViewportSizeInLayoutUnits, UIScalePercent);
 	if (Layout.CardSize.IsZero())
 	{
 		return;
 	}
+	UpdateCompassFrame(ViewportSizeInLayoutUnits.X, UIScalePercent);
 	for (const bool bRight : {false, true})
 	{
 		if (UCanvasPanelSlot* CardSlot = bRight ? TargetCardSlot.Get() : StatusCardSlot.Get())
@@ -245,7 +289,7 @@ void UVestigeHudWidget::SetCompassView(float ViewYaw, float PlayerScreenX, float
 {
 	if (Compass)
 	{
-		Compass->SetView(ViewYaw, PlayerScreenX, ViewportWidth);
+		Compass->SetView(ViewYaw, PlayerScreenX, ViewportWidth, CompassFrameWidth);
 	}
 }
 

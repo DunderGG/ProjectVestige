@@ -866,8 +866,8 @@ namespace VestigeSettingsInputTests
 					[this]()
 					{
 						TestSettings = MakeTestSettings();
+						TestSettings->SetUIScalePercent(60);
 						FindSettings()->UseSettingsForTests(TestSettings);
-						TestSettings->SetUIScalePercent(100);
 						UAnalogSlider* Slider = FindSettings()->GetUIScaleSliderForTests();
 						const APlayerController* Controller = FindController();
 						const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
@@ -884,13 +884,25 @@ namespace VestigeSettingsInputTests
 				.Then(
 					[]()
 					{
+						SendKey(EKeys::Gamepad_DPad_Left);
+					});
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(TestSettings && TestSettings->GetUIScalePercent() == 60));
+					})
+				.Then(
+					[]()
+					{
 						SendKey(EKeys::Gamepad_DPad_Right);
 					})
 				.Until(
 					TEXT("the slider increases UI scale by one step"),
 					[this]()
 					{
-						return TestSettings && TestSettings->GetUIScalePercent() == 110;
+						return TestSettings && TestSettings->GetUIScalePercent() == 70;
 					},
 					KeyTimeout)
 				.Then(

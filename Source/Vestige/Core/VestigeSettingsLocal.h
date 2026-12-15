@@ -63,7 +63,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnVestigeUIScaleChanged, int32 /* Percent *
 
 namespace VestigeUIScale
 {
-	constexpr int32 MinPercent = 80;
+	constexpr int32 MinPercent = 60;
 	constexpr int32 MaxPercent = 150;
 	constexpr int32 DefaultPercent = 100;
 	constexpr int32 StepPercent = 10;

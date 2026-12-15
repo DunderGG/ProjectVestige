@@ -18,10 +18,12 @@ This is the latest exploratory mockup, saved as a design reference rather than a
 
 ## Current layout direction
 
+The player can set interface scale from 60% to 150% in 10-point steps. The default is 100%. The lower limit was reduced after the maintainer found 80% too large. The HUD uses the existing DPI curve. Below 100%, card frames, margins and the centered compass band shrink with the selected scale; the compass marker stays aligned with the projected player and may clip outside the band. At 100% and above, retain the existing viewport-relative frame preferences.
+
 ### Top: compass
 
 - Place the compass along the top of the screen.
-- Keep the compass band and its clipped viewport fixed in the top safe area. Anchor only the heading marker to the player's projected horizontal screen position; the strip itself does not follow the player, so an offset camera cannot drag it off-screen.
+- Keep the compass band and its clipped viewport anchored in the top safe area, with width following the interface scale below 100%. Anchor only the heading marker to the player's projected horizontal screen position; the strip itself does not follow the player, so an offset camera cannot drag it off-screen.
 - Drive the bearing from the active camera/view's world yaw, ignoring pitch and roll. Do not use the pawn's body rotation or farm-aim direction. The marker sits at the view heading above the player's horizontal screen position.
 - Put the horizon panorama and every cardinal or intercardinal label on the same world-bearing axis. The zone's authored north yaw maps N; labels shift with the panorama under the marker, so N is at the marker only while the view faces north. Map each bearing to its shortest signed offset from view yaw in [-180°, 180°). Treat 0° and 360° as the same seam, wrap there without a jump, and clip at the viewport edge without clamping a bearing at the seam.
 - In a later travel/discovery system, draw each eligible destination as its own icon above the panorama, positioned by its bearing relative to the player's heading. Show only destinations that system reports as discovered and currently reachable in this level; the compass communicates direction, not distance, and icons remain separate from the panorama. The current one-map slice has no runtime discovery or reachability provider, so its reversible placeholder is panorama and direction labels only, with no destination icons.
@@ -104,7 +106,7 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 
 **Current slice decisions (2026-12-15):**
 
-- Use matching cream-enamel frames with brass edges for the corner cards and hotbar. Keep the card text dark and unshadowed, and size the action-hint panel to its longest key/action pair. The fixed compass frame stays centred in the top safe area. These presentation choices are reversible.
+- Use matching cream-enamel frames with brass edges for the corner cards and hotbar. Keep the card text dark and unshadowed, and size the action-hint panel to its longest key/action pair. The compass frame stays centred in the top safe area and narrows below 100% interface scale. These presentation choices are reversible.
 - Show a 120-degree span of the horizon and direction labels in the compass. The small brass pointer marks the view bearing above the player's projected position. The span and marker treatment are reversible presentation choices.
 - At zero stamina, show an amber label and pulse the light once over 1.2 seconds, then hold it steady. The empty meter and numeric zero remain visible. Show the separate Exhausted label when its saved state is active. Water and contamination use separate readable labels in blue and magenta.
 

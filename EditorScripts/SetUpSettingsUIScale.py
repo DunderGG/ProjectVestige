@@ -18,6 +18,7 @@ from EditorScripts import Shared
 
 SETTINGS = "/Game/Vestige/UI/WBP_Settings"
 BUTTON = "/Game/Vestige/UI/WBP_SettingButton"
+SCALE_STEP = 1.0 / 9.0
 
 
 def log(message):
@@ -55,8 +56,14 @@ def configure():
         fail("Missing settings blueprint or widget tree.")
     blueprint.modify()
     panel_changed = style_panel(tree)
-    if unreal.find_object(tree, "UIScaleSlider"):
-        if panel_changed:
+    existing_slider = unreal.find_object(tree, "UIScaleSlider")
+    if existing_slider:
+        if not isinstance(existing_slider, unreal.AnalogSlider):
+            fail("Expected an analog UI scale slider.")
+        step_changed = abs(existing_slider.get_editor_property("step_size") - SCALE_STEP) > 0.0001
+        if step_changed:
+            existing_slider.set_step_size(SCALE_STEP)
+        if panel_changed or step_changed:
             compile_and_save(blueprint)
         log("UI scale controls already exist.")
         return
@@ -115,7 +122,7 @@ def configure():
     slider = make(unreal.AnalogSlider, "UIScaleSlider", content)
     slider.set_editor_property("is_focusable", True)
     slider.set_editor_property("mouse_uses_step", True)
-    slider.set_step_size(1.0 / 7.0)
+    slider.set_step_size(SCALE_STEP)
     slider.set_slider_handle_color(unreal.LinearColor(0.85, 0.6, 0.15, 1.0))
     reset = make(button_class, "ResetUIScaleButton", content)
     for widget in (label, slider, reset):
