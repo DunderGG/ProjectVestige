@@ -51,6 +51,16 @@ void AVestigeTestInteractable::GetInteractionOptions_Implementation(AActor* Inte
 	OutOptions.Append(OfferedOptions);
 }
 
+void AVestigeTestInteractable::GetTargetCardInfo_Implementation(
+	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
+{
+	if (bDescribeOptions)
+	{
+		OutName = Option.Text;
+		OutDetails = FText::FromName(Option.Action);
+	}
+}
+
 void AVestigeTestInteractable::Interact_Implementation(AActor* Interactor, const FVestigeInteractionOption& Option)
 {
 	Interactions.Add(Option.Action);

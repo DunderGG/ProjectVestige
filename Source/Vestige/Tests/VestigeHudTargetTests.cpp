@@ -1,0 +1,226 @@
+// Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Content/FarmCropData.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/ActorTestSpawner.h"
+#include "Components/TextBlock.h"
+#include "CQTest.h"
+#include "Farming/FarmGrid.h"
+#include "Farming/FarmTargetingComponent.h"
+#include "Farming/FarmTileState.h"
+#include "Farming/VestigeBed.h"
+#include "Interaction/VestigeInteractionComponent.h"
+#include "Player/VestigePlayerCharacter.h"
+#include "Tests/VestigeTestInteractable.h"
+#include "UI/VestigeHUD.h"
+#include "UI/VestigeHudIdle.h"
+#include "UI/VestigeHudWidget.h"
+#include "TimerManager.h"
+
+namespace VestigeHudTargetTests
+{
+	TEST_CLASS(HudIdle, "Vestige")
+	{
+		TEST_METHOD(TipsAndLoreAlternateAndWrapIndependently)
+		{
+			FVestigeHudIdle Idle;
+			Idle.Initialize({FText::FromString(TEXT("Tip A")), FText::FromString(TEXT("Tip B"))},
+				{FText::FromString(TEXT("Lore A"))});
+			ASSERT_THAT(IsFalse(Idle.IsEmpty()));
+			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Tip A"))));
+			Idle.Advance();
+			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Lore A"))));
+			Idle.Advance();
+			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Tip B"))));
+			Idle.Advance();
+			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Lore A"))));
+			Idle.Advance();
+			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Tip A"))));
+		}
+
+		TEST_METHOD(EmptyPoolsFallBackToTheAvailableType)
+		{
+			FVestigeHudIdle Idle;
+			Idle.Initialize({}, {});
+			ASSERT_THAT(IsTrue(Idle.IsEmpty()));
+			Idle.Advance();
+			ASSERT_THAT(IsTrue(Idle.IsEmpty()));
+			Idle.Initialize({}, {FText::FromString(TEXT("Lore A")), FText::FromString(TEXT("Lore B"))});
+			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Lore A"))));
+			Idle.Advance();
+			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Lore B"))));
+			Idle.Initialize({FText::FromString(TEXT("Tip A")), FText::FromString(TEXT("Tip B"))}, {});
+			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Tip A"))));
+			Idle.Advance();
+			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Tip B"))));
+		}
+	};
+
+	TEST_CLASS(HudTarget, "Vestige")
+	{
+		FActorTestSpawner Spawner;
+
+		void TickTimers(float Seconds)
+		{
+			FTimerManager& Timers = Spawner.GetWorld().GetTimerManager();
+			++GFrameCounter;
+			Timers.Tick(0.f);
+			++GFrameCounter;
+			Timers.Tick(Seconds);
+		}
+
+		TEST_METHOD(TileDetailsDescribeTheNextActualGrowth)
+		{
+			UFarmCropData* Crop = NewObject<UFarmCropData>();
+			Crop->SetDaysToMatureForTests(2);
+			Crop->SetContaminationResponseForTests({1, 2, 0}, 0, 0);
+			FFarmTileState Tile;
+			Tile.Till();
+			Tile.Plant(Crop);
+			FText Name;
+			FText Details;
+			const auto CheckDetails = [&Tile, &Name, &Details](const TCHAR* Expected)
+			{
+				AVestigeHUD::FormatTileTarget(Tile, Name, Details);
+				return Details.ToString().Contains(Expected);
+			};
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Growth 0/2"))));
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Dry — no growth tonight"))));
+			Tile.AddWater(1, 3);
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Grows tonight"))));
+			Tile.SetContamination(1, 2);
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("No growth tonight"))));
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("1 more watered"))));
+			Tile.AdvanceDay(1);
+			Tile.AddWater(1, 3);
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Grows tonight"))));
+			Tile.SetContamination(2, 2);
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Cannot grow at this contamination"))));
+		}
+
+		TEST_METHOD(PauseRestartsTheFullIdleInterval)
+		{
+			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C"));
+			ASSERT_THAT(IsNotNull(HudClass));
+			UVestigeHudWidget* Widget = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
+			ASSERT_THAT(IsNotNull(Widget));
+			AVestigeHUD& Hud = Spawner.SpawnActor<AVestigeHUD>();
+			Hud.DispatchBeginPlay();
+			Hud.SetHudWidgetForTests(Widget);
+			Hud.InitializeIdleForTests({}, {});
+			const UTextBlock* IdleDetails = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("TargetDetailsText")));
+			ASSERT_THAT(IsNotNull(IdleDetails));
+			ASSERT_THAT(AreEqual(IdleDetails->GetText().ToString(), FString(TEXT("Face an object or farm tile to see details."))));
+			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
+			Hud.InitializeIdleForTests({FText::FromString(TEXT("Tip"))}, {FText::FromString(TEXT("Lore"))});
+			ASSERT_THAT(IsTrue(Hud.IsIdleTimerActiveForTests()));
+			TickTimers(30.f);
+			Hud.SetIdlePauseForTests(true);
+			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
+			TickTimers(100.f);
+			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Tip"))));
+			Hud.SetIdlePauseForTests(false);
+			ASSERT_THAT(IsTrue(Hud.IsIdleTimerActiveForTests()));
+			TickTimers(44.f);
+			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Tip"))));
+			TickTimers(2.f);
+			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Lore"))));
+			Hud.Destroy();
+			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
+		}
+
+		TEST_METHOD(FocusedInteractionReplacesTheTileAndClearingFocusRestoresIt)
+		{
+			Spawner.InitializeGameSubsystems();
+			AFarmGrid& Grid = Spawner.SpawnActor<AFarmGrid>();
+			Grid.DispatchBeginPlay();
+			UClass* FarmerClass = LoadClass<AVestigePlayerCharacter>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerCharacter.BP_PlayerCharacter_C"));
+			ASSERT_THAT(IsNotNull(FarmerClass));
+			AVestigePlayerCharacter& Farmer = Spawner.SpawnActor<AVestigePlayerCharacter>(FActorSpawnParameters(), FarmerClass);
+			Farmer.DispatchBeginPlay();
+			Farmer.SetActorLocationAndRotation(FVector(250.f, 50.f, 0.f), FRotator::ZeroRotator);
+			UFarmTargetingComponent* Targeting = Farmer.FindComponentByClass<UFarmTargetingComponent>();
+			UVestigeInteractionComponent* Interaction = Farmer.FindComponentByClass<UVestigeInteractionComponent>();
+			ASSERT_THAT(IsNotNull(Targeting));
+			ASSERT_THAT(IsNotNull(Interaction));
+			ASSERT_THAT(IsTrue(Targeting->GetTargetTile().IsSet()));
+			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C"));
+			ASSERT_THAT(IsNotNull(HudClass));
+			UVestigeHudWidget* Widget = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
+			ASSERT_THAT(IsNotNull(Widget));
+			AVestigeHUD& Hud = Spawner.SpawnActor<AVestigeHUD>();
+			Hud.DispatchBeginPlay();
+			Hud.SetHudWidgetForTests(Widget);
+			Hud.InitializeIdleForTests({FText::FromString(TEXT("Tip"))}, {FText::FromString(TEXT("Lore"))});
+			TickTimers(30.f);
+			Hud.FollowPawnForTests(&Farmer);
+			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
+			UTextBlock* Name = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("TargetNameText")));
+			UTextBlock* Details = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("TargetDetailsText")));
+			ASSERT_THAT(IsNotNull(Name));
+			ASSERT_THAT(IsNotNull(Details));
+			const FText TileName = Name->GetText();
+			const FText TileDetails = Details->GetText();
+			ASSERT_THAT(IsFalse(TileName.IsEmpty()));
+
+			AVestigeBed& Bed = Spawner.SpawnActor<AVestigeBed>();
+			Bed.SetActorLocation(FVector(1000.f, 50.f, 0.f));
+			FText BedName;
+			FText BedDetails;
+			IVestigeInteractable::Execute_GetTargetCardInfo(&Bed, &Farmer, FVestigeInteractionOption(), BedName, BedDetails);
+			ASSERT_THAT(AreEqual(BedName.ToString(), FString(TEXT("Bed"))));
+			ASSERT_THAT(AreEqual(BedDetails.ToString(), FString(TEXT("Sleep until morning."))));
+			AVestigeTestInteractable& Offered = Spawner.SpawnActor<AVestigeTestInteractable>();
+			Offered.SetActorLocation(FVector(330.f, 50.f, 0.f));
+			Offered.DescribeOptions();
+			Offered.Offer(FText::FromString(TEXT("Bed")), TEXT("Sleep until morning."));
+			Interaction->Scan();
+			ASSERT_THAT(IsTrue(Interaction->GetFocusedActor() == &Offered));
+			ASSERT_THAT(AreEqual(Name->GetText().ToString(), FString(TEXT("Bed"))));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Sleep until morning."))));
+
+			Offered.SetActorLocation(FVector(1000.f, 50.f, 0.f));
+			AVestigeTestInteractable& Unknown = Spawner.SpawnActor<AVestigeTestInteractable>();
+			Unknown.SetActorLocation(FVector(290.f, 50.f, 0.f));
+			Unknown.Offer(FText::FromString(TEXT("Use")), TEXT("Use"));
+			Interaction->Scan();
+			ASSERT_THAT(IsTrue(Interaction->GetFocusedActor() == &Unknown));
+			ASSERT_THAT(IsFalse(Details->GetText().EqualTo(TileDetails)));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Target details unavailable."))));
+			ASSERT_THAT(IsFalse(Interaction->GetFocusedOption().Action.IsNone()));
+			Unknown.DescribeOptions();
+			Unknown.ClearOffers();
+			Unknown.Offer(FText::FromString(TEXT("Open")), TEXT("Open"));
+			Interaction->Scan();
+			ASSERT_THAT(IsTrue(Interaction->GetFocusedActor() == &Unknown));
+			ASSERT_THAT(AreEqual(Name->GetText().ToString(), FString(TEXT("Open"))));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Open"))));
+			Unknown.ClearOffers();
+			Unknown.Offer(FText::FromString(TEXT("Close")), TEXT("Close"));
+			Interaction->Scan();
+			ASSERT_THAT(AreEqual(Name->GetText().ToString(), FString(TEXT("Close"))));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Close"))));
+
+			Unknown.SetActorLocation(FVector(1000.f, 50.f, 0.f));
+			Interaction->Scan();
+			ASSERT_THAT(IsNull(Interaction->GetFocusedActor()));
+			ASSERT_THAT(IsTrue(Name->GetText().EqualTo(TileName)));
+			ASSERT_THAT(IsTrue(Details->GetText().EqualTo(TileDetails)));
+			Farmer.SetActorLocation(FVector(-500.f, -500.f, 0.f));
+			ASSERT_THAT(IsTrue(Hud.IsIdleTimerActiveForTests()));
+			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Tip"))));
+			TickTimers(44.f);
+			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Tip"))));
+			TickTimers(2.f);
+			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Lore"))));
+			Hud.FollowPawnForTests(nullptr);
+			ASSERT_THAT(IsFalse(Interaction->OnFocusChanged.IsBoundToObject(&Hud)));
+			ASSERT_THAT(IsFalse(Targeting->OnTargetTileChanged.IsBoundToObject(&Hud)));
+		}
+	};
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

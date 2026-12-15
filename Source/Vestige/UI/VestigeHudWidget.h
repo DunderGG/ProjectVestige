@@ -60,6 +60,8 @@ public:
 	/** Show the faced tile's water and contamination, or clear both when there is no tile. */
 	void SetTileStatus(int32 WaterLevel, int32 Contamination);
 	void ClearTileStatus();
+	void SetTargetCardText(const FText& Name, const FText& Details);
+	void SetIdleCardText(const FText& Text);
 	static FText FormatWater(int32 WaterLevel);
 	static FText FormatContamination(int32 Contamination);
 
@@ -181,6 +183,12 @@ private:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> WaterText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TargetNameText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TargetDetailsText;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StaminaWarningText;

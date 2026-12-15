@@ -6,7 +6,9 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "Player/VestigeKeyHints.h"
+#include "TimerManager.h"
 #include "UI/VestigeHudMessages.h"
+#include "UI/VestigeHudIdle.h"
 #include "VestigeHUD.generated.h"
 
 class AFarmGrid;
@@ -30,6 +32,7 @@ class UVestigeLayoutWidget;
 class UVestigeSettingsWidget;
 class UVestigeVoiceComponent;
 class UVestigeZoneData;
+struct FFarmTileState;
 struct FGameplayTag;
 struct FVestigeDate;
 struct FVestigeFeedbackReport;
@@ -93,7 +96,18 @@ public:
 	/** The status line: "{Date}   {Clock}", "Spring, Day 3   06:40". The item in hand is the hotbar row's label. */
 	static FText FormatStatusLine(const FText& Date, const FText& Clock);
 
+	/** Format a farm-owned tile and its next-night result for the target card. */
+	static void FormatTileTarget(const FFarmTileState& Tile, FText& Name, FText& Details);
+
 #if WITH_DEV_AUTOMATION_TESTS
+	bool IsIdleTimerActiveForTests() const { return GetWorldTimerManager().IsTimerActive(IdleTimer); }
+	const FVestigeHudIdle& GetIdleForTests() const { return Idle; }
+	void InitializeIdleForTests(const TArray<FText>& Tips, const TArray<FText>& Lore)
+	{
+		Idle.Initialize(Tips, Lore);
+		UpdateIdleRotation();
+	}
+	void SetIdlePauseForTests(bool bPaused) { HandlePauseChanged(bPaused); }
 	/** For tests only. BeginPlay makes the widget only with a local player and a viewport, which a test world lacks. */
 	void SetHudWidgetForTests(UVestigeHudWidget* InHudWidget) { HudWidget = InHudWidget; }
 
@@ -198,6 +212,10 @@ private:
 
 	/** Rebuilds the tile line from the target tile's contamination. Also bound to the followed field's OnTilesChanged. */
 	void RefreshTileText();
+
+	void UpdateIdleRotation();
+	void AdvanceIdle();
+	void HandlePauseChanged(bool bPaused);
 
 	/** Binds the bag instance's activation events, once per instance, before the stack activates it. */
 	void BindBag(UVestigeBagWidget& Instance);
@@ -304,4 +322,12 @@ private:
 
 	FVestigeHudMessages Messages;
 	FTimerHandle ExpireTimer;
+	FTimerHandle IdleTimer;
+	FVestigeHudIdle Idle;
+	bool bHasTarget = false;
+	bool bShowingIdle = false;
+	bool bDialogueOpen = false;
+	bool bBagOpen = false;
+	bool bSettingsOpen = false;
+	bool bIdlePaused = false;
 };

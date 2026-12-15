@@ -34,10 +34,16 @@ public:
 	/** Moves every option it offers to Location. */
 	void MoveOffersTo(const FVector& Location);
 
+	/** Opt in to describing the focused option on the target card. */
+	void DescribeOptions() { bDescribeOptions = true; }
+	void ClearOffers() { OfferedOptions.Reset(); }
+
 	/** The actions of the options it was asked to do, oldest first. */
 	const TArray<FName>& GetInteractions() const { return Interactions; }
 
 	virtual void GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const override;
+	virtual void GetTargetCardInfo_Implementation(AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName,
+		FText& OutDetails) const override;
 	virtual void Interact_Implementation(AActor* Interactor, const FVestigeInteractionOption& Option) override;
 
 private:
@@ -45,6 +51,7 @@ private:
 	TObjectPtr<UBoxComponent> InteractionVolume;
 
 	TArray<FVestigeInteractionOption> OfferedOptions;
+	bool bDescribeOptions = false;
 	TArray<FName> Interactions;
 };
 

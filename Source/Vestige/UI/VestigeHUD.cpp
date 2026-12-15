@@ -15,6 +15,7 @@
 #include "Content/VestigeCalendar.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeZoneData.h"
+#include "Content/FarmCropData.h"
 #include "Characters/VestigeConversationComponent.h"
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "Core/VestigeLog.h"
@@ -35,6 +36,7 @@
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Player/VestigePlayerCharacter.h"
+#include "Player/VestigePauseStateSource.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "TimerManager.h"
 #include "UI/VestigeBagWidget.h"
@@ -187,6 +189,15 @@ void AVestigeHUD::BeginPlay()
 	Clock = UVestigeClockSubsystem::Get(World);
 	HudWidget->SetCompassZone(ZoneData);
 	HudWidget->SetStatusZone(ZoneData);
+	if (ZoneData)
+	{
+		Idle.Initialize(ZoneData->GetTips(), ZoneData->GetLoreNotes());
+	}
+	if (IVestigePauseStateSource* PauseSource = Cast<IVestigePauseStateSource>(PlayerOwner))
+	{
+		bIdlePaused = PlayerOwner->IsPaused();
+		PauseSource->GetPauseStateChanged().AddUObject(this, &AVestigeHUD::HandlePauseChanged);
+	}
 	SetActorTickEnabled(Clock.IsValid() || ZoneData != nullptr);
 	if (ZoneData)
 	{
@@ -209,6 +220,11 @@ void AVestigeHUD::BeginPlay()
 
 void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	GetWorldTimerManager().ClearTimer(IdleTimer);
+	if (IVestigePauseStateSource* PauseSource = Cast<IVestigePauseStateSource>(PlayerOwner))
+	{
+		PauseSource->GetPauseStateChanged().RemoveAll(this);
+	}
 	if (PlayerOwner)
 	{
 		PlayerOwner->OnPossessedPawnChanged.RemoveDynamic(this, &AVestigeHUD::FollowPawn);
@@ -527,18 +543,130 @@ void AVestigeHUD::RefreshTileText()
 	const UFarmField* CurrentField = TileField.Get();
 	const TOptional<FIntPoint>& Target = CurrentTargeting ? CurrentTargeting->GetTargetTile() : TOptional<FIntPoint>();
 	const FFarmTileState* Tile = CurrentField && Target.IsSet() ? CurrentField->GetTile(Target.GetValue()) : nullptr;
-	if (Tile)
+	const UVestigeInteractionComponent* CurrentInteraction = Interaction.Get();
+	AActor* Focus = CurrentInteraction ? CurrentInteraction->GetFocusedActor() : nullptr;
+	const bool bFocusedGrid = Focus && Focus == (CurrentTargeting ? CurrentTargeting->GetGrid() : nullptr);
+	bHasTarget = Focus != nullptr || Tile != nullptr;
+	if (Focus && !bFocusedGrid)
 	{
+		FText Name;
+		FText Details;
+		if (Focus->Implements<UVestigeInteractable>())
+		{
+			IVestigeInteractable::Execute_GetTargetCardInfo(
+				Focus, CurrentInteraction->GetOwner(), CurrentInteraction->GetFocusedOption(), Name, Details);
+		}
+		if (Name.IsEmpty())
+		{
+			Details = LOCTEXT("TargetUnavailable", "Target details unavailable.");
+		}
+		else if (Details.IsEmpty())
+		{
+			Details = LOCTEXT("NoTargetDetails", "No further details.");
+		}
+		HudWidget->SetTargetCardText(Name, Details);
+	}
+	else if (Tile)
+	{
+		FText Name;
+		FText Details;
+		FormatTileTarget(*Tile, Name, Details);
+		HudWidget->SetTargetCardText(Name, Details);
 		HudWidget->SetTileStatus(Tile->GetWaterLevel(), Tile->GetContamination());
 	}
-	else
+	else if (Focus)
 	{
-		HudWidget->ClearTileStatus();
+		HudWidget->SetTargetCardText(LOCTEXT("FarmTile", "Farm tile"), LOCTEXT("NoTargetDetails", "No further details."));
 	}
+	UpdateIdleRotation();
+}
+
+void AVestigeHUD::FormatTileTarget(const FFarmTileState& Tile, FText& Name, FText& Details)
+{
+	const UFarmCropData* Crop = Tile.GetCrop();
+	if (!Crop)
+	{
+		Name = Tile.GetState() == EFarmTileState::Grass ? LOCTEXT("Grass", "Grass") : LOCTEXT("Tilled", "Tilled soil");
+		Details = FText::GetEmpty();
+		return;
+	}
+	Name = Crop->GetDisplayName();
+	if (Tile.IsWithered())
+	{
+		Details = LOCTEXT("Withered", "Withered");
+		return;
+	}
+	if (Tile.IsRipe())
+	{
+		Details = LOCTEXT("Ready", "Ready to harvest");
+		return;
+	}
+	const FFarmNextNightGrowth Growth = Tile.EvaluateNextNightGrowth();
+	FText Tonight;
+	switch (Growth.Result)
+	{
+	case EFarmNextNightGrowth::Blocked:
+		Tonight = LOCTEXT("Blocked", "Cannot grow at this contamination");
+		break;
+	case EFarmNextNightGrowth::Dry:
+		Tonight = LOCTEXT("DryTonight", "Dry — no growth tonight");
+		break;
+	case EFarmNextNightGrowth::Partial:
+		Tonight =
+			FText::FormatNamed(LOCTEXT("Partial", "No growth tonight — needs {Count} more watered {Count}|plural(one=night,other=nights)"),
+				TEXT("Count"), FText::AsNumber(Growth.RemainingNights));
+		break;
+	case EFarmNextNightGrowth::Grows:
+		Tonight = LOCTEXT("Grows", "Grows tonight");
+		break;
+	default:
+		break;
+	}
+	Details = FText::FormatNamed(LOCTEXT("GrowthDetails", "Growth {Days}/{Max} · {Tonight}"), TEXT("Days"),
+		FText::AsNumber(Tile.GetGrowthDays()), TEXT("Max"), FText::AsNumber(Crop->GetDaysToMature()), TEXT("Tonight"), Tonight);
+}
+
+void AVestigeHUD::UpdateIdleRotation()
+{
+	if (!HudWidget || bHasTarget)
+	{
+		GetWorldTimerManager().ClearTimer(IdleTimer);
+		bShowingIdle = false;
+		return;
+	}
+	if (!bShowingIdle)
+	{
+		HudWidget->SetIdleCardText(
+			Idle.IsEmpty() ? LOCTEXT("FaceTarget", "Face an object or farm tile to see details.") : Idle.GetCurrentText());
+		bShowingIdle = true;
+	}
+	if (Idle.IsEmpty() || bDialogueOpen || bBagOpen || bSettingsOpen || bIdlePaused)
+	{
+		GetWorldTimerManager().ClearTimer(IdleTimer);
+	}
+	else if (!GetWorldTimerManager().IsTimerActive(IdleTimer))
+	{
+		GetWorldTimerManager().SetTimer(IdleTimer, this, &AVestigeHUD::AdvanceIdle, UVestigeHudSettings::Get().GetIdleSeconds(), false);
+	}
+}
+
+void AVestigeHUD::AdvanceIdle()
+{
+	GetWorldTimerManager().ClearTimer(IdleTimer);
+	Idle.Advance();
+	bShowingIdle = false;
+	UpdateIdleRotation();
+}
+
+void AVestigeHUD::HandlePauseChanged(bool bPaused)
+{
+	bIdlePaused = bPaused;
+	UpdateIdleRotation();
 }
 
 void AVestigeHUD::RefreshPromptText()
 {
+	RefreshTileText();
 	if (!HudWidget)
 	{
 		return;
@@ -572,6 +700,8 @@ void AVestigeHUD::FollowConversation()
 
 void AVestigeHUD::ShowDialogue()
 {
+	bDialogueOpen = true;
+	UpdateIdleRotation();
 	if (HudWidget)
 	{
 		HudWidget->SetTalking(true);
@@ -588,6 +718,8 @@ void AVestigeHUD::ShowDialogue()
 
 void AVestigeHUD::HideDialogue()
 {
+	bDialogueOpen = false;
+	UpdateIdleRotation();
 	if (HudWidget)
 	{
 		HudWidget->SetTalking(false);
@@ -628,6 +760,8 @@ void AVestigeHUD::BindBag(UVestigeBagWidget& Instance)
 
 void AVestigeHUD::ShowBagOpen()
 {
+	bBagOpen = true;
+	UpdateIdleRotation();
 	if (HudWidget)
 	{
 		HudWidget->SetBagOpen(true);
@@ -636,6 +770,8 @@ void AVestigeHUD::ShowBagOpen()
 
 void AVestigeHUD::ShowBagClosed()
 {
+	bBagOpen = false;
+	UpdateIdleRotation();
 	if (HudWidget)
 	{
 		HudWidget->SetBagOpen(false);
@@ -676,6 +812,8 @@ void AVestigeHUD::BindSettings(UVestigeSettingsWidget& Instance)
 
 void AVestigeHUD::ShowSettingsOpen()
 {
+	bSettingsOpen = true;
+	UpdateIdleRotation();
 	if (HudWidget)
 	{
 		HudWidget->SetSettingsOpen(true);
@@ -684,6 +822,8 @@ void AVestigeHUD::ShowSettingsOpen()
 
 void AVestigeHUD::ShowSettingsClosed()
 {
+	bSettingsOpen = false;
+	UpdateIdleRotation();
 	if (HudWidget)
 	{
 		HudWidget->SetSettingsOpen(false);

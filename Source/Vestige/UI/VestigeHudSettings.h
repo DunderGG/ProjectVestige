@@ -34,6 +34,7 @@ public:
 
 	/** How long each message stays, at least VestigeHudLimits::ShortestMessageSeconds. */
 	float GetMessageSeconds() const { return FMath::Max(MessageSeconds, VestigeHudLimits::ShortestMessageSeconds); }
+	float GetIdleSeconds() const { return FMath::Max(IdleSeconds, 1.f); }
 
 	static int32 ClampMaxMessages(int32 Value)
 	{
@@ -41,6 +42,10 @@ public:
 	}
 
 private:
+	/** Active-play seconds each idle note stays visible. */
+	UPROPERTY(Config, EditAnywhere, Category = "Idle", meta = (AllowPrivateAccess = "true", ClampMin = 1))
+	float IdleSeconds = 45.f;
+
 	/** Most messages on screen at once, each in its own box. A new message beyond this pushes out the oldest. */
 	UPROPERTY(Config, EditAnywhere, Category = "Messages", meta = (AllowPrivateAccess = "true", ClampMin = 1, ClampMax = 10))
 	int32 MaxMessages = 5;

@@ -295,6 +295,26 @@ FText UVestigeHudWidget::FormatWater(int32 WaterLevel)
 	return FText::FormatNamed(LOCTEXT("WaterLevel", "Water {Level}"), TEXT("Level"), FText::AsNumber(WaterLevel));
 }
 
+void UVestigeHudWidget::SetTargetCardText(const FText& Name, const FText& Details)
+{
+	ClearTileStatus();
+	if (TargetNameText)
+	{
+		TargetNameText->SetText(Name);
+		TargetNameText->SetVisibility(Name.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+	if (TargetDetailsText)
+	{
+		TargetDetailsText->SetText(Details);
+		TargetDetailsText->SetVisibility(Details.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+}
+
+void UVestigeHudWidget::SetIdleCardText(const FText& Text)
+{
+	SetTargetCardText(Text.IsEmpty() ? FText::GetEmpty() : LOCTEXT("FieldNotes", "Field notes"), Text);
+}
+
 FText UVestigeHudWidget::FormatContamination(int32 Contamination)
 {
 	if (Contamination <= 0)
