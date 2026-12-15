@@ -101,14 +101,13 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 
 **Direction from @DunderGG:** a level-specific picture in the lower-left card; general information about the current target in the lower-right card; small HUD lights that visibly glow and may pulse to communicate state; red for immediate nearby hostility or danger with a non-color cue, and amber `No stamina` with an empty-meter shape and `0` at zero stamina; a top compass centred over the player; equal-sized lower-corner cards; no separate tiny lower-right controls box in the current concept.
 
-**Still to decide before implementation:**
+**Current slice decisions (2026-12-15):**
 
-- The final artwork and format for each level vignette and panorama. The current home-farm vignette is a sketch, not approved final art.
-- Which target types get authored information, and the final mix and breadth of tips and lore in the idle pool.
-- Where persistent non-contextual controls hints belong, if they remain on the HUD.
-- Which non-urgent game states, if any, deserve a light and their symbols; the precise hostile threat range and exit margin will be tuned with enemy encounters.
-- Which discovered, reachable destinations receive compass markers, and how names and crowded bearings are handled.
-- Pulse timing, intensity, and the accessibility option for reduced motion.
+- Keep the existing stacked action hints immediately above the right card, separate from rotating copy. Hide them with dialogue and menus as today.
+- Provide concise target details for tiles and crops, beds, wells, shipping bins, seed dispensers and Hob using their existing state and interaction information. Keep the documented fallback for other valid targets.
+- Use the home-farm pool of settled mechanics and spoiler-free visible regional facts. Start with a tip and alternate with lore at the existing 45-second interval.
+- Keep normal status quiet. Show an amber light and empty meter at zero stamina; show tile water as Dry, Water 1 or Water 2 and contamination as Clean, Light contamination or Heavy contamination, using azure and magenta respectively alongside the existing soil cues. These are text cues, not additional illuminated lights. Pulse once smoothly when zero stamina begins, then hold steady. The slice has no reduced-motion setting or provider. When one becomes available, use a steady cue throughout for reduced motion; do not add a setting in this pass.
+- The artist supplies the panorama, vignette, marker and frames, with assembled-size review before integration. Destination markers and crowded-bearing behavior await a travel/discovery provider. Red danger cues and their thresholds await authoritative threat and hazard states.
 
 ## Constraints for the visual pass
 
