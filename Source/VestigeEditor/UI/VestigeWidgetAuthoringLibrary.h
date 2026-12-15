@@ -1,0 +1,27 @@
+// Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
+#include "VestigeWidgetAuthoringLibrary.generated.h"
+
+class UWidget;
+class UWidgetBlueprint;
+
+/** Editor-only access to the Widget Blueprint operation that registers named widgets. */
+UCLASS()
+class UVestigeWidgetAuthoringLibrary : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+	/** Creates and registers a named widget under Parent. Returns null and logs the reason on failure. */
+	UFUNCTION(BlueprintCallable, Category = "Widget Authoring")
+	static UWidget* AddNamedWidget(UWidgetBlueprint* Blueprint, TSubclassOf<UWidget> WidgetClass, FName WidgetName, UWidget* Parent);
+
+	/** Removes a widget and its descendants through the editor, including their Blueprint variable registrations. */
+	UFUNCTION(BlueprintCallable, Category = "Widget Authoring")
+	static bool RemoveNamedWidget(UWidgetBlueprint* Blueprint, UWidget* Widget);
+};

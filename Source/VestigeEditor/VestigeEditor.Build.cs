@@ -22,6 +22,8 @@ public class VestigeEditor : ModuleRules
 			"Niagara",
 			"NiagaraCore",
 			"NiagaraEditor",
+			"UMG",
+			"UMGEditor",
 			"UnrealEd"
 		});
 
