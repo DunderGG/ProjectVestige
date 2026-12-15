@@ -139,4 +139,11 @@ void AFarmShopDispenser::Interact_Implementation(AActor* Interactor, const FVest
 	}
 }
 
+void AFarmShopDispenser::GetTargetCardInfo_Implementation(
+	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
+{
+	OutName = LOCTEXT("DispenserName", "Seed dispenser");
+	OutDetails = BuyText;
+}
+
 #undef LOCTEXT_NAMESPACE

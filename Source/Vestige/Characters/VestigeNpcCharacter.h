@@ -45,6 +45,8 @@ public:
 
 	/** Offers Talk to anyone with a conversation component while no talk runs. */
 	virtual void GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const override;
+	virtual void GetTargetCardInfo_Implementation(
+		AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const override;
 
 	/** Starts the talk with Interactor's conversation component and turns to face Interactor. */
 	virtual void Interact_Implementation(AActor* Interactor, const FVestigeInteractionOption& Option) override;

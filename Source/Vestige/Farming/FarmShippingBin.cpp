@@ -89,4 +89,11 @@ void AFarmShippingBin::Interact_Implementation(AActor* Interactor, const FVestig
 	UVestigeFeedbackSubsystem::Report(GetWorld(), VestigeGameplayTags::Feedback_Shipping_Shipped, MoveTemp(Values));
 }
 
+void AFarmShippingBin::GetTargetCardInfo_Implementation(
+	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
+{
+	OutName = LOCTEXT("BinName", "Shipping bin");
+	OutDetails = LOCTEXT("BinDetails", "Ships the item in your hand.");
+}
+
 #undef LOCTEXT_NAMESPACE

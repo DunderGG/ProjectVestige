@@ -3,6 +3,11 @@
 
 #include "Interaction/VestigeInteractable.h"
 
+void IVestigeInteractable::GetTargetCardInfo_Implementation(
+	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
+{
+}
+
 bool FVestigeInteractionOption::IsSameAs(const FVestigeInteractionOption& Other) const
 {
 	// Compares the shown strings rather than the texts' identity, because an interactable builds a new FText for each scan.

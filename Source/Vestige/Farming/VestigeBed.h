@@ -27,6 +27,8 @@ public:
 	static const FName SleepAction;
 
 	virtual void GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const override;
+	virtual void GetTargetCardInfo_Implementation(
+		AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const override;
 	virtual void Interact_Implementation(AActor* Interactor, const FVestigeInteractionOption& Option) override;
 
 private:

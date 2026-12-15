@@ -60,4 +60,11 @@ void AVestigeBed::Interact_Implementation(AActor* Interactor, const FVestigeInte
 	}
 }
 
+void AVestigeBed::GetTargetCardInfo_Implementation(
+	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
+{
+	OutName = LOCTEXT("BedName", "Bed");
+	OutDetails = LOCTEXT("BedDetails", "Sleep until morning.");
+}
+
 #undef LOCTEXT_NAMESPACE

@@ -116,4 +116,11 @@ void AFarmWell::Interact_Implementation(AActor* Interactor, const FVestigeIntera
 	UVestigeFeedbackSubsystem::Report(GetWorld(), Result);
 }
 
+void AFarmWell::GetTargetCardInfo_Implementation(
+	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
+{
+	OutName = LOCTEXT("WellName", "Well");
+	OutDetails = Option.Text.IsEmpty() ? LOCTEXT("WellDetails", "Fills a watering can.") : Option.Text;
+}
+
 #undef LOCTEXT_NAMESPACE

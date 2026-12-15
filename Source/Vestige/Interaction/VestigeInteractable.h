@@ -67,6 +67,12 @@ class IVestigeInteractable
 	GENERATED_BODY()
 
 public:
+	/** Optional, inexpensive player-facing information for the focused target. Empty fields use the HUD fallback. */
+	UFUNCTION(BlueprintNativeEvent, Category = "Interaction")
+	void GetTargetCardInfo(AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const;
+	virtual void GetTargetCardInfo_Implementation(
+		AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const;
+
 	/**
 	 * Extension point: what Interactor can do with this now, the likeliest first. Until the player can choose, interacting
 	 * uses the first option. No options means there is nothing to do, and this isn't offered. Asked five times a second

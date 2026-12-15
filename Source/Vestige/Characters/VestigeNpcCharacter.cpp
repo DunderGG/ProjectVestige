@@ -139,4 +139,11 @@ void AVestigeNpcCharacter::FinishTalk()
 	FaceHome();
 }
 
+void AVestigeNpcCharacter::GetTargetCardInfo_Implementation(
+	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
+{
+	OutName = CharacterData ? CharacterData->GetDisplayName() : FText::GetEmpty();
+	OutDetails = LOCTEXT("NpcDetails", "Talk.");
+}
+
 #undef LOCTEXT_NAMESPACE
