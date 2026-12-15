@@ -39,6 +39,7 @@
 #include "GameplayTagContainer.h"
 #include "GenericPlatform/GenericPlatformOutputDevices.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformTime.h"
 #include "Internationalization/Regex.h"
 #include "Internationalization/Text.h"
 #include "Interaction/VestigeInteractionComponent.h"
@@ -47,8 +48,10 @@
 #include "Inventory/VestigeWalletComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDeviceRedirector.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "PlatformFeatures.h"
 #include "Player/VestigePlayerCharacter.h"
@@ -66,6 +69,7 @@
 #include "UI/VestigeSettingRow.h"
 #include "UI/VestigeSettingsWidget.h"
 #include "UObject/StrongObjectPtr.h"
+#include "UnrealClient.h"
 
 // The smoke test of Docs/PlayTest.md section 3, played by the real farmer on the real /Game/Maps/L_Farm in an off-screen game
 // (Tools/Verify-Vestige.ps1 -Game -Filter Vestige.Smoke). Each method plays the steps whose results are rules or texts; looks and feel stay
@@ -750,7 +754,7 @@ namespace VestigeSmokeTests
 		return Wallet ? Wallet->GetMoney() : -1;
 	}
 
-	/** The text the HUD shows for the faced tile's contamination, empty for a clean tile. */
+	/** The text the HUD shows for the faced tile's contamination. */
 	FString TileLine()
 	{
 		return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TileText")).ToString();
@@ -1577,6 +1581,65 @@ namespace VestigeSmokeTests
 				});
 		}
 
+		/** The target card follows the work, then the usable actor the farmer faces. */
+		TEST_METHOD(TheTargetCardFollowsTheFarmersWorkAndConversations)
+		{
+			StartANewGame();
+			TillAndPlant(0, TurnipSeedsSlot);
+			TestCommandBuilder.Until(
+				TEXT("the crop card says it is dry"),
+				[]()
+				{
+					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).ToString().Contains(TEXT("Dry — no growth tonight"));
+				},
+				StepTimeout);
+			TapSlot(WateringCanSlot);
+			ExpectTileWater(0, 1);
+			TestCommandBuilder.Until(
+				TEXT("the crop card says it grows tonight"),
+				[]()
+				{
+					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).ToString().Contains(TEXT("Grows tonight"));
+				},
+				StepTimeout);
+			if (FParse::Param(FCommandLine::Get(), TEXT("HudSmokeCapture")))
+			{
+				const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir() / TEXT("HudCropLive.png"));
+				const TSharedRef<double> SettledAt = MakeShared<double>(0.0);
+				TestCommandBuilder.Then([]() { RunConsoleCommand(TEXT("SkipToTime 1200")); });
+				TestCommandBuilder.Until(
+					TEXT("the clock reaches midday"),
+					[]() { return StatusLine().Contains(TEXT("12:")); },
+					StepTimeout);
+				TestCommandBuilder.Then([SettledAt]() { *SettledAt = FPlatformTime::Seconds(); });
+				TestCommandBuilder.Until(
+					TEXT("the crop card settles"),
+					[SettledAt]() { return FPlatformTime::Seconds() - *SettledAt >= 3.0; },
+					StepTimeout);
+				TestCommandBuilder.Then(
+					[this, Path]()
+					{
+						IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path), true);
+						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*Path)));
+						FScreenshotRequest::RequestScreenshot(Path, true, false);
+					});
+				TestCommandBuilder.Until(
+					TEXT("the live crop screenshot is written"),
+					[Path]() { return IFileManager::Get().FileExists(*Path); },
+					StepTimeout);
+			}
+			WalkUpTo([]() { return FindHob(); });
+			ExpectPrompt(TEXT("Talk to Hob"));
+			TestCommandBuilder.Until(
+				TEXT("the target card describes the conversation"),
+				[]()
+				{
+					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetNameText")).ToString() == TEXT("Hob")
+						&& ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).ToString() == TEXT("Talk.");
+				},
+				StepTimeout);
+		}
+
 		/** Step 2: the can holds eight waters and, once they are poured, says it is empty and waters nothing. */
 		TEST_METHOD(TheCanEmptiesAfterEightWaterings)
 		{
@@ -2110,7 +2173,7 @@ namespace VestigeSmokeTests
 				TEXT("the HUD says the tile is heavily contaminated"),
 				[]()
 				{
-					return TileLine() == TEXT("Heavily contaminated");
+					return TileLine() == TEXT("Heavy contamination");
 				},
 				StepTimeout);
 			StandBesideTileAt(FIntPoint(LightColumn, 0));
@@ -2118,15 +2181,15 @@ namespace VestigeSmokeTests
 				TEXT("the HUD says the tile is lightly contaminated"),
 				[]()
 				{
-					return TileLine() == TEXT("Lightly contaminated");
+					return TileLine() == TEXT("Light contamination");
 				},
 				StepTimeout);
 			StandBesideTile(0);
 			TestCommandBuilder.Until(
-				TEXT("the HUD says nothing of a clean tile"),
+				TEXT("the HUD says the tile is clean"),
 				[]()
 				{
-					return TileLine().IsEmpty();
+					return TileLine() == TEXT("Clean");
 				},
 				StepTimeout);
 		}
@@ -2193,7 +2256,7 @@ namespace VestigeSmokeTests
 				TEXT("the HUD says the tile is lightly contaminated"),
 				[]()
 				{
-					return TileLine() == TEXT("Lightly contaminated");
+					return TileLine() == TEXT("Light contamination");
 				},
 				StepTimeout);
 		}
@@ -2585,7 +2648,11 @@ namespace VestigeSmokeTests
 					ASSERT_THAT(IsNotNull(Farmer));
 					ASSERT_THAT(IsTrue(FVector::Dist(Farmer->GetActorLocation(), *StoodAt) <= StandStillSlack));
 					ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(StaminaOfFarmer(), ExhaustedStamina, 1.f)));
-					ASSERT_THAT(AreEqual(FString(TEXT("Stamina 75 / 100   Exhausted")), StaminaLine()));
+					ASSERT_THAT(AreEqual(FString(TEXT("Stamina 75 / 100")), StaminaLine()));
+					const UTextBlock* Exhausted = ReadHudBlock(FindWidget<UVestigeHudWidget>(), TEXT("ExhaustedText"));
+					ASSERT_THAT(IsNotNull(Exhausted));
+					ASSERT_THAT(AreEqual(Exhausted->GetText().ToString(), FString(TEXT("Exhausted"))));
+					ASSERT_THAT(IsTrue(Exhausted->GetVisibility() == ESlateVisibility::HitTestInvisible));
 				});
 		}
 
