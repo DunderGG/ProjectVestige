@@ -91,9 +91,6 @@ AVestigeHUD::AVestigeHUD()
 	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
 
 	Voice = CreateDefaultSubobject<UVestigeVoiceComponent>(TEXT("Voice"));
-
-	ContaminationLevelNames = {
-		FText::GetEmpty(), LOCTEXT("LightlyContaminated", "Lightly contaminated"), LOCTEXT("HeavilyContaminated", "Heavily contaminated")};
 }
 
 void AVestigeHUD::BeginPlay()
@@ -189,6 +186,7 @@ void AVestigeHUD::BeginPlay()
 	// Each follow refreshes its texts at once, which now reach the widget.
 	Clock = UVestigeClockSubsystem::Get(World);
 	HudWidget->SetCompassZone(ZoneData);
+	HudWidget->SetStatusZone(ZoneData);
 	SetActorTickEnabled(Clock.IsValid() || ZoneData != nullptr);
 	if (ZoneData)
 	{
@@ -384,6 +382,17 @@ void AVestigeHUD::UpdateHintDevice(ECommonInputType InputType)
 void AVestigeHUD::FollowPawn(APawn* OldPawn, APawn* NewPawn)
 {
 	StopFollowingPawn();
+	if (HudWidget)
+	{
+		if (NewPawn)
+		{
+			RefreshStamina();
+		}
+		else
+		{
+			HudWidget->SetStamina(FText::GetEmpty(), 0, 0, false, false);
+		}
+	}
 	Farmer = Cast<AVestigePlayerCharacter>(NewPawn);
 	if (AVestigePlayerCharacter* NewFarmer = Farmer.Get())
 	{
@@ -518,16 +527,14 @@ void AVestigeHUD::RefreshTileText()
 	const UFarmField* CurrentField = TileField.Get();
 	const TOptional<FIntPoint>& Target = CurrentTargeting ? CurrentTargeting->GetTargetTile() : TOptional<FIntPoint>();
 	const FFarmTileState* Tile = CurrentField && Target.IsSet() ? CurrentField->GetTile(Target.GetValue()) : nullptr;
-	HudWidget->SetTileText(Tile ? GetTileText(Tile->GetContamination()) : FText::GetEmpty());
-}
-
-FText AVestigeHUD::GetTileText(int32 Level) const
-{
-	if (Level <= 0 || ContaminationLevelNames.IsEmpty())
+	if (Tile)
 	{
-		return FText::GetEmpty();
+		HudWidget->SetTileStatus(Tile->GetWaterLevel(), Tile->GetContamination());
 	}
-	return ContaminationLevelNames[FMath::Min(Level, ContaminationLevelNames.Num() - 1)];
+	else
+	{
+		HudWidget->ClearTileStatus();
+	}
 }
 
 void AVestigeHUD::RefreshPromptText()
@@ -733,10 +740,6 @@ void AVestigeHUD::RefreshStamina()
 	const bool bExhausted = CurrentAbilitySystem->HasMatchingGameplayTag(VestigeGameplayTags::State_Exhausted);
 	FText Text = FText::FormatNamed(
 		LOCTEXT("Stamina", "Stamina {Stamina} / {MaxStamina}"), TEXT("Stamina"), Stamina, TEXT("MaxStamina"), MaxStamina);
-	if (bExhausted)
-	{
-		Text = FText::FormatNamed(LOCTEXT("StaminaExhausted", "{Stamina}   Exhausted"), TEXT("Stamina"), Text);
-	}
 	HudWidget->SetStamina(Text, Stamina, MaxStamina, bOutOfStamina, bExhausted);
 }
 

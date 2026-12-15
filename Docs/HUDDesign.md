@@ -105,6 +105,7 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 
 - Use matching cream-enamel frames with brass edges for the corner cards and hotbar. Keep the card text dark and unshadowed, and size the action-hint panel to its longest key/action pair. The fixed compass frame stays centred in the top safe area. These presentation choices are reversible.
 - Show a 120-degree span of the horizon and direction labels in the compass. The small brass pointer marks the view bearing above the player's projected position. The span and marker treatment are reversible presentation choices.
+- At zero stamina, show an amber label and pulse the light once over 1.2 seconds, then hold it steady. The empty meter and numeric zero remain visible. Show the separate Exhausted label when its saved state is active. Water and contamination use separate readable labels in blue and magenta.
 
 - Keep the existing stacked action hints immediately above the right card, separate from rotating copy. Hide them with dialogue and menus as today.
 - Provide concise target details for tiles and crops, beds, wells, shipping bins, seed dispensers and Hob using their existing state and interaction information. Keep the documented fallback for other valid targets.

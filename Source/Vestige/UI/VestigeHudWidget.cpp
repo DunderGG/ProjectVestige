@@ -3,22 +3,31 @@
 
 #include "UI/VestigeHudWidget.h"
 
+#include "Animation/WidgetAnimation.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/Image.h"
+#include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Core/VestigeLog.h"
+#include "Content/VestigeZoneData.h"
+#include "Engine/AssetManager.h"
 #include "Engine/EngineBaseTypes.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Engine/StreamableManager.h"
+#include "Engine/Texture2D.h"
 #include "Slate/SceneViewport.h"
 #include "UnrealClient.h"
 #include "UI/VestigeCompassWidget.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
+
+#define LOCTEXT_NAMESPACE "VestigeHudStatus"
 
 namespace VestigeHudLayout
 {
@@ -45,6 +54,8 @@ UVestigeHudWidget::UVestigeHudWidget(const FObjectInitializer& ObjectInitializer
 void UVestigeHudWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	bStatusConstructed = true;
+	LoadVignette();
 	if (!WidgetTree)
 	{
 		return;
@@ -76,6 +87,18 @@ void UVestigeHudWidget::NativeConstruct()
 
 void UVestigeHudWidget::NativeDestruct()
 {
+	bStatusConstructed = false;
+	if (StaminaPulse)
+	{
+		QueueStopAnimation(StaminaPulse);
+		StopAnimation(StaminaPulse);
+	}
+	if (StaminaLight)
+	{
+		StaminaLight->SetRenderOpacity(1.f);
+	}
+	bWasOutOfStamina = false;
+	ReleaseVignette();
 	FViewport::ViewportResizedEvent.Remove(ViewportResizedHandle);
 	ViewportResizedHandle.Reset();
 	StatusCardSlot.Reset();
@@ -156,6 +179,51 @@ void UVestigeHudWidget::SetStamina(const FText& Text, int32 Stamina, int32 MaxSt
 {
 	StaminaText->SetText(Text);
 	StaminaText->SetColorAndOpacity(bOutOfStamina ? StaminaWarningColor : StaminaColor);
+	if (StaminaMeter)
+	{
+		StaminaMeter->SetPercent(MaxStamina > 0 ? FMath::Clamp(float(Stamina) / MaxStamina, 0.f, 1.f) : 0.f);
+	}
+	if (StaminaWarningText)
+	{
+		StaminaWarningText->SetText(LOCTEXT("NoStamina", "No stamina"));
+		StaminaWarningText->SetColorAndOpacity(StaminaWarningColor);
+		StaminaWarningText->SetVisibility(bOutOfStamina ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+	if (ExhaustedText)
+	{
+		ExhaustedText->SetText(LOCTEXT("Exhausted", "Exhausted"));
+		ExhaustedText->SetVisibility(bExhausted ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+	if (StaminaLight)
+	{
+		StaminaLight->SetVisibility(bOutOfStamina ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+	if (bOutOfStamina != bWasOutOfStamina)
+	{
+		bWasOutOfStamina = bOutOfStamina;
+		if (bOutOfStamina)
+		{
+#if WITH_DEV_AUTOMATION_TESTS
+			++StaminaPulseStarts;
+#endif
+			if (StaminaPulse)
+			{
+				// Coalesce a stop and re-entry in the same frame before the animation tick.
+				QueuePlayAnimation(StaminaPulse);
+			}
+		}
+		else
+		{
+			if (StaminaPulse)
+			{
+				QueueStopAnimation(StaminaPulse);
+			}
+			if (StaminaLight)
+			{
+				StaminaLight->SetRenderOpacity(1.f);
+			}
+		}
+	}
 	OnStaminaChanged(Stamina, MaxStamina, bOutOfStamina, bExhausted);
 }
 
@@ -218,11 +286,100 @@ void UVestigeHudWidget::SetKeyHintsText(const FText& Text)
 	KeyHintsText->SetText(Text);
 }
 
-void UVestigeHudWidget::SetTileText(const FText& Text)
+FText UVestigeHudWidget::FormatWater(int32 WaterLevel)
 {
+	if (WaterLevel <= 0)
+	{
+		return LOCTEXT("Dry", "Dry");
+	}
+	return FText::FormatNamed(LOCTEXT("WaterLevel", "Water {Level}"), TEXT("Level"), FText::AsNumber(WaterLevel));
+}
+
+FText UVestigeHudWidget::FormatContamination(int32 Contamination)
+{
+	if (Contamination <= 0)
+	{
+		return LOCTEXT("Clean", "Clean");
+	}
+	return Contamination == 1 ? LOCTEXT("LightContamination", "Light contamination") : LOCTEXT("HeavyContamination", "Heavy contamination");
+}
+
+void UVestigeHudWidget::SetTileStatus(int32 WaterLevel, int32 Contamination)
+{
+	if (WaterText)
+	{
+		WaterText->SetText(FormatWater(WaterLevel));
+		WaterText->SetColorAndOpacity(WaterLevel > 0 ? FLinearColor(0.015f, 0.13f, 0.25f) : StaminaColor);
+		WaterText->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
 	if (TileText)
 	{
-		TileText->SetText(Text);
+		TileText->SetText(FormatContamination(Contamination));
+		TileText->SetColorAndOpacity(Contamination > 0 ? FLinearColor(0.28f, 0.035f, 0.16f) : StaminaColor);
+		TileText->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+}
+
+void UVestigeHudWidget::ClearTileStatus()
+{
+	for (UTextBlock* Label : {WaterText.Get(), TileText.Get()})
+	{
+		if (Label)
+		{
+			Label->SetText(FText::GetEmpty());
+			Label->SetVisibility(ESlateVisibility::Collapsed);
+		}
+	}
+}
+
+void UVestigeHudWidget::SetStatusZone(const UVestigeZoneData* Zone)
+{
+	const FSoftObjectPath NewPath = Zone ? Zone->GetLevelVignette().ToSoftObjectPath() : FSoftObjectPath();
+	if (VignettePath == NewPath)
+	{
+		return;
+	}
+	ReleaseVignette();
+	VignettePath = NewPath;
+	if (bStatusConstructed)
+	{
+		LoadVignette();
+	}
+}
+
+void UVestigeHudWidget::LoadVignette()
+{
+	if (!VignettePath.IsNull() && ZoneVignette)
+	{
+		VignetteHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+			VignettePath, FStreamableDelegate::CreateUObject(this, &UVestigeHudWidget::OnVignetteLoaded, VignettePath));
+	}
+}
+
+void UVestigeHudWidget::ReleaseVignette()
+{
+	if (VignetteHandle.IsValid())
+	{
+		VignetteHandle->CancelHandle();
+		VignetteHandle.Reset();
+	}
+	if (ZoneVignette)
+	{
+		ZoneVignette->SetVisibility(ESlateVisibility::Collapsed);
+		ZoneVignette->SetBrushFromTexture(nullptr);
+	}
+}
+
+void UVestigeHudWidget::OnVignetteLoaded(FSoftObjectPath LoadedPath)
+{
+	if (!bStatusConstructed || LoadedPath != VignettePath || !ZoneVignette)
+	{
+		return;
+	}
+	if (UTexture2D* Texture = Cast<UTexture2D>(LoadedPath.ResolveObject()))
+	{
+		ZoneVignette->SetBrushFromTexture(Texture);
+		ZoneVignette->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}
 }
 

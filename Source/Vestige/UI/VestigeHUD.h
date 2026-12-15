@@ -93,12 +93,6 @@ public:
 	/** The status line: "{Date}   {Clock}", "Spring, Day 3   06:40". The item in hand is the hotbar row's label. */
 	static FText FormatStatusLine(const FText& Date, const FText& Clock);
 
-	/**
-	 * The tile line for a faced tile at contamination Level: its entry in ContaminationLevelNames, the last one past the end.
-	 * Empty for a clean tile.
-	 */
-	FText GetTileText(int32 Level) const;
-
 #if WITH_DEV_AUTOMATION_TESTS
 	/** For tests only. BeginPlay makes the widget only with a local player and a viewport, which a test world lacks. */
 	void SetHudWidgetForTests(UVestigeHudWidget* InHudWidget) { HudWidget = InHudWidget; }
@@ -151,13 +145,6 @@ private:
 	/** What each feedback report shows. Without it the HUD logs an error and shows no messages. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<const UVestigeFeedbackResponses> FeedbackResponses;
-
-	/**
-	 * What the tile line says for each contamination level of the faced tile (index = level), the last entry past the end. A
-	 * clean tile and an empty entry show nothing.
-	 */
-	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
-	TArray<FText> ContaminationLevelNames;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UVestigeHudWidget> HudWidget;

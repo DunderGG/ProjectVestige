@@ -6,9 +6,14 @@
 #include "CommonActivatableWidget.h"
 #include "CoreMinimal.h"
 #include "Styling/SlateColor.h"
+#include "UObject/SoftObjectPtr.h"
 #include "VestigeHudWidget.generated.h"
 
 class UTextBlock;
+class UImage;
+class UProgressBar;
+class UWidgetAnimation;
+struct FStreamableHandle;
 class UWidget;
 class UVerticalBox;
 class UCanvasPanelSlot;
@@ -52,8 +57,19 @@ public:
 	/** The key hints line. */
 	void SetKeyHintsText(const FText& Text);
 
-	/** "Lightly contaminated" for the faced tile, or empty. Does nothing while the widget has no TileText. */
-	void SetTileText(const FText& Text);
+	/** Show the faced tile's water and contamination, or clear both when there is no tile. */
+	void SetTileStatus(int32 WaterLevel, int32 Contamination);
+	void ClearTileStatus();
+	static FText FormatWater(int32 WaterLevel);
+	static FText FormatContamination(int32 Contamination);
+
+	/** Load the zone's illustration independently of the compass. */
+	void SetStatusZone(const UVestigeZoneData* Zone);
+
+#if WITH_DEV_AUTOMATION_TESTS
+	int32 GetStaminaPulseStartsForTests() const { return StaminaPulseStarts; }
+	FSoftObjectPath GetVignettePathForTests() const { return VignettePath; }
+#endif
 
 	/** Give the compass its zone artwork and north alignment. */
 	void SetCompassZone(const UVestigeZoneData* Zone);
@@ -116,6 +132,9 @@ protected:
 	void OnTalkingChanged(bool bInTalking);
 
 private:
+	void ReleaseVignette();
+	void LoadVignette();
+	void OnVignetteLoaded(FSoftObjectPath LoadedPath);
 	/** Repositions the cards when the viewport changes size, keeping their margin proportional to its width. */
 	void OnViewportResized(FViewport* Viewport, uint32);
 	void UpdateCardMargins(float ViewportWidth, float ViewportScale);
@@ -160,6 +179,35 @@ private:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TileText;
 
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> WaterText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> StaminaWarningText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ExhaustedText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> StaminaMeter;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> StaminaLight;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> ZoneVignette;
+
+	UPROPERTY(Transient, meta = (BindWidgetAnimOptional))
+	TObjectPtr<UWidgetAnimation> StaminaPulse;
+
+	FSoftObjectPath VignettePath;
+	TSharedPtr<FStreamableHandle> VignetteHandle;
+	bool bStatusConstructed = false;
+	bool bWasOutOfStamina = false;
+#if WITH_DEV_AUTOMATION_TESTS
+	int32 StaminaPulseStarts = 0;
+#endif
+
 	/**
 	 * The hotbar row and the item-in-hand label (WBP_Hotbar), which finds its own data: this widget only collapses it. Optional, as
 	 * TileText is: it was added after WBP_Hud's layout, so a person adds it in the designer.
@@ -187,7 +235,7 @@ private:
 
 	/** The stamina line's colour while the player is out of stamina. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
-	FSlateColor StaminaWarningColor = FLinearColor(1.f, 0.3f, 0.25f);
+	FSlateColor StaminaWarningColor = FLinearColor(0.35f, 0.15f, 0.015f);
 
 	/** The gap above every message box but the first, in Slate units. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))

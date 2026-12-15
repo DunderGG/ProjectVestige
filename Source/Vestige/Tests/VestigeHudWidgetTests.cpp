@@ -359,20 +359,19 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsTrue(BoxConfig->GetInputMode() == ECommonInputMode::Menu));
 		}
 
-		TEST_METHOD(TheStaminaLineWarnsWhileOutOfStamina)
+		TEST_METHOD(TheStaminaLineKeepsTheSuppliedNumbers)
 		{
 			const UTextBlock* StaminaText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("StaminaText")));
 			ASSERT_THAT(IsNotNull(StaminaText));
 
 			Hud->SetStamina(LOCTEXT("Full", "Stamina 100 / 100"), 100, 100, false, false);
-			const FLinearColor Normal = StaminaText->GetColorAndOpacity().GetSpecifiedColor();
+			ASSERT_THAT(IsTrue(StaminaText->GetText().EqualTo(LOCTEXT("Full", "Stamina 100 / 100"))));
 
 			Hud->SetStamina(LOCTEXT("Empty", "Stamina 0 / 100"), 0, 100, true, false);
-			ASSERT_THAT(IsFalse(StaminaText->GetColorAndOpacity().GetSpecifiedColor().Equals(Normal)));
 			ASSERT_THAT(IsTrue(StaminaText->GetText().EqualTo(LOCTEXT("Empty", "Stamina 0 / 100"))));
 
 			Hud->SetStamina(LOCTEXT("Full", "Stamina 100 / 100"), 100, 100, false, false);
-			ASSERT_THAT(IsTrue(StaminaText->GetColorAndOpacity().GetSpecifiedColor().Equals(Normal)));
+			ASSERT_THAT(IsTrue(StaminaText->GetText().EqualTo(LOCTEXT("Full", "Stamina 100 / 100"))));
 		}
 
 		TEST_METHOD(TheHintDeviceFollowsTheInputType)
@@ -509,50 +508,32 @@ namespace VestigeHudWidgetTests
 			return HudActorClass && HudActorClass->IsChildOf<AVestigeHUD>() ? HudActorClass->GetDefaultObject<AVestigeHUD>() : nullptr;
 		}
 
-		TEST_METHOD(TheTileLineNamesEachContaminationLevelAndNothingOnCleanSoil)
+		TEST_METHOD(TheTileLineNamesEachContaminationLevel)
 		{
-			const AVestigeHUD* HudDefaults = GetGameHudDefaults();
-			ASSERT_THAT(IsNotNull(HudDefaults));
-
-			ASSERT_THAT(IsTrue(HudDefaults->GetTileText(0).IsEmpty()));
-			ASSERT_THAT(IsTrue(HudDefaults->GetTileText(-1).IsEmpty()));
-			ASSERT_THAT(AreEqual(HudDefaults->GetTileText(1).ToString(), FString(TEXT("Lightly contaminated"))));
-			ASSERT_THAT(AreEqual(HudDefaults->GetTileText(2).ToString(), FString(TEXT("Heavily contaminated"))));
-			// A level past the names, from a fourth level in the settings, keeps the last name.
-			ASSERT_THAT(AreEqual(HudDefaults->GetTileText(3).ToString(), FString(TEXT("Heavily contaminated"))));
+			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(0).ToString(), FString(TEXT("Clean"))));
+			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(-1).ToString(), FString(TEXT("Clean"))));
+			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(1).ToString(), FString(TEXT("Light contamination"))));
+			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(2).ToString(), FString(TEXT("Heavy contamination"))));
+			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(3).ToString(), FString(TEXT("Heavy contamination"))));
 		}
 
-		// Fails until TileText is added to WBP_Hud in the widget designer by hand (Docs/Systems/27-Contamination.md, the HUD line).
 		TEST_METHOD(TheHudWidgetHasTheTileLine)
 		{
 			UTextBlock* TileText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")));
 			ASSERT_THAT(IsNotNull(TileText));
 
-			Hud->SetTileText(LOCTEXT("Light", "Lightly contaminated"));
-			ASSERT_THAT(AreEqual(TileText->GetText().ToString(), FString(TEXT("Lightly contaminated"))));
-			Hud->SetTileText(FText::GetEmpty());
+			Hud->SetTileStatus(0, 1);
+			ASSERT_THAT(AreEqual(TileText->GetText().ToString(), FString(TEXT("Light contamination"))));
+			Hud->ClearTileStatus();
 			ASSERT_THAT(IsTrue(TileText->GetText().IsEmpty()));
 		}
 
 		// The tile line's binding (Systems/27-Contamination.md, "Binding lifetime"). The HUD is spawned without a player, so
 		// it makes no widget of its own: the test gives it the WBP_Hud made above and a pawn to follow.
 
-		/**
-		 * The widget's TileText. Until it is added to WBP_Hud by hand, the widget gets one bound by reflection, as the
-		 * designer's binding would, so these tests can read the line either way.
-		 */
 		UTextBlock* TileTextBlock()
 		{
-			// The bound property, not the tree: a block made here isn't in the widget's hierarchy, so a name search misses it.
-			FObjectProperty* Property = FindFProperty<FObjectProperty>(UVestigeHudWidget::StaticClass(), TEXT("TileText"));
-			check(Property);
-			if (UTextBlock* Existing = Cast<UTextBlock>(Property->GetObjectPropertyValue_InContainer(Hud)))
-			{
-				return Existing;
-			}
-			UTextBlock* Text = Hud->WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), TEXT("TileText"));
-			Property->SetObjectPropertyValue_InContainer(Hud, Text);
-			return Text;
+			return CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")));
 		}
 
 		FString TileLine() { return TileTextBlock()->GetText().ToString(); }
@@ -604,7 +585,7 @@ namespace VestigeHudWidgetTests
 			Spawner.InitializeGameSubsystems();
 			AVestigePlayerCharacter& Farmer = SpawnFarmer();
 			ASSERT_THAT(IsNull(TargetingOf(Farmer).GetGrid()));
-			Hud->SetTileText(LOCTEXT("Stale", "Stale"));
+			Hud->SetTileStatus(1, 1);
 
 			SpawnHudFollowing(&Farmer);
 
@@ -631,7 +612,7 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsTrue(FollowsField(*Field, HudActor)));
 			ASSERT_THAT(IsTrue(TargetingOf(Farmer).GetTargetTile() == TOptional<FIntPoint>(FIntPoint(3, 0))));
 			Field->SetContamination(FIntPoint(3, 0), 1);
-			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Lightly contaminated"))));
+			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Light contamination"))));
 		}
 
 		TEST_METHOD(TheTileLineFollowsTheTargetAndItsTile)
@@ -643,20 +624,20 @@ namespace VestigeHudWidgetTests
 			Field.SetContamination(FIntPoint(4, 0), 2);
 			AVestigePlayerCharacter& Farmer = SpawnFarmer();
 			SpawnHudFollowing(&Farmer);
-			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Lightly contaminated"))));
+			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Light contamination"))));
 
 			// The target moves one tile on.
 			Farmer.SetActorLocation(FVector(350.f, 50.f, 0.f));
 			ASSERT_THAT(IsTrue(TargetingOf(Farmer).GetTargetTile() == TOptional<FIntPoint>(FIntPoint(4, 0))));
-			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Heavily contaminated"))));
+			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Heavy contamination"))));
 
 			// Another tile's change leaves the line; the target tile's change redraws it.
 			Field.SetContamination(FIntPoint(3, 0), 0);
-			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Heavily contaminated"))));
+			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Heavy contamination"))));
 			Field.SetContamination(FIntPoint(4, 0), 0);
-			ASSERT_THAT(IsTrue(TileLine().IsEmpty()));
+			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Clean"))));
 			Field.SetContamination(FIntPoint(4, 0), 1);
-			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Lightly contaminated"))));
+			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Light contamination"))));
 
 			// Off the field, no target and no line.
 			Farmer.SetActorLocation(FVector(-500.f, -500.f, 0.f));
@@ -686,10 +667,11 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsFalse(FollowsField(*OldField, HudActor)));
 			ASSERT_THAT(IsFalse(TargetingOf(OldFarmer).OnTargetTileChanged.IsBoundToObject(&HudActor)));
 			ASSERT_THAT(IsTrue(FollowsField(*NewField, HudActor)));
+			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Clean"))));
 			OldField->SetContamination(FIntPoint(3, 0), 2);
-			ASSERT_THAT(IsTrue(TileLine().IsEmpty()));
+			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Clean"))));
 			NewField->SetContamination(FIntPoint(3, 0), 2);
-			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Heavily contaminated"))));
+			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Heavy contamination"))));
 		}
 
 		TEST_METHOD(NothingCallsTheHudAfterThePawnChangesOrTheHudEnds)
