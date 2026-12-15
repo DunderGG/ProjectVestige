@@ -27,6 +27,18 @@ AVestigePlayerController::AVestigePlayerController()
 #endif
 }
 
+bool AVestigePlayerController::SetPause(bool bPause, FCanUnpause CanUnpauseDelegate)
+{
+	const bool bWasPaused = IsPaused();
+	const bool bResult = Super::SetPause(bPause, MoveTemp(CanUnpauseDelegate));
+	const bool bIsPaused = IsPaused();
+	if (bWasPaused != bIsPaused)
+	{
+		PauseStateChanged.Broadcast(bIsPaused);
+	}
+	return bResult;
+}
+
 void AVestigePlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
