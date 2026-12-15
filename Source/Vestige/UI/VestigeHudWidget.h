@@ -9,7 +9,10 @@
 #include "VestigeHudWidget.generated.h"
 
 class UTextBlock;
+class UWidget;
 class UVerticalBox;
+class UCanvasPanelSlot;
+class FViewport;
 class UVestigeHotbarWidget;
 class UVestigeHudMessageWidget;
 struct FVestigeHudMessage;
@@ -78,6 +81,9 @@ public:
 	TSubclassOf<UVestigeHudMessageWidget> GetMessageWidgetClass() const { return MessageWidgetClass; }
 
 protected:
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+
 	/** After the prompt, key hints and hotbar have been hidden for the bag screen or shown again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnBagOpenChanged(bool bInBagOpen);
@@ -99,6 +105,16 @@ protected:
 	void OnTalkingChanged(bool bInTalking);
 
 private:
+	/** Repositions the cards when the viewport changes size, keeping their margin proportional to its width. */
+	void OnViewportResized(FViewport* Viewport, uint32);
+	void UpdateCardMargins(float ViewportWidth, float ViewportScale);
+
+	TWeakObjectPtr<UCanvasPanelSlot> StatusCardSlot;
+	TWeakObjectPtr<UCanvasPanelSlot> TargetCardSlot;
+	TWeakObjectPtr<UWidget> HotbarTray;
+	TWeakObjectPtr<UWidget> ActionHintsPanel;
+	FDelegateHandle ViewportResizedHandle;
+
 	/** Shows or collapses the prompt box: shown while the prompt has a text and no talk runs. */
 	void ApplyPromptVisibility();
 
@@ -153,7 +169,7 @@ private:
 
 	/** The stamina line's colour. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
-	FSlateColor StaminaColor = FLinearColor::White;
+	FSlateColor StaminaColor = FLinearColor(0.055f, 0.04f, 0.025f);
 
 	/** The stamina line's colour while the player is out of stamina. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))

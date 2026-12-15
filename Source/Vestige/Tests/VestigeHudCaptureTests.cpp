@@ -1,0 +1,180 @@
+// Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/TextBlock.h"
+#include "CQTest.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/Paths.h"
+#include "Tests/VestigeTestGame.h"
+#include "UI/VestigeHudWidget.h"
+#include "UnrealClient.h"
+
+namespace VestigeHudCaptureTests
+{
+	UVestigeHudWidget* FindHud()
+	{
+		UWorld* World = VestigeTestGame::FindGameWorld();
+		if (!World || !World->GetFirstPlayerController() || !World->GetFirstPlayerController()->GetLocalPlayer())
+		{
+			return nullptr;
+		}
+		TArray<UUserWidget*> Widgets;
+		UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World, Widgets, UVestigeHudWidget::StaticClass(), false);
+		for (UUserWidget* Widget : Widgets)
+		{
+			if (UVestigeHudWidget* Hud = Cast<UVestigeHudWidget>(Widget))
+			{
+				if (Hud->IsActivated())
+				{
+					return Hud;
+				}
+			}
+		}
+		return nullptr;
+	}
+
+	/**
+	 * Opt-in capture in a real local game. Run with -HudCompositionCapture and a separate -userdir.
+	 * The screenshot directory belongs to that userdir. Text is restored after the second capture.
+	 */
+	TEST_CLASS_WITH_FLAGS(HudCapture, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+	{
+		double ChangedAt = 0.0;
+		FString NormalPath;
+		FString LongPath;
+		FText OriginalStatus;
+		FText OriginalName;
+		FText OriginalDetails;
+
+		TEST_METHOD(CaptureComposition)
+		{
+			if (!FParse::Param(FCommandLine::Get(), TEXT("HudCompositionCapture")))
+			{
+				return;
+			}
+			TestCommandBuilder
+				.Until(
+					TEXT("the local farm HUD is active"),
+					[]()
+					{
+						const UVestigeHudWidget* Hud = FindHud();
+						return Hud && Hud->GetWidgetFromName(TEXT("StatusText")) && Hud->GetWidgetFromName(TEXT("TargetNameText"))
+							&& Hud->GetWidgetFromName(TEXT("TileText"));
+					},
+					FTimespan::FromSeconds(60.0))
+				.Then(
+					[this]()
+					{
+						UWorld* World = VestigeTestGame::FindGameWorld();
+						UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+						ASSERT_THAT(IsTrue(Viewport && Viewport->Viewport));
+						const FIntPoint Size = Viewport->Viewport->GetSizeXY();
+						const UVestigeHudWidget* Hud = FindHud();
+						ASSERT_THAT(IsNotNull(Hud));
+						const float Scale = UWidgetLayoutLibrary::GetViewportScale(World);
+						const FVector2D ViewSize(Size.X, Size.Y);
+						const double Margin = Size.X * 0.01875;
+						for (const FName CardName : {FName(TEXT("StatusCard")), FName(TEXT("TargetCard"))})
+						{
+							const UWidget* Card = Hud->GetWidgetFromName(CardName);
+							const UCanvasPanelSlot* Slot = Card ? Cast<UCanvasPanelSlot>(Card->Slot) : nullptr;
+							ASSERT_THAT(IsNotNull(Slot));
+							const FAnchors Anchors = Slot->GetAnchors();
+							const FMargin Offsets = Slot->GetOffsets();
+							const FVector2D Min = Anchors.Minimum * ViewSize + FVector2D(Offsets.Left, Offsets.Top) * Scale;
+							const FVector2D Max = Anchors.Maximum * ViewSize - FVector2D(Offsets.Right, Offsets.Bottom) * Scale;
+							const bool bLeft = CardName == FName(TEXT("StatusCard"));
+							const double Left = bLeft ? Margin : Size.X - Margin - Size.X * 0.25;
+							const FVector2D ExpectedMin(Left, Size.Y * 0.75 - Margin);
+							const FVector2D ExpectedMax(Left + Size.X * 0.25, Size.Y - Margin);
+							ASSERT_THAT(IsTrue(Min.Equals(ExpectedMin, 0.5) && Max.Equals(ExpectedMax, 0.5)));
+						}
+						const FString Directory = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir());
+						IFileManager::Get().MakeDirectory(*Directory, true);
+						NormalPath = Directory / FString::Printf(TEXT("Hud_%dx%d.png"), Size.X, Size.Y);
+						LongPath = Directory / FString::Printf(TEXT("Hud_%dx%d_Long.png"), Size.X, Size.Y);
+						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*NormalPath)));
+						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*LongPath)));
+						ChangedAt = FPlatformTime::Seconds();
+					})
+				.Until(
+					TEXT("the scene settles"),
+					[this]()
+					{
+						return FPlatformTime::Seconds() - ChangedAt >= 3.0;
+					},
+					FTimespan::FromSeconds(10.0))
+				.Then(
+					[this]()
+					{
+						FScreenshotRequest::RequestScreenshot(NormalPath, true, false);
+					})
+				.Until(
+					TEXT("the normal screenshot is written"),
+					[this]()
+					{
+						return IFileManager::Get().FileExists(*NormalPath);
+					},
+					FTimespan::FromSeconds(15.0))
+				.Then(
+					[this]()
+					{
+						UVestigeHudWidget* Hud = FindHud();
+						ASSERT_THAT(IsNotNull(Hud));
+						UTextBlock* Status = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("StatusText")));
+						UTextBlock* Name = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TargetNameText")));
+						UTextBlock* Details = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")));
+						ASSERT_THAT(IsTrue(Status && Name && Details));
+						OriginalStatus = Status->GetText();
+						OriginalName = Name->GetText();
+						OriginalDetails = Details->GetText();
+						Status->SetText(FText::FromString(TEXT("Spring, Day 28   21:30")));
+						Name->SetText(FText::FromString(TEXT("Neighboring farm tile")));
+						Details->SetText(
+							FText::FromString(TEXT("Growth 2/3. No growth tonight. Needs 1 more watered night at this contamination.")));
+						ChangedAt = FPlatformTime::Seconds();
+					})
+				.Until(
+					TEXT("the longer text is rendered"),
+					[this]()
+					{
+						return FPlatformTime::Seconds() - ChangedAt >= 1.0;
+					},
+					FTimespan::FromSeconds(10.0))
+				.Then(
+					[this]()
+					{
+						FScreenshotRequest::RequestScreenshot(LongPath, true, false);
+					})
+				.Until(
+					TEXT("the longer screenshot is written"),
+					[this]()
+					{
+						return IFileManager::Get().FileExists(*LongPath);
+					},
+					FTimespan::FromSeconds(15.0))
+				.Then(
+					[this]()
+					{
+						UVestigeHudWidget* Hud = FindHud();
+						ASSERT_THAT(IsNotNull(Hud));
+						CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("StatusText")))->SetText(OriginalStatus);
+						CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("TargetNameText")))->SetText(OriginalName);
+						CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")))->SetText(OriginalDetails);
+						UE_LOG(LogTemp, Display, TEXT("HUD captures written to %s and %s"), *NormalPath, *LongPath);
+					});
+		}
+	};
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

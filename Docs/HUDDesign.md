@@ -103,6 +103,8 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 
 **Current slice decisions (2026-12-15):**
 
+- Use matching cream-enamel frames with brass edges for the corner cards and hotbar. Keep the card text dark and unshadowed, and size the action-hint panel to its longest key/action pair. The fixed compass frame stays centred in the top safe area. These presentation choices are reversible.
+
 - Keep the existing stacked action hints immediately above the right card, separate from rotating copy. Hide them with dialogue and menus as today.
 - Provide concise target details for tiles and crops, beds, wells, shipping bins, seed dispensers and Hob using their existing state and interaction information. Keep the documented fallback for other valid targets.
 - Use the home-farm pool of settled mechanics and spoiler-free visible regional facts. Start with a tip and alternate with lore at the existing 45-second interval.

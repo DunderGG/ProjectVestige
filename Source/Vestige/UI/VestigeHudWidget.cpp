@@ -3,14 +3,27 @@
 
 #include "UI/VestigeHudWidget.h"
 
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Core/VestigeLog.h"
 #include "Engine/EngineBaseTypes.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "Slate/SceneViewport.h"
+#include "UnrealClient.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
+
+namespace VestigeHudLayout
+{
+	/** The corner margin as a fraction of viewport width at both reference resolutions. */
+	constexpr float CardMarginFraction = 0.01875f;
+}
 
 UVestigeHudWidget::UVestigeHudWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
@@ -26,6 +39,81 @@ UVestigeHudWidget::UVestigeHudWidget(const FObjectInitializer& ObjectInitializer
 	// focus from the game). Common UI's FindLeafmostActiveChild returns nothing for a widget without activation focus, so the HUD
 	// would never become the leaf again and the Menu input config of a closed dialogue box would stay.
 	bSupportsActivationFocus = true;
+}
+
+void UVestigeHudWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+	if (!WidgetTree)
+	{
+		return;
+	}
+	if (const UWidget* StatusCard = WidgetTree->FindWidget(TEXT("StatusCard")))
+	{
+		StatusCardSlot = Cast<UCanvasPanelSlot>(StatusCard->Slot);
+	}
+	if (const UWidget* TargetCard = WidgetTree->FindWidget(TEXT("TargetCard")))
+	{
+		TargetCardSlot = Cast<UCanvasPanelSlot>(TargetCard->Slot);
+	}
+	HotbarTray = WidgetTree->FindWidget(TEXT("HotbarTraySize"));
+	ActionHintsPanel = WidgetTree->FindWidget(TEXT("ActionHintsPanel"));
+	if (!StatusCardSlot.IsValid() && !TargetCardSlot.IsValid())
+	{
+		return;
+	}
+	ViewportResizedHandle = FViewport::ViewportResizedEvent.AddUObject(this, &UVestigeHudWidget::OnViewportResized);
+	const UWorld* World = GetWorld();
+	UGameViewportClient* ViewportClient = World ? World->GetGameViewport() : nullptr;
+	if (ViewportClient)
+	{
+		FVector2D ViewportSize;
+		ViewportClient->GetViewportSize(ViewportSize);
+		UpdateCardMargins(ViewportSize.X, UWidgetLayoutLibrary::GetViewportScale(ViewportClient));
+	}
+}
+
+void UVestigeHudWidget::NativeDestruct()
+{
+	FViewport::ViewportResizedEvent.Remove(ViewportResizedHandle);
+	ViewportResizedHandle.Reset();
+	StatusCardSlot.Reset();
+	TargetCardSlot.Reset();
+	HotbarTray.Reset();
+	ActionHintsPanel.Reset();
+	Super::NativeDestruct();
+}
+
+void UVestigeHudWidget::OnViewportResized(FViewport* Viewport, uint32)
+{
+	const UWorld* World = GetWorld();
+	const UGameViewportClient* ViewportClient = World ? World->GetGameViewport() : nullptr;
+	if (!ViewportClient || ViewportClient->Viewport != Viewport)
+	{
+		return;
+	}
+	const FIntPoint ViewportSize = Viewport->GetSizeXY();
+	UpdateCardMargins(ViewportSize.X, UWidgetLayoutLibrary::GetViewportScale(ViewportClient));
+}
+
+void UVestigeHudWidget::UpdateCardMargins(float ViewportWidth, float ViewportScale)
+{
+	if (ViewportWidth <= 0.f || ViewportScale <= 0.f)
+	{
+		return;
+	}
+	const float Margin = ViewportWidth * VestigeHudLayout::CardMarginFraction / ViewportScale;
+	for (UCanvasPanelSlot* CardSlot : {StatusCardSlot.Get(), TargetCardSlot.Get()})
+	{
+		if (CardSlot)
+		{
+			FMargin Offsets = CardSlot->GetOffsets();
+			// Shift both edges together so the card retains its quarter-viewport height.
+			Offsets.Top = -Margin;
+			Offsets.Bottom = Margin;
+			CardSlot->SetOffsets(Offsets);
+		}
+	}
 }
 
 TOptional<FUIInputConfig> UVestigeHudWidget::GetDesiredInputConfig() const
@@ -86,6 +174,14 @@ void UVestigeHudWidget::ApplyScreenVisibility()
 	ApplyPromptVisibility();
 	const bool bHidden = bTalking || bBagOpen || bSettingsOpen;
 	KeyHintsText->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	if (UWidget* HintsPanel = ActionHintsPanel.Get())
+	{
+		HintsPanel->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+	if (UWidget* Tray = HotbarTray.Get())
+	{
+		Tray->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
 	if (Hotbar)
 	{
 		Hotbar->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
