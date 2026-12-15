@@ -107,6 +107,7 @@ The small lights in the HUD frame should read as illuminated indicators with a v
 - Show a 120-degree span of the horizon and direction labels in the compass. The small brass pointer marks the view bearing above the player's projected position. The span and marker treatment are reversible presentation choices.
 - At zero stamina, show an amber label and pulse the light once over 1.2 seconds, then hold it steady. The empty meter and numeric zero remain visible. Show the separate Exhausted label when its saved state is active. Water and contamination use separate readable labels in blue and magenta.
 
+- Centre the held-item label on one line above the hotbar slots. Give the label the tray width so longer item details keep the slots within the frame. This layout choice is reversible.
 - Keep the existing stacked action hints immediately above the right card, separate from rotating copy. Hide them with dialogue and menus as today.
 - Provide concise target details for tiles and crops, beds, wells, shipping bins, seed dispensers and Hob using their existing state and interaction information. Keep the documented fallback for other valid targets.
 - Use the home-farm pool of settled mechanics and spoiler-free visible regional facts. Start with a tip and alternate with lore at the existing 45-second interval.

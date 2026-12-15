@@ -432,6 +432,7 @@ The farm grows over the game: more field, and room for the buildings and machine
 
 - **HUD frames:** the status and target cards share a size and use the same cream-enamel finish as the hotbar and compass frames. Dark, unshadowed card text stays readable against the enamel. Stacked action hints sit above the target card and fit their longest line (reversible decision, 2026-12-15). See [HUDDesign.md](HUDDesign.md).
 - **HUD compass:** a brass pointer marks the view bearing above the player's projected position. The horizon and direction labels show a 120-degree span in the fixed top frame (reversible decision, 2026-12-15).
+- **HUD hotbar label:** keep the held item and its count on one centred line above the slots, including the watering can and seed details (reversible decision, 2026-12-15).
 - **HUD target card:** the focused usable object takes priority over the aimed tile. Crops show growth and the next
   overnight result. With no target, Field notes alternate tips and lore every 45 seconds. Interruptions preserve the
   note and restart its full interval when idle resumes (reversible decision, 2026-12-15).

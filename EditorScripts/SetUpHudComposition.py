@@ -15,7 +15,7 @@ import unreal
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT)
-from EditorScripts import Shared
+from EditorScripts import HudHotbarLabel, Shared
 
 HUD = "/Game/Vestige/UI/WBP_Hud"
 MONEY = "/Game/Vestige/UI/WBP_Money"
@@ -250,6 +250,7 @@ def main():
     style_text(held_text)
     hotbar_blueprint = unreal.load_asset(HOTBAR)
     hotbar_blueprint.modify()
+    HudHotbarLabel.configure(hotbar_blueprint)
     hud_defaults = unreal.get_default_object(blueprint.generated_class())
     hud_defaults.modify()
     hud_defaults.set_editor_property("stamina_color", unreal.SlateColor(unreal.LinearColor(0.055, 0.04, 0.025, 1)))
