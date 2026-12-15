@@ -3,8 +3,13 @@
 
 #include "UI/VestigeWidgetAuthoringLibrary.h"
 
+#include "Animation/WidgetAnimation.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Widget.h"
+#include "MovieScene.h"
+#include "Kismet2/BlueprintEditorUtils.h"
+#include "Sections/MovieSceneFloatSection.h"
+#include "Tracks/MovieSceneFloatTrack.h"
 #include "VestigeEditorLog.h"
 #include "WidgetBlueprint.h"
 #include "WidgetBlueprintOperationUtils.h"
@@ -64,5 +69,61 @@ bool UVestigeWidgetAuthoringLibrary::RemoveNamedWidget(UWidgetBlueprint* Bluepri
 		UE_LOG(LogVestigeEditor, Error, TEXT("Cannot remove widget %s: %s"), *Widget->GetName(), *Error.ToString());
 		return false;
 	}
+	return true;
+}
+
+bool UVestigeWidgetAuthoringLibrary::CreateOpacityPulse(UWidgetBlueprint* Blueprint, FName AnimationName, FName WidgetName)
+{
+	if (!Blueprint || !Blueprint->WidgetTree || AnimationName.IsNone() || WidgetName.IsNone()
+		|| StaticFindObjectFast(UObject::StaticClass(), Blueprint, AnimationName))
+	{
+		UE_LOG(LogVestigeEditor, Error, TEXT("Cannot create opacity pulse %s: invalid blueprint or animation name."),
+			*AnimationName.ToString());
+		return false;
+	}
+	UWidget* Target = Blueprint->WidgetTree->FindWidget(WidgetName);
+	if (!Target)
+	{
+		UE_LOG(LogVestigeEditor, Error, TEXT("Cannot create opacity pulse %s: widget %s is missing."), *AnimationName.ToString(),
+			*WidgetName.ToString());
+		return false;
+	}
+
+	Blueprint->Modify();
+	UWidgetAnimation* Animation = NewObject<UWidgetAnimation>(Blueprint, AnimationName, RF_Transactional);
+	Animation->SetDisplayLabel(AnimationName.ToString());
+	Animation->MovieScene = NewObject<UMovieScene>(Animation, AnimationName, RF_Transactional);
+	UMovieScene* Scene = Animation->MovieScene;
+	Scene->SetDisplayRate(FFrameRate(30, 1));
+	const FFrameRate TickRate = Scene->GetTickResolution();
+	const FFrameNumber End = (1.2 * TickRate).FloorToFrame();
+	Scene->SetPlaybackRange(FFrameNumber(0), End.Value + 1);
+	Scene->GetEditorData().WorkStart = 0.0;
+	Scene->GetEditorData().WorkEnd = 1.2;
+	const FGuid BindingId = Scene->AddPossessable(WidgetName.ToString(), Target->GetClass());
+	FWidgetAnimationBinding Binding;
+	Binding.WidgetName = WidgetName;
+	Binding.AnimationGuid = BindingId;
+	Animation->AnimationBindings.Add(Binding);
+	UMovieSceneFloatTrack* Track = Scene->AddTrack<UMovieSceneFloatTrack>(BindingId);
+	if (!Track)
+	{
+		UE_LOG(LogVestigeEditor, Error, TEXT("Cannot create opacity track for %s."), *AnimationName.ToString());
+		return false;
+	}
+	Track->SetPropertyNameAndPath(TEXT("RenderOpacity"), TEXT("RenderOpacity"));
+	UMovieSceneFloatSection* Section = Cast<UMovieSceneFloatSection>(Track->CreateNewSection());
+	if (!Section)
+	{
+		return false;
+	}
+	Section->SetRange(Scene->GetPlaybackRange());
+	Track->AddSection(*Section);
+	Section->GetChannel().AddCubicKey(FFrameNumber(0), 1.f);
+	Section->GetChannel().AddCubicKey((0.6 * TickRate).FloorToFrame(), 0.55f);
+	Section->GetChannel().AddCubicKey(End, 1.f);
+	Blueprint->Animations.Add(Animation);
+	Blueprint->OnVariableAdded(AnimationName);
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
 	return true;
 }

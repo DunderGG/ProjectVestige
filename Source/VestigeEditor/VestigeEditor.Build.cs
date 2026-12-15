@@ -19,6 +19,8 @@ public class VestigeEditor : ModuleRules
 			"Json",
 			"JsonUtilities",
 			"Landscape",
+			"MovieScene",
+			"MovieSceneTracks",
 			"Niagara",
 			"NiagaraCore",
 			"NiagaraEditor",

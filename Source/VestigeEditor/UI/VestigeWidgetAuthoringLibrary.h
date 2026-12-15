@@ -24,4 +24,8 @@ public:
 	/** Removes a widget and its descendants through the editor, including their Blueprint variable registrations. */
 	UFUNCTION(BlueprintCallable, Category = "Widget Authoring")
 	static bool RemoveNamedWidget(UWidgetBlueprint* Blueprint, UWidget* Widget);
+
+	/** Creates an editable, three-key opacity pulse for a named widget. */
+	UFUNCTION(BlueprintCallable, Category = "Widget Authoring")
+	static bool CreateOpacityPulse(UWidgetBlueprint* Blueprint, FName AnimationName, FName WidgetName);
 };
