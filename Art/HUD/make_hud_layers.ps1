@@ -1,7 +1,7 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-param([string]$PreviewDirectory = "")
+param([string]$PreviewDirectory = "", [switch]$HorizonOnly)
 
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
@@ -65,21 +65,32 @@ for ($layer = 0; $layer -lt 3; $layer++)
 }
 # Dam in the northern valley, broadcast tower west-northwest, town east,
 # solar field southeast and a distant broken skyline at the southern seam.
-Fill-HudPolygon "B5A38A" @(505,77,505,64,519,64,521,77)
-Fill-HudPolygon "574333" @(315,99,319,73,322,73,326,99,323,99,321,82,318,99)
-Fill-HudPolygon "574333" @(760,98,760,87,767,87,767,98)
-Fill-HudPolygon "574333" @(771,98,771,77,774,77,776,98)
-Fill-HudPolygon "574333" @(756,84,758,80,765,80,768,84,765,88,759,88)
-for ($panel = 0; $panel -lt 5; $panel++)
+Fill-HudPolygon "B5A38A" @(496,87,499,53,524,53,529,87)
+Fill-HudPolygon "D2BE9D" @(499,55,524,55,525,59,499,59)
+Fill-HudPolygon "574333" @(307,108,316,52,324,52,334,108,328,108,321,64,313,108)
+Fill-HudPolygon "574333" @(316,47,324,47,324,55,316,55)
+Fill-HudPolygon "A78D76" @(314,89,327,76,328,79,314,93)
+Fill-HudPolygon "574333" @(741,107,741,88,750,88,750,80,759,80,759,107)
+Fill-HudPolygon "574333" @(761,107,763,72,772,72,774,107)
+Fill-HudPolygon "574333" @(759,73,760,67,773,67,776,73,773,78,762,78)
+Fill-HudPolygon "574333" @(780,107,781,62,787,62,790,107)
+Fill-HudPolygon "574333" @(792,107,792,85,803,85,803,107)
+for ($panel = 0; $panel -lt 6; $panel++)
 {
-    $panelX = 880 + 7 * $panel
-    Fill-HudPolygon "574333" @($panelX,100,($panelX+2),94,($panelX+7),94,($panelX+5),100)
+    $panelX = 870 + 9 * $panel
+    Fill-HudPolygon "574333" @($panelX,108,($panelX+3),87,($panelX+11),87,($panelX+8),108)
+    Fill-HudPolygon "A78D76" @(($panelX+3),89,($panelX+9),89,($panelX+7),92,($panelX+2),92)
 }
-foreach ($cityX in @(1, 7, 1010, 1017))
+# Repeat the skyline at both ends so the southern seam remains continuous.
+Fill-HudPolygon "76634E" @(0,100,0,65,3,65,3,100)
+Fill-HudPolygon "76634E" @(1021,100,1021,65,1024,65,1024,100)
+foreach ($cityX in @(8, 17, 1002, 1011))
 {
-    Fill-HudPolygon "76634E" @($cityX,94,$cityX,83,($cityX+4),83,($cityX+4),94)
+    $cityHeight = 61 + ($cityX % 4) * 4
+    Fill-HudPolygon "76634E" @($cityX,100,$cityX,$cityHeight,($cityX+5),$cityHeight,($cityX+5),100)
 }
 Save-HudCanvas "T_HUD_Horizon.png"
+if ($HorizonOnly) { return }
 
 New-HudCanvas 192 128
 Fill-HudPolygon "8D775F" @(7,105,38,86,73,91,110,81,153,90,185,103,158,115,31,116)
