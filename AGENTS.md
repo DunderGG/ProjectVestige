@@ -113,6 +113,15 @@ A bug fix still starts with its failing test. When the change touches a rule, th
   ```
 
   Then rerun the verification command. Confirm its manifest advances past `BuildTargetsRun: 0` and its build log contains UnrealBuildTool output. If the wait remains after using a safe path, treat it as a real serialization lock and do not remove it or run a second build.
+  - **Unreal Build Accelerator cannot write its session folder:** If UnrealBuildTool starts but reports `Access is denied` creating `C:\ProgramData\Epic\UnrealBuildAccelerator\sessions`, keep using the task-local temp path above and set UBA's supported `UBA_ROOT` environment variable to a writable folder in `Saved\AgentWork`. UE 5.8 reads this variable for the UBA storage/session root when `-UBARootDir` is not supplied. In the same PowerShell process, run:
+
+    ```powershell
+    $vestigeUbaRoot = Join-Path $vestigeBuildTemp 'UBA'
+    New-Item -ItemType Directory -Force -Path $vestigeUbaRoot | Out-Null
+    $env:UBA_ROOT = $vestigeUbaRoot
+    ```
+
+    Then retry the normal verification command and confirm the build log reaches a `Result:` line. `-NoUBA` is not a workaround for this permission error in UE 5.8: its executor still creates UBA storage and session servers. Keep both overrides in the same shell as the verifier, do not change machine-wide settings, and do not delete a lock file.
 - Run the `Vestige` automation tests when you can build.
 - If you can't build, say clearly that the change is uncompiled.
 - **A change that needs a manual check** adds it to `Docs/PlayTest.md`, section "Pending checks", in the same commit: a dated heading, the commit, the milestone whose play-test it is for and what to look for. The rule (@DunderGG, 2026-11-27): anything an automated test or an agent's off-screen check (the log, screenshots) can check is checked that way, never by a manual check; a manual check covers only feel and looks (how it plays, reads, sounds or looks, input on real hardware), at most three per feature; and @DunderGG plays them together in one batched play-test at the end of each milestone, not after every feature. Game rules are always tested automatically.
