@@ -45,6 +45,10 @@ Run the tests in an off-screen game instead of the editor suite. -Filter must na
 .PARAMETER GameTarget
 Also build the Vestige game target after the editor.
 
+.PARAMETER NoUBA
+Disable UnrealBuildTool's UBA detouring for this run's target builds. UBA storage and session servers still run;
+for denied writes, set UBA_ROOT in the same shell to a writable task-local folder. Default detouring is unchanged.
+
 .PARAMETER GameConfiguration
 The game target's configuration with -GameTarget: Development (the default) or Shipping.
 
@@ -109,6 +113,9 @@ param(
 
 	[Parameter(ParameterSetName = 'Unreal')]
 	[switch]$GameTarget,
+
+	[Parameter(ParameterSetName = 'Unreal')]
+	[switch]$NoUBA,
 
 	[Parameter(ParameterSetName = 'Unreal')]
 	[ValidateSet('Development', 'Shipping')]
@@ -208,6 +215,7 @@ $RunParameters = [ordered]@{
 	BuildOnly = [bool]$BuildOnly
 	Game = [bool]$Game
 	GameTarget = [bool]$GameTarget
+	NoUBA = [bool]$NoUBA
 	GameConfiguration = $GameConfiguration
 	EngineRoot = $EngineRoot
 	TestTimeoutMinutes = $TestTimeoutMinutes
@@ -345,13 +353,14 @@ try
 	# Named arguments (-Name value) can come in any order. These calls print their own summary lines:
 	# nothing assigns their output, so it flows to the console.
 	Invoke-TargetBuild -RunManifest $RunManifest -RunDir $RunDir -BuildBat $BuildBat -Uproject $Uproject `
-		-Label 'Build' -Target 'VestigeEditor' -Configuration 'Development' -Log $BuildLog
+		-Label 'Build' -Target 'VestigeEditor' -Configuration 'Development' -Log $BuildLog -NoUBA:$NoUBA
 
 	# The packaged game's target has no WITH_EDITOR, so it catches editor-only code outside its guard.
 	if ($GameTarget)
 	{
 		Invoke-TargetBuild -RunManifest $RunManifest -RunDir $RunDir -BuildBat $BuildBat -Uproject $Uproject `
-			-Label "Game target ($GameConfiguration)" -Target 'Vestige' -Configuration $GameConfiguration -Log $GameTargetLog
+			-Label "Game target ($GameConfiguration)" -Target 'Vestige' -Configuration $GameConfiguration -Log $GameTargetLog `
+			-NoUBA:$NoUBA
 	}
 	if ($BuildOnly)
 	{

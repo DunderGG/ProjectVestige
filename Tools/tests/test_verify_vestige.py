@@ -80,6 +80,19 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         environment["PATH"] = os.pathsep.join(
             (str(Path(sys.executable).parent), environment.get("PATH", ""))
         )
+        system_powershell_modules = (
+            Path(os.environ["SystemRoot"])
+            / "System32"
+            / "WindowsPowerShell"
+            / "v1.0"
+            / "Modules"
+        )
+        environment["PSMODULEPATH"] = os.pathsep.join(
+            (
+                str(system_powershell_modules),
+                os.environ.get("PSModulePath", ""),
+            )
+        )
         return subprocess.run(
             [
                 POWERSHELL,
@@ -113,9 +126,11 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         )
         build_script = engine_root / "Engine" / "Build" / "BatchFiles" / "Build.bat"
         build_script.parent.mkdir(parents=True, exist_ok=True)
+        build_arguments_log = build_script.parent / "build-arguments.txt"
         build_script.write_text(
             "@echo off\r\n"
             f'echo started>>"{build_script.parent / "build-started.txt"}"\r\n'
+            f'echo %*>>"{build_arguments_log}"\r\n'
             f"echo Result: {build_result}\r\n"
             f"exit /b {0 if build_result == 'Succeeded' else 1}\r\n",
             encoding="ascii",
@@ -555,7 +570,8 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
             successful_manifest["InputFingerprint"]["Value"], r"^[0-9a-f]{64}$"
         )
         self.assertEqual(
-            successful_manifest["ResolvedEngineRoot"], str(engine_root.resolve())
+            os.path.normcase(successful_manifest["ResolvedEngineRoot"]),
+            os.path.normcase(str(engine_root.resolve())),
         )
         self.assertEqual(
             successful_manifest["EngineBuildIdentity"]["Algorithm"], "SHA-256"
@@ -584,6 +600,100 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         )
         self.assertIn(success_directory.name, current_evidence.stdout)
         self.assertNotIn(failure_directory.name, current_evidence.stdout)
+
+    def test_no_uba_detouring_is_opt_in_for_each_target_and_part_of_evidence_gates(self):
+        engine_root, build_script = self.create_fake_engine("Succeeded")
+        build_arguments_log = build_script.parent / "build-arguments.txt"
+
+        default_run = self.run_verify(
+            "-BuildOnly", "-EngineRoot", str(engine_root), "-GameTarget"
+        )
+        self.assertEqual(default_run.returncode, 0, default_run.stdout + default_run.stderr)
+        default_arguments = build_arguments_log.read_text(encoding="ascii").splitlines()
+        self.assertEqual(len(default_arguments), 2)
+        self.assertTrue(default_arguments[0].startswith("VestigeEditor Win64 Development "))
+        self.assertTrue(default_arguments[1].startswith("Vestige Win64 Development "))
+        self.assertTrue(all("-NoUBA" not in line.split() for line in default_arguments))
+
+        task_directory = self.project_root / "Saved" / "AgentWork" / "evidence-test"
+        default_run_directory, = (
+            path for path in task_directory.iterdir() if path.is_dir()
+        )
+        default_manifest = json.loads(
+            (default_run_directory / "manifest.json").read_text(encoding="utf-8")
+        )
+        self.assertFalse(default_manifest["Parameters"]["NoUBA"])
+        self.assertFalse(default_manifest["Gates"]["NoUBA"])
+
+        no_uba_evidence_before_opt_in = self.run_verify(
+            "-EvidenceOnly",
+            "-BuildOnly",
+            "-GameTarget",
+            "-NoUBA",
+            "-EngineRoot",
+            str(engine_root),
+        )
+        self.assertEqual(no_uba_evidence_before_opt_in.returncode, 1)
+        self.assertIn("different verification gates", no_uba_evidence_before_opt_in.stdout)
+
+        build_arguments_log.write_text("", encoding="ascii")
+        no_uba_run = self.run_verify(
+            "-BuildOnly",
+            "-EngineRoot",
+            str(engine_root),
+            "-GameTarget",
+            "-NoUBA",
+        )
+        self.assertEqual(no_uba_run.returncode, 0, no_uba_run.stdout + no_uba_run.stderr)
+        no_uba_arguments = build_arguments_log.read_text(encoding="ascii").splitlines()
+        self.assertEqual(len(no_uba_arguments), 2)
+        self.assertTrue(no_uba_arguments[0].startswith("VestigeEditor Win64 Development "))
+        self.assertTrue(no_uba_arguments[1].startswith("Vestige Win64 Development "))
+        self.assertTrue(all(line.split().count("-NoUBA") == 1 for line in no_uba_arguments))
+
+        run_directories = sorted(
+            path for path in task_directory.iterdir() if path.is_dir()
+        )
+        self.assertEqual(len(run_directories), 2)
+        manifests = {}
+        for run_directory in run_directories:
+            manifest = json.loads(
+                (run_directory / "manifest.json").read_text(encoding="utf-8")
+            )
+            manifests[manifest["Parameters"]["NoUBA"]] = (run_directory, manifest)
+        self.assertEqual(set(manifests), {False, True})
+        self.assertTrue(manifests[True][1]["Gates"]["NoUBA"])
+
+        default_evidence = self.run_verify(
+            "-EvidenceOnly",
+            "-BuildOnly",
+            "-GameTarget",
+            "-EngineRoot",
+            str(engine_root),
+        )
+        self.assertEqual(
+            default_evidence.returncode,
+            0,
+            default_evidence.stdout + default_evidence.stderr,
+        )
+        self.assertIn(manifests[False][0].name, default_evidence.stdout)
+        self.assertNotIn(manifests[True][0].name, default_evidence.stdout)
+
+        no_uba_evidence = self.run_verify(
+            "-EvidenceOnly",
+            "-BuildOnly",
+            "-GameTarget",
+            "-NoUBA",
+            "-EngineRoot",
+            str(engine_root),
+        )
+        self.assertEqual(
+            no_uba_evidence.returncode,
+            0,
+            no_uba_evidence.stdout + no_uba_evidence.stderr,
+        )
+        self.assertIn(manifests[True][0].name, no_uba_evidence.stdout)
+        self.assertNotIn(manifests[False][0].name, no_uba_evidence.stdout)
 
     def test_missing_licensing_records_fail_verification_before_starting_the_engine(self):
         engine_root, build_script = self.create_fake_engine("Succeeded")

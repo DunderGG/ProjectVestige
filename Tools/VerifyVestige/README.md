@@ -21,6 +21,7 @@ Normal runs need Python 3.9 or later on PATH. The docs check runs before Unreal 
 | `-BuildOnly` | Build without running the tests. |
 | `-Game` | Run the tests in an off-screen game on `L_Farm` instead of the editor. Needs `-Filter Vestige.<Area>`. |
 | `-GameTarget` | Also build the `Vestige` game target, the one a package is built from, which catches editor-only code outside `WITH_EDITOR`. |
+| `-NoUBA` | Disable UBA detouring for target builds. UBA storage and session servers still run; if the default session folder is inaccessible, set `UBA_ROOT` in the same shell to a writable task-local folder, as described in `AGENTS.md`. Default behavior is unchanged. |
 | `-GameConfiguration <c>` | With `-GameTarget`: `Development` (default) or `Shipping`. |
 | `-EngineRoot <folder>` | Where Unreal is installed. Without it the script tries `UE_ROOT`, the Epic launcher's list, the registry and `C:\Program Files\Epic Games\UE_<version>`. |
 | `-TestTimeoutMinutes <n>` | Gives up on the tests after this long (1 to 120, default 30). |
@@ -63,7 +64,7 @@ A switch with an invalid value (for example `-GameConfiguration Debug`) is rejec
 4. **Make the run's folder,** `Saved\AgentWork\<Task>\<time>_<guid>\`, and write a first manifest with status `Running`.
 5. **Fingerprint the inputs** and save them in the manifest.
 6. **Check the setup and docs.** Check the switches, run the docs checker, then check the engine, its tools and whether Unreal Editor is open. Setup problems stop the run (exit 2). New docs findings fail the run (exit 1).
-7. **Build** `VestigeEditor` (Development), then, with `-GameTarget`, the `Vestige` game target.
+7. **Build** `VestigeEditor` (Development), then, with `-GameTarget`, the `Vestige` game target. `-NoUBA` conditionally passes UnrealBuildTool's detouring switch to each target build and is recorded as a gate, so evidence from different detouring settings does not match. It does not replace setting `UBA_ROOT` in the same shell when UBA cannot write its session folder.
 8. **Test,** unless `-BuildOnly`.
 9. **Fingerprint again.** If a file or the engine changed during the run, the result can't be trusted, so it fails.
 10. **Write the final manifest** (status `Success`, `Failure` or `Stopped`) and print the `VERIFY:` line.

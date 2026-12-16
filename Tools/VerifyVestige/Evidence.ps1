@@ -156,6 +156,7 @@ function New-GateDescription($RunParameters)
 		Filter = if ($RunParameters.BuildOnly) { $null } else { $RunParameters.Filter }
 		Game = $RunParameters.Game
 		GameTarget = $RunParameters.GameTarget
+		NoUBA = $RunParameters.NoUBA
 		GameConfiguration = if ($RunParameters.GameTarget) { $RunParameters.GameConfiguration } else { $null }
 	}
 }
@@ -167,6 +168,7 @@ function Test-GateMatch($EvidenceGate, $RequestedGate)
 		($EvidenceGate.Filter -eq $RequestedGate.Filter) -and
 		([bool]$EvidenceGate.Game -eq [bool]$RequestedGate.Game) -and
 		([bool]$EvidenceGate.GameTarget -eq [bool]$RequestedGate.GameTarget) -and
+		([bool]$EvidenceGate.NoUBA -eq [bool]$RequestedGate.NoUBA) -and
 		($EvidenceGate.GameConfiguration -eq $RequestedGate.GameConfiguration)
 }
 

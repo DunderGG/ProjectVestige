@@ -16,7 +16,8 @@ function Invoke-TargetBuild
 		[string]$Label,
 		[string]$Target,
 		[string]$Configuration,
-		[string]$Log
+		[string]$Log,
+		[switch]$NoUBA
 	)
 
 	# $RunManifest is a hashtable, which is passed like a pointer: the caller sees these changes to its
@@ -26,7 +27,13 @@ function Invoke-TargetBuild
 	# Run Build.bat (& is the call operator). `2>&1` merges its error stream into its normal output, and
 	# Out-File writes all of it to the log instead of the console. $LASTEXITCODE then holds Build.bat's
 	# exit code, and must be read straight away, before another program replaces it.
-	& $BuildBat $Target Win64 $Configuration "-Project=$Uproject" -WaitMutex 2>&1 | Out-File -FilePath $Log -Encoding utf8
+	$BuildArguments = @($Target, 'Win64', $Configuration, "-Project=$Uproject", '-WaitMutex')
+	if ($NoUBA)
+	{
+		# Only disable detouring when the caller opts in; UBA's storage and session servers remain active.
+		$BuildArguments += '-NoUBA'
+	}
+	& $BuildBat @BuildArguments 2>&1 | Out-File -FilePath $Log -Encoding utf8
 	$BuildExitCode = $LASTEXITCODE
 
 	# Select-String is grep: it returns the log lines matching a regex, each with its match groups.
