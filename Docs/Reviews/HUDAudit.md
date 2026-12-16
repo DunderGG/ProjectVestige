@@ -2,13 +2,13 @@
 # HUD audit
 
 **Reviewed:** 2026-12-16
-**Scope:** A critical review of the HUD redesign: [HUDDesign.md](../HUDDesign.md) and the HUD entries in [GameDesign.md](../GameDesign.md) section 12, [Architecture.md](../Architecture.md) section 13, [DecisionLog.md](../DecisionLog.md) and the [UI guide](../Systems/06-UserInterface.md). It covers the C++, tests, editor scripts and docs from the commit "Improve HUD layout readability" (2026-12-13) to "Add an opt-in UBA detour switch" (2026-12-16), plus the uncommitted HUD play-test fixes in the working tree on 2026-12-16 (`Saved/AgentWork/hud-playtest-fixes/`). The review checks the work against [AGENTS.md](../../AGENTS.md), [CodingGuidelines.md](../CodingGuidelines.md), [Architecture.md](../Architecture.md), [TestStrategy.md](../TestStrategy.md) and Epic's UMG practice. It's a static review. Nothing was built or run, and nothing was changed. Line numbers refer to the working tree on 2026-12-16.
+**Scope:** A critical review of the HUD redesign: [HUDDesign.md](../HUDDesign.md) and the HUD entries in [GameDesign.md](../GameDesign.md) section 12, [Architecture.md](../Architecture.md) section 13, [DecisionLog.md](../DecisionLog.md) and the [UI guide](../Systems/06-UserInterface.md). It covers the C++, tests, editor scripts and docs from the commit "Improve HUD layout readability" (2026-12-13) to "Add an opt-in UBA detour switch" (2026-12-16), plus the HUD play-test fixes (`Saved/AgentWork/hud-playtest-fixes/`), which were still uncommitted in the working tree when they were reviewed on 2026-12-16 and were committed later that day. The review checks the work against [AGENTS.md](../../AGENTS.md), [CodingGuidelines.md](../CodingGuidelines.md), [Architecture.md](../Architecture.md), [TestStrategy.md](../TestStrategy.md) and Epic's UMG practice. It's a static review. Nothing was built or run, and nothing was changed. Line numbers refer to the working tree on 2026-12-16.
 
 ## Executive assessment
 
 **Overall: 6/10.** The HUD is built the right way in the places that matter most for performance and translation. Widgets update from events, never from per-frame bindings or widget ticks. Artwork is soft-referenced and loaded asynchronously, with the load cancelled when it's no longer wanted. All player-facing text is `FText`, with proper plural formatting. The layer order is respected. The next-night growth rule moved into `FFarmTileState::EvaluateNextNightGrowth`, which `AdvanceDay` now reuses, so the HUD doesn't keep a second copy of a game rule.
 
-The weaknesses are in design and maintenance, not in the frame budget. The design document is a pixel specification spread over five documents that already disagree with each other. Four of the six state lamps carry no state. The corner cards cover the bottom quarter of a 1280x800 screen with mostly empty panel. Layout that UMG should own is recomputed in C++ on every resize. The tests pin layout numbers, which the approved test strategy says to delete. The play-test-fix round in the working tree hasn't been verified yet, so it isn't ready to commit.
+The weaknesses are in design and maintenance, not in the frame budget. The design document is a pixel specification spread over five documents that already disagree with each other. Four of the six state lamps carry no state. The corner cards cover the bottom quarter of a 1280x800 screen with mostly empty panel. Layout that UMG should own is recomputed in C++ on every resize. The tests pin layout numbers, which the approved test strategy says to delete. The play-test-fix round wasn't verified when it was reviewed; it has been since (H-01).
 
 Scores use a 1–10 scale: 1 means wrong or risky; 5 means it works but needs material changes; 10 means clean, idiomatic and well matched to the project's rules.
 
@@ -21,7 +21,7 @@ Scores use a 1–10 scale: 1 means wrong or risky; 5 means it works but needs ma
 | Translation and handheld readiness | 8/10 | `FText` throughout, a wrap budget for longer translations, and 1280x800 captures; card sizes cost too much screen on handheld. |
 | Tests | 4/10 | Good behaviour tests for growth text, idle rotation, pause and lamps; many tests copy layout values, against TestStrategy section 6. |
 | Documentation | 4/10 | Thorough and well linked, but over-specified, duplicated across five documents, and already inconsistent. |
-| Process and verification | 5/10 | The lane flow, reviewer and art reviewer were used; the current round failed verification and isn't ready to commit. |
+| Process and verification | 5/10 | The lane flow, reviewer and art reviewer were used; the play-test-fix round had failed verification when it was reviewed (resolved since, H-01). |
 
 ## Findings
 
@@ -29,9 +29,11 @@ Scores use a 1–10 scale: 1 means wrong or risky; 5 means it works but needs ma
 
 **Severity: High**
 
-The uncommitted play-test fixes (lamps, compass width, vignette and panorama layout, new artwork) haven't passed verification. The independent code review in `Saved/AgentWork/hud-playtest-fixes/final-code-review.md` says CHANGES NEEDED. `Tools/Verify-Vestige.ps1` stopped on MSVC internal compiler errors and LNK1000. Only a direct `-NoUBA` diagnostic build ran: no full `Vestige` suite, no `-GameTarget` build and no final integrated captures. [PlayTest.md](../PlayTest.md) already names a commit, "Fix HUD presentation after play-test", that doesn't exist yet.
+**Status: Resolved (2026-12-16).** The round was committed as "Refine HUD illustrations", "Add safe widget root wrapping" and "Improve HUD presentation after play-test", after the code and art reviewers had approved it and the integrated captures had been taken. On the committed revision, `Tools/Verify-Vestige.ps1 -GameTarget` built both targets with no source warnings and passed all 1,420 tests, and the off-screen game runs of `Vestige.BagInput`, `Vestige.SettingsInput` and `Vestige.PlayerPause` passed. The compiler errors needed no code change: the same three module files compiled cleanly with the default build settings. They had appeared in a sandboxed session, in the compiler and the linker alike, so the build environment is the likely cause. The commits PlayTest.md names for this round, "Refine HUD illustrations" and "Improve HUD presentation after play-test", both exist.
 
-**Why it matters:** AGENTS.md step 6 requires a clean verifier summary, including `-GameTarget` for C++ changes, before any commit. A pending check that names a missing commit can't be mapped to its change.
+The play-test fixes (lamps, compass width, vignette and panorama layout, new artwork) were uncommitted and hadn't passed verification. The independent code review in `Saved/AgentWork/hud-playtest-fixes/final-code-review.md` said CHANGES NEEDED. `Tools/Verify-Vestige.ps1` had stopped on MSVC internal compiler errors and LNK1000. Only a direct `-NoUBA` diagnostic build had run: no full `Vestige` suite, no `-GameTarget` build and no final integrated captures. [PlayTest.md](../PlayTest.md) named a commit, "Fix HUD presentation after play-test", that didn't exist.
+
+**Why it mattered:** AGENTS.md step 6 requires a clean verifier summary, including `-GameTarget` for C++ changes, before any commit. A pending check that names a missing commit can't be mapped to its change.
 
 **Recommended change:** Keep the round uncommitted until `Tools/Verify-Vestige.ps1 -GameTarget` passes after the last source and test change, and the reviewer re-approves. Commit the round as a short series of small commits, and name in PlayTest.md the commit that actually lands.
 
@@ -39,7 +41,7 @@ The uncommitted play-test fixes (lamps, compass width, vignette and panorama lay
 
 **Severity: High**
 
-[TestStrategy.md](../TestStrategy.md) section 6, case 2, says to delete a test that pins "a tuning value, a layout number or an asset setting with no rule behind it". Many new HUD tests do exactly that. For example, `Tests/VestigeCompassTests.cpp:90-151` (`ViewportInsetsAndLampRailsStaySeparated`) asserts viewport insets of 44/16/44/12, ZOrders -1/0/1/2, label offsets 20/24 and an 8-unit lamp gap. `Tests/VestigeHudCompositionTests.cpp:149` onwards asserts widget names, ZOrders and texture names. The HUD work added about 2,500 test lines for about 1,100 lines of UI code, about 1,100 of them in the uncommitted round alone.
+[TestStrategy.md](../TestStrategy.md) section 6, case 2, says to delete a test that pins "a tuning value, a layout number or an asset setting with no rule behind it". Many new HUD tests do exactly that. For example, `Tests/VestigeCompassTests.cpp:90-151` (`ViewportInsetsAndLampRailsStaySeparated`) asserts viewport insets of 44/16/44/12, ZOrders -1/0/1/2, label offsets 20/24 and an 8-unit lamp gap. `Tests/VestigeHudCompositionTests.cpp:149` onwards asserts widget names, ZOrders and texture names. The HUD work added about 2,500 test lines for about 1,100 lines of UI code, about 1,100 of them in the play-test-fix round alone.
 
 **Why it matters:** Each such test is a second copy of a designer value. Every visual tweak has to change it, which is the token and maintenance cost the strategy was written to stop, and it catches no bug.
 
@@ -159,13 +161,14 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 
 ## Recommended correction order
 
-1. [ ] Verify the play-test-fix round and commit it in small commits (H-01), after deleting the layout-value tests (H-02).
-2. [ ] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
-3. [ ] Choose the zone from the map (H-07) and extract the target-card presenter (H-08).
-4. [ ] Move the static layout into `WBP_Hud` (H-03) and the compass to render translation with a UV-offset panorama (H-09).
-5. [ ] Improve the target-card content and make interactable names data (H-06).
-6. [ ] Collapse the duplicated HUD numbers in the docs (H-10) and fix the remaining small items (H-11, H-12).
+1. [x] Verify the play-test-fix round and commit it in small commits (H-01).
+2. [ ] Delete the layout-value tests (H-02).
+3. [ ] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
+4. [ ] Choose the zone from the map (H-07) and extract the target-card presenter (H-08).
+5. [ ] Move the static layout into `WBP_Hud` (H-03) and the compass to render translation with a UV-offset panorama (H-09).
+6. [ ] Improve the target-card content and make interactable names data (H-06).
+7. [ ] Collapse the duplicated HUD numbers in the docs (H-10) and fix the remaining small items (H-11, H-12).
 
 ## Review limits
 
-This is a static review. Nothing was built, tested or played, and how the HUD feels in motion is left to the milestone play-test in [PlayTest.md](../PlayTest.md). Visual judgements rest on the concept image, the off-screen captures in `Saved/AgentWork/hud-playtest-fixes/` and the art reviews there. The uncommitted round was read while it was still in progress, so later edits may already address some findings.
+This is a static review. Nothing was built, tested or played, and how the HUD feels in motion is left to the milestone play-test in [PlayTest.md](../PlayTest.md). Visual judgements rest on the concept image, the off-screen captures in `Saved/AgentWork/hud-playtest-fixes/` and the art reviews there. The play-test-fix round was read while it was still in progress, so later edits may already address some findings.
