@@ -56,6 +56,13 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UCanvasPanel> CompassViewport;
 
+	/** The compass end lamps are lit only while its bearing and panorama are usable. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> LeftFrameLampGlow;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> RightFrameLampGlow;
+
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> PanoramaA;
 

@@ -23,7 +23,11 @@ TEXTURES = UI + "/HUD"
 SOURCE = os.path.join(PROJECT, "Art", "Export", "HUD")
 DIRECTIONS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 COMPASS_HEIGHT = 124
-PANORAMA_TOP = 0.48
+HORIZONTAL_INSET = 44
+VIEWPORT_TOP_INSET = 16
+VIEWPORT_BOTTOM_INSET = 12
+PANORAMA_TOP = 53
+PANORAMA_BOTTOM = 0
 
 
 def log(message):
@@ -118,6 +122,18 @@ def place(widget, minimum, maximum, offsets, alignment=(0, 0)):
     slot.set_auto_size(False)
 
 
+def set_z_order(blueprint, widget, z_order):
+    slot = widget.slot if widget else None
+    if not isinstance(slot, unreal.CanvasPanelSlot):
+        fail("Expected a canvas slot for " + (widget.get_name() if widget else "missing widget"))
+    if slot.get_z_order() == z_order:
+        return
+    blueprint.modify()
+    widget.modify()
+    slot.modify()
+    slot.set_z_order(z_order)
+
+
 def create_compass(frame, heading):
     factory = unreal.WidgetBlueprintFactory()
     # Register the complete tree before reparenting, so intermediate editor compiles do not
@@ -136,13 +152,15 @@ def create_compass(frame, heading):
     brush.set_editor_property("draw_as", unreal.SlateBrushDrawType.BOX)
     border.set_brush(brush)
     place(border, (0, 0), (1, 1), (0, 0, 0, 0))
+    set_z_order(blueprint, border, -1)
     viewport = make(blueprint, unreal.CanvasPanel, "CompassViewport", root)
     viewport.set_clipping(unreal.WidgetClipping.CLIP_TO_BOUNDS)
-    # These insets match HorizontalInset in VestigeCompassWidget.cpp.
-    place(viewport, (0, 0), (1, 1), (20, 16, 20, 16))
+    place(viewport, (0, 0), (1, 1),
+          (HORIZONTAL_INSET, VIEWPORT_TOP_INSET, HORIZONTAL_INSET, VIEWPORT_BOTTOM_INSET))
+    set_z_order(blueprint, viewport, 0)
     for name in ("PanoramaA", "PanoramaB"):
         panorama = make(blueprint, unreal.Image, name, viewport)
-        place(panorama, (0, PANORAMA_TOP), (0, 1), (0, 0, 1, 0))
+        place(panorama, (0, 0), (0, 1), (0, PANORAMA_TOP, 1, PANORAMA_BOTTOM))
     for direction in DIRECTIONS:
         label = make(blueprint, unreal.TextBlock, "Direction" + direction, viewport)
         font = label.get_editor_property("font")
@@ -191,6 +209,22 @@ def install_compass(compass):
 
 def update_compass_layout(compass):
     tree = tree_of(COMPASS)
+    viewport = unreal.find_object(tree, "CompassViewport") if tree else None
+    border = unreal.find_object(tree, "CompassFrame") if tree else None
+    if not isinstance(viewport, unreal.CanvasPanel) or not isinstance(viewport.slot, unreal.CanvasPanelSlot):
+        fail("Invalid CompassViewport slot.")
+    if not isinstance(border, unreal.Image) or not isinstance(border.slot, unreal.CanvasPanelSlot):
+        fail("Invalid CompassFrame slot.")
+    compass.modify()
+    viewport.modify()
+    viewport.slot.modify()
+    viewport.set_clipping(unreal.WidgetClipping.CLIP_TO_BOUNDS)
+    viewport.slot.set_anchors(unreal.Anchors(minimum=unreal.Vector2D(0, 0), maximum=unreal.Vector2D(1, 1)))
+    viewport.slot.set_offsets(unreal.Margin(
+        HORIZONTAL_INSET, VIEWPORT_TOP_INSET, HORIZONTAL_INSET, VIEWPORT_BOTTOM_INSET
+    ))
+    set_z_order(compass, viewport, 0)
+    set_z_order(compass, border, -1)
     panoramas = [unreal.find_object(tree, name) for name in ("PanoramaA", "PanoramaB")] if tree else []
     if len(panoramas) != 2 or any(not item or not isinstance(item.slot, unreal.CanvasPanelSlot) for item in panoramas):
         fail("Invalid panorama slot.")
@@ -199,8 +233,9 @@ def update_compass_layout(compass):
         panorama.modify()
         panorama.slot.modify()
         panorama.slot.set_anchors(unreal.Anchors(
-            minimum=unreal.Vector2D(0, PANORAMA_TOP), maximum=unreal.Vector2D(0, 1)
+            minimum=unreal.Vector2D(0, 0), maximum=unreal.Vector2D(0, 1)
         ))
+        panorama.slot.set_offsets(unreal.Margin(0, PANORAMA_TOP, 1, PANORAMA_BOTTOM))
     compile_checked(compass)
     save(compass)
     hud = unreal.load_asset(HUD)

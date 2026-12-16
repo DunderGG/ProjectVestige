@@ -34,13 +34,13 @@ For the milestone 2 play-test. Commit "Add a persistent UI scale setting".
 
 <a id="hud-layout-2026-12-14"></a>
 
-### HUD visual pass, 2026-12-15
+### HUD visual pass, 2026-12-16
 
-For the milestone 2 play-test. Commit "Verify the integrated HUD pass". These checks cover the finished layout and supersede the earlier HUD layout check. Automated tests cover the values, target rules and timer behavior. Off-screen captures cover the reference sizes and representative longer text.
+For the milestone 2 play-test. Commits "Refine HUD illustrations" and "Improve HUD presentation after play-test". The default compass is narrower, the compass panorama and farm vignette have more detail, and the frame lamps now show compass readiness, an occupied hotbar selection, resolved target information, and the zero-stamina warning. Automated tests cover layout, lamp visibility and pulse timing. Off-screen captures cover 1280x800, 1920x1080 and representative longer text.
 
-- [ ] **Readability on the intended screens** (why a person: reading comfort on the actual display): at 1280x800, 1920x1080 and on handheld hardware, glance between the status and target cards during farm work. Check that long crop names and field notes remain comfortable to read.
-- [ ] **Visual balance** (why a person: the weight of the frames and cues in motion): walk and turn the camera, switch between the watering can and seeds, and check that the compass, hotbar and corner cards leave enough of the farm visible.
-- [ ] **Cue and reading pace** (why a person: the pulse and note interval need a feel judgment): notice the single amber stamina pulse and read several idle notes. Check that the pulse draws attention gently and each note stays up long enough to read.
+- [ ] **Readability on the intended screens** (why a person: reading comfort on the actual display): at 1280x800, 1920x1080 and on handheld hardware, glance between the compass and farm while walking and turning. Check the refreshed horizon and farm pictures remain recognizable and the direction labels and marker stay legible.
+- [ ] **Visual balance** (why a person: the weight of the frames and cues in motion): walk and turn the camera, switch between the watering can and seeds, and check that the smaller compass, hotbar and corner cards leave enough of the farm visible.
+- [ ] **Cue and reading pace** (why a person: the pulse's feel): reach zero stamina and check that the amber pulse is plainly visible once, draws attention gently, then holds steadily beside the readable `No stamina`, `0` and empty meter.
 
 ### The level look, exposure range and night bias, 2026-12-11
 

@@ -6,6 +6,7 @@
 #include "Content/FarmCropData.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorTestSpawner.h"
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "CQTest.h"
 #include "Farming/FarmGrid.h"
@@ -160,8 +161,10 @@ namespace VestigeHudTargetTests
 			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
 			UTextBlock* Name = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("TargetNameText")));
 			UTextBlock* Details = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("TargetDetailsText")));
+			UImage* TargetGlow = Cast<UImage>(Widget->GetWidgetFromName(TEXT("TargetFrameLampGlow")));
 			ASSERT_THAT(IsNotNull(Name));
 			ASSERT_THAT(IsNotNull(Details));
+			ASSERT_THAT(IsNotNull(TargetGlow));
 			const FText TileName = Name->GetText();
 			const FText TileDetails = Details->GetText();
 			ASSERT_THAT(IsFalse(TileName.IsEmpty()));
@@ -190,6 +193,7 @@ namespace VestigeHudTargetTests
 			ASSERT_THAT(IsTrue(Interaction->GetFocusedActor() == &Unknown));
 			ASSERT_THAT(IsFalse(Details->GetText().EqualTo(TileDetails)));
 			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Target details unavailable."))));
+			ASSERT_THAT(IsTrue(TargetGlow->GetVisibility() == ESlateVisibility::HitTestInvisible));
 			ASSERT_THAT(IsFalse(Interaction->GetFocusedOption().Action.IsNone()));
 			Unknown.DescribeOptions();
 			Unknown.ClearOffers();

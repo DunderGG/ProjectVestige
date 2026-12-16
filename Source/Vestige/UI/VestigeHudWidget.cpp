@@ -41,7 +41,11 @@ namespace VestigeHudLayout
 	constexpr float HintsGap = 10.f;
 	constexpr float PreferredCardWidth = 432.f;
 	constexpr float PreferredCardHeight = 270.f;
-	constexpr float CompassWidthFraction = 0.5f;
+	constexpr float CompassWidthFraction = 0.425f;
+	constexpr float VignetteWidthFraction = 0.35f;
+	constexpr float VignetteHeightRatio = 2.f / 3.f;
+	constexpr float VignetteRightInsetMarginFraction = 0.5f;
+	constexpr float VignetteBottomInsetMarginFraction = 0.375f;
 
 	float ReferenceScale(int32 UIScalePercent)
 	{
@@ -239,6 +243,21 @@ void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits, in
 		return;
 	}
 	UpdateCompassFrame(ViewportSizeInLayoutUnits.X, UIScalePercent);
+	if (ZoneVignette)
+	{
+		if (UCanvasPanelSlot* VignetteSlot = Cast<UCanvasPanelSlot>(ZoneVignette->Slot))
+		{
+			const float VignetteWidth = Layout.CardSize.X * VestigeHudLayout::VignetteWidthFraction;
+			const float VignetteHeight = VignetteWidth * VestigeHudLayout::VignetteHeightRatio;
+			const float VignetteRightInset = Layout.Margin * VestigeHudLayout::VignetteRightInsetMarginFraction;
+			const float VignetteBottomInset = Layout.Margin * VestigeHudLayout::VignetteBottomInsetMarginFraction;
+
+			VignetteSlot->SetAnchors(FAnchors(1.f, 1.f));
+			VignetteSlot->SetAlignment(FVector2D(1.f, 1.f));
+			VignetteSlot->SetAutoSize(false);
+			VignetteSlot->SetOffsets(FMargin(-VignetteRightInset, -VignetteBottomInset, VignetteWidth, VignetteHeight));
+		}
+	}
 	for (const bool bRight : {false, true})
 	{
 		if (UCanvasPanelSlot* CardSlot = bRight ? TargetCardSlot.Get() : StatusCardSlot.Get())
@@ -423,6 +442,11 @@ FText UVestigeHudWidget::FormatWater(int32 WaterLevel)
 
 void UVestigeHudWidget::SetTargetCardText(const FText& Name, const FText& Details)
 {
+	SetTargetCardTextInternal(Name, Details, EVestigeTargetCardTextMode::ResolvedTarget);
+}
+
+void UVestigeHudWidget::SetTargetCardTextInternal(const FText& Name, const FText& Details, EVestigeTargetCardTextMode Mode)
+{
 	ClearTileStatus();
 	if (TargetNameText)
 	{
@@ -434,11 +458,17 @@ void UVestigeHudWidget::SetTargetCardText(const FText& Name, const FText& Detail
 		TargetDetailsText->SetText(Details);
 		TargetDetailsText->SetVisibility(Details.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	}
+	if (TargetFrameLampGlow)
+	{
+		TargetFrameLampGlow->SetVisibility(
+			Mode == EVestigeTargetCardTextMode::ResolvedTarget ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
 }
 
 void UVestigeHudWidget::SetIdleCardText(const FText& Text)
 {
-	SetTargetCardText(Text.IsEmpty() ? FText::GetEmpty() : LOCTEXT("FieldNotes", "Field notes"), Text);
+	SetTargetCardTextInternal(
+		Text.IsEmpty() ? FText::GetEmpty() : LOCTEXT("FieldNotes", "Field notes"), Text, EVestigeTargetCardTextMode::IdleContent);
 }
 
 FText UVestigeHudWidget::FormatContamination(int32 Contamination)

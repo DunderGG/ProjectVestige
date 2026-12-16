@@ -16,7 +16,7 @@
 namespace VestigeCompass
 {
 	// The viewport is inset inside the frame placed by the HUD.
-	constexpr float HorizontalInset = 20.f;
+	constexpr float HorizontalInset = 44.f;
 	constexpr float VisibleDegrees = 120.f;
 	constexpr float FullTurn = 360.f;
 	constexpr float HalfTurn = FullTurn / 2.f;
@@ -32,7 +32,10 @@ namespace VestigeCompass
 	{
 		if (UCanvasPanelSlot* ImageSlot = Image ? Cast<UCanvasPanelSlot>(Image->Slot) : nullptr)
 		{
-			ImageSlot->SetOffsets(FMargin(Left, 0.f, Width, 0.f));
+			FMargin Offsets = ImageSlot->GetOffsets();
+			Offsets.Left = Left;
+			Offsets.Right = Width;
+			ImageSlot->SetOffsets(Offsets);
 		}
 	}
 
@@ -221,7 +224,17 @@ void UVestigeCompassWidget::UpdateVisibility()
 {
 	if (bConstructed)
 	{
-		SetVisibility(bAvailable && bHasView && bPanoramaReady ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		const bool bVisible = bAvailable && bHasView && bPanoramaReady;
+		const ESlateVisibility LampVisibility = bVisible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
+		if (LeftFrameLampGlow)
+		{
+			LeftFrameLampGlow->SetVisibility(LampVisibility);
+		}
+		if (RightFrameLampGlow)
+		{
+			RightFrameLampGlow->SetVisibility(LampVisibility);
+		}
+		SetVisibility(LampVisibility);
 	}
 }
 

@@ -24,7 +24,7 @@ TEXTURES = "/Game/Vestige/UI/HUD"
 SOURCE = os.path.join(PROJECT, "Art", "Export", "HUD")
 TEXT_SIZE = 18
 INSET = 24
-CARD_TOP_INSET = 48
+CARD_TOP_INSET = 36
 MARGIN = 36
 HUD_BLUEPRINT = None
 

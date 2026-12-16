@@ -7,6 +7,7 @@
 #include "CommonInputTypeEnum.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
@@ -172,6 +173,17 @@ void UVestigeHotbarWidget::RefreshSelection()
 	for (int32 Index = 0; Index < SlotWidgets.Num(); ++Index)
 	{
 		SlotWidgets[Index]->SetSelected(Index == Selected);
+	}
+	const bool bSelectedSlotOccupied =
+		Followed && Followed->GetSlots().IsValidIndex(Selected) && Followed->GetSlots()[Selected].Item != nullptr;
+	const ESlateVisibility LampVisibility = bSelectedSlotOccupied ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
+	if (LeftFrameLampGlow)
+	{
+		LeftFrameLampGlow->SetVisibility(LampVisibility);
+	}
+	if (RightFrameLampGlow)
+	{
+		RightFrameLampGlow->SetVisibility(LampVisibility);
 	}
 	RefreshLabel();
 }

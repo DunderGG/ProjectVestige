@@ -39,16 +39,21 @@ namespace VestigeHudStatusTests
 			const UProgressBar* Meter = Cast<UProgressBar>(Hud->GetWidgetFromName(TEXT("StaminaMeter")));
 			const UTextBlock* Warning = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("StaminaWarningText")));
 			const UTextBlock* Exhausted = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("ExhaustedText")));
+			const UImage* Lens = Cast<UImage>(Hud->GetWidgetFromName(TEXT("StaminaLens")));
 			const UImage* Light = Cast<UImage>(Hud->GetWidgetFromName(TEXT("StaminaLight")));
 			ASSERT_THAT(IsNotNull(Meter));
 			ASSERT_THAT(IsNotNull(Warning));
 			ASSERT_THAT(IsNotNull(Exhausted));
+			ASSERT_THAT(IsNotNull(Lens));
 			ASSERT_THAT(IsNotNull(Light));
+			ASSERT_THAT(IsTrue(Lens->GetVisibility() == ESlateVisibility::HitTestInvisible));
 
 			Hud->SetStamina(FText::FromString(TEXT("Stamina 50 / 100")), 50, 100, false, false);
 			ASSERT_THAT(IsNear(Meter->GetPercent(), 0.5f, 0.001f));
 			ASSERT_THAT(IsTrue(Warning->GetVisibility() == ESlateVisibility::Collapsed));
 			ASSERT_THAT(IsTrue(Exhausted->GetVisibility() == ESlateVisibility::Collapsed));
+			ASSERT_THAT(IsTrue(Lens->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			ASSERT_THAT(IsTrue(Light->GetVisibility() == ESlateVisibility::Collapsed));
 
 			Hud->SetStamina(FText::FromString(TEXT("Stamina 50 / 100")), 50, 100, false, true);
 			ASSERT_THAT(IsTrue(Warning->GetVisibility() == ESlateVisibility::Collapsed));
@@ -58,6 +63,7 @@ namespace VestigeHudStatusTests
 			ASSERT_THAT(IsNear(Meter->GetPercent(), 0.f, 0.001f));
 			ASSERT_THAT(IsTrue(Warning->GetVisibility() != ESlateVisibility::Collapsed));
 			ASSERT_THAT(IsTrue(Light->GetVisibility() != ESlateVisibility::Collapsed));
+			ASSERT_THAT(IsTrue(Lens->GetVisibility() == ESlateVisibility::HitTestInvisible));
 			ASSERT_THAT(IsTrue(Exhausted->GetVisibility() != ESlateVisibility::Collapsed));
 
 			Hud->SetStamina(FText::FromString(TEXT("Stamina 0 / 100")), 0, 100, true, false);
@@ -68,6 +74,7 @@ namespace VestigeHudStatusTests
 			Hud->SetStamina(FText::FromString(TEXT("Stamina 0 / 100")), 0, 100, false, false);
 			ASSERT_THAT(IsTrue(Warning->GetVisibility() == ESlateVisibility::Collapsed));
 			ASSERT_THAT(IsNear(Meter->GetPercent(), 0.f, 0.001f));
+			ASSERT_THAT(IsTrue(Lens->GetVisibility() == ESlateVisibility::HitTestInvisible));
 		}
 
 		TEST_METHOD(ZeroStaminaPulsesOnlyOnEntry)
@@ -136,7 +143,8 @@ namespace VestigeHudStatusTests
 			// Use a transient copy to exercise a second real texture without changing the shipped asset.
 			UVestigeZoneData* Replacement = DuplicateObject<UVestigeZoneData>(Zone, GetTransientPackage());
 			ASSERT_THAT(IsNotNull(Replacement));
-			const FSoftObjectProperty* Property = FindFProperty<FSoftObjectProperty>(UVestigeZoneData::StaticClass(), TEXT("LevelVignette"));
+			const FSoftObjectProperty* Property =
+				FindFProperty<FSoftObjectProperty>(UVestigeZoneData::StaticClass(), TEXT("LevelVignette"));
 			ASSERT_THAT(IsNotNull(Property));
 			Property->SetPropertyValue_InContainer(Replacement, FSoftObjectPtr(ReplacementPath));
 			const UImage* Vignette = Cast<UImage>(Hud->GetWidgetFromName(TEXT("ZoneVignette")));
@@ -145,13 +153,15 @@ namespace VestigeHudStatusTests
 			Hud->SetStatusZone(Replacement);
 			ASSERT_THAT(IsTrue(Hud->GetVignettePathForTests() == ReplacementPath));
 
-			TestCommandBuilder.Until(
-				TEXT("the replacement vignette is displayed"),
-				[Vignette, ReplacementPath]()
-				{
-					return ReplacementPath.ResolveObject() && Vignette->GetBrush().GetResourceObject() == ReplacementPath.ResolveObject();
-				},
-				FTimespan::FromSeconds(15.0))
+			TestCommandBuilder
+				.Until(
+					TEXT("the replacement vignette is displayed"),
+					[Vignette, ReplacementPath]()
+					{
+						return ReplacementPath.ResolveObject()
+							&& Vignette->GetBrush().GetResourceObject() == ReplacementPath.ResolveObject();
+					},
+					FTimespan::FromSeconds(15.0))
 				.Then(
 					[this, Vignette, Zone]()
 					{

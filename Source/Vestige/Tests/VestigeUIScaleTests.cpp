@@ -182,9 +182,9 @@ namespace VestigeUIScaleTests
 			const float Normal = UVestigeHudWidget::CalculateCompassFrameWidth(1920.f, 100);
 			const float Small = UVestigeHudWidget::CalculateCompassFrameWidth(3200.f, 60);
 			const float Large = UVestigeHudWidget::CalculateCompassFrameWidth(1280.f, 150);
-			ASSERT_THAT(IsNear(Normal, 960.f, 0.1f));
-			ASSERT_THAT(IsNear(Small * 0.6f, Normal * 0.6f, 0.1f));
-			ASSERT_THAT(IsNear(Large, 640.f, 0.1f));
+			ASSERT_THAT(IsNear(Normal, 1920.f * 0.425f, 0.1f));
+			ASSERT_THAT(IsNear(Small, Normal, 0.1f));
+			ASSERT_THAT(IsNear(Large / Normal, 1280.f / 1920.f, 0.001f));
 		}
 	};
 }
