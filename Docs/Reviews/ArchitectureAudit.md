@@ -1,7 +1,7 @@
 # Architecture document audit
 
 **Reviewed:** 2026-10-26 (the document), 2026-10-29 (the code against the document, then again after the clean-up)  
-**Scope:** A critical review of [Architecture.md](Architecture.md) as guidance for a C++ / Unreal Engine 5.7 game project. The first review (A-01 to A-09) assesses the document's accuracy, completeness, internal consistency and usefulness as an implementation guide, and does not check the code. The second review (A-10 onward, [Code review findings](#code-review-findings-2026-10-29)) checks the code in `Source/Vestige/`, `Config/` and the project's Blueprints against the document's design and Unreal practice. Code-style findings from the same review are in [CodingGuidelinesAudit.md](CodingGuidelinesAudit.md) (C-09 onward).
+**Scope:** A critical review of [Architecture.md](../Architecture.md) as guidance for a C++ / Unreal Engine 5.7 game project. The first review (A-01 to A-09) assesses the document's accuracy, completeness, internal consistency and usefulness as an implementation guide, and does not check the code. The second review (A-10 onward, [Code review findings](#code-review-findings-2026-10-29)) checks the code in `Source/Vestige/`, `Config/` and the project's Blueprints against the document's design and Unreal practice. Code-style findings from the same review are in [CodingGuidelinesAudit.md](CodingGuidelinesAudit.md) (C-09 onward).
 
 ## Executive assessment
 
@@ -127,7 +127,7 @@ Sections 2 and 3 recommend that a required placed actor find-or-spawn itself thr
 
 **Status: Resolved (2026-10-28).** The decision log entry now reads "Adopt CQTest for game-rule tests; setup is pending" and points to the roadmap. The roadmap's save tests now include the tile save and restore ownership boundary.
 
-Section 16 says “Tests use CQTest,” but the [Roadmap.md](Roadmap.md) Tests checklist still has “Set up CQTest in the project” unchecked. The [CodingGuidelines.md](CodingGuidelines.md) describes setup as work to do with the first test. This is a documentation-state mismatch, not a criticism of choosing CQTest.
+Section 16 says “Tests use CQTest,” but the [Roadmap.md](../Roadmap.md) Tests checklist still has “Set up CQTest in the project” unchecked. The [CodingGuidelines.md](../CodingGuidelines.md) describes setup as work to do with the first test. This is a documentation-state mismatch, not a criticism of choosing CQTest.
 
 **Why it matters:** The architecture decision log reads like a current implementation fact, while the roadmap says the framework is not yet installed/configured. Contributors may assume tests can be added and run now.
 
@@ -147,7 +147,7 @@ Section 10 contrasts an 8×8 field of tile actors with “fields of thousands”
 
 ## Code review findings (2026-10-29)
 
-Findings from checking the code against this document. Problems already listed in [Known gaps](Architecture.md#17-known-gaps) aren't repeated here; their status is in [Status of earlier findings and known gaps](#status-of-earlier-findings-and-known-gaps-2026-10-29).
+Findings from checking the code against this document. Problems already listed in [Known gaps](../Architecture.md#17-known-gaps) aren't repeated here; their status is in [Status of earlier findings and known gaps](#status-of-earlier-findings-and-known-gaps-2026-10-29).
 
 ### A-10 — The tile highlight is debug drawing in the farming component
 
@@ -155,7 +155,7 @@ Findings from checking the code against this document. Problems already listed i
 
 **Status: Resolved (2026-10-29), 51819b4.** `UFarmingComponent` follows its owner's `TransformUpdated` and broadcasts `OnTargetTileChanged`; a new `UFarmTargetHighlightComponent` frames the tile with an instanced mesh that ships. The component no longer ticks.
 
-The roadmap lists "Highlight on the tile the player is facing" as done. It is drawn by `UFarmingComponent::TickComponent`, which calls `DrawDebugBox` around the target tile every frame. Unreal compiles debug drawing out of shipping builds (`ENABLE_DRAW_DEBUG` is off there), so the highlight silently disappears from a packaged game. It also puts presentation in a game-rules component, against [section 7](Architecture.md#7-presentation-ui-audio-and-effects), and it is the reason the component ticks at all.
+The roadmap lists "Highlight on the tile the player is facing" as done. It is drawn by `UFarmingComponent::TickComponent`, which calls `DrawDebugBox` around the target tile every frame. Unreal compiles debug drawing out of shipping builds (`ENABLE_DRAW_DEBUG` is off there), so the highlight silently disappears from a packaged game. It also puts presentation in a game-rules component, against [section 7](../Architecture.md#7-presentation-ui-audio-and-effects), and it is the reason the component ticks at all.
 
 **Why it matters:** A finished feature will be missing from the first shipping build, with no error to point at it. Leaving it where it is also invites the next cosmetic (a tool preview, a "can't do that" flash) into the same tick.
 
@@ -169,7 +169,7 @@ The roadmap lists "Highlight on the tile the player is facing" as done. It is dr
 
 `UFarmingComponent::TickComponent` asks `AFarmDayCycle::IsPastBedtime()` every frame. The day cycle owns the clock and already knows the moment it reaches `DayEndHour` (its `Tick` clamps there), but it broadcasts nothing. `UFarmingComponent::StartNextDay` also returns early when there is no grid, so in a level without a grid the farmer can't sleep, and at 02:00 the component calls `StartNextDay` again every frame while the clock stays stopped.
 
-**Why it matters:** `AGENTS.md` rule 12 and [section 10](Architecture.md#10-performance-by-design) ask for events instead of polling. More importantly, milestone 2 replaces passing out with stamina and late-night rules (GameDesign G-03, G-04), and every new consumer of "the night is over" would add another poll. Starting a day doesn't need the grid: the grid listens to `OnNewDay` and simply isn't there to listen.
+**Why it matters:** `AGENTS.md` rule 12 and [section 10](../Architecture.md#10-performance-by-design) ask for events instead of polling. More importantly, milestone 2 replaces passing out with stamina and late-night rules (GameDesign G-03, G-04), and every new consumer of "the night is over" would add another poll. Starting a day doesn't need the grid: the grid listens to `OnNewDay` and simply isn't there to listen.
 
 **Recommended change:** Give `AFarmDayCycle` an event such as `OnDayEndReached`, broadcast once when the clock reaches `DayEndHour`. `UFarmingComponent` binds to it and starts the next day. Drop the grid check from `StartNextDay`. With A-10 done too, `UFarmingComponent` no longer needs to tick. Record the event in the ownership table and the day-flow diagram.
 
@@ -179,7 +179,7 @@ The roadmap lists "Highlight on the tile the player is facing" as done. It is dr
 
 **Status: Resolved (2026-10-29), 7500292 and 9cdf0ac.** `EFarmTileState` and the rules live in `FarmTileState.h` (`FFarmTileState`), the save structs in `FarmSaveData.h`, and `AFarmTile` has `GetSaveData` and `RestoreFromSaveData`.
 
-[Section 14](Architecture.md#14-dependencies) puts `UFarmSaveGame` in the data layer, below the world-state actors, and says lower layers never include higher ones. `FarmSaveGame.h` includes `FarmTile.h`, an actor header, only to get `EFarmTileState`. `FFarmTileSaveData` is defined by the save game rather than by the tile that should produce and restore it ([section 6](Architecture.md#6-saving)).
+[Section 14](../Architecture.md#14-dependencies) puts `UFarmSaveGame` in the data layer, below the world-state actors, and says lower layers never include higher ones. `FarmSaveGame.h` includes `FarmTile.h`, an actor header, only to get `EFarmTileState`. `FFarmTileSaveData` is defined by the save game rather than by the tile that should produce and restore it ([section 6](../Architecture.md#6-saving)).
 
 **Why it matters:** Every file that includes the save game also compiles the tile actor's header, and the dependency points the wrong way. It will matter more when the tile's rules move into a plain state struct (a known gap): the save data should depend on that struct, not on the actor.
 
@@ -193,9 +193,9 @@ The roadmap lists "Highlight on the tile the player is facing" as done. It is dr
 
 The component's row in the ownership table already lists the toolbar, seeds and the seed crop, the harvest count, targeting, tool use, sleeping and passing out. In code it also finds the grid, sends player messages to the HUD and draws the target highlight (A-10). Milestone 2 plans stamina, money, more items and late-night rules, and each has an obvious but wrong home here.
 
-**Why it matters:** [Principle 1](Architecture.md#1-core-principles) is one job per class. A component that is the default home for "something the player does" will become the class the rest of the game reaches into, and the hardest one to test (see C-17).
+**Why it matters:** [Principle 1](../Architecture.md#1-core-principles) is one job per class. A component that is the default home for "something the player does" will become the class the rest of the game reaches into, and the hardest one to test (see C-17).
 
-**Recommended change:** No change yet beyond A-10 and A-11. Decide the split before adding stamina or money, and record it: inventory and money move to an inventory component on the player state ([Expected changes](Architecture.md#18-expected-changes)); stamina becomes its own component; sleeping and the late-night rules belong with whichever of the day cycle or a new rest component owns "the day is over". `UFarmingComponent` keeps the toolbar, targeting and tool use.
+**Recommended change:** No change yet beyond A-10 and A-11. Decide the split before adding stamina or money, and record it: inventory and money move to an inventory component on the player state ([Expected changes](../Architecture.md#18-expected-changes)); stamina becomes its own component; sleeping and the late-night rules belong with whichever of the day cycle or a new rest component owns "the day is over". `UFarmingComponent` keeps the toolbar, targeting and tool use.
 
 ### A-14 — Key hints repeat the key bindings
 
@@ -205,9 +205,9 @@ The component's row in the ownership table already lists the toolbar, seeds and 
 
 `AFarmerCharacter::SetupPlayerInputComponent` binds E, N and F9, and `SFarmHudWidget::GetControlsText` writes "E Use tool | N Sleep | F9 New game" as a literal. Only the toolbar part of the hint is built from data. The HUD therefore knows the farmer's keys without asking the class that owns them.
 
-**Why it matters:** Changing a key, or later letting the player rebind keys, leaves a wrong hint on screen. [Principle 2](Architecture.md#1-core-principles) is one source of truth.
+**Why it matters:** Changing a key, or later letting the player rebind keys, leaves a wrong hint on screen. [Principle 2](../Architecture.md#1-core-principles) is one source of truth.
 
-**Recommended change:** Keep the bindings in one place that the HUD can read. Today that can be a small table of action names and keys owned by the character; when input moves to `IA_`/`IMC_` assets ([section 11](Architecture.md#11-patterns-borrowed-from-lyra)), the HUD can ask Enhanced Input for each action's mapped key, which also makes rebinding work.
+**Recommended change:** Keep the bindings in one place that the HUD can read. Today that can be a small table of action names and keys owned by the character; when input moves to `IA_`/`IMC_` assets ([section 11](../Architecture.md#11-patterns-borrowed-from-lyra)), the HUD can ask Enhanced Input for each action's mapped key, which also makes rebinding work.
 
 ### A-15 — Part B, the roadmap and the gap list lag the code in places
 
@@ -215,10 +215,10 @@ The component's row in the ownership table already lists the toolbar, seeds and 
 
 **Status: Resolved (2026-10-29), in the commit that adds this line.** The dependency diagram is redrawn with every class and event and no wrong-way edges left, the roadmap's crop item matches the code, the tile gap is closed, and the 2026-10-25 CQTest entry points to the setup entry.
 
-- The dependency diagram in [section 14](Architecture.md#14-dependencies) has no arrows for the edges the gap list names (farming component and save subsystem to the HUD), for the character starting a new game through the save subsystem, or for the HUD finding the farming component on the pawn.
+- The dependency diagram in [section 14](../Architecture.md#14-dependencies) has no arrows for the edges the gap list names (farming component and save subsystem to the HUD), for the character starting a new game through the save subsystem, or for the HUD finding the farming component on the pawn.
 - The tile gap says to separate rules from visuals "before writing tile tests"; tile tests now exist without that split.
 - The decision log's 2026-10-25 entry still reads "setup is pending" for CQTest. A newer entry records the setup, which is how the log should work, but nothing points from the old entry to the new one.
-- The roadmap's crop item lists "days per stage" and "radiation tolerance"; the code and the decision log have no per-stage days and call the field `ContaminationTolerance`. *(Status 2026-11-22: the field is replaced by each crop's response per contamination level, [Systems/27-Contamination.md](Systems/27-Contamination.md); closed with that commit.)*
+- The roadmap's crop item lists "days per stage" and "radiation tolerance"; the code and the decision log have no per-stage days and call the field `ContaminationTolerance`. *(Status 2026-11-22: the field is replaced by each crop's response per contamination level, [Systems/27-Contamination.md](../Systems/27-Contamination.md); closed with that commit.)*
 - The roadmap's "Tile rule tests" item is unticked although five tile tests exist (see C-17). ("Tool data assets" was also unticked at review time; the assets and the tick landed in 3f16cfa the same day.)
 
 **Why it matters:** Part B is meant to be the map a returning developer trusts. A diagram that hides the known wrong-way edges makes them easy to forget.
@@ -231,7 +231,7 @@ The component's row in the ownership table already lists the toolbar, seeds and 
 
 A-01 to A-09 were documentation findings and stay resolved: the document still says what their status paragraphs describe. A-08's follow-up is done: CQTest is set up and the roadmap item is ticked.
 
-The [known gaps](Architecture.md#17-known-gaps), checked against the code. All are still open; none of them has been made worse by the crop and tool work.
+The [known gaps](../Architecture.md#17-known-gaps), checked against the code. All are still open; none of them has been made worse by the crop and tool work.
 
 | Known gap | Status |
 |---|---|
@@ -284,7 +284,7 @@ From the 2026-10-29 code review:
 
 ## Re-audit after the clean-up (2026-10-29)
 
-Every finding from the code review (A-10 to A-15, and C-09 to C-18 in [CodingGuidelinesAudit.md](CodingGuidelinesAudit.md)) and every known gap was worked through on `main`, then the whole of `Source/Vestige` was checked again against [Architecture.md](Architecture.md) and the review checklist in [CodingGuidelines.md](CodingGuidelines.md#17-review-checklist). The code was built (`VestigeEditor` Development, a non-unity build without precompiled headers, and the `Vestige` Shipping game target, all without warnings) and the 58 `Vestige` tests pass. An existing version 0 save was loaded headless and upgraded correctly.
+Every finding from the code review (A-10 to A-15, and C-09 to C-18 in [CodingGuidelinesAudit.md](CodingGuidelinesAudit.md)) and every known gap was worked through on `main`, then the whole of `Source/Vestige` was checked again against [Architecture.md](../Architecture.md) and the review checklist in [CodingGuidelines.md](../CodingGuidelines.md#17-review-checklist). The code was built (`VestigeEditor` Development, a non-unity build without precompiled headers, and the `Vestige` Shipping game target, all without warnings) and the 58 `Vestige` tests pass. An existing version 0 save was loaded headless and upgraded correctly.
 
 ### Code conformance after the clean-up
 
@@ -296,7 +296,7 @@ Every finding from the code review (A-10 to A-15, and C-09 to C-18 in [CodingGui
 | Dependency direction | 10/10 | No wrong-way edges: game code raises messages through `UFarmFeedbackSubsystem`, and the save data layer includes no actor. |
 | Events instead of polling | 9/10 | Only the day cycle ticks, and only while the clock runs. Bound HUD getters read finished text; the clock line is rebuilt only when the shown minute changes. |
 | Lifetimes and initialization | 9/10 | Every binding is removed in `EndPlay` or `Deinitialize`. Loading waits for the world's begin-play broadcast instead of a tick. |
-| Saving | 9/10 | Everything in [section 6](Architecture.md#6-saving) is built and tested. Saving stays synchronous, which is fine while saves are small. |
+| Saving | 9/10 | Everything in [section 6](../Architecture.md#6-saving) is built and tested. Saving stays synchronous, which is fine while saves are small. |
 | Content and mod readiness | 8/10 | IDs are validated and duplicates reported. Extension points and the ID redirect list are deferred on purpose (decision log). |
 
 ### Status of the known gaps
@@ -323,7 +323,7 @@ Every finding from the code review (A-10 to A-15, and C-09 to C-18 in [CodingGui
 
 ### Decisions taken instead of a change
 
-Each is in the [decision log](Architecture.md#16-decision-log) with its reason.
+Each is in the [decision log](../Architecture.md#16-decision-log) with its reason.
 
 - **The default performance level stays Maximum.** On desktop, Scalable only switches off auto-exposure, motion blur and anti-aliasing; the dark nights depend on auto-exposure, and cost is set by the scalability levels.
 - **`LoadWithVisuals` stays synchronous.** It runs only at play start (the farmer's `BeginPlay` and loading a save), which the performance rules allow.
@@ -335,14 +335,14 @@ Each is in the [decision log](Architecture.md#16-decision-log) with its reason.
 
 ### Still open
 
-- Editor steps, listed in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping): re-save the template Blueprints and `L_Farm` off the old module names, move `BP_FarmTile` and the materials with redirectors fixed, and regenerate the Android File Server token if it was ever used.
-- A project material for the tile highlight (`M_TileHighlight`): done 2026-10-31, after the engine material drew as the default grey material in Unreal Engine 5.8 ([Architecture.md, decision log, 2026-10-31](Architecture.md#16-decision-log)).
-- The first performance baseline on the target hardware ([Architecture.md, section 10](Architecture.md#10-performance-by-design)).
-- Whether to split `Source/Vestige` into feature folders now that there are 20 of our own headers ([CodingGuidelines.md, section 14.1](CodingGuidelines.md#141-source)). @DunderGG's call.
+- Editor steps, listed in [RoadmapArchive.md, Housekeeping](../RoadmapArchive.md#3-housekeeping): re-save the template Blueprints and `L_Farm` off the old module names, move `BP_FarmTile` and the materials with redirectors fixed, and regenerate the Android File Server token if it was ever used.
+- A project material for the tile highlight (`M_TileHighlight`): done 2026-10-31, after the engine material drew as the default grey material in Unreal Engine 5.8 ([Architecture.md, decision log, 2026-10-31](../Architecture.md#16-decision-log)).
+- The first performance baseline on the target hardware ([Architecture.md, section 10](../Architecture.md#10-performance-by-design)).
+- Whether to split `Source/Vestige` into feature folders now that there are 20 of our own headers ([CodingGuidelines.md, section 14.1](../CodingGuidelines.md#141-source)). @DunderGG's call.
 
 ### Play in Editor checklist (2026-10-29)
 
-The checks for this clean-up moved to [PlayTest.md, Pending checks](PlayTest.md#2-pending-checks), the one place for manual testing in the editor.
+The checks for this clean-up moved to [PlayTest.md, Pending checks](../PlayTest.md#2-pending-checks), the one place for manual testing in the editor.
 
 ## Review limits
 

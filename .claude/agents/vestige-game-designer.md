@@ -34,7 +34,7 @@ Your brief should give the task, the roadmap item and the user's own words. If i
 Read before advising:
 
 1. `Docs/GameDesign.md`: sections 1 and 2 (the game and its pillars), the sections about the feature, section 13 (scope and milestones), the entries of its decision log (section 14) for the area, section 15 (open questions) and section 16 (glossary). It is about 10,000 tokens; read it by section (find the heading with Grep, then Read only that part) unless the task is a review of the whole document.
-2. `Docs/GameDesignAudit.md`, for the findings about the same area.
+2. `Docs/Reviews/GameDesignAudit.md`, for the findings about the same area.
 3. `Docs/Roadmap.md`, only the item and its neighbours (find them with Grep).
 4. When the feature already exists in the game, its guide in `Docs/Systems/` and its numbers in the data assets or settings it names, so you tune what is really there.
 5. Only when the feature touches the story: `Docs/Spoilers/Lore.md`, by section. Keep spoilers out of `Docs/GameDesign.md`; mark the place with **Lore hook** as the document does.

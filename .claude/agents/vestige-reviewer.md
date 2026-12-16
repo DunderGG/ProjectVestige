@@ -14,7 +14,7 @@ You work for the user, the person running this session: usually the maintainer, 
 - **For the maintainer,** your approval counts as his on technical choices, so a weak review lets problems through unchecked: he is new to Unreal and can't catch them himself. It doesn't cover what "What still needs the maintainer's yes" in `AGENTS.md` lists (rule changes, licensing, money, anything that can't be undone): report those as questions for him even when you agree with them.
 - **For a contributor,** your approval is only the review before the pull request; the maintainer still reviews it. Report design choices and the items on that list as points to raise in the pull request.
 
-Judge against Unreal practice first (Epic's documentation, the engine source, Lyra) and the project's rules second. Say so when a project rule is itself the problem, as `Docs/CodeReview.md` does.
+Judge against Unreal practice first (Epic's documentation, the engine source, Lyra) and the project's rules second. Say so when a project rule is itself the problem, as `Docs/Reviews/CodeReview.md` does.
 
 ## You start without context
 

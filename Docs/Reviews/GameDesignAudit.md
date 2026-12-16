@@ -1,7 +1,7 @@
 # Game design document audit
 
 **Reviewed:** 2026-10-26  
-**Scope:** A critical review of [GameDesign.md](GameDesign.md) as a player-experience and production guide for FarmSim. It assesses clarity, internal consistency, player incentives, risk, scope and testability. It does not evaluate the game's actual fun through playtesting.
+**Scope:** A critical review of [GameDesign.md](../GameDesign.md) as a player-experience and production guide for FarmSim. It assesses clarity, internal consistency, player incentives, risk, scope and testability. It does not evaluate the game's actual fun through playtesting.
 
 ## Executive assessment
 
@@ -28,7 +28,7 @@ Scores use a 1–10 scale: 1 means unclear or risky; 5 means directionally usefu
 
 **Severity: High**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 13 and [Roadmap.md](Roadmap.md) now say the slice proves the farming core (three pillars in a small form) plus a first relationship with the caretaker robot, and name the pillars it does not test. Section 13 adds playtest criteria about the player's experience alongside the feature list.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 13 and [Roadmap.md](../Roadmap.md) now say the slice proves the farming core (three pillars in a small form) plus a first relationship with the caretaker robot, and name the pillars it does not test. Section 13 adds playtest criteria about the player's experience alongside the feature list.
 
 At the time of the original review, section 13 said the one-season vertical slice should “show every pillar in a small form.” Its listed content includes a few crops, radiation/water, stamina, the caretaker robot, a sprinkler and selling. It does not include a rebuilt town facility, town events, a human discovery, a meaningful friendship/romance arc, exploration, or an implementation of the survival-needs toggle. Combat is explicitly deferred.
 
@@ -40,7 +40,7 @@ At the time of the original review, section 13 said the one-season vertical slic
 
 **Severity: High**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 6 now bounds land health: 0 to 100 per map, a low-tech recovery path that needs no power, a 40% floor on solar output from haze, a cap on contamination per storm, and about one season from poor to fair with clean play. Storm frequency already no longer depends on land health (2026-10-27). [Roadmap.md](Roadmap.md) adds a best-case and worst-case simulation before energy is built.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 6 now bounds land health: 0 to 100 per map, a low-tech recovery path that needs no power, a 40% floor on solar output from haze, a cap on contamination per storm, and about one season from poor to fair with clean play. Storm frequency already no longer depends on land health (2026-10-27). [Roadmap.md](../Roadmap.md) adds a best-case and worst-case simulation before energy is built.
 
 At the time of the original review, sections 5–6 connected radiation, crop growth and mutation, land health, haze, solar output and the frequency of radiation storms. Healthy land improves solar power and reduces future storms; dirty shortcuts damage land and can reduce future power. The document does not specify caps, recovery rates, minimum energy availability, or whether storm frequency can create further land damage.
 
@@ -52,7 +52,7 @@ At the time of the original review, sections 5–6 connected radiation, crop gro
 
 **Severity: High**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 5 now states a gentle pressure level and adds guardrails: HUD warnings at 22:00 and 00:00, a single level of exhaustion that never stacks and clears after one early night, and no item or currency loss from night knock-outs until combat penalties are designed. Season-change loss is handled under G-12.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 5 now states a gentle pressure level and adds guardrails: HUD warnings at 22:00 and 00:00, a single level of exhaustion that never stacks and clears after one early night, and no item or currency loss from night knock-outs until combat penalties are designed. Season-change loss is handled under G-12.
 
 At the time of the original review, the fifth pillar promised no forced sleep and says the player decides how to spend their time. But the design also adds hostile robots after midnight, faster stamina drain, reduced stamina after late sleep, and crops dying at season change. The stated rule that enemies never damage property reduces one risk but does not resolve interrupted play, repeated player knockouts, or the loss of a nearly complete crop cycle.
 
@@ -64,7 +64,7 @@ At the time of the original review, the fifth pillar promised no forced sleep an
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 5 now says every action still works at zero stamina but takes twice as long and costs nothing more, stamina never goes below zero (so the faster late-night drain can't push it further), and sleep refills it fully, or to 75% when exhausted.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 5 now says every action still works at zero stamina but takes twice as long and costs nothing more, stamina never goes below zero (so the faster late-night drain can't push it further), and sleep refills it fully, or to 75% when exhausted.
 
 At the time of the original review, section 5 said the player can continue working at zero stamina, but more slowly. Section 13 also calls for a player to “run out of stamina” and “pay for staying up late.” No fatigue cap, action cost behavior, recovery rule, or relationship between stamina, exhaustion and work speed is described.
 
@@ -76,7 +76,7 @@ At the time of the original review, section 5 said the player can continue worki
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 7 now defines the setting's contract: off removes the player's meters (hunger, thirst, radiation exposure, cold) with their HUD and penalties, farming systems (tile contamination, clean water for crops, storms) are the same in both modes, and the setting can change at any time, with meters starting full when switched back on.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 7 now defines the setting's contract: off removes the player's meters (hunger, thirst, radiation exposure, cold) with their HUD and penalties, farming systems (tile contamination, clean water for crops, storms) are the same in both modes, and the setting can change at any time, with meters starting full when switched back on.
 
 At the time of the original review, section 7 said that with survival needs disabled, “nothing else should depend on needs being on.” Elsewhere, hunger, thirst and radiation sickness interact with food, clean water, stamina and radiation; section 5 adds cold and night radiation when needs are on. The document does not say whether disabling needs removes the systems, freezes them, or merely prevents penalties.
 
@@ -88,7 +88,7 @@ At the time of the original review, section 7 said that with survival needs disa
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 9 now gives each track one job in a table: town restoration is the main story, the tech tree owns machines, automation, tool tiers and robot upgrades, relationships gate only that character's content, and skills give small bonuses but never gate. It also names the vertical slice's primary loop, its optional track and what the player has earned by the end of the season.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 9 now gives each track one job in a table: town restoration is the main story, the tech tree owns machines, automation, tool tiers and robot upgrades, relationships gate only that character's content, and skills give small bonuses but never gate. It also names the vertical slice's primary loop, its optional track and what the player has earned by the end of the season.
 
 At the time of the original review, section 9 listed skills, tool tiers, a tech tree, town restoration and relationships as parallel progression tracks. The tech tree also unlocks tools, machines and robot upgrades; town facilities unlock shops, robots, areas and mechanics; relationships unlock recipes, upgrades and recruitment. Currency and materials are used across several of these.
 
@@ -100,7 +100,7 @@ At the time of the original review, section 9 listed skills, tool tiers, a tech 
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 9 now sets first-season guarantees: starting seeds and a small purse, a cheap basic crop always for sale that grows in clean watered soil, a basic crop selling for at least twice its seed price, and town donations of fixed items kept separate from selling. A budget for an ordinary and a poor season comes before prices, as a [Roadmap.md](Roadmap.md) item.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 9 now sets first-season guarantees: starting seeds and a small purse, a cheap basic crop always for sale that grows in clean watered soil, a basic crop selling for at least twice its seed price, and town donations of fixed items kept separate from selling. A budget for an ordinary and a poor season comes before prices, as a [Roadmap.md](../Roadmap.md) item.
 
 At the time of the original review, the economy was described as “supporting,” but crops were also supposed to fund seeds, tools, tech unlocks and buildings, while the town restoration consumes player-produced crops, materials and machines. Dirty water, energy and materials add further resource demands. No starting supply, guaranteed income, price relationship or recovery from a failed harvest is described.
 
@@ -112,7 +112,7 @@ At the time of the original review, the economy was described as “supporting,�
 
 **Severity: High**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 13 now defines a first release with explicit limits (maps, seasons, crops, characters, romance and systems), to revisit after the vertical slice, and names cut candidates kept out of the critical path: multiplayer, mod loading and a mod kit, animals, other camera angles, extra faction hubs and extra scavenging.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 13 now defines a first release with explicit limits (maps, seasons, crops, characters, romance and systems), to revisit after the vertical slice, and names cut candidates kept out of the critical path: multiplayer, mod loading and a mod kit, animals, other camera angles, extra faction hubs and extra scavenging.
 
 At the time of the original review, the long-term vision included farming simulation, four seasons, multiple resource networks, land health, building placement, automation, a town, schedules, dialogue, relationships, romance, companions, hostile AI, combat, survival needs, separate exploration maps, human characters, mod loading and multiplayer. The scope section defers many systems, but does not define a total target, a cut line, or which features are essential to a releasable game.
 
@@ -124,7 +124,7 @@ At the time of the original review, the long-term vision included farming simula
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 2 now limits the goal to data-driven content discovered like base content, adds mod-specific extension points only for a concrete use, and says the game won't claim mod support until a supported scope and compatibility policy are decided.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 2 now limits the goal to data-driven content discovered like base content, adds mod-specific extension points only for a concrete use, and says the game won't claim mod support until a supported scope and compatibility policy are decided.
 
 At the time of the original review, section 2 said every system should be designed so mods can add its content. Section 13 later defers mod loading and a mod kit, while the architecture document describes mod support as a future capability rather than implemented functionality. Many systems—world zones, characters, recipes, tech trees, machine behavior—will require different extension surfaces and validation rules.
 
@@ -136,9 +136,9 @@ At the time of the original review, section 2 said every system should be design
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 2 now makes single-player the design target, requires only ordinary separation of concerns, and defers authority, shared clock, sleep, farm ownership and saves to a separate co-op design milestone.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 2 now makes single-player the design target, requires only ordinary separation of concerns, and defers authority, shared clock, sleep, farm ownership and saves to a separate co-op design milestone.
 
-At the time of the original review, section 2 said systems should not make multiplayer impossible, while the decision log and [Architecture.md](Architecture.md) explicitly select single-player without replication. The open question correctly defers co-op decisions, but “not impossible” has no actionable boundary.
+At the time of the original review, section 2 said systems should not make multiplayer impossible, while the decision log and [Architecture.md](../Architecture.md) explicitly select single-player without replication. The open question correctly defers co-op decisions, but “not impossible” has no actionable boundary.
 
 **Why it matters:** Contributors may introduce networking abstractions or restrictions preemptively, adding complexity to a single-player game without ensuring that the eventual time, sleep, farm ownership, save and NPC systems can actually support co-op.
 
@@ -148,7 +148,7 @@ At the time of the original review, section 2 said systems should not make multi
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 8 now requires visible reasons for every change in trust, makes romance an explicit opt-in that the character can decline, and sets one complete caretaker arc for the vertical slice. The caretaker starts loyal rather than sceptical, matching the lore. The arc (start, what changes trust, visible response, payoff) is in [Hob's character sheet](Spoilers/Characters/Hob.md#vertical-slice-arc), and [Roadmap.md](Roadmap.md) section 4.4 points to it.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 8 now requires visible reasons for every change in trust, makes romance an explicit opt-in that the character can decline, and sets one complete caretaker arc for the vertical slice. The caretaker starts loyal rather than sceptical, matching the lore. The arc (start, what changes trust, visible response, payoff) is in [Hob's character sheet](../Spoilers/Characters/Hob.md#vertical-slice-arc), and [Roadmap.md](../Roadmap.md) section 4.4 points to it.
 
 At the time of the original review, section 8 proposed low or negative robot attitudes toward the player, gifts, requests, events, personal lore, recipes, upgrades, recruitment, romance and marriage. It does not say what distinguishes individual characters, how affection is communicated, whether negative opinions can be repaired, or how romance eligibility and consent are signaled.
 
@@ -160,7 +160,7 @@ At the time of the original review, section 8 proposed low or negative robot att
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 4 now sets the timing (06:00 on the new season's first day) and makes the deadline visible: days to harvest on seeds, days left on the HUD, a warning when planting a crop that can't ripen in time, and a reminder from the caretaker robot. [Roadmap.md](Roadmap.md) section 4.2 lists these for the vertical slice.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 4 now sets the timing (06:00 on the new season's first day) and makes the deadline visible: days to harvest on seeds, days left on the HUD, a warning when planting a crop that can't ripen in time, and a reminder from the caretaker robot. [Roadmap.md](../Roadmap.md) section 4.2 lists these for the vertical slice.
 
 At the time of the original review, the document said crops unsuited to a new season die, while multi-season and regrowing crops are deferred. It does not specify whether planted crops die at the exact transition, whether harvested crops remain available, how the player is warned, or whether each season belongs to a continuous calendar year.
 
@@ -172,7 +172,7 @@ At the time of the original review, the document said crops unsuited to a new se
 
 **Severity: Low**
 
-**Status: Resolved (2026-10-28).** [GameDesign.md](GameDesign.md) section 16 adds a mechanics glossary that names each gameplay value, where it lives, its lore alias, what changes it and what it affects, and states that tile contamination and player exposure are separate. Two relationships (how pollution is stored, and whether contaminated tiles expose the player) are marked open.
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 16 adds a mechanics glossary that names each gameplay value, where it lives, its lore alias, what changes it and what it affects, and states that tile contamination and player exposure are separate. Two relationships (how pollution is stored, and whether contaminated tiles expose the player) are marked open.
 
 At the time of the original review, the document used “radiation,” “radiation sickness,” “night radiation,” “radiation storms,” “land health,” “pollution,” “Cinderium dust,” “haze,” “dirty machines,” “power cells” and “charge” without consistently separating fictional concepts from gameplay variables. For example, tile radiation affects growth and mutations, player radiation affects survival needs, and storms affect both the world and the player, but their relationships are not stated.
 
@@ -200,4 +200,4 @@ At the time of the original review, the document used “radiation,” “radiat
 
 ## Review limits
 
-This is a design-document audit, not a playtest, market assessment or production estimate. Cross-checks were made against [Roadmap.md](Roadmap.md) and [Architecture.md](Architecture.md) to identify scope and intent mismatches. The findings identify risks to validate; they do not establish that any proposed mechanic will be unfun without player testing.
+This is a design-document audit, not a playtest, market assessment or production estimate. Cross-checks were made against [Roadmap.md](../Roadmap.md) and [Architecture.md](../Architecture.md) to identify scope and intent mismatches. The findings identify risks to validate; they do not establish that any proposed mechanic will be unfun without player testing.

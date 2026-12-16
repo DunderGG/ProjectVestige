@@ -21,7 +21,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 **Pitfalls:**
 
 - Large translucent particles filling the screen (smoke, haze): use fog and post-processing for the haze ([Architecture.md, section 10](../Architecture.md#10-performance-by-design)).
-- A sentence for every success ("Tilled the soil.", "Watered."): holding E filled the five message boxes in a few seconds ([CodeReview.md, M4](../CodeReview.md#m4--gameplay-code-writes-the-players-text)).
+- A sentence for every success ("Tilled the soil.", "Watered."): holding E filled the five message boxes in a few seconds ([CodeReview.md, M4](../Reviews/CodeReview.md#m4--gameplay-code-writes-the-players-text)).
 - `ObjectPositionWS` read in the pixel shader of an instanced mesh: UE 5.8 gives the component's origin there (`MakeMaterialLWCData(FMaterialPixelParameters)` reads the primitive), so every instance gets the same value. Read it in the vertex stage and pass it through a `VertexInterpolator`, where it is the instance's position.
 - `PerInstanceRandom` for something that must stay put: an instance's random value follows its index, and indices move when another instance is removed (a neighbour harvested), so the value jumps. Use the instance's position.
 - Emissive in light units on a material seen by day and by night: auto exposure brightens the night, so a glow tuned by day turns into a lamp after dark (the rule above). The reverse holds with `EyeAdaptationInverse`: the glow keeps its display strength while the night darkens around it, so the same strength reads several times brighter against the night; tune the night separately.

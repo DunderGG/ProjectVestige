@@ -1,13 +1,13 @@
 # Coding guidelines audit
 
 **Reviewed:** 2026-10-26 (the guide), 2026-10-29 (the code against the guide, then again after the clean-up)  
-**Scope:** A critical review of [CodingGuidelines.md](CodingGuidelines.md) as practical C++ and Unreal Engine 5.7 guidance for FarmSim. This assesses correctness, consistency, clarity and fit for this project. The first review (C-01 to C-08) did not check the code. The second review (C-09 onward, [Code review findings](#code-review-findings-2026-10-29)) checks the code in `Source/Vestige/`, `Config/` and the project's Blueprints against the guide and general Unreal C++ practice.
+**Scope:** A critical review of [CodingGuidelines.md](../CodingGuidelines.md) as practical C++ and Unreal Engine 5.7 guidance for FarmSim. This assesses correctness, consistency, clarity and fit for this project. The first review (C-01 to C-08) did not check the code. The second review (C-09 onward, [Code review findings](#code-review-findings-2026-10-29)) checks the code in `Source/Vestige/`, `Config/` and the project's Blueprints against the guide and general Unreal C++ practice.
 
 ## Executive assessment
 
 **Overall: 6/10.** The guide is well organized, concrete, and tailored to the project's Unreal workflow. Its emphasis on ownership, UObject lifetime, IWYU, formatting, tests and explicit error handling gives a solo developer a useful review checklist.
 
-The main weakness is that several rules are absolute where Unreal and C++ need context, and some rules contradict either their own examples or [Architecture.md](Architecture.md). The biggest risks are in pointer ownership language, bool-returning action naming, test setup status, and guidance that could encourage presentation dependencies. The guide is a good local style baseline, but some rules should be clarified before treating it as a source of truth.
+The main weakness is that several rules are absolute where Unreal and C++ need context, and some rules contradict either their own examples or [Architecture.md](../Architecture.md). The biggest risks are in pointer ownership language, bool-returning action naming, test setup status, and guidance that could encourage presentation dependencies. The guide is a good local style baseline, but some rules should be clarified before treating it as a source of truth.
 
 Scores use a 1–10 scale: 1 means misleading or absent; 5 means usable but has material gaps; 10 means accurate, specific and actionable for this project's scope.
 
@@ -43,7 +43,7 @@ Scores use a 1–10 scale: 1 means misleading or absent; 5 means usable but has 
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** [CodingGuidelines.md](CodingGuidelines.md) section 2.3 now separates state queries, which are named as questions, from actions that can fail, which keep their verb name and return `bool` for success, documenting what `false` means. `Till()` is the example, consistent with the code.
+**Status: Resolved (2026-10-28).** [CodingGuidelines.md](../CodingGuidelines.md) section 2.3 now separates state queries, which are named as questions, from actions that can fail, which keep their verb name and return `bool` for success, documenting what `false` means. `Till()` is the example, consistent with the code.
 
 Section 2.3 says functions returning `bool` ask a question, with examples such as `IsRipe()` and `HasMessage()`. But the formatting example uses `AFarmTile::Till()` returning `bool` to indicate whether an action succeeded, and section 2.4 also uses the action-oriented `Till()` name.
 
@@ -55,7 +55,7 @@ Section 2.3 says functions returning `bool` ask a question, with examples such a
 
 **Severity: High**
 
-**Status: Resolved (2026-10-28).** Sections 6 and 7 now describe pointer types by meaning: strong `UPROPERTY() TObjectPtr` references keep a target alive, non-owning references stay `TWeakObjectPtr`, and deferred assets stay `TSoftObjectPtr`/`TSoftClassPtr`, with a table of when to use each. The review checklist and [AGENTS.md](../AGENTS.md) rule 5 match.
+**Status: Resolved (2026-10-28).** Sections 6 and 7 now describe pointer types by meaning: strong `UPROPERTY() TObjectPtr` references keep a target alive, non-owning references stay `TWeakObjectPtr`, and deferred assets stay `TSoftObjectPtr`/`TSoftClassPtr`, with a table of when to use each. The review checklist and [AGENTS.md](../../AGENTS.md) rule 5 match.
 
 Section 6 says every `UObject*` member must be a `UPROPERTY()` holding `TObjectPtr<>`. Section 7 separately recommends `TWeakObjectPtr` for non-owning references and `TSoftObjectPtr`/`TSoftClassPtr` for deferred assets. These are different reference semantics, not interchangeable spelling choices.
 
@@ -67,9 +67,9 @@ Section 6 says every `UObject*` member must be a `UPROPERTY()` holding `TObjectP
 
 **Severity: Medium**
 
-**Status: Resolved (2026-10-28).** Section 13 now calls CQTest the chosen framework with setup pending, states what is missing from `FarmSim.Build.cs` and `FarmSim.uproject`, and requires the first test's commit to record the verified setup and command and tick the roadmap item. [AGENTS.md](../AGENTS.md) rule 13 says the same.
+**Status: Resolved (2026-10-28).** Section 13 now calls CQTest the chosen framework with setup pending, states what is missing from `FarmSim.Build.cs` and `FarmSim.uproject`, and requires the first test's commit to record the verified setup and command and tick the roadmap item. [AGENTS.md](../../AGENTS.md) rule 13 says the same.
 
-Section 13 says to use CQTest for all new tests and gives setup instructions. The [Roadmap.md](Roadmap.md) checklist still marks “Set up CQTest in the project” as incomplete; the current [FarmSim.Build.cs](../Source/FarmSim/FarmSim.Build.cs) has no CQTest dependency, and [FarmSim.uproject](../FarmSim.uproject) does not enable the CQTest plugin.
+Section 13 says to use CQTest for all new tests and gives setup instructions. The [Roadmap.md](../Roadmap.md) checklist still marks “Set up CQTest in the project” as incomplete; the current [FarmSim.Build.cs](../../Source/FarmSim/FarmSim.Build.cs) has no CQTest dependency, and [FarmSim.uproject](../../FarmSim.uproject) does not enable the CQTest plugin.
 
 **Why it matters:** The guide promises a test workflow that may not be available in a clean checkout. “Enable the plugin if the editor reports the module as missing” also leaves the required configuration dependent on an error rather than stating a verified setup.
 
@@ -81,7 +81,7 @@ Section 13 says to use CQTest for all new tests and gives setup instructions. Th
 
 **Status: Resolved (2026-10-28).** Section 10 now requires player-facing failures to reach the player through a presentation-neutral feedback event that the HUD listens to; game code logs and returns or broadcasts the failure and never calls the HUD. The direct `AFarmHUD::ShowMessage` calls are named as a known gap, not a pattern. The pointer to `ShowMessage` as the feedback route was removed.
 
-Section 10 says failures the player should know about, such as a failed save, “are reported on the HUD.” [Architecture.md](Architecture.md) says game rules must not depend on presentation and already lists direct `ShowMessage` calls as a known gap.
+Section 10 says failures the player should know about, such as a failed save, “are reported on the HUD.” [Architecture.md](../Architecture.md) says game rules must not depend on presentation and already lists direct `ShowMessage` calls as a known gap.
 
 **Why it matters:** The coding guide could be read as authorizing exactly the dependency that the architecture document says should be removed. This also limits reuse of the save/gameplay code in contexts without the current HUD.
 
@@ -137,7 +137,7 @@ Sections 8 and 14 prescribe a split at about 40 function lines and a folder rest
 
 ## Code review findings (2026-10-29)
 
-Findings from checking the code against the guide. Design-level findings from the same review are in [ArchitectureAudit.md](ArchitectureAudit.md) (A-10 onward). Problems already listed in the guide's [known deviations](CodingGuidelines.md#16-known-deviations-to-clean-up) or the architecture's [known gaps](Architecture.md#17-known-gaps) are not repeated as findings; their status is in [Status of earlier findings and known deviations](#status-of-earlier-findings-and-known-deviations-2026-10-29).
+Findings from checking the code against the guide. Design-level findings from the same review are in [ArchitectureAudit.md](ArchitectureAudit.md) (A-10 onward). Problems already listed in the guide's [known deviations](../CodingGuidelines.md#16-known-deviations-to-clean-up) or the architecture's [known gaps](../Architecture.md#17-known-gaps) are not repeated as findings; their status is in [Status of earlier findings and known deviations](#status-of-earlier-findings-and-known-deviations-2026-10-29).
 
 ### C-09 — The HUD searches the level every frame
 
@@ -161,7 +161,7 @@ Section 9 says `FText` is for anything the player reads. All feedback messages a
 
 **Why it matters:** None of this text can be gathered for translation, and the 24-hour clock and number formats can't follow the player's culture. Converting later means touching every message, and `AppendMessage` concatenates sentences, which doesn't translate (word order differs between languages).
 
-**Recommended change:** Do it together with the feedback event from the [known gaps](Architecture.md#17-known-gaps): the event carries an `FText`, messages are written with `LOCTEXT`/`NSLOCTEXT` and `FText::Format`, and the HUD formats its lines with `FText::Format` and `FText::AsNumber`. Replace `AppendMessage` with a list of messages the HUD shows one after another, or one message per event.
+**Recommended change:** Do it together with the feedback event from the [known gaps](../Architecture.md#17-known-gaps): the event carries an `FText`, messages are written with `LOCTEXT`/`NSLOCTEXT` and `FText::Format`, and the HUD formats its lines with `FText::Format` and `FText::AsNumber`. Replace `AppendMessage` with a list of messages the HUD shows one after another, or one message per event.
 
 ### C-11 — The code isn't clean under the repo's `.clang-format`, and the formatter disagrees with the written rules
 
@@ -210,7 +210,7 @@ Some values are defined twice: `AFarmDayCycle::TimeOfDay` and `UFarmSaveGame::Ti
 - Section 5.2 keeps engine overrides `protected` unless outside callers need them. `AFarmDayCycle::Tick`, `UFarmingComponent::TickComponent` and `AFarmGrid::OnConstruction` are public.
 - Section 2.3 says an action that can fail documents what `false` means. `AFarmTile` covers `Till`, `Water` and `Harvest` with one `//` comment (not `/** */`, so IDE tooltips don't show it), and `UFarmingComponent::UseTool` and `Sleep` have no comment.
 - `EFarmTileState`, `FFarmTileSaveData`, the day cycle's `SunriseHour`, `SunsetHour`, `SunriseColor` and `MoonColor`, and the grid's `Width` and `Height` have no `/** */` comment.
-- Header comments still say "level" where [Architecture.md](Architecture.md) now says "world": `AFarmDayCycle::Get`/`Find` ("the level's day cycle") and `UFarmSaveSubsystem` ("a fresh one comes with every level load").
+- Header comments still say "level" where [Architecture.md](../Architecture.md) now says "world": `AFarmDayCycle::Get`/`Find` ("the level's day cycle") and `UFarmSaveSubsystem` ("a fresh one comes with every level load").
 - `UFarmingComponent`'s class comment says it "reports what happened on the player's AFarmHUD", describing the known gap as its job.
 
 **Why it matters:** Small inconsistencies, but the header comments are what a returning developer and the planned mod API read first.
@@ -223,7 +223,7 @@ Some values are defined twice: `AFarmDayCycle::TimeOfDay` and `UFarmSaveGame::Ti
 
 **Status: Resolved (2026-10-29), 758f81c, 9d77ee1, a04b349, 6805d86 and 9cdf0ac.** Every binding is removed in `EndPlay` or `Deinitialize`, the grid destroys its tiles when it alone ends, and the farmer creates its input once and removes its mapping context on `UnPossessed`.
 
-[Architecture.md, section 4](Architecture.md#4-how-systems-talk-to-each-other) says to unbind in `EndPlay` / `Deinitialize`. Nothing does: `AFarmGrid` binds `OnNewDay`, `UFarmSaveSubsystem` binds `OnNewDayFinished` and `AFarmerCharacter` binds `OnToolChanged`, and none of them has an `EndPlay` or `Deinitialize` that removes the binding. `AFarmGrid` spawns its tiles but doesn't destroy them in `EndPlay`. `AFarmerCharacter::SetupPlayerInputComponent` creates new input actions and adds the mapping context again each time it runs (each possession) without removing the old context.
+[Architecture.md, section 4](../Architecture.md#4-how-systems-talk-to-each-other) says to unbind in `EndPlay` / `Deinitialize`. Nothing does: `AFarmGrid` binds `OnNewDay`, `UFarmSaveSubsystem` binds `OnNewDayFinished` and `AFarmerCharacter` binds `OnToolChanged`, and none of them has an `EndPlay` or `Deinitialize` that removes the binding. `AFarmGrid` spawns its tiles but doesn't destroy them in `EndPlay`. `AFarmerCharacter::SetupPlayerInputComponent` creates new input actions and adds the mapping context again each time it runs (each possession) without removing the old context.
 
 **Why it matters:** `AddUObject` makes a stale binding harmless today, and with one world and no streaming the tiles die with the world. These become real bugs as soon as the grid can be streamed out or replaced, or the farmer is possessed again (respawn, cutscene): orphaned tiles stay in the world, and the input mapping is added twice.
 
@@ -301,7 +301,7 @@ C-01 to C-08 were documentation findings and stay resolved; the guide still says
 - **C-03:** CQTest is now set up as section 13 describes (developer-tools-only dependency, no plugin), the first tests run, and the roadmap item is ticked. The finding is fully closed.
 - **C-04:** the guide is right, but the code it names as a known gap is unchanged: `UFarmingComponent` and `UFarmSaveSubsystem` still call `AFarmHUD::ShowMessage` and `AppendMessage`.
 
-The guide's [known deviations](CodingGuidelines.md#16-known-deviations-to-clean-up), checked against the code: (at the time of the code review; all three are fixed now, see below)
+The guide's [known deviations](../CodingGuidelines.md#16-known-deviations-to-clean-up), checked against the code: (at the time of the code review; all three are fixed now, see below)
 
 | Deviation | Status |
 |---|---|
@@ -346,11 +346,11 @@ From the 2026-10-29 code review:
 
 ## Re-audit after the clean-up (2026-10-29)
 
-Every code review finding above was worked through, then all of `Source/Vestige` was checked again against the guide and its [review checklist](CodingGuidelines.md#17-review-checklist): formatting under the reference clang-format, includes (a non-unity build without precompiled headers compiles every file on its own), `UObject` pointer types, encapsulation, magic numbers, ticking and per-frame work, trace scopes, comments and SPDX headers. The editor target, the non-unity build and the Shipping game target build without warnings, and the 58 `Vestige` tests pass.
+Every code review finding above was worked through, then all of `Source/Vestige` was checked again against the guide and its [review checklist](../CodingGuidelines.md#17-review-checklist): formatting under the reference clang-format, includes (a non-unity build without precompiled headers compiles every file on its own), `UObject` pointer types, encapsulation, magic numbers, ticking and per-frame work, trace scopes, comments and SPDX headers. The editor target, the non-unity build and the Shipping game target build without warnings, and the 58 `Vestige` tests pass.
 
-**Code conformance: 9/10.** The guide's [known deviations](CodingGuidelines.md#16-known-deviations-to-clean-up) list is empty: the counts became private with a save struct (812ea57), the tunables are private (a04b349, with `ReachDistance` in 812ea57 and the HUD's settings in c87081e), and the Slate markers are in (f1e2343). The last fix of the re-audit turned off overlap events on meshes nothing overlaps (6c45ece).
+**Code conformance: 9/10.** The guide's [known deviations](../CodingGuidelines.md#16-known-deviations-to-clean-up) list is empty: the counts became private with a save struct (812ea57), the tunables are private (a04b349, with `ReachDistance` in 812ea57 and the HUD's settings in c87081e), and the Slate markers are in (f1e2343). The last fix of the re-audit turned off overlap events on meshes nothing overlaps (6c45ece).
 
-Left as they are, on purpose, and recorded in [Architecture.md, decision log](Architecture.md#16-decision-log) or the [architecture re-audit](ArchitectureAudit.md#re-audit-after-the-clean-up-2026-10-29): `UFarmSaveGame` keeps public members because it is a plain data container; crops and the held tool keep their shadows; the day cycle searches for its lights once in `BeginPlay`; and Epic's template files aren't brought up to the guide.
+Left as they are, on purpose, and recorded in [Architecture.md, decision log](../Architecture.md#16-decision-log) or the [architecture re-audit](ArchitectureAudit.md#re-audit-after-the-clean-up-2026-10-29): `UFarmSaveGame` keeps public members because it is a plain data container; crops and the held tool keep their shadows; the day cycle searches for its lights once in `BeginPlay`; and Epic's template files aren't brought up to the guide.
 
 ## Review limits
 

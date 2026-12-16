@@ -2,7 +2,7 @@
 # HUD audit
 
 **Reviewed:** 2026-12-16
-**Scope:** A critical review of the HUD redesign: [HUDDesign.md](HUDDesign.md) and the HUD entries in [GameDesign.md](GameDesign.md) section 12, [Architecture.md](Architecture.md) section 13, [DecisionLog.md](DecisionLog.md) and the [UI guide](Systems/06-UserInterface.md). It covers the C++, tests, editor scripts and docs from the commit "Improve HUD layout readability" (2026-12-13) to "Add an opt-in UBA detour switch" (2026-12-16), plus the uncommitted HUD play-test fixes in the working tree on 2026-12-16 (`Saved/AgentWork/hud-playtest-fixes/`). The review checks the work against [AGENTS.md](../AGENTS.md), [CodingGuidelines.md](CodingGuidelines.md), [Architecture.md](Architecture.md), [TestStrategy.md](TestStrategy.md) and Epic's UMG practice. It's a static review. Nothing was built or run, and nothing was changed. Line numbers refer to the working tree on 2026-12-16.
+**Scope:** A critical review of the HUD redesign: [HUDDesign.md](../HUDDesign.md) and the HUD entries in [GameDesign.md](../GameDesign.md) section 12, [Architecture.md](../Architecture.md) section 13, [DecisionLog.md](../DecisionLog.md) and the [UI guide](../Systems/06-UserInterface.md). It covers the C++, tests, editor scripts and docs from the commit "Improve HUD layout readability" (2026-12-13) to "Add an opt-in UBA detour switch" (2026-12-16), plus the uncommitted HUD play-test fixes in the working tree on 2026-12-16 (`Saved/AgentWork/hud-playtest-fixes/`). The review checks the work against [AGENTS.md](../../AGENTS.md), [CodingGuidelines.md](../CodingGuidelines.md), [Architecture.md](../Architecture.md), [TestStrategy.md](../TestStrategy.md) and Epic's UMG practice. It's a static review. Nothing was built or run, and nothing was changed. Line numbers refer to the working tree on 2026-12-16.
 
 ## Executive assessment
 
@@ -29,7 +29,7 @@ Scores use a 1–10 scale: 1 means wrong or risky; 5 means it works but needs ma
 
 **Severity: High**
 
-The uncommitted play-test fixes (lamps, compass width, vignette and panorama layout, new artwork) haven't passed verification. The independent code review in `Saved/AgentWork/hud-playtest-fixes/final-code-review.md` says CHANGES NEEDED. `Tools/Verify-Vestige.ps1` stopped on MSVC internal compiler errors and LNK1000. Only a direct `-NoUBA` diagnostic build ran: no full `Vestige` suite, no `-GameTarget` build and no final integrated captures. [PlayTest.md](PlayTest.md) already names a commit, "Fix HUD presentation after play-test", that doesn't exist yet.
+The uncommitted play-test fixes (lamps, compass width, vignette and panorama layout, new artwork) haven't passed verification. The independent code review in `Saved/AgentWork/hud-playtest-fixes/final-code-review.md` says CHANGES NEEDED. `Tools/Verify-Vestige.ps1` stopped on MSVC internal compiler errors and LNK1000. Only a direct `-NoUBA` diagnostic build ran: no full `Vestige` suite, no `-GameTarget` build and no final integrated captures. [PlayTest.md](../PlayTest.md) already names a commit, "Fix HUD presentation after play-test", that doesn't exist yet.
 
 **Why it matters:** AGENTS.md step 6 requires a clean verifier summary, including `-GameTarget` for C++ changes, before any commit. A pending check that names a missing commit can't be mapped to its change.
 
@@ -39,7 +39,7 @@ The uncommitted play-test fixes (lamps, compass width, vignette and panorama lay
 
 **Severity: High**
 
-[TestStrategy.md](TestStrategy.md) section 6, case 2, says to delete a test that pins "a tuning value, a layout number or an asset setting with no rule behind it". Many new HUD tests do exactly that. For example, `Tests/VestigeCompassTests.cpp:90-151` (`ViewportInsetsAndLampRailsStaySeparated`) asserts viewport insets of 44/16/44/12, ZOrders -1/0/1/2, label offsets 20/24 and an 8-unit lamp gap. `Tests/VestigeHudCompositionTests.cpp:149` onwards asserts widget names, ZOrders and texture names. The HUD work added about 2,500 test lines for about 1,100 lines of UI code, about 1,100 of them in the uncommitted round alone.
+[TestStrategy.md](../TestStrategy.md) section 6, case 2, says to delete a test that pins "a tuning value, a layout number or an asset setting with no rule behind it". Many new HUD tests do exactly that. For example, `Tests/VestigeCompassTests.cpp:90-151` (`ViewportInsetsAndLampRailsStaySeparated`) asserts viewport insets of 44/16/44/12, ZOrders -1/0/1/2, label offsets 20/24 and an 8-unit lamp gap. `Tests/VestigeHudCompositionTests.cpp:149` onwards asserts widget names, ZOrders and texture names. The HUD work added about 2,500 test lines for about 1,100 lines of UI code, about 1,100 of them in the uncommitted round alone.
 
 **Why it matters:** Each such test is a second copy of a designer value. Every visual tweak has to change it, which is the token and maintenance cost the strategy was written to stop, and it catches no bug.
 
@@ -143,7 +143,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 - `AVestigeHUD::RefreshTileText` now builds the whole target card and idle note, and `RefreshPromptText` calls it. Rename it to `RefreshTargetCard` so the coupling is visible.
 - `VestigeCompass::SetDirectionSlot` hard-codes the label height `20.f` (`UI/VestigeCompassWidget.cpp:46`). Use a named constant or the WBP slot's own value.
 - The dark key-hints box doesn't match the enamel frames in the 1280x800 capture.
-- AGENTS.md gained about 19 lines of sandbox build workarounds. Every agent reads AGENTS.md on every task, so move them to [Setup.md](Setup.md) or the `Tools/VerifyVestige` README and leave a one-line pointer.
+- AGENTS.md gained about 19 lines of sandbox build workarounds. Every agent reads AGENTS.md on every task, so move them to [Setup.md](../Setup.md) or the `Tools/VerifyVestige` README and leave a one-line pointer.
 
 **Recommended change:** Fix each when the code or doc is next touched.
 
@@ -168,4 +168,4 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 
 ## Review limits
 
-This is a static review. Nothing was built, tested or played, and how the HUD feels in motion is left to the milestone play-test in [PlayTest.md](PlayTest.md). Visual judgements rest on the concept image, the off-screen captures in `Saved/AgentWork/hud-playtest-fixes/` and the art reviews there. The uncommitted round was read while it was still in progress, so later edits may already address some findings.
+This is a static review. Nothing was built, tested or played, and how the HUD feels in motion is left to the milestone play-test in [PlayTest.md](../PlayTest.md). Visual judgements rest on the concept image, the off-screen captures in `Saved/AgentWork/hud-playtest-fixes/` and the art reviews there. The uncommitted round was read while it was still in progress, so later edits may already address some findings.

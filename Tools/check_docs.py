@@ -28,7 +28,7 @@ from urllib.parse import unquote
 
 
 # This audit intentionally links to the project's old FarmSim files.
-HISTORICAL_AUDITS = {"Docs/CodingGuidelinesAudit.md"}
+HISTORICAL_AUDITS = {"Docs/Reviews/CodingGuidelinesAudit.md"}
 ESCAPE = re.compile(r"\\([" + re.escape(string.punctuation) + r"])")
 FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})([^\n]*)$")
 QUOTE_MARKER = re.compile(r" {0,3}>[ \t]?")

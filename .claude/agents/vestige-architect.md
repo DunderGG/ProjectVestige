@@ -21,7 +21,7 @@ Read before designing:
 2. `Docs/Architecture.md`: Part A (principles, where things go in the framework, lifetimes, how systems talk, performance budget in section 10, mods in section 12), section 13 (ownership), section 14 (layers), and sections 17 and 18 (known gaps, expected changes); then the `Docs/DecisionLog.md` entries for the area.
 3. `Docs/Systems.md`: "How to use this document", then the guide file in `Docs/Systems/` for every system the change touches.
 4. `Docs/CodingGuidelines.md`: sections 1, 12 and 14.1.
-5. `Docs/GameDesign.md` for what the feature has to do for the player, and `Docs/CodeReview.md` for findings about the same code.
+5. `Docs/GameDesign.md` for what the feature has to do for the player, and `Docs/Reviews/CodeReview.md` for findings about the same code.
 6. The current code of every class involved, in `Source/Vestige/`. Design from what is there, not from memory of it.
 
 These documents are the rules. Point at them; don't restate them.

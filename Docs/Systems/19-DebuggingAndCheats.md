@@ -17,4 +17,4 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 
 **Pitfalls:**
 
-- Debug-only behavior that players come to rely on ([ArchitectureAudit A-10](../ArchitectureAudit.md)).
+- Debug-only behavior that players come to rely on ([ArchitectureAudit A-10](../Reviews/ArchitectureAudit.md)).

@@ -1,6 +1,6 @@
 # Voice acting review
 
-A strict review of the voice acting work described in [VoiceActing.md](VoiceActing.md), done on 2026-12-02 for @DunderGG. It covers the document, the two tools (`Tools/voice_audition.py`, `Tools/voice_word_check.py`), their tests, the setup notes in `Tools/README.md`, and the licensing and project rules around them. Nothing in the system was changed. This file is spoiler-free.
+A strict review of the voice acting work described in [VoiceActing.md](../VoiceActing.md), done on 2026-12-02 for @DunderGG. It covers the document, the two tools (`Tools/voice_audition.py`, `Tools/voice_word_check.py`), their tests, the setup notes in `Tools/README.md`, and the licensing and project rules around them. Nothing in the system was changed. This file is spoiler-free.
 
 ## Summary
 

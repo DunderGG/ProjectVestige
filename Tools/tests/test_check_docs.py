@@ -181,7 +181,7 @@ class DocsCheckerTests(unittest.TestCase):
     def test_reads_working_tree_content_of_tracked_markdown_only(self):
         self.write("README.md", "# Overview\n")
         self.write("Docs/Untracked.md", "[broken](missing.md)\n", tracked=False)
-        self.write("Docs/CodingGuidelinesAudit.md", "[historical](../FarmSim.uproject)\n")
+        self.write("Docs/Reviews/CodingGuidelinesAudit.md", "[historical](../FarmSim.uproject)\n")
         self.assert_passes()
         self.write("README.md", "[local draft](Docs/Untracked.md)\n", tracked=False)
         self.assert_reports(("README.md:1:", "Docs/Untracked.md"))

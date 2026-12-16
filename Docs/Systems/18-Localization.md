@@ -2,7 +2,7 @@
 
 One of the [system guides](../Systems.md); read [How to use this document](../Systems.md#how-to-use-this-document) first.
 
-**Status:** not started; player text is `FString` today ([CodingGuidelinesAudit C-10](../CodingGuidelinesAudit.md)).
+**Status:** not started; player text is `FString` today ([CodingGuidelinesAudit C-10](../Reviews/CodingGuidelinesAudit.md)).
 
 **References:** Epic's "Localization" pages (`FText`, `LOCTEXT`/`NSLOCTEXT`, string tables, the Localization Dashboard, `FText::Format`, `FText::AsNumber`, culture-aware formatting).
 

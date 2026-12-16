@@ -353,7 +353,7 @@ Content is loaded once per game by the new content catalogue (`UVestigeContentCa
 
 ### Late-night drain on game time, 2026-11-11
 
-After midnight stamina now drains a little every game minute, following the clock, instead of once per real second ([CodeReview.md, M7](CodeReview.md#m7--game-time-events-run-on-real-time)). The commit is the one titled "Drain stamina on the clock's game minutes".
+After midnight stamina now drains a little every game minute, following the clock, instead of once per real second ([CodeReview.md, M7](Reviews/CodeReview.md#m7--game-time-events-run-on-real-time)). The commit is the one titled "Drain stamina on the clock's game minutes".
 
 - [x] **The effect asset**: open `Content/Vestige/Abilities/GE_LateNightDrain`. Its Duration Policy is **Instant**, it has one modifier (Stamina, Add, Set By Caller `Vestige.Data.StaminaDrain`), and **Compile** shows no warning or error.
 - [x] **Steady drain**: Play, run `SkipToTime 2355` in the console and watch the stamina line. Nothing drains before 00:00; after it the number falls by about 1 every 6 game minutes (about every 4 real seconds), and the "past midnight" message appears at 00:00 as before.
