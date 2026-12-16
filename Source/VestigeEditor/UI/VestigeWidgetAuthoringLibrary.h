@@ -8,6 +8,7 @@
 #include "VestigeWidgetAuthoringLibrary.generated.h"
 
 class UWidget;
+class UPanelWidget;
 class UWidgetBlueprint;
 
 /** Editor-only access to the Widget Blueprint operation that registers named widgets. */
@@ -20,6 +21,10 @@ public:
 	/** Creates and registers a named widget under Parent. Returns null and logs the reason on failure. */
 	UFUNCTION(BlueprintCallable, Category = "Widget Authoring")
 	static UWidget* AddNamedWidget(UWidgetBlueprint* Blueprint, TSubclassOf<UWidget> WidgetClass, FName WidgetName, UWidget* Parent);
+
+	/** Wraps the current widget-tree root in a named panel, or returns that wrapper when already present. */
+	UFUNCTION(BlueprintCallable, Category = "Widget Authoring")
+	static UPanelWidget* WrapRootWidget(UWidgetBlueprint* Blueprint, TSubclassOf<UPanelWidget> WrapperClass, FName WrapperName);
 
 	/** Removes a widget and its descendants through the editor, including their Blueprint variable registrations. */
 	UFUNCTION(BlueprintCallable, Category = "Widget Authoring")
