@@ -30,7 +30,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Widget Authoring")
 	static bool RemoveNamedWidget(UWidgetBlueprint* Blueprint, UWidget* Widget);
 
-	/** Creates an editable, three-key opacity pulse for a named widget. */
+	/**
+	 * Creates an editable, three-key opacity pulse for a named widget: full opacity, LowestOpacity at the middle,
+	 * full opacity again after DurationSeconds. When the Blueprint already has an animation of that name bound to
+	 * that widget, its keys and length are replaced instead. Returns false and logs the reason on failure.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Widget Authoring")
-	static bool CreateOpacityPulse(UWidgetBlueprint* Blueprint, FName AnimationName, FName WidgetName);
+	static bool CreateOpacityPulse(
+		UWidgetBlueprint* Blueprint, FName AnimationName, FName WidgetName, float DurationSeconds, float LowestOpacity);
 };

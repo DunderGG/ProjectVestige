@@ -179,12 +179,57 @@ bool UVestigeWidgetAuthoringLibrary::RemoveNamedWidget(UWidgetBlueprint* Bluepri
 	return true;
 }
 
-bool UVestigeWidgetAuthoringLibrary::CreateOpacityPulse(UWidgetBlueprint* Blueprint, FName AnimationName, FName WidgetName)
+namespace
 {
-	if (!Blueprint || !Blueprint->WidgetTree || AnimationName.IsNone() || WidgetName.IsNone()
-		|| StaticFindObjectFast(UObject::StaticClass(), Blueprint, AnimationName))
+	constexpr float MaxPulseSeconds = 60.f;
+
+	/** Writes the three keys and the playback range of a pulse of the given length into a float opacity section. */
+	void WriteOpacityPulseKeys(UMovieScene& Scene, UMovieSceneFloatSection& Section, float DurationSeconds, float LowestOpacity)
 	{
-		UE_LOG(LogVestigeEditor, Error, TEXT("Cannot create opacity pulse %s: invalid blueprint or animation name."),
+		const FFrameRate TickRate = Scene.GetTickResolution();
+		const FFrameNumber End = (DurationSeconds * TickRate).FloorToFrame();
+		Scene.SetPlaybackRange(FFrameNumber(0), End.Value + 1);
+		Scene.GetEditorData().WorkStart = 0.0;
+		Scene.GetEditorData().WorkEnd = DurationSeconds;
+		Section.SetRange(Scene.GetPlaybackRange());
+		FMovieSceneFloatChannel& Channel = Section.GetChannel();
+		Channel.Reset();
+		Channel.AddCubicKey(FFrameNumber(0), 1.f);
+		Channel.AddCubicKey((0.5 * DurationSeconds * TickRate).FloorToFrame(), LowestOpacity);
+		Channel.AddCubicKey(End, 1.f);
+	}
+
+	/** Returns the opacity section of the animation if it is bound to the named widget, otherwise null. */
+	UMovieSceneFloatSection* FindOpacitySection(UWidgetAnimation& Animation, FName WidgetName)
+	{
+		UMovieScene* Scene = Animation.MovieScene;
+		if (!Scene)
+		{
+			return nullptr;
+		}
+		for (const FWidgetAnimationBinding& Binding : Animation.AnimationBindings)
+		{
+			if (Binding.WidgetName != WidgetName)
+			{
+				continue;
+			}
+			const UMovieSceneFloatTrack* Track = Scene->FindTrack<UMovieSceneFloatTrack>(Binding.AnimationGuid, TEXT("RenderOpacity"));
+			if (Track && Track->GetAllSections().Num() == 1)
+			{
+				return Cast<UMovieSceneFloatSection>(Track->GetAllSections()[0]);
+			}
+		}
+		return nullptr;
+	}
+}
+
+bool UVestigeWidgetAuthoringLibrary::CreateOpacityPulse(
+	UWidgetBlueprint* Blueprint, FName AnimationName, FName WidgetName, float DurationSeconds, float LowestOpacity)
+{
+	if (!Blueprint || !Blueprint->WidgetTree || AnimationName.IsNone() || WidgetName.IsNone() || !(DurationSeconds > 0.f)
+		|| DurationSeconds > MaxPulseSeconds || !(LowestOpacity >= 0.f && LowestOpacity < 1.f))
+	{
+		UE_LOG(LogVestigeEditor, Error, TEXT("Cannot create opacity pulse %s: invalid blueprint, name, duration or lowest opacity."),
 			*AnimationName.ToString());
 		return false;
 	}
@@ -196,17 +241,31 @@ bool UVestigeWidgetAuthoringLibrary::CreateOpacityPulse(UWidgetBlueprint* Bluepr
 		return false;
 	}
 
+	if (UObject* Existing = StaticFindObjectFast(UObject::StaticClass(), Blueprint, AnimationName))
+	{
+		UWidgetAnimation* ExistingAnimation = Cast<UWidgetAnimation>(Existing);
+		UMovieSceneFloatSection* ExistingSection = ExistingAnimation ? FindOpacitySection(*ExistingAnimation, WidgetName) : nullptr;
+		if (!ExistingSection)
+		{
+			UE_LOG(LogVestigeEditor, Error,
+				TEXT("Cannot create opacity pulse %s: the name is used by something that is not an opacity pulse of %s."),
+				*AnimationName.ToString(), *WidgetName.ToString());
+			return false;
+		}
+		ExistingAnimation->Modify();
+		ExistingAnimation->MovieScene->Modify();
+		ExistingSection->Modify();
+		WriteOpacityPulseKeys(*ExistingAnimation->MovieScene, *ExistingSection, DurationSeconds, LowestOpacity);
+		FBlueprintEditorUtils::MarkBlueprintAsModified(Blueprint);
+		return true;
+	}
+
 	Blueprint->Modify();
 	UWidgetAnimation* Animation = NewObject<UWidgetAnimation>(Blueprint, AnimationName, RF_Transactional);
 	Animation->SetDisplayLabel(AnimationName.ToString());
 	Animation->MovieScene = NewObject<UMovieScene>(Animation, AnimationName, RF_Transactional);
 	UMovieScene* Scene = Animation->MovieScene;
 	Scene->SetDisplayRate(FFrameRate(30, 1));
-	const FFrameRate TickRate = Scene->GetTickResolution();
-	const FFrameNumber End = (1.2 * TickRate).FloorToFrame();
-	Scene->SetPlaybackRange(FFrameNumber(0), End.Value + 1);
-	Scene->GetEditorData().WorkStart = 0.0;
-	Scene->GetEditorData().WorkEnd = 1.2;
 	const FGuid BindingId = Scene->AddPossessable(WidgetName.ToString(), Target->GetClass());
 	FWidgetAnimationBinding Binding;
 	Binding.WidgetName = WidgetName;
@@ -224,11 +283,8 @@ bool UVestigeWidgetAuthoringLibrary::CreateOpacityPulse(UWidgetBlueprint* Bluepr
 	{
 		return false;
 	}
-	Section->SetRange(Scene->GetPlaybackRange());
 	Track->AddSection(*Section);
-	Section->GetChannel().AddCubicKey(FFrameNumber(0), 1.f);
-	Section->GetChannel().AddCubicKey((0.6 * TickRate).FloorToFrame(), 0.55f);
-	Section->GetChannel().AddCubicKey(End, 1.f);
+	WriteOpacityPulseKeys(*Scene, *Section, DurationSeconds, LowestOpacity);
 	Blueprint->Animations.Add(Animation);
 	Blueprint->OnVariableAdded(AnimationName);
 	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);

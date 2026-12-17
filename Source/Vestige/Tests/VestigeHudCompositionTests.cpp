@@ -8,6 +8,7 @@
 #include "Components/ActorTestSpawner.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
+#include "Content/VestigeZoneData.h"
 #include "CQTest.h"
 #include "Engine/Texture2D.h"
 #include "Tests/VestigeWidgetLayout.h"

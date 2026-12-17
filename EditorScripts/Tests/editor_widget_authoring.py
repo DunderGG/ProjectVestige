@@ -1,7 +1,7 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Editor test for UVestigeWidgetAuthoringLibrary.WrapRootWidget. Run headless after
+"""Editor test for UVestigeWidgetAuthoringLibrary (WrapRootWidget, CreateOpacityPulse). Run headless after
 building VestigeEditor, from the project folder in PowerShell:
 
     $Project = (Resolve-Path "Vestige.uproject").Path
@@ -207,6 +207,54 @@ def test_refusals(blueprint, tree, original_root, marker, wrapper):
         quiet_library_log(False)
 
 
+def pulse_keys(blueprint, animation_name):
+    """Return (the animation, [(frame, value)]) read back from the Blueprint. The animation is None when absent."""
+    animation = unreal.find_object(blueprint, animation_name)
+    if animation is None:
+        return None, []
+    keys = []
+    for binding in unreal.MovieSceneSequenceExtensions.get_bindings(animation):
+        for track in unreal.MovieSceneBindingExtensions.get_tracks(binding):
+            for section in unreal.MovieSceneTrackExtensions.get_sections(track):
+                for channel in unreal.MovieSceneSectionExtensions.get_all_channels(section):
+                    keys.extend((key.get_time().frame_number.value, key.get_value()) for key in channel.get_keys())
+    return animation, keys
+
+
+def test_opacity_pulse(blueprint, widget):
+    name = "TestPulse"
+    created = LIBRARY.create_opacity_pulse(blueprint, name, widget.get_name(), 2.0, 0.1)
+    check(created, "a valid opacity pulse should be created")
+    animation, keys = pulse_keys(blueprint, name)
+    check(animation is not None and len(keys) == 3, "the pulse should have an animation with three keys, has {0}".format(len(keys)))
+    if len(keys) == 3:
+        check(keys[0][0] == 0 and abs(keys[0][1] - 1.0) < 0.001, "the pulse should start at full opacity")
+        check(abs(keys[1][1] - 0.1) < 0.001, "the middle key should hold the lowest opacity")
+        check(keys[2][0] == 2 * keys[1][0] and abs(keys[2][1] - 1.0) < 0.001,
+              "the pulse should return to full opacity after the requested duration")
+        first_end = keys[2][0]
+
+    retimed = LIBRARY.create_opacity_pulse(blueprint, name, widget.get_name(), 1.0, 0.5)
+    check(retimed, "a repeated call should retime the existing pulse")
+    retimed_animation, retimed_keys = pulse_keys(blueprint, name)
+    check(retimed_animation == animation and len(retimed_keys) == 3, "retiming should keep the animation and replace its keys")
+    if len(keys) == 3 and len(retimed_keys) == 3:
+        check(abs(retimed_keys[1][1] - 0.5) < 0.001, "retiming should apply the new lowest opacity")
+        check(retimed_keys[2][0] * 2 == first_end, "retiming to half the length should halve the last key's frame")
+
+    quiet_library_log(True)
+    try:
+        check(not LIBRARY.create_opacity_pulse(blueprint, "BadPulse", widget.get_name(), 0.0, 0.1), "a zero duration should be refused")
+        check(not LIBRARY.create_opacity_pulse(blueprint, "BadPulse", widget.get_name(), 1.0, 1.0), "a lowest opacity of 1 should be refused")
+        check(not LIBRARY.create_opacity_pulse(blueprint, "BadPulse", "NoSuchWidget", 1.0, 0.1), "a missing widget should be refused")
+        check(not LIBRARY.create_opacity_pulse(blueprint, "WidgetTree", widget.get_name(), 1.0, 0.1),
+              "a name used by another object of the Blueprint should be refused")
+    finally:
+        quiet_library_log(False)
+    refused_animation, _ = pulse_keys(blueprint, "BadPulse")
+    check(refused_animation is None, "a refused pulse should not leave an animation behind")
+
+
 def exercise_fixture():
     global fixture_asset_created
     global fixture_object_path
@@ -265,6 +313,7 @@ def exercise_fixture():
         wrapper = test_wrap_and_repeat(blueprint, tree, original_root, marker)
         if wrapper is not None:
             test_refusals(blueprint, tree, original_root, marker, wrapper)
+            test_opacity_pulse(blueprint, marker)
     except Exception as error:
         check(False, "unexpected editor exception: " + repr(error))
 

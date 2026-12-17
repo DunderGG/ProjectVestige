@@ -110,7 +110,7 @@ def main():
     light_slot.set_offsets(unreal.Margin(0, 24, 28, 28))
     light_slot.set_alignment(unreal.Vector2D(0.5, 0))
     light_slot.set_auto_size(False)
-    if not unreal.VestigeWidgetAuthoringLibrary.create_opacity_pulse(hud, "StaminaPulse", "StaminaLight"):
+    if not unreal.VestigeWidgetAuthoringLibrary.create_opacity_pulse(hud, "StaminaPulse", "StaminaLight", 1.2, 0.55):
         fail("Could not create the stamina pulse.")
     unreal.BlueprintEditorLibrary.compile_blueprint(hud)
     status_value = str(hud.get_editor_property("status")).upper().replace("_", "")
