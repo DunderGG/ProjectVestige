@@ -56,6 +56,7 @@ Python scripts that run **inside the Unreal Editor**, through Unreal's Python Ed
 | [SetUpToolUseFeedback.py](SetUpToolUseFeedback.py) | Table-driven: sets each base tool's `UseMontage` and `ImpactSeconds`; skips a row whose montage isn't imported yet. Build `VestigeEditor` first and run `ImportFarmActionAnimations.py` before it; runs headless (the command is in its docstring). |
 | [Tests/test_set_up_level_look.py](Tests/test_set_up_level_look.py) | Tests for `SetUpLevelLook.py`'s planning helpers, with a stand-in `unreal` module. |
 | [Tests/test_set_up_crop_withering.py](Tests/test_set_up_crop_withering.py) | Tests for `SetUpCropWithering.py`'s row planning, with a stand-in `unreal` module. |
+| [SetUpHudArt.py](SetUpHudArt.py) | Imports the 21 HUD layers from `Art/Export/HUD/` (made by `Art/HUD/make_hud_layers.ps1`) into `/Game/Vestige/UI/HUD`: UI texture group, editor icon compression, sRGB, never stream, simple-average mipmaps, clamp; the panorama and the compass ticks wrap in X. A rerun reimports under the same names. Runs headless (the command is in its docstring). |
 
 ## Running the tests
 
