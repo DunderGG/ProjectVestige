@@ -27,17 +27,16 @@ namespace VestigeFarmNorthTests
 			Spawner.InitializeGameSubsystems();
 			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
 			ASSERT_THAT(IsNotNull(Catalog));
-			TArray<const UVestigeContentData*> Definitions;
-			Catalog->FindAll(UVestigeZoneData::AssetType, Definitions);
-			ASSERT_THAT(IsFalse(Definitions.IsEmpty()));
-			const UVestigeZoneData* Zone = Cast<UVestigeZoneData>(Definitions[0]);
+			const UVestigeZoneData* Zone = Catalog->Find<UVestigeZoneData>(FPrimaryAssetId(UVestigeZoneData::AssetType, TEXT("Base.Farm")));
 			ASSERT_THAT(IsNotNull(Zone));
 
 			const float NorthYaw = Zone->GetNorthYaw();
 			const float EastBearing = BearingOf(0.f, NorthYaw);
 			const float NorthBearing = BearingOf(-90.f, NorthYaw);
-			const FString EastMessage = FString::Printf(TEXT("Facing +X reads bearing %.1f, expected 90 (east); NorthYaw is %.1f, expected -90."), EastBearing, NorthYaw);
-			const FString NorthMessage = FString::Printf(TEXT("Facing -Y reads bearing %.1f, expected 0 (north); NorthYaw is %.1f, expected -90."), NorthBearing, NorthYaw);
+			const FString EastMessage = FString::Printf(
+				TEXT("Facing +X reads bearing %.1f, expected 90 (east); NorthYaw is %.1f, expected -90."), EastBearing, NorthYaw);
+			const FString NorthMessage = FString::Printf(
+				TEXT("Facing -Y reads bearing %.1f, expected 0 (north); NorthYaw is %.1f, expected -90."), NorthBearing, NorthYaw);
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(EastBearing, 90.f, 0.01f), *EastMessage));
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(NorthBearing, 0.f, 0.01f), *NorthMessage));
 		}

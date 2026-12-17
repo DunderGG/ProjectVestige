@@ -26,6 +26,15 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+<a id="compass-strip-2026-12-17"></a>
+
+### The compass as a 225-degree strip, 2026-12-17
+
+For the milestone 2 play-test. Commit "Rebuild the compass as a 225-degree strip". The compass shows 225 degrees of horizon (four or five direction labels) in a fixed-size frame that scales with the interface scale; the band is centred on where the camera looks, and only the orange marker follows the farmer on screen. Label placement, fading, the behind-the-player rule and the frame width at every scale are automated (`Vestige.Compass.*`, `Vestige.HudLayout.*`); off-screen captures cover north and south at 1280x800 and 1920x1080.
+
+- [ ] **Labels in motion** (why a person: how the fades read while turning): at 1280x800 and on the handheld, turn the camera slowly, then quickly. Labels should fade in and out at the band's ends without popping and stay legible while moving.
+- [ ] **One strip** (why a person: a look judgment): the ticks, the panorama's landmarks and the labels should read as one strip, and the band should not crowd the farm.
+
 ### UI scale, 2026-12-15
 
 For the milestone 2 play-test. Commit "Add a persistent UI scale setting".
@@ -36,10 +45,10 @@ For the milestone 2 play-test. Commit "Add a persistent UI scale setting".
 
 ### HUD visual pass, 2026-12-16
 
-For the milestone 2 play-test. Commits "Refine HUD illustrations" and "Improve HUD presentation after play-test". The default compass is narrower, the compass panorama and farm vignette have more detail, and the frame lamps now show compass readiness, an occupied hotbar selection, resolved target information, and the zero-stamina warning. Automated tests cover layout, lamp visibility and pulse timing. Off-screen captures cover 1280x800, 1920x1080 and representative longer text.
+For the milestone 2 play-test. Commits "Refine HUD illustrations" and "Improve HUD presentation after play-test". The compass panorama and farm vignette have more detail. Only the status card's lamp carries state (the zero-stamina warning); the compass, hotbar and target tubes are static frame art since "Remove the compass, hotbar and target lamp states", and the compass itself is checked under [its own heading](#compass-strip-2026-12-17). Automated tests cover layout and the stamina lamp. Off-screen captures cover 1280x800, 1920x1080 and representative longer text.
 
 - [ ] **Readability on the intended screens** (why a person: reading comfort on the actual display): at 1280x800, 1920x1080 and on handheld hardware, glance between the compass and farm while walking and turning. Check the refreshed horizon and farm pictures remain recognizable and the direction labels and marker stay legible.
-- [ ] **Visual balance** (why a person: the weight of the frames and cues in motion): walk and turn the camera, switch between the watering can and seeds, and check that the smaller compass, hotbar and corner cards leave enough of the farm visible.
+- [ ] **Visual balance** (why a person: the weight of the frames and cues in motion): walk and turn the camera, switch between the watering can and seeds, and check that the compass, hotbar and corner cards leave enough of the farm visible.
 - [ ] **Cue and reading pace** (why a person: the pulse's feel): reach zero stamina and check that the amber pulse is plainly visible once, draws attention gently, then holds steadily beside the readable `No stamina`, `0` and empty meter.
 
 ### The level look, exposure range and night bias, 2026-12-11

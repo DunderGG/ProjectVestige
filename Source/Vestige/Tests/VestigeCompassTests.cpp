@@ -23,6 +23,10 @@
 #include "HAL/PlatformTime.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
+#if WITH_EDITOR
+#include "ShaderCompiler.h"
+#endif
+#include "ContentStreaming.h"
 #include "Tests/VestigeTestGame.h"
 #include "UI/VestigeCompassWidget.h"
 #include "UI/VestigeHUD.h"
@@ -61,69 +65,276 @@ namespace VestigeCompassTests
 			SlateWidget = CompassWidget->TakeWidget();
 		}
 
-		TEST_METHOD(MarkerAndLabelsFollowTheViewOnTheClippedBand)
+		static constexpr float FrameWidth = 816.f;
+		static constexpr float ViewportWidth = 1920.f;
+		static constexpr float PlayerX = 960.f;
+		static constexpr float HeadingStep = 5.f;
+		/** A label counts as readable above this opacity. */
+		static constexpr float ReadableOpacity = 0.5f;
+
+		UTextBlock* GetLabel(int32 Index) const
+		{
+			static const TCHAR* const Names[] = {TEXT("DirectionN"), TEXT("DirectionNE"), TEXT("DirectionE"), TEXT("DirectionSE"),
+				TEXT("DirectionS"), TEXT("DirectionSW"), TEXT("DirectionW"), TEXT("DirectionNW")};
+			return Cast<UTextBlock>(CompassWidget->GetWidgetFromName(Names[Index]));
+		}
+
+		static const UCanvasPanelSlot* GetCanvasSlot(const UWidget* Widget)
+		{
+			return Widget ? Cast<UCanvasPanelSlot>(Widget->Slot) : nullptr;
+		}
+
+		/** True when every part the layout checks is in the Blueprint. */
+		bool HasParts() const
+		{
+			for (int32 Index = 0; Index < 8; ++Index)
+			{
+				if (!GetCanvasSlot(GetLabel(Index)))
+				{
+					return false;
+				}
+			}
+			const UWidget* Viewport = CompassWidget->GetWidgetFromName(TEXT("CompassViewport"));
+			const UWidget* Marker = CompassWidget->GetWidgetFromName(TEXT("HeadingMarker"));
+			const UCanvasPanelSlot* ViewportSlot = GetCanvasSlot(Viewport);
+			const UCanvasPanelSlot* RailSlot = Marker ? GetCanvasSlot(Marker->GetParent()) : nullptr;
+			if (!ViewportSlot || !RailSlot || !ViewportSlot->GetAnchors().IsStretchedHorizontal()
+				|| !RailSlot->GetAnchors().IsStretchedHorizontal())
+			{
+				return false;
+			}
+			return GetCanvasSlot(Marker) && GetCanvasSlot(CompassWidget->GetWidgetFromName(TEXT("StripA")))
+				&& GetCanvasSlot(CompassWidget->GetWidgetFromName(TEXT("StripB")));
+		}
+
+		float LabelX(int32 Index) const { return GetCanvasSlot(GetLabel(Index))->GetPosition().X; }
+
+		float MarkerX() const { return GetCanvasSlot(CompassWidget->GetWidgetFromName(TEXT("HeadingMarker")))->GetPosition().X; }
+
+		float WindowWidth(float Frame) const
+		{
+			const FMargin Inset = GetCanvasSlot(CompassWidget->GetWidgetFromName(TEXT("CompassViewport")))->GetOffsets();
+			return Frame - Inset.Left - Inset.Right;
+		}
+
+		float StripLeft(const TCHAR* Name) const { return GetCanvasSlot(CompassWidget->GetWidgetFromName(Name))->GetOffsets().Left; }
+
+		float StripWidth() const { return GetCanvasSlot(CompassWidget->GetWidgetFromName(TEXT("StripA")))->GetOffsets().Right; }
+
+		TEST_METHOD(TheSpanShowsFourOrFiveReadableLabelsAtEveryHeading)
 		{
 			MakeCompass();
 			ASSERT_THAT(IsNotNull(CompassWidget));
-			const UCanvasPanel* Viewport = Cast<UCanvasPanel>(CompassWidget->GetWidgetFromName(TEXT("CompassViewport")));
-			const UImage* Marker = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("HeadingMarker")));
-			const UTextBlock* North = Cast<UTextBlock>(CompassWidget->GetWidgetFromName(TEXT("DirectionN")));
-			const UTextBlock* East = Cast<UTextBlock>(CompassWidget->GetWidgetFromName(TEXT("DirectionE")));
-			const UImage* Panorama = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("PanoramaA")));
-			ASSERT_THAT(IsNotNull(Viewport));
-			ASSERT_THAT(IsNotNull(Marker));
-			ASSERT_THAT(IsNotNull(North));
-			ASSERT_THAT(IsNotNull(East));
-			ASSERT_THAT(IsNotNull(Panorama));
-			ASSERT_THAT(IsNotNull(Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("PanoramaB")))));
-			ASSERT_THAT(IsTrue(Viewport->GetClipping() == EWidgetClipping::ClipToBounds));
-			UCanvasPanelSlot* MarkerSlot = Cast<UCanvasPanelSlot>(Marker->Slot);
-			UCanvasPanelSlot* NorthSlot = Cast<UCanvasPanelSlot>(North->Slot);
-			UCanvasPanelSlot* EastSlot = Cast<UCanvasPanelSlot>(East->Slot);
-			UCanvasPanelSlot* PanoramaSlot = Cast<UCanvasPanelSlot>(Panorama->Slot);
-			ASSERT_THAT(IsNotNull(MarkerSlot));
-			ASSERT_THAT(IsNotNull(NorthSlot));
-			ASSERT_THAT(IsNotNull(EastSlot));
-			ASSERT_THAT(IsNotNull(PanoramaSlot));
-			const FAnchors PanoramaAnchors = PanoramaSlot->GetAnchors();
-			ASSERT_THAT(IsTrue(PanoramaAnchors.Minimum.Equals(FVector2D(0.f, 0.f), 0.01f)));
-			ASSERT_THAT(IsTrue(PanoramaAnchors.Maximum.Equals(FVector2D(0.f, 1.f), 0.01f)));
+			ASSERT_THAT(IsTrue(HasParts()));
+			const float Window = WindowWidth(FrameWidth);
+			for (float Yaw = -180.f; Yaw < 180.f; Yaw += HeadingStep)
+			{
+				CompassWidget->SetView(Yaw, PlayerX, ViewportWidth, FrameWidth);
+				int32 Readable = 0;
+				for (int32 Index = 0; Index < 8; ++Index)
+				{
+					const float Opacity = GetLabel(Index)->GetRenderOpacity();
+					Readable += Opacity > ReadableOpacity ? 1 : 0;
+					if (Opacity > 0.f)
+					{
+						// A label that shows is never cut by the window's edge.
+						const float Half = GetCanvasSlot(GetLabel(Index))->GetSize().X / 2.f;
+						ASSERT_THAT(IsTrue(LabelX(Index) - Half >= 0.f && LabelX(Index) + Half <= Window));
+					}
+				}
+				const FString Message = FString::Printf(TEXT("%d readable labels facing yaw %.0f"), Readable, Yaw);
+				ASSERT_THAT(IsTrue(Readable == 4 || Readable == 5, *Message));
+			}
+		}
 
-			CompassWidget->SetView(-1.f, 960.f, 1920.f, 960.f);
-			const FMargin Before = PanoramaSlot->GetOffsets();
-			CompassWidget->SetView(0.f, 960.f, 1920.f, 960.f);
-			const FMargin After = PanoramaSlot->GetOffsets();
-			const float Travel = FMath::Fmod(Before.Left - After.Left + Before.Right, Before.Right);
-			ASSERT_THAT(IsNear(Travel, Before.Right / 360.f, 0.1f));
-			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 436.0, 0.1));
-			ASSERT_THAT(IsNear(NorthSlot->GetPosition().X, 436.0, 0.1));
-			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X + 44.0, 960.0 - (1920.0 - 960.0) / 2.0, 0.1));
-			ASSERT_THAT(IsNear(PanoramaSlot->GetOffsets().Top, 53.f, 0.01f));
-			ASSERT_THAT(IsNear(PanoramaSlot->GetOffsets().Bottom, 0.f, 0.01f));
-			const UImage* PanoramaB = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("PanoramaB")));
-			ASSERT_THAT(IsNotNull(PanoramaB));
-			const UCanvasPanelSlot* PanoramaBSlot = Cast<UCanvasPanelSlot>(PanoramaB->Slot);
-			ASSERT_THAT(IsNotNull(PanoramaBSlot));
-			ASSERT_THAT(IsTrue(PanoramaBSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.f), 0.01f)));
-			ASSERT_THAT(IsTrue(PanoramaBSlot->GetAnchors().Maximum.Equals(FVector2D(0.f, 1.f), 0.01f)));
-			ASSERT_THAT(IsNear(PanoramaBSlot->GetOffsets().Top, 53.f, 0.01f));
-			ASSERT_THAT(IsNear(PanoramaBSlot->GetOffsets().Bottom, 0.f, 0.01f));
+		TEST_METHOD(TheMarkerSitsOnTheLabelOfTheBearingFaced)
+		{
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			ASSERT_THAT(IsTrue(HasParts()));
+			for (int32 Index = 0; Index < 8; ++Index)
+			{
+				CompassWidget->SetView(UVestigeCompassWidget::DirectionYaw(0.f, Index), PlayerX, ViewportWidth, FrameWidth);
+				ASSERT_THAT(IsNear(MarkerX(), LabelX(Index), 0.1f));
+				ASSERT_THAT(IsNear(GetLabel(Index)->GetRenderOpacity(), 1.f, 0.01f));
+			}
+			// The marker's rail and the window are inset the same, or the two would disagree about where the player is.
+			const UWidget* Marker = CompassWidget->GetWidgetFromName(TEXT("HeadingMarker"));
+			const UCanvasPanelSlot* RailSlot = GetCanvasSlot(Marker->GetParent());
+			const UCanvasPanelSlot* ViewportSlot = GetCanvasSlot(CompassWidget->GetWidgetFromName(TEXT("CompassViewport")));
+			ASSERT_THAT(IsTrue(RailSlot && ViewportSlot));
+			ASSERT_THAT(IsNear(RailSlot->GetOffsets().Left, ViewportSlot->GetOffsets().Left, 0.01f));
+			ASSERT_THAT(IsNear(RailSlot->GetOffsets().Right, ViewportSlot->GetOffsets().Right, 0.01f));
+		}
 
-			CompassWidget->SetView(90.f, 1000.f, 1920.f, 960.f);
-			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 476.0, 0.1));
-			ASSERT_THAT(IsNear(EastSlot->GetPosition().X, 476.0, 0.1));
-			ASSERT_THAT(IsTrue(NorthSlot->GetPosition().X < 0.f));
-			ASSERT_THAT(IsNear(PanoramaSlot->GetOffsets().Top, 53.f, 0.01f));
-			ASSERT_THAT(IsNear(PanoramaSlot->GetOffsets().Bottom, 0.f, 0.01f));
-			ASSERT_THAT(IsNear(PanoramaBSlot->GetOffsets().Top, 53.f, 0.01f));
-			ASSERT_THAT(IsNear(PanoramaBSlot->GetOffsets().Bottom, 0.f, 0.01f));
+		TEST_METHOD(TurningMovesEveryLabelAndTheStripsByTheSameDistance)
+		{
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			ASSERT_THAT(IsTrue(HasParts()));
+			CompassWidget->SetView(20.f, PlayerX, ViewportWidth, FrameWidth);
+			float Before[8] = {};
+			for (int32 Index = 0; Index < 8; ++Index)
+			{
+				Before[Index] = LabelX(Index);
+			}
+			const float StripBefore = StripLeft(TEXT("StripA"));
+			CompassWidget->SetView(30.f, PlayerX, ViewportWidth, FrameWidth);
+			const float Moved = LabelX(0) - Before[0];
+			ASSERT_THAT(IsTrue(Moved < 0.f));
+			for (int32 Index = 1; Index < 8; ++Index)
+			{
+				ASSERT_THAT(IsNear(LabelX(Index) - Before[Index], Moved, 0.01f));
+			}
+			// The strips may have wrapped by a whole circle; the remainder is the labels' distance.
+			const float Width = StripWidth();
+			float Remainder = FMath::Fmod(StripLeft(TEXT("StripA")) - StripBefore - Moved, Width);
+			Remainder = Remainder < 0.f ? Remainder + Width : Remainder;
+			ASSERT_THAT(IsTrue(Remainder < 0.01f || Width - Remainder < 0.01f));
+		}
 
-			constexpr float FrameWidth = 960.f;
-			constexpr double ViewportWidth = static_cast<double>(FrameWidth) - 2.0 * 44.0;
-			CompassWidget->SetView(60.f, 960.f, 1920.f, FrameWidth);
-			ASSERT_THAT(IsNear(NorthSlot->GetPosition().X, 0.0, 0.1));
-			CompassWidget->SetView(-60.f, 960.f, 1920.f, FrameWidth);
-			ASSERT_THAT(IsNear(NorthSlot->GetPosition().X, ViewportWidth, 0.1));
+		/** Player positions in the viewport: the centre, near each end of the window and outside it. */
+		static constexpr float PlayerPositions[] = {PlayerX, 400.f, 1500.f, 20.f, 1900.f};
+
+		TEST_METHOD(AnOffCentrePlayerMovesOnlyTheMarker)
+		{
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			ASSERT_THAT(IsTrue(HasParts()));
+			const float Left = GetCanvasSlot(CompassWidget->GetWidgetFromName(TEXT("CompassViewport")))->GetOffsets().Left;
+			for (const float Yaw : {-170.f, -45.f, 0.f, 80.f, 135.f})
+			{
+				CompassWidget->SetView(Yaw, PlayerX, ViewportWidth, FrameWidth);
+				float LabelsAtCentre[8] = {};
+				float OpacityAtCentre[8] = {};
+				for (int32 Index = 0; Index < 8; ++Index)
+				{
+					LabelsAtCentre[Index] = LabelX(Index);
+					OpacityAtCentre[Index] = GetLabel(Index)->GetRenderOpacity();
+				}
+				const float StripAtCentre = StripLeft(TEXT("StripA"));
+				const float StripBAtCentre = StripLeft(TEXT("StripB"));
+				for (const float Position : PlayerPositions)
+				{
+					CompassWidget->SetView(Yaw, Position, ViewportWidth, FrameWidth);
+					const FString Message = FString::Printf(TEXT("yaw %.0f, player at %.0f"), Yaw, Position);
+					ASSERT_THAT(IsNear(MarkerX() + Left, Position - (ViewportWidth - FrameWidth) / 2.f, 0.1f, *Message));
+					ASSERT_THAT(IsNear(StripLeft(TEXT("StripA")), StripAtCentre, 0.01f, *Message));
+					ASSERT_THAT(IsNear(StripLeft(TEXT("StripB")), StripBAtCentre, 0.01f, *Message));
+					for (int32 Index = 0; Index < 8; ++Index)
+					{
+						ASSERT_THAT(IsNear(LabelX(Index), LabelsAtCentre[Index], 0.01f, *Message));
+						ASSERT_THAT(IsNear(GetLabel(Index)->GetRenderOpacity(), OpacityAtCentre[Index], 0.01f, *Message));
+					}
+				}
+			}
+		}
+
+		TEST_METHOD(NoLabelBehindThePlayerShows)
+		{
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			ASSERT_THAT(IsTrue(HasParts()));
+			// The window shows 225 degrees; anything further than half of that from the view is behind the player.
+			constexpr float HalfVisibleDegrees = 112.5f;
+			for (const float Position : PlayerPositions)
+			{
+				for (float Yaw = -180.f; Yaw < 180.f; Yaw += HeadingStep)
+				{
+					CompassWidget->SetView(Yaw, Position, ViewportWidth, FrameWidth);
+					for (int32 Index = 0; Index < 8; ++Index)
+					{
+						const float Relative = UVestigeCompassWidget::RelativeBearing(UVestigeCompassWidget::DirectionYaw(0.f, Index), Yaw);
+						if (FMath::Abs(Relative) > HalfVisibleDegrees)
+						{
+							const FString Message = FString::Printf(TEXT("label %d shows behind the player at yaw %.0f, player at %.0f"), Index, Yaw, Position);
+							ASSERT_THAT(IsNear(GetLabel(Index)->GetRenderOpacity(), 0.f, 0.001f, *Message));
+						}
+					}
+				}
+			}
+		}
+
+		TEST_METHOD(APointAnchoredWindowHidesTheCompass)
+		{
+			Spawner.InitializeGameSubsystems();
+			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Catalog));
+			TArray<const UVestigeContentData*> Definitions;
+			Catalog->FindAll(UVestigeZoneData::AssetType, Definitions);
+			ASSERT_THAT(IsFalse(Definitions.IsEmpty()));
+			const UVestigeZoneData* Zone = Cast<UVestigeZoneData>(Definitions[0]);
+			ASSERT_THAT(IsNotNull(Zone));
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			ASSERT_THAT(IsTrue(HasParts()));
+			CompassWidget->SetZone(Zone);
+			CompassWidget->SetView(Zone->GetNorthYaw(), PlayerX, ViewportWidth, FrameWidth);
+			CompassWidget->SetAvailable(true);
+			TestCommandBuilder
+				.Until(
+					TEXT("the compass loads its panorama"),
+					[this]()
+					{
+						return CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible;
+					},
+					FTimespan::FromSeconds(15.0))
+				.Then(
+					[this]()
+					{
+						TestRunner->AddExpectedMessagePlain(TEXT("isn't a stretched canvas slot"), ELogVerbosity::Warning);
+						UCanvasPanelSlot* ViewportSlot = Cast<UCanvasPanelSlot>(CompassWidget->GetWidgetFromName(TEXT("CompassViewport"))->Slot);
+						ASSERT_THAT(IsNotNull(ViewportSlot));
+						ViewportSlot->SetAnchors(FAnchors(0.5f, 0.f));
+						CompassWidget->SetView(10.f, PlayerX, ViewportWidth, FrameWidth);
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
+						// The warning is written once, not on every view change.
+						CompassWidget->SetView(20.f, PlayerX, ViewportWidth, FrameWidth);
+						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
+					});
+		}
+
+		TEST_METHOD(TheTwoStripsAlwaysCoverTheWholeWindow)
+		{
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			ASSERT_THAT(IsTrue(HasParts()));
+			const float Window = WindowWidth(FrameWidth);
+			// Each strip holds the ticks and the panorama of the full circle.
+			const TCHAR* const Parts[][2] = {{TEXT("TicksA"), TEXT("StripA")}, {TEXT("PanoramaA"), TEXT("StripA")},
+				{TEXT("TicksB"), TEXT("StripB")}, {TEXT("PanoramaB"), TEXT("StripB")}};
+			for (const TCHAR* const* Part : Parts)
+			{
+				const UImage* Image = Cast<UImage>(CompassWidget->GetWidgetFromName(Part[0]));
+				ASSERT_THAT(IsNotNull(Image));
+				ASSERT_THAT(IsTrue(Image->GetParent() == CompassWidget->GetWidgetFromName(Part[1])));
+			}
+			for (float Yaw = -180.f; Yaw < 180.f; Yaw += HeadingStep)
+			{
+				CompassWidget->SetView(Yaw, PlayerX, ViewportWidth, FrameWidth);
+				const float Width = StripWidth();
+				const FString Message = FString::Printf(TEXT("facing yaw %.0f"), Yaw);
+				ASSERT_THAT(IsTrue(StripLeft(TEXT("StripA")) <= 0.01f, *Message));
+				ASSERT_THAT(IsNear(StripLeft(TEXT("StripB")), StripLeft(TEXT("StripA")) + Width, 0.01f));
+				ASSERT_THAT(IsTrue(StripLeft(TEXT("StripB")) + Width >= Window - 0.01f, *Message));
+			}
+		}
+
+		TEST_METHOD(ChangingFrameWidthKeepsTheMarkerOnTheFacedLabel)
+		{
+			MakeCompass();
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			ASSERT_THAT(IsTrue(HasParts()));
+			const float Left = GetCanvasSlot(CompassWidget->GetWidgetFromName(TEXT("CompassViewport")))->GetOffsets().Left;
+			for (const float Frame : {FrameWidth, 600.f})
+			{
+				// A centred player: the marker is on the faced label.
+				CompassWidget->SetView(0.f, 1600.f, 3200.f, Frame);
+				ASSERT_THAT(IsNear(MarkerX(), LabelX(0), 0.1f));
+				// An off-centre player: the marker still projects onto the player.
+				CompassWidget->SetView(0.f, 1640.f, 3200.f, Frame);
+				ASSERT_THAT(IsNear(MarkerX() + Left, 1640.f - (3200.f - Frame) / 2.f, 0.1f));
+			}
 		}
 
 		TEST_METHOD(CompassRecoversWhenViewBecomesAvailable)
@@ -140,7 +351,7 @@ namespace VestigeCompassTests
 			ASSERT_THAT(IsNotNull(CompassWidget));
 			ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
 			CompassWidget->SetZone(Zone);
-			CompassWidget->SetView(Zone->GetNorthYaw(), 960.f, 1920.f, 960.f);
+			CompassWidget->SetView(Zone->GetNorthYaw(), 960.f, 1920.f, FrameWidth);
 			CompassWidget->SetAvailable(true);
 			TestCommandBuilder
 				.Until(
@@ -167,42 +378,12 @@ namespace VestigeCompassTests
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
 						CompassWidget->SetView(0.f, 960.f, 1920.f, std::numeric_limits<float>::quiet_NaN());
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
-						CompassWidget->SetView(0.f, 960.f, 1920.f, 960.f);
+						CompassWidget->SetView(0.f, 960.f, 1920.f, FrameWidth);
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible));
 					});
 		}
 
-		TEST_METHOD(ChangingFrameWidthKeepsBearingsOnThePlayerProjection)
-		{
-			MakeCompass();
-			ASSERT_THAT(IsNotNull(CompassWidget));
-			UWidget* Marker = CompassWidget->GetWidgetFromName(TEXT("HeadingMarker"));
-			UWidget* North = CompassWidget->GetWidgetFromName(TEXT("DirectionN"));
-			UWidget* NorthEast = CompassWidget->GetWidgetFromName(TEXT("DirectionNE"));
-			UWidget* Panorama = CompassWidget->GetWidgetFromName(TEXT("PanoramaA"));
-			UCanvasPanelSlot* MarkerSlot = Marker ? Cast<UCanvasPanelSlot>(Marker->Slot) : nullptr;
-			UCanvasPanelSlot* NorthSlot = North ? Cast<UCanvasPanelSlot>(North->Slot) : nullptr;
-			UCanvasPanelSlot* NorthEastSlot = NorthEast ? Cast<UCanvasPanelSlot>(NorthEast->Slot) : nullptr;
-			UCanvasPanelSlot* PanoramaSlot = Panorama ? Cast<UCanvasPanelSlot>(Panorama->Slot) : nullptr;
-			ASSERT_THAT(IsTrue(MarkerSlot && NorthSlot && NorthEastSlot && PanoramaSlot));
 
-			// A 60% UI uses a narrower physical frame while its marker still projects onto the player.
-			CompassWidget->SetView(0.f, 1640.f, 3200.f, 960.f);
-			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 476.0, 0.1));
-			ASSERT_THAT(IsNear(NorthSlot->GetPosition().X, 476.0, 0.1));
-			ASSERT_THAT(IsNear(NorthEastSlot->GetPosition().X, 803.0, 0.1));
-			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X + 44.0, 1640.0 - (3200.0 - 960.0) / 2.0, 0.1));
-			ASSERT_THAT(IsNear(PanoramaSlot->GetOffsets().Right, 2616.f, 0.1f));
-
-			// A frame-width-only change must invalidate the cached view.
-			CompassWidget->SetView(0.f, 1640.f, 3200.f, 600.f);
-			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, 296.0, 0.1));
-			ASSERT_THAT(IsNear(NorthSlot->GetPosition().X, 296.0, 0.1));
-			ASSERT_THAT(IsNear(NorthEastSlot->GetPosition().X, 488.0, 0.1));
-			ASSERT_THAT(IsNear(PanoramaSlot->GetOffsets().Right, 1536.f, 0.1f));
-			CompassWidget->SetView(0.f, 300.f, 3200.f, 600.f);
-			ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, -1044.0, 0.1));
-		}
 		TEST_METHOD(LabelsShareTheWorldBearingAxis)
 		{
 			ASSERT_THAT(IsNear(UVestigeCompassWidget::DirectionYaw(30.f, 0), 30.f, UE_KINDA_SMALL_NUMBER));
@@ -243,6 +424,19 @@ namespace VestigeCompassTests
 		float DesiredYaw = 0.f;
 		double ChangedAt = 0.0;
 		FString CapturePath;
+		double SettledSince = 0.0;
+
+		/** True while the renderer still compiles shaders or streams textures in. */
+		static bool IsLoadingContent()
+		{
+#if WITH_EDITOR
+			if (GShaderCompilingManager && GShaderCompilingManager->IsCompiling())
+			{
+				return true;
+			}
+#endif
+			return IStreamingManager::Get().GetTextureStreamingManager().GetNumWantingResources() > 0;
+		}
 
 		AFTER_EACH()
 		{
@@ -345,8 +539,23 @@ namespace VestigeCompassTests
 						HudWidget->SetTargetCardText(
 							FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details.")));
 					});
-			CaptureExtremeBearing(60.f, TEXT("LeftExtreme"));
-			CaptureExtremeBearing(-60.f, TEXT("RightExtreme"));
+			// Textures and shaders keep loading after the HUD is up; a shot taken early shows frames and artwork missing.
+			TestCommandBuilder.Until(
+				TEXT("textures and shaders have finished loading"),
+				[this]()
+				{
+					constexpr double LoadingGraceSeconds = 20.0;
+					if (SettledSince == 0.0)
+					{
+						SettledSince = FPlatformTime::Seconds();
+					}
+					return FPlatformTime::Seconds() - SettledSince >= LoadingGraceSeconds && !IsLoadingContent();
+				},
+				FTimespan::FromSeconds(120.0));
+			CaptureExtremeBearing(112.f, TEXT("LeftExtreme"));
+			CaptureExtremeBearing(-112.f, TEXT("RightExtreme"));
+			CaptureExtremeBearing(0.f, TEXT("North"));
+			CaptureExtremeBearing(180.f, TEXT("South"));
 		}
 	};
 }

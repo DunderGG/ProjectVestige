@@ -41,7 +41,6 @@ namespace VestigeHudLayout
 	constexpr float HintsGap = 10.f;
 	constexpr float PreferredCardWidth = 432.f;
 	constexpr float PreferredCardHeight = 270.f;
-	constexpr float CompassWidthFraction = 0.425f;
 	constexpr float VignetteWidthFraction = 0.35f;
 	constexpr float VignetteHeightRatio = 2.f / 3.f;
 	constexpr float VignetteRightInsetMarginFraction = 0.5f;
@@ -109,7 +108,9 @@ void UVestigeHudWidget::NativeConstruct()
 	}
 	if (Compass)
 	{
-		CompassFrameSlot = Cast<UCanvasPanelSlot>(Compass->Slot);
+		// The Blueprint sets the frame's size; the compass places its window and labels inside it.
+		const UCanvasPanelSlot* CompassSlot = Cast<UCanvasPanelSlot>(Compass->Slot);
+		CompassFrameWidth = CompassSlot ? CompassSlot->GetSize().X : 0.f;
 	}
 	if (!StatusCardSlot.IsValid() && !TargetCardSlot.IsValid())
 	{
@@ -146,7 +147,6 @@ void UVestigeHudWidget::NativeDestruct()
 	ActionHintsPanel.Reset();
 	ActionHintsSlot.Reset();
 	HotbarTraySlot.Reset();
-	CompassFrameSlot.Reset();
 	CompassFrameWidth = 0.f;
 	Super::NativeDestruct();
 }
@@ -208,33 +208,6 @@ FVestigeHudCardLayout UVestigeHudWidget::CalculateCardLayout(FVector2D ViewportS
 	return Layout;
 }
 
-float UVestigeHudWidget::CalculateCompassFrameWidth(float ViewportWidth, int32 UIScalePercent)
-{
-	return FMath::IsFinite(ViewportWidth) && ViewportWidth > 0.f
-		? ViewportWidth * VestigeHudLayout::CompassWidthFraction * VestigeHudLayout::ReferenceScale(UIScalePercent)
-		: 0.f;
-}
-
-void UVestigeHudWidget::UpdateCompassFrame(float ViewportWidth, int32 UIScalePercent)
-{
-	const float NewWidth = CalculateCompassFrameWidth(ViewportWidth, UIScalePercent);
-	if (NewWidth == CompassFrameWidth)
-	{
-		return;
-	}
-	CompassFrameWidth = NewWidth;
-	if (UCanvasPanelSlot* FrameSlot = CompassFrameSlot.Get(); FrameSlot && NewWidth > 0.f)
-	{
-		FMargin Offsets = FrameSlot->GetOffsets();
-		Offsets.Left = 0.f;
-		Offsets.Right = NewWidth;
-		FrameSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
-		FrameSlot->SetAlignment(FVector2D(0.5f, 0.f));
-		FrameSlot->SetAutoSize(false);
-		FrameSlot->SetOffsets(Offsets);
-	}
-}
-
 void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent)
 {
 	const FVestigeHudCardLayout Layout = CalculateCardLayout(ViewportSizeInLayoutUnits, UIScalePercent);
@@ -242,7 +215,6 @@ void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits, in
 	{
 		return;
 	}
-	UpdateCompassFrame(ViewportSizeInLayoutUnits.X, UIScalePercent);
 	if (ZoneVignette)
 	{
 		if (UCanvasPanelSlot* VignetteSlot = Cast<UCanvasPanelSlot>(ZoneVignette->Slot))

@@ -56,7 +56,6 @@ public:
 	void SetStatusText(const FText& Text);
 
 	static FVestigeHudCardLayout CalculateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent = 100);
-	static float CalculateCompassFrameWidth(float ViewportWidth, int32 UIScalePercent);
 
 	/**
 	 * "Stamina 85 / 100", with the numbers it shows. The line takes StaminaWarningColor while the player is out of
@@ -88,7 +87,6 @@ public:
 	{
 		UpdateCardLayout(ViewportSizeInLayoutUnits, UIScalePercent);
 	}
-	float GetCompassFrameWidthForTests() const { return CompassFrameWidth; }
 #endif
 
 	/** Give the compass its zone artwork and north alignment. */
@@ -160,7 +158,6 @@ private:
 	void OnUIScaleChanged(int32 Percent);
 	void RefreshCardLayout();
 	void UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent);
-	void UpdateCompassFrame(float ViewportWidth, int32 UIScalePercent);
 
 	TWeakObjectPtr<UCanvasPanelSlot> StatusCardSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> TargetCardSlot;
@@ -168,7 +165,6 @@ private:
 	TWeakObjectPtr<UWidget> ActionHintsPanel;
 	TWeakObjectPtr<UCanvasPanelSlot> ActionHintsSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> HotbarTraySlot;
-	TWeakObjectPtr<UCanvasPanelSlot> CompassFrameSlot;
 	TWeakObjectPtr<UVestigeSettingsLocal> ScaleSettings;
 	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;

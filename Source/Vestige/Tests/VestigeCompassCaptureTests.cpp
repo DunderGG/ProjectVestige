@@ -108,6 +108,7 @@ namespace VestigeCompassCaptureTests
 			CaptureView(0.f, TEXT("North"));
 			CaptureView(-1.f, TEXT("Seam"));
 			CaptureView(90.f, TEXT("Turned"));
+			CaptureView(180.f, TEXT("South"));
 		}
 	};
 }

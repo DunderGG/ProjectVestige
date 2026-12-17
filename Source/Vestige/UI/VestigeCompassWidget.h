@@ -10,12 +10,16 @@
 
 struct FStreamableHandle;
 class UCanvasPanel;
+class UWidget;
 class UImage;
 class UTextBlock;
 class UTexture2D;
 class UVestigeZoneData;
 
-/** Draws the active view's bearing on a fixed, clipped band. It never queries the world or travel state. */
+/**
+ * Draws the active view's bearing on a fixed, clipped band: panorama, ticks and eight labels on one bearing axis.
+ * It never queries the world or travel state.
+ */
 UCLASS(Abstract, meta = (DisableNativeTick))
 class UVestigeCompassWidget : public UUserWidget
 {
@@ -36,7 +40,10 @@ public:
 	/** Set the zone's panorama and north. A null zone releases its artwork. */
 	void SetZone(const UVestigeZoneData* Zone);
 
-	/** PlayerScreenX, ViewportWidth and FrameWidth are in DPI-adjusted Slate units. */
+	/**
+	 * PlayerScreenX, ViewportWidth and FrameWidth are in DPI-adjusted Slate units. FrameWidth is the whole frame;
+	 * the window is what the Blueprint's CompassViewport slot leaves of it.
+	 */
 	void SetView(float ViewYaw, float PlayerScreenX, float ViewportWidth, float FrameWidth);
 
 	/** Hide when the HUD cannot obtain the camera or player projection. */
@@ -52,9 +59,18 @@ private:
 	void OnPanoramaLoaded(FSoftObjectPath LoadedPath);
 	void UpdateLayout();
 	void UpdateVisibility();
+	/** Fills the window's insets from the CompassViewport slot. False means the slot is missing or not horizontally stretched. */
+	bool GetWindowInset(FMargin& OutInset);
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UCanvasPanel> CompassViewport;
+
+	/** One copy of the full circle each, holding its ticks and its panorama; C++ moves these two side by side. */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UWidget> StripA;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UWidget> StripB;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> PanoramaA;
@@ -100,4 +116,6 @@ private:
 	bool bAvailable = false;
 	bool bHasView = false;
 	bool bPanoramaReady = false;
+	bool bLayoutValid = true;
+	bool bWarnedAboutInset = false;
 };

@@ -5,6 +5,7 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorTestSpawner.h"
+#include "Components/CanvasPanelSlot.h"
 #include "Components/Widget.h"
 #include "CQTest.h"
 #include "Engine/UserInterfaceSettings.h"
@@ -103,6 +104,44 @@ namespace VestigeHudLayoutTests
 		TEST_METHOD(ThePartsNeverOverlapAt1920x1080) { CheckWhenTheCompassShows(FIntPoint(1920, 1080), 100); }
 
 		TEST_METHOD(ThePartsNeverOverlapAt150PercentOn1280x800) { CheckWhenTheCompassShows(FIntPoint(1280, 800), 150); }
+
+		TEST_METHOD(TheCompassKeepsItsAuthoredWidthAtEveryScale)
+		{
+			SlateWidget = Hud->TakeWidget();
+			const UWidget* Compass = Hud->GetWidgetFromName(TEXT("Compass"));
+			ASSERT_THAT(IsNotNull(Compass));
+			const UCanvasPanelSlot* Slot = Cast<UCanvasPanelSlot>(Compass->Slot);
+			ASSERT_THAT(IsNotNull(Slot));
+			const FVector2D AuthoredSize = Slot->GetSize();
+			const FAnchors AuthoredAnchors = Slot->GetAnchors();
+			const FVector2D AuthoredAlignment = Slot->GetAlignment();
+			ASSERT_THAT(IsTrue(AuthoredSize.X > 0.f));
+			const UVestigeCompassWidget* CompassWidget = Cast<UVestigeCompassWidget>(Compass);
+			ASSERT_THAT(IsNotNull(CompassWidget));
+			const UWidget* Marker = CompassWidget->GetWidgetFromName(TEXT("HeadingMarker"));
+			const UWidget* Viewport = CompassWidget->GetWidgetFromName(TEXT("CompassViewport"));
+			ASSERT_THAT(IsNotNull(Marker));
+			ASSERT_THAT(IsNotNull(Viewport));
+			const float Left = Cast<UCanvasPanelSlot>(Viewport->Slot)->GetOffsets().Left;
+			for (const int32 UIScalePercent : {60, 100, 150})
+			{
+				Hud->UpdateCardLayoutForTests(FVector2D(1920.f, 1080.f), UIScalePercent);
+				const FString Message = FString::Printf(TEXT("at %d%%"), UIScalePercent);
+				ASSERT_THAT(IsNear(Slot->GetSize().X, AuthoredSize.X, 0.01, *Message));
+				ASSERT_THAT(IsNear(Slot->GetSize().Y, AuthoredSize.Y, 0.01, *Message));
+				ASSERT_THAT(IsNear(Slot->GetAnchors().Minimum.X, AuthoredAnchors.Minimum.X, 0.001, *Message));
+				ASSERT_THAT(IsNear(Slot->GetAnchors().Minimum.Y, AuthoredAnchors.Minimum.Y, 0.001, *Message));
+				ASSERT_THAT(IsNear(Slot->GetAnchors().Maximum.X, AuthoredAnchors.Maximum.X, 0.001, *Message));
+				ASSERT_THAT(IsNear(Slot->GetAlignment().X, AuthoredAlignment.X, 0.001, *Message));
+				ASSERT_THAT(IsNear(Slot->GetAlignment().Y, AuthoredAlignment.Y, 0.001, *Message));
+
+				// A centred player puts the marker at the middle of the frame, whatever the interface scale.
+				Hud->SetCompassView(0.f, 960.f, 1920.f);
+				const UCanvasPanelSlot* MarkerSlot = Cast<UCanvasPanelSlot>(Marker->Slot);
+				ASSERT_THAT(IsNotNull(MarkerSlot));
+				ASSERT_THAT(IsNear(MarkerSlot->GetPosition().X, AuthoredSize.X / 2.0 - Left, 0.1, *Message));
+			}
+		}
 	};
 }
 

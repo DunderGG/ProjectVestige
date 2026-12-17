@@ -23,10 +23,9 @@
  */
 namespace VestigeWidgetLayout
 {
-	/** A view the compass can show: the player's screen position and the viewport width, with the frame as wide as half of it. */
+	/** A view the compass can show: the player's screen position and the viewport width. The HUD supplies the frame's width. */
 	constexpr float CompassTestPlayerScreenX = 960.f;
 	constexpr float CompassTestViewportWidth = 1920.f;
-	constexpr float CompassTestFrameWidth = 960.f;
 
 	/**
 	 * Builds Hud's Slate widget and gives its compass the first zone and a view, so the compass starts loading its panorama.
@@ -50,7 +49,7 @@ namespace VestigeWidgetLayout
 			return nullptr;
 		}
 		Compass->SetZone(Zone);
-		Compass->SetView(Zone->GetNorthYaw(), CompassTestPlayerScreenX, CompassTestViewportWidth, CompassTestFrameWidth);
+		Hud.SetCompassView(Zone->GetNorthYaw(), CompassTestPlayerScreenX, CompassTestViewportWidth);
 		Compass->SetAvailable(true);
 		return Zone;
 	}
