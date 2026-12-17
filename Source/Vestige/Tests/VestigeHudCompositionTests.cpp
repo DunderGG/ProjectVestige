@@ -79,23 +79,6 @@ namespace VestigeHudCompositionTests
 					});
 		}
 
-		TEST_METHOD(TargetLampFollowsTargetAndIdleSetters)
-		{
-			UImage* TargetGlow = Cast<UImage>(Hud->GetWidgetFromName(TEXT("TargetFrameLampGlow")));
-			ASSERT_THAT(IsNotNull(TargetGlow));
-
-			Hud->SetTargetCardText(FText::FromString(TEXT("Farm target")), FText::FromString(TEXT("Target details unavailable.")));
-			ASSERT_THAT(IsTrue(TargetGlow->GetVisibility() == ESlateVisibility::HitTestInvisible));
-
-			Hud->SetIdleCardText(FText::FromString(TEXT("A field note")));
-			ASSERT_THAT(IsTrue(TargetGlow->GetVisibility() == ESlateVisibility::Collapsed));
-
-			Hud->SetTargetCardText(FText::FromString(TEXT("Another target")), FText::GetEmpty());
-			ASSERT_THAT(IsTrue(TargetGlow->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			Hud->SetIdleCardText(FText::GetEmpty());
-			ASSERT_THAT(IsTrue(TargetGlow->GetVisibility() == ESlateVisibility::Collapsed));
-		}
-
 		/** The frame and its hints disappear with their contents when a screen is open. */
 		void CheckControlsVisibility(bool bHidden)
 		{

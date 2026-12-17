@@ -138,11 +138,7 @@ namespace VestigeCompassTests
 			ASSERT_THAT(IsNotNull(Zone));
 			MakeCompass();
 			ASSERT_THAT(IsNotNull(CompassWidget));
-			UImage* LeftLamp = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("LeftFrameLampGlow")));
-			UImage* RightLamp = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("RightFrameLampGlow")));
-			ASSERT_THAT(IsTrue(LeftLamp && RightLamp));
-			ASSERT_THAT(IsTrue(LeftLamp->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(RightLamp->GetVisibility() == ESlateVisibility::Collapsed));
+			ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
 			CompassWidget->SetZone(Zone);
 			CompassWidget->SetView(Zone->GetNorthYaw(), 960.f, 1920.f, 960.f);
 			CompassWidget->SetAvailable(true);
@@ -155,18 +151,12 @@ namespace VestigeCompassTests
 					},
 					FTimespan::FromSeconds(15.0))
 				.Then(
-					[this, LeftLamp, RightLamp]()
+					[this]()
 					{
-						ASSERT_THAT(IsTrue(LeftLamp->GetVisibility() == ESlateVisibility::HitTestInvisible));
-						ASSERT_THAT(IsTrue(RightLamp->GetVisibility() == ESlateVisibility::HitTestInvisible));
 						CompassWidget->SetAvailable(false);
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
-						ASSERT_THAT(IsTrue(LeftLamp->GetVisibility() == ESlateVisibility::Collapsed));
-						ASSERT_THAT(IsTrue(RightLamp->GetVisibility() == ESlateVisibility::Collapsed));
 						CompassWidget->SetAvailable(true);
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::HitTestInvisible));
-						ASSERT_THAT(IsTrue(LeftLamp->GetVisibility() == ESlateVisibility::HitTestInvisible));
-						ASSERT_THAT(IsTrue(RightLamp->GetVisibility() == ESlateVisibility::HitTestInvisible));
 						CompassWidget->SetView(0.f, 0.f, 0.f, 0.f);
 						ASSERT_THAT(IsTrue(CompassWidget->GetVisibility() == ESlateVisibility::Collapsed));
 						CompassWidget->SetView(0.f, 960.f, 1920.f, 0.f);
@@ -345,8 +335,6 @@ namespace VestigeCompassTests
 						ASSERT_THAT(IsTrue(Hud && Hud->GetZoneData()));
 						UVestigeHudWidget* HudWidget = FindActiveHud();
 						ASSERT_THAT(IsNotNull(HudWidget));
-						UImage* TargetGlow = Cast<UImage>(HudWidget->GetWidgetFromName(TEXT("TargetFrameLampGlow")));
-						ASSERT_THAT(IsNotNull(TargetGlow));
 						UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
 						ASSERT_THAT(IsTrue(Viewport && Viewport->Viewport));
 						const FIntPoint ViewportSize = Viewport->Viewport->GetSizeXY();
@@ -356,7 +344,6 @@ namespace VestigeCompassTests
 						NorthYaw = Hud->GetZoneData()->GetNorthYaw();
 						HudWidget->SetTargetCardText(
 							FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details.")));
-						ASSERT_THAT(IsTrue(TargetGlow->GetVisibility() == ESlateVisibility::HitTestInvisible));
 					});
 			CaptureExtremeBearing(60.f, TEXT("LeftExtreme"));
 			CaptureExtremeBearing(-60.f, TEXT("RightExtreme"));

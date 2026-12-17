@@ -267,8 +267,7 @@ namespace VestigeHudStatusCaptureTests
 						const UTextBlock* Warning = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("StaminaWarningText")));
 						const UTextBlock* Exhausted = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("ExhaustedText")));
 						UImage* Vignette = Cast<UImage>(Current->GetWidgetFromName(TEXT("ZoneVignette")));
-						UImage* TargetGlow = Cast<UImage>(Current->GetWidgetFromName(TEXT("TargetFrameLampGlow")));
-						ASSERT_THAT(IsTrue(Stamina && Meter && Warning && Exhausted && Vignette && TargetGlow));
+						ASSERT_THAT(IsTrue(Stamina && Meter && Warning && Exhausted && Vignette));
 						UWorld* World = VestigeTestGame::FindGameWorld();
 						UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
 						ASSERT_THAT(IsTrue(Viewport && Viewport->Viewport));
@@ -282,14 +281,12 @@ namespace VestigeHudStatusCaptureTests
 							CastChecked<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetNameText")))->GetVisibility();
 						OriginalTargetDetailsVisibility =
 							CastChecked<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetDetailsText")))->GetVisibility();
-						bOriginalTargetGlowVisible = TargetGlow->GetVisibility() != ESlateVisibility::Collapsed;
 						OriginalStamina = Stamina->GetText();
 						OriginalPercent = Meter->GetPercent();
 						bOriginalWarning = Warning->GetVisibility() != ESlateVisibility::Collapsed;
 						bOriginalExhausted = Exhausted->GetVisibility() != ESlateVisibility::Collapsed;
 						Current->SetTargetCardText(
 							FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details.")));
-						ASSERT_THAT(IsTrue(TargetGlow->GetVisibility() == ESlateVisibility::HitTestInvisible));
 						Current->SetStamina(FText::FromString(TEXT("Stamina 1 / 100")), 1, 100, false, false);
 					})
 				.Until(
@@ -390,14 +387,7 @@ namespace VestigeHudStatusCaptureTests
 								OriginalStamina, FMath::RoundToInt(OriginalPercent * 10000.f), 10000, bOriginalWarning, bOriginalExhausted);
 							const FText OriginalName = OriginalTargetName;
 							const FText OriginalDetails = OriginalTargetDetails;
-							if (bOriginalTargetGlowVisible)
-							{
-								Current->SetTargetCardText(OriginalName, OriginalDetails);
-							}
-							else
-							{
-								Current->SetIdleCardText(OriginalName);
-							}
+							Current->SetTargetCardText(OriginalName, OriginalDetails);
 							UTextBlock* Name = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetNameText")));
 							UTextBlock* Details = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetDetailsText")));
 							if (Name && Details)
@@ -415,7 +405,6 @@ namespace VestigeHudStatusCaptureTests
 		FText OriginalTargetDetails;
 		ESlateVisibility OriginalTargetNameVisibility = ESlateVisibility::Collapsed;
 		ESlateVisibility OriginalTargetDetailsVisibility = ESlateVisibility::Collapsed;
-		bool bOriginalTargetGlowVisible = false;
 	};
 }
 

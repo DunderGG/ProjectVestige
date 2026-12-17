@@ -12,7 +12,6 @@
 class AVestigePlayerCharacter;
 class UCommonInputSubsystem;
 class UHorizontalBox;
-class UImage;
 class UTextBlock;
 class UVestigeInventoryComponent;
 class UVestigeItemSlotWidget;
@@ -93,13 +92,6 @@ private:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UHorizontalBox> SlotRow;
-
-	/** The hotbar end lamps are lit while the selected slot is occupied. */
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UImage> LeftFrameLampGlow;
-
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UImage> RightFrameLampGlow;
 
 	/** "Cabbage Seeds (10 days to ripen)": the item in hand, above the row. Collapsed for an empty hand. */
 	UPROPERTY(meta = (BindWidget))

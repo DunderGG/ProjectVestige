@@ -6,7 +6,6 @@
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorTestSpawner.h"
-#include "Components/Image.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
 #include "CQTest.h"
@@ -147,36 +146,6 @@ namespace VestigeHotbarTests
 			{
 				ASSERT_THAT(IsTrue(GetSlot(Index)->IsSelected() == (Index == 5)));
 			}
-		}
-
-		TEST_METHOD(FrameLampsFollowWhetherTheSelectedSlotIsOccupied)
-		{
-			const UVestigeItemData& Seeds = MakeItem(TEXT("LampSeeds"), 10);
-			const UVestigeItemData& Stone = MakeItem(TEXT("LampStone"), 1);
-			UVestigeInventoryComponent& Inventory = MakeInventory();
-			UImage* LeftLamp = Cast<UImage>(Row->GetWidgetFromName(TEXT("LeftFrameLampGlow")));
-			UImage* RightLamp = Cast<UImage>(Row->GetWidgetFromName(TEXT("RightFrameLampGlow")));
-			ASSERT_THAT(IsTrue(LeftLamp && RightLamp));
-
-			Row->FollowInventoryForTests(&Inventory);
-			ASSERT_THAT(IsTrue(LeftLamp->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(RightLamp->GetVisibility() == ESlateVisibility::Collapsed));
-
-			ASSERT_THAT(IsTrue(Inventory.AddItem(Seeds.GetPrimaryAssetId(), 1)));
-			ASSERT_THAT(IsTrue(LeftLamp->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(RightLamp->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(Inventory.AddItem(Stone.GetPrimaryAssetId(), 1)));
-			ASSERT_THAT(IsTrue(Inventory.SelectHotbarSlot(1)));
-			ASSERT_THAT(IsTrue(LeftLamp->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(RightLamp->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(Inventory.SelectHotbarSlot(8)));
-			ASSERT_THAT(IsTrue(LeftLamp->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(RightLamp->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(Inventory.SelectHotbarSlot(0)));
-
-			ASSERT_THAT(IsTrue(Inventory.RemoveItem(Seeds.GetPrimaryAssetId(), 1)));
-			ASSERT_THAT(IsTrue(LeftLamp->GetVisibility() == ESlateVisibility::Collapsed));
-			ASSERT_THAT(IsTrue(RightLamp->GetVisibility() == ESlateVisibility::Collapsed));
 		}
 
 		TEST_METHOD(TheRowFollowsTheInventory)

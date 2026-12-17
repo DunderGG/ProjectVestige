@@ -242,8 +242,16 @@ def test_opacity_pulse(blueprint, widget):
         check(abs(retimed_keys[1][1] - 0.5) < 0.001, "retiming should apply the new lowest opacity")
         check(retimed_keys[2][0] * 2 == first_end, "retiming to half the length should halve the last key's frame")
 
+    other = LIBRARY.add_named_widget(blueprint, unreal.TextBlock, "TestOtherMarker", widget.get_parent())
+    check(other is not None, "could not add a second widget for the retime refusal")
+
     quiet_library_log(True)
     try:
+        check(not LIBRARY.create_opacity_pulse(blueprint, "BadPulse", widget.get_name(), 61.0, 0.1), "a duration over 60 s should be refused")
+        check(not LIBRARY.create_opacity_pulse(blueprint, "BadPulse", widget.get_name(), 1.0, -0.1), "a negative lowest opacity should be refused")
+        if other is not None:
+            check(not LIBRARY.create_opacity_pulse(blueprint, name, other.get_name(), 1.0, 0.5),
+                  "retiming a pulse through a different widget should be refused")
         check(not LIBRARY.create_opacity_pulse(blueprint, "BadPulse", widget.get_name(), 0.0, 0.1), "a zero duration should be refused")
         check(not LIBRARY.create_opacity_pulse(blueprint, "BadPulse", widget.get_name(), 1.0, 1.0), "a lowest opacity of 1 should be refused")
         check(not LIBRARY.create_opacity_pulse(blueprint, "BadPulse", "NoSuchWidget", 1.0, 0.1), "a missing widget should be refused")

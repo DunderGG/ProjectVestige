@@ -174,17 +174,6 @@ void UVestigeHotbarWidget::RefreshSelection()
 	{
 		SlotWidgets[Index]->SetSelected(Index == Selected);
 	}
-	const bool bSelectedSlotOccupied =
-		Followed && Followed->GetSlots().IsValidIndex(Selected) && Followed->GetSlots()[Selected].Item != nullptr;
-	const ESlateVisibility LampVisibility = bSelectedSlotOccupied ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
-	if (LeftFrameLampGlow)
-	{
-		LeftFrameLampGlow->SetVisibility(LampVisibility);
-	}
-	if (RightFrameLampGlow)
-	{
-		RightFrameLampGlow->SetVisibility(LampVisibility);
-	}
 	RefreshLabel();
 }
 

@@ -225,16 +225,7 @@ void UVestigeCompassWidget::UpdateVisibility()
 	if (bConstructed)
 	{
 		const bool bVisible = bAvailable && bHasView && bPanoramaReady;
-		const ESlateVisibility LampVisibility = bVisible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
-		if (LeftFrameLampGlow)
-		{
-			LeftFrameLampGlow->SetVisibility(LampVisibility);
-		}
-		if (RightFrameLampGlow)
-		{
-			RightFrameLampGlow->SetVisibility(LampVisibility);
-		}
-		SetVisibility(LampVisibility);
+		SetVisibility(bVisible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 }
 

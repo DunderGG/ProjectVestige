@@ -213,6 +213,11 @@ namespace
 			{
 				continue;
 			}
+			// FindTrack asserts on an invalid GUID, which a damaged or hand-edited animation can hold.
+			if (!Binding.AnimationGuid.IsValid())
+			{
+				continue;
+			}
 			const UMovieSceneFloatTrack* Track = Scene->FindTrack<UMovieSceneFloatTrack>(Binding.AnimationGuid, TEXT("RenderOpacity"));
 			if (Track && Track->GetAllSections().Num() == 1)
 			{
@@ -220,6 +225,13 @@ namespace
 			}
 		}
 		return nullptr;
+	}
+
+	/** Moves an animation that failed halfway out of the Blueprint, so its name is free and a retry doesn't find it. */
+	void DiscardUnfinishedAnimation(UWidgetAnimation& Animation)
+	{
+		Animation.Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors | REN_NonTransactional);
+		Animation.MarkAsGarbage();
 	}
 }
 
@@ -275,12 +287,15 @@ bool UVestigeWidgetAuthoringLibrary::CreateOpacityPulse(
 	if (!Track)
 	{
 		UE_LOG(LogVestigeEditor, Error, TEXT("Cannot create opacity track for %s."), *AnimationName.ToString());
+		DiscardUnfinishedAnimation(*Animation);
 		return false;
 	}
 	Track->SetPropertyNameAndPath(TEXT("RenderOpacity"), TEXT("RenderOpacity"));
 	UMovieSceneFloatSection* Section = Cast<UMovieSceneFloatSection>(Track->CreateNewSection());
 	if (!Section)
 	{
+		UE_LOG(LogVestigeEditor, Error, TEXT("Cannot create opacity section for %s."), *AnimationName.ToString());
+		DiscardUnfinishedAnimation(*Animation);
 		return false;
 	}
 	Track->AddSection(*Section);

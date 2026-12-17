@@ -161,12 +161,6 @@ private:
 	void RefreshCardLayout();
 	void UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent);
 	void UpdateCompassFrame(float ViewportWidth, int32 UIScalePercent);
-	enum class EVestigeTargetCardTextMode : uint8
-	{
-		ResolvedTarget,
-		IdleContent
-	};
-	void SetTargetCardTextInternal(const FText& Name, const FText& Details, EVestigeTargetCardTextMode Mode);
 
 	TWeakObjectPtr<UCanvasPanelSlot> StatusCardSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> TargetCardSlot;
@@ -221,9 +215,6 @@ private:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TargetDetailsText;
-
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UImage> TargetFrameLampGlow;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StaminaWarningText;

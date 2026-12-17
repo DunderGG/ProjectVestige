@@ -442,11 +442,6 @@ FText UVestigeHudWidget::FormatWater(int32 WaterLevel)
 
 void UVestigeHudWidget::SetTargetCardText(const FText& Name, const FText& Details)
 {
-	SetTargetCardTextInternal(Name, Details, EVestigeTargetCardTextMode::ResolvedTarget);
-}
-
-void UVestigeHudWidget::SetTargetCardTextInternal(const FText& Name, const FText& Details, EVestigeTargetCardTextMode Mode)
-{
 	ClearTileStatus();
 	if (TargetNameText)
 	{
@@ -458,17 +453,11 @@ void UVestigeHudWidget::SetTargetCardTextInternal(const FText& Name, const FText
 		TargetDetailsText->SetText(Details);
 		TargetDetailsText->SetVisibility(Details.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	}
-	if (TargetFrameLampGlow)
-	{
-		TargetFrameLampGlow->SetVisibility(
-			Mode == EVestigeTargetCardTextMode::ResolvedTarget ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	}
 }
 
 void UVestigeHudWidget::SetIdleCardText(const FText& Text)
 {
-	SetTargetCardTextInternal(
-		Text.IsEmpty() ? FText::GetEmpty() : LOCTEXT("FieldNotes", "Field notes"), Text, EVestigeTargetCardTextMode::IdleContent);
+	SetTargetCardText(Text.IsEmpty() ? FText::GetEmpty() : LOCTEXT("FieldNotes", "Field notes"), Text);
 }
 
 FText UVestigeHudWidget::FormatContamination(int32 Contamination)
