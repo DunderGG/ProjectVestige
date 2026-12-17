@@ -48,6 +48,7 @@
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeNavigationConfig.h"
 #include "UI/VestigeSettingsWidget.h"
+#include "UI/VestigeTargetCardView.h"
 
 #define LOCTEXT_NAMESPACE "VestigeHUD"
 
@@ -549,58 +550,64 @@ void AVestigeHUD::RefreshTileText()
 	bHasTarget = Focus != nullptr || Tile != nullptr;
 	if (Focus && !bFocusedGrid)
 	{
-		FText Name;
-		FText Details;
+		FVestigeTargetCardView View;
 		if (Focus->Implements<UVestigeInteractable>())
 		{
 			IVestigeInteractable::Execute_GetTargetCardInfo(
-				Focus, CurrentInteraction->GetOwner(), CurrentInteraction->GetFocusedOption(), Name, Details);
+				Focus, CurrentInteraction->GetOwner(), CurrentInteraction->GetFocusedOption(), View.Name, View.Details);
 		}
-		if (Name.IsEmpty())
+		if (View.Name.IsEmpty())
 		{
-			Details = LOCTEXT("TargetUnavailable", "Target details unavailable.");
+			View.Details = LOCTEXT("TargetUnavailable", "Target details unavailable.");
 		}
-		else if (Details.IsEmpty())
+		else if (View.Details.IsEmpty())
 		{
-			Details = LOCTEXT("NoTargetDetails", "No further details.");
+			View.Details = LOCTEXT("NoTargetDetails", "No further details.");
 		}
-		HudWidget->SetTargetCardText(Name, Details);
+		HudWidget->SetTargetCard(View);
 	}
 	else if (Tile)
 	{
-		FText Name;
-		FText Details;
-		FormatTileTarget(*Tile, Name, Details);
-		HudWidget->SetTargetCardText(Name, Details);
+		FVestigeTargetCardView View;
+		FormatTileTarget(*Tile, View);
+		HudWidget->SetTargetCard(View);
 		HudWidget->SetTileStatus(Tile->GetWaterLevel(), Tile->GetContamination());
 	}
 	else if (Focus)
 	{
-		HudWidget->SetTargetCardText(LOCTEXT("FarmTile", "Farm tile"), LOCTEXT("NoTargetDetails", "No further details."));
+		FVestigeTargetCardView View;
+		View.Name = LOCTEXT("FarmTile", "Farm tile");
+		View.Details = LOCTEXT("NoTargetDetails", "No further details.");
+		HudWidget->SetTargetCard(View);
 	}
 	UpdateIdleRotation();
 }
 
-void AVestigeHUD::FormatTileTarget(const FFarmTileState& Tile, FText& Name, FText& Details)
+void AVestigeHUD::FormatTileTarget(const FFarmTileState& Tile, FVestigeTargetCardView& View)
 {
+	View = FVestigeTargetCardView();
 	const UFarmCropData* Crop = Tile.GetCrop();
 	if (!Crop)
 	{
-		Name = Tile.GetState() == EFarmTileState::Grass ? LOCTEXT("Grass", "Grass") : LOCTEXT("Tilled", "Tilled soil");
-		Details = FText::GetEmpty();
+		View.Name = Tile.GetState() == EFarmTileState::Grass ? LOCTEXT("Grass", "Grass") : LOCTEXT("Tilled", "Tilled soil");
+		View.Details = FText::GetEmpty();
 		return;
 	}
-	Name = Crop->GetDisplayName();
+	View.Name = Crop->GetDisplayName();
 	if (Tile.IsWithered())
 	{
-		Details = LOCTEXT("Withered", "Withered");
+		View.Details = LOCTEXT("Withered", "Withered");
 		return;
 	}
 	if (Tile.IsRipe())
 	{
-		Details = LOCTEXT("Ready", "Ready to harvest");
+		View.Details = LOCTEXT("Ready", "Ready to harvest");
+		View.GrowthDays = Crop->GetDaysToMature();
+		View.GrowthDaysToMature = Crop->GetDaysToMature();
 		return;
 	}
+	View.GrowthDays = Tile.GetGrowthDays();
+	View.GrowthDaysToMature = Crop->GetDaysToMature();
 	const FFarmNextNightGrowth Growth = Tile.EvaluateNextNightGrowth();
 	FText Tonight;
 	switch (Growth.Result)
@@ -622,7 +629,7 @@ void AVestigeHUD::FormatTileTarget(const FFarmTileState& Tile, FText& Name, FTex
 	default:
 		break;
 	}
-	Details = FText::FormatNamed(LOCTEXT("GrowthDetails", "Growth {Days}/{Max} · {Tonight}"), TEXT("Days"),
+	View.Details = FText::FormatNamed(LOCTEXT("GrowthDetails", "Growth {Days}/{Max} · {Tonight}"), TEXT("Days"),
 		FText::AsNumber(Tile.GetGrowthDays()), TEXT("Max"), FText::AsNumber(Crop->GetDaysToMature()), TEXT("Tonight"), Tonight);
 }
 

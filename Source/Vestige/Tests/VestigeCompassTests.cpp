@@ -31,6 +31,7 @@
 #include "UI/VestigeCompassWidget.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardView.h"
 #include "UnrealClient.h"
 
 namespace VestigeCompassTests
@@ -536,8 +537,8 @@ namespace VestigeCompassTests
 						Controller = Local;
 						OriginalControlRotation = Local->GetControlRotation();
 						NorthYaw = Hud->GetZoneData()->GetNorthYaw();
-						HudWidget->SetTargetCardText(
-							FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details.")));
+						HudWidget->SetTargetCard(FVestigeTargetCardView{
+							FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details."))});
 					});
 			// Textures and shaders keep loading after the HUD is up; a shot taken early shows frames and artwork missing.
 			TestCommandBuilder.Until(

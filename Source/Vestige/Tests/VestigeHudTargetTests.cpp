@@ -6,8 +6,11 @@
 #include "Content/FarmCropData.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorTestSpawner.h"
+#include "Components/HorizontalBox.h"
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "CQTest.h"
+#include "Farming/FarmField.h"
 #include "Farming/FarmGrid.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "Farming/FarmTileState.h"
@@ -15,9 +18,11 @@
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Tests/VestigeTestInteractable.h"
+#include "UI/VestigeGrowthMeterWidget.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudIdle.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardView.h"
 #include "TimerManager.h"
 
 namespace VestigeHudTargetTests
@@ -79,12 +84,11 @@ namespace VestigeHudTargetTests
 			FFarmTileState Tile;
 			Tile.Till();
 			Tile.Plant(Crop);
-			FText Name;
-			FText Details;
-			const auto CheckDetails = [&Tile, &Name, &Details](const TCHAR* Expected)
+			FVestigeTargetCardView View;
+			const auto CheckDetails = [&Tile, &View](const TCHAR* Expected)
 			{
-				AVestigeHUD::FormatTileTarget(Tile, Name, Details);
-				return Details.ToString().Contains(Expected);
+				AVestigeHUD::FormatTileTarget(Tile, View);
+				return View.Details.ToString().Contains(Expected);
 			};
 			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Growth 0/2"))));
 			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Dry — no growth tonight"))));
@@ -219,6 +223,98 @@ namespace VestigeHudTargetTests
 			Hud.FollowPawnForTests(nullptr);
 			ASSERT_THAT(IsFalse(Interaction->OnFocusChanged.IsBoundToObject(&Hud)));
 			ASSERT_THAT(IsFalse(Targeting->OnTargetTileChanged.IsBoundToObject(&Hud)));
+		}
+
+		TEST_METHOD(TheMeterFollowsTheAimedCrop)
+		{
+			Spawner.InitializeGameSubsystems();
+			AFarmGrid& Grid = Spawner.SpawnActor<AFarmGrid>();
+			Grid.DispatchBeginPlay();
+			UClass* FarmerClass =
+				LoadClass<AVestigePlayerCharacter>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerCharacter.BP_PlayerCharacter_C"));
+			ASSERT_THAT(IsNotNull(FarmerClass));
+			AVestigePlayerCharacter& Farmer = Spawner.SpawnActor<AVestigePlayerCharacter>(FActorSpawnParameters(), FarmerClass);
+			Farmer.DispatchBeginPlay();
+			Farmer.SetActorLocationAndRotation(FVector(250.f, 50.f, 0.f), FRotator::ZeroRotator);
+			UFarmTargetingComponent* Targeting = Farmer.FindComponentByClass<UFarmTargetingComponent>();
+			UVestigeInteractionComponent* Interaction = Farmer.FindComponentByClass<UVestigeInteractionComponent>();
+			ASSERT_THAT(IsNotNull(Targeting));
+			ASSERT_THAT(IsNotNull(Interaction));
+			ASSERT_THAT(IsTrue(Targeting->GetTargetTile().IsSet()));
+			UFarmField* Field = Grid.GetField();
+			ASSERT_THAT(IsNotNull(Field));
+			const FIntPoint Aimed = Targeting->GetTargetTile().GetValue();
+			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C"));
+			ASSERT_THAT(IsNotNull(HudClass));
+			UVestigeHudWidget* Widget = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
+			ASSERT_THAT(IsNotNull(Widget));
+			AVestigeHUD& Hud = Spawner.SpawnActor<AVestigeHUD>();
+			Hud.DispatchBeginPlay();
+			Hud.SetHudWidgetForTests(Widget);
+			Hud.FollowPawnForTests(&Farmer);
+			UVestigeGrowthMeterWidget* Meter = Cast<UVestigeGrowthMeterWidget>(Widget->GetWidgetFromName(TEXT("GrowthMeter")));
+			ASSERT_THAT(IsNotNull(Meter));
+			const auto IsMeterShown = [Meter]()
+			{
+				return Meter->GetVisibility() != ESlateVisibility::Collapsed;
+			};
+			const auto SegmentBrush = [Meter](int32 Index)
+			{
+				const UHorizontalBox* Row = Cast<UHorizontalBox>(Meter->GetWidgetFromName(TEXT("SegmentRow")));
+				const UImage* Segment = Row ? Cast<UImage>(Row->GetChildAt(Index)) : nullptr;
+				return Segment ? Segment->GetBrush().TintColor.GetSpecifiedColor() : FLinearColor::Transparent;
+			};
+			const auto CountShown = [Meter]()
+			{
+				const UHorizontalBox* Row = Cast<UHorizontalBox>(Meter->GetWidgetFromName(TEXT("SegmentRow")));
+				int32 Shown = 0;
+				for (int32 Index = 0; Row && Index < Row->GetChildrenCount(); ++Index)
+				{
+					Shown += Row->GetChildAt(Index)->GetVisibility() != ESlateVisibility::Collapsed ? 1 : 0;
+				}
+				return Shown;
+			};
+
+			// Bare soil has no meter.
+			ASSERT_THAT(IsFalse(IsMeterShown()));
+			// Planting through the field fires its event, so the card shows one segment per growth day, all empty.
+			constexpr int32 DaysToMature = 2;
+			UFarmCropData* Crop = NewObject<UFarmCropData>();
+			Crop->SetDaysToMatureForTests(DaysToMature);
+			ASSERT_THAT(IsTrue(Field->Till(Aimed)));
+			ASSERT_THAT(IsTrue(Field->Plant(Aimed, Crop)));
+			ASSERT_THAT(IsTrue(IsMeterShown()));
+			ASSERT_THAT(AreEqual(CountShown(), DaysToMature));
+			const FLinearColor EmptyLook = SegmentBrush(0);
+			// Growing it to ripe through the field fills every segment.
+			for (int32 Night = 1; Night <= 4 && !Field->GetTile(Aimed)->IsRipe(); ++Night)
+			{
+				ASSERT_THAT(IsTrue(Field->Water(Aimed)));
+				Field->AdvanceDay(Night, 0);
+			}
+			ASSERT_THAT(IsTrue(Field->GetTile(Aimed)->IsRipe()));
+			ASSERT_THAT(IsTrue(IsMeterShown()));
+			ASSERT_THAT(AreEqual(CountShown(), DaysToMature));
+			ASSERT_THAT(IsTrue(SegmentBrush(0) != EmptyLook));
+			ASSERT_THAT(IsTrue(SegmentBrush(0) == SegmentBrush(DaysToMature - 1)));
+
+			// An interactable in focus replaces the tile on the card, and the crop's meter goes with it.
+			AVestigeTestInteractable& Offered = Spawner.SpawnActor<AVestigeTestInteractable>();
+			Offered.SetActorLocation(FVector(330.f, 50.f, 0.f));
+			Offered.DescribeOptions();
+			Offered.Offer(FText::FromString(TEXT("Bed")), TEXT("Sleep until morning."));
+			Interaction->Scan();
+			ASSERT_THAT(IsTrue(Interaction->GetFocusedActor() == &Offered));
+			ASSERT_THAT(IsFalse(IsMeterShown()));
+			// Clearing the focus brings the tile, and its meter, back.
+			Offered.ClearOffers();
+			Interaction->Scan();
+			ASSERT_THAT(IsTrue(Interaction->GetFocusedActor() != &Offered));
+			ASSERT_THAT(IsTrue(IsMeterShown()));
+			ASSERT_THAT(AreEqual(CountShown(), DaysToMature));
+			// Harvesting leaves bare soil, and the meter goes.
+			ASSERT_THAT(IsTrue(Field->Harvest(Aimed)));
+			ASSERT_THAT(IsFalse(IsMeterShown()));
 		}
 	};
 }

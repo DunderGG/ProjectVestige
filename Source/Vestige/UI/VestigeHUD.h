@@ -34,6 +34,7 @@ class UVestigeVoiceComponent;
 class UVestigeZoneData;
 struct FFarmTileState;
 struct FGameplayTag;
+struct FVestigeTargetCardView;
 struct FVestigeDate;
 struct FVestigeFeedbackReport;
 
@@ -96,8 +97,8 @@ public:
 	/** The status line: "{Date}   {Clock}", "Spring, Day 3   06:40". The item in hand is the hotbar row's label. */
 	static FText FormatStatusLine(const FText& Date, const FText& Clock);
 
-	/** Format a farm-owned tile and its next-night result for the target card. */
-	static void FormatTileTarget(const FFarmTileState& Tile, FText& Name, FText& Details);
+	/** Format a farm-owned tile, its next-night result and its growth days for the target card. */
+	static void FormatTileTarget(const FFarmTileState& Tile, FVestigeTargetCardView& View);
 
 #if WITH_DEV_AUTOMATION_TESTS
 	bool IsIdleTimerActiveForTests() const { return GetWorldTimerManager().IsTimerActive(IdleTimer); }

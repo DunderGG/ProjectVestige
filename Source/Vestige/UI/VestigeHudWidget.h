@@ -20,10 +20,12 @@ class UCanvasPanelSlot;
 class FViewport;
 class UVestigeHotbarWidget;
 class UVestigeCompassWidget;
+class UVestigeGrowthMeterWidget;
 class UVestigeHudMessageWidget;
 class UVestigeZoneData;
 class UVestigeSettingsLocal;
 struct FVestigeHudMessage;
+struct FVestigeTargetCardView;
 
 /** Card positions and sizes in viewport layout units. */
 struct FVestigeHudCardLayout
@@ -72,7 +74,8 @@ public:
 	/** Show the faced tile's water and contamination, or clear both when there is no tile. */
 	void SetTileStatus(int32 WaterLevel, int32 Contamination);
 	void ClearTileStatus();
-	void SetTargetCardText(const FText& Name, const FText& Details);
+	/** Show the target card's name, details and growth meter, and clear the tile status. */
+	void SetTargetCard(const FVestigeTargetCardView& View);
 	void SetIdleCardText(const FText& Text);
 	static FText FormatWater(int32 WaterLevel);
 	static FText FormatContamination(int32 Contamination);
@@ -211,6 +214,10 @@ private:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TargetDetailsText;
+
+	/** The growth meter under the target details. Optional: it was added after WBP_Hud's layout. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UVestigeGrowthMeterWidget> GrowthMeter;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StaminaWarningText;

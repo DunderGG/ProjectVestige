@@ -20,6 +20,7 @@
 #include "Misc/Paths.h"
 #include "Tests/VestigeTestGame.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardView.h"
 #include "UObject/UnrealType.h"
 #include "UnrealClient.h"
 
@@ -285,8 +286,8 @@ namespace VestigeHudStatusCaptureTests
 						OriginalPercent = Meter->GetPercent();
 						bOriginalWarning = Warning->GetVisibility() != ESlateVisibility::Collapsed;
 						bOriginalExhausted = Exhausted->GetVisibility() != ESlateVisibility::Collapsed;
-						Current->SetTargetCardText(
-							FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details.")));
+						Current->SetTargetCard(FVestigeTargetCardView{
+							FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details."))});
 						Current->SetStamina(FText::FromString(TEXT("Stamina 1 / 100")), 1, 100, false, false);
 					})
 				.Until(
@@ -387,7 +388,7 @@ namespace VestigeHudStatusCaptureTests
 								OriginalStamina, FMath::RoundToInt(OriginalPercent * 10000.f), 10000, bOriginalWarning, bOriginalExhausted);
 							const FText OriginalName = OriginalTargetName;
 							const FText OriginalDetails = OriginalTargetDetails;
-							Current->SetTargetCardText(OriginalName, OriginalDetails);
+							Current->SetTargetCard(FVestigeTargetCardView{OriginalName, OriginalDetails});
 							UTextBlock* Name = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetNameText")));
 							UTextBlock* Details = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetDetailsText")));
 							if (Name && Details)

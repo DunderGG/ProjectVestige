@@ -17,6 +17,7 @@
 #include "Misc/Paths.h"
 #include "Tests/VestigeTestGame.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardView.h"
 #include "UnrealClient.h"
 
 namespace VestigeHudCaptureTests
@@ -156,8 +157,8 @@ namespace VestigeHudCaptureTests
 						OriginalWaterVisibility = Water->GetVisibility();
 						OriginalContaminationVisibility = Contamination->GetVisibility();
 						Status->SetText(FText::FromString(TEXT("Spring, Day 28   21:30")));
-						Hud->SetTargetCardText(FText::FromString(TEXT("Neighboring farm tile")),
-							FText::FromString(TEXT("Growth 2/3 · No growth tonight — needs 1 more watered night before it can grow.")));
+						Hud->SetTargetCard(FVestigeTargetCardView{FText::FromString(TEXT("Neighboring farm tile")),
+							FText::FromString(TEXT("Growth 2/3 · No growth tonight — needs 1 more watered night before it can grow."))});
 						ChangedAt = FPlatformTime::Seconds();
 					})
 				.Until(
@@ -202,7 +203,7 @@ namespace VestigeHudCaptureTests
 						UVestigeHudWidget* Hud = FindHud();
 						ASSERT_THAT(IsNotNull(Hud));
 						CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("StatusText")))->SetText(OriginalStatus);
-						Hud->SetTargetCardText(OriginalName, OriginalDetails);
+						Hud->SetTargetCard(FVestigeTargetCardView{OriginalName, OriginalDetails});
 						UTextBlock* Name = CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("TargetNameText")));
 						UTextBlock* Details = CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("TargetDetailsText")));
 						UTextBlock* Water = CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("WaterText")));

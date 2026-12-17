@@ -19,6 +19,7 @@
 #include "Tests/VestigeTestGame.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardView.h"
 #include "UnrealClient.h"
 
 namespace VestigeHudTargetCaptureTests
@@ -31,6 +32,8 @@ namespace VestigeHudTargetCaptureTests
 		FText OriginalDetails;
 		FString TargetPath;
 		FString IdlePath;
+		/** Growth meter shots: a 3-day crop two days in, a ripe 10-day crop and a 20-day crop (the bar) at day 6. */
+		FString GrowthPaths[3];
 		double ChangedAt = 0.0;
 
 		void Capture(const FString* Path)
@@ -109,7 +112,7 @@ namespace VestigeHudTargetCaptureTests
 						IVestigeInteractable::Execute_GetTargetCardInfo(Bed, Local->GetPawn(), Options[0], BedName, BedDetails);
 						ASSERT_THAT(IsFalse(BedName.IsEmpty()));
 						ASSERT_THAT(IsFalse(BedDetails.IsEmpty()));
-						Card->SetTargetCardText(BedName, BedDetails);
+						Card->SetTargetCard(FVestigeTargetCardView{BedName, BedDetails});
 						const FIntPoint Size = World->GetGameViewport()->Viewport->GetSizeXY();
 						const FString Directory = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir());
 						IFileManager::Get().MakeDirectory(*Directory, true);
@@ -117,6 +120,13 @@ namespace VestigeHudTargetCaptureTests
 						IdlePath = Directory / FString::Printf(TEXT("HudIdle_%dx%d.png"), Size.X, Size.Y);
 						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*TargetPath)));
 						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*IdlePath)));
+						static const TCHAR* const GrowthNames[] = {TEXT("Growing3"), TEXT("Ripe10"), TEXT("Growing20")};
+						for (int32 Index = 0; Index < 3; ++Index)
+						{
+							GrowthPaths[Index] =
+								Directory / FString::Printf(TEXT("HudGrowth_%s_%dx%d.png"), GrowthNames[Index], Size.X, Size.Y);
+							ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*GrowthPaths[Index])));
+						}
 					});
 			// Paths are resolved by the queued setup command.
 			Capture(&TargetPath);
@@ -130,12 +140,32 @@ namespace VestigeHudTargetCaptureTests
 					Widget->SetIdleCardText(Hud->GetZoneData()->GetTips()[0]);
 				});
 			Capture(&IdlePath);
+			const struct
+			{
+				int32 Days;
+				int32 DaysToMature;
+			} Growths[] = {{2, 3}, {10, 10}, {6, 20}};
+			for (int32 Index = 0; Index < 3; ++Index)
+			{
+				TestCommandBuilder.Then(
+					[this, Index, Growths]()
+					{
+						ASSERT_THAT(IsTrue(Widget.IsValid()));
+						FVestigeTargetCardView View;
+						View.Name = FText::FromString(TEXT("Parsnip"));
+						View.Details = FText::FromString(TEXT("Grows tonight"));
+						View.GrowthDays = Growths[Index].Days;
+						View.GrowthDaysToMature = Growths[Index].DaysToMature;
+						Widget->SetTargetCard(View);
+					});
+				Capture(&GrowthPaths[Index]);
+			}
 			TestCommandBuilder.Then(
 				[this]()
 				{
 					if (Widget.IsValid())
 					{
-						Widget->SetTargetCardText(OriginalName, OriginalDetails);
+						Widget->SetTargetCard(FVestigeTargetCardView{OriginalName, OriginalDetails});
 					}
 				});
 		}

@@ -24,9 +24,11 @@
 #include "Slate/SceneViewport.h"
 #include "UnrealClient.h"
 #include "UI/VestigeCompassWidget.h"
+#include "UI/VestigeGrowthMeterWidget.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
+#include "UI/VestigeTargetCardView.h"
 
 #define LOCTEXT_NAMESPACE "VestigeHudStatus"
 
@@ -412,24 +414,31 @@ FText UVestigeHudWidget::FormatWater(int32 WaterLevel)
 	return FText::FormatNamed(LOCTEXT("WaterLevel", "Water {Level}"), TEXT("Level"), FText::AsNumber(WaterLevel));
 }
 
-void UVestigeHudWidget::SetTargetCardText(const FText& Name, const FText& Details)
+void UVestigeHudWidget::SetTargetCard(const FVestigeTargetCardView& View)
 {
 	ClearTileStatus();
 	if (TargetNameText)
 	{
-		TargetNameText->SetText(Name);
-		TargetNameText->SetVisibility(Name.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+		TargetNameText->SetText(View.Name);
+		TargetNameText->SetVisibility(View.Name.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	}
 	if (TargetDetailsText)
 	{
-		TargetDetailsText->SetText(Details);
-		TargetDetailsText->SetVisibility(Details.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+		TargetDetailsText->SetText(View.Details);
+		TargetDetailsText->SetVisibility(View.Details.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+	if (GrowthMeter)
+	{
+		GrowthMeter->SetGrowth(View.GrowthDays, View.GrowthDaysToMature);
 	}
 }
 
 void UVestigeHudWidget::SetIdleCardText(const FText& Text)
 {
-	SetTargetCardText(Text.IsEmpty() ? FText::GetEmpty() : LOCTEXT("FieldNotes", "Field notes"), Text);
+	FVestigeTargetCardView View;
+	View.Name = Text.IsEmpty() ? FText::GetEmpty() : LOCTEXT("FieldNotes", "Field notes");
+	View.Details = Text;
+	SetTargetCard(View);
 }
 
 FText UVestigeHudWidget::FormatContamination(int32 Contamination)
