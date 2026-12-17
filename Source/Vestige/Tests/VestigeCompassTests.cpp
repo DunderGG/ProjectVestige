@@ -31,30 +31,6 @@
 
 namespace VestigeCompassTests
 {
-	bool HasCompassLampSlot(const UWidget* Lamp, const UCanvasPanel* Root, bool bRightEdge)
-	{
-		const UCanvasPanelSlot* Slot = Lamp ? Cast<UCanvasPanelSlot>(Lamp->Slot) : nullptr;
-		if (!Slot || Lamp->GetParent() != Root)
-		{
-			return false;
-		}
-
-		const float Edge = bRightEdge ? 1.f : 0.f;
-		const FVector2D ExpectedAnchor(Edge, 0.5f);
-		const FVector2D ExpectedAlignment(Edge, 0.5f);
-		const FMargin Offsets = Slot->GetOffsets();
-		return Slot->GetAnchors().Minimum.Equals(ExpectedAnchor, 0.01f) && Slot->GetAnchors().Maximum.Equals(ExpectedAnchor, 0.01f)
-			&& Slot->GetAlignment().Equals(ExpectedAlignment, 0.01f) && FMath::IsNearlyEqual(Offsets.Left, bRightEdge ? -12.f : 12.f, 0.01f)
-			&& FMath::IsNearlyEqual(Offsets.Top, -36.f, 0.01f) && FMath::IsNearlyEqual(Offsets.Right, 24.f, 0.01f)
-			&& FMath::IsNearlyEqual(Offsets.Bottom, 72.f, 0.01f);
-	}
-
-	bool HasZOrder(const UWidget* Widget, int32 ExpectedZOrder)
-	{
-		const UCanvasPanelSlot* Slot = Widget ? Cast<UCanvasPanelSlot>(Widget->Slot) : nullptr;
-		return Slot && Slot->GetZOrder() == ExpectedZOrder;
-	}
-
 	TEST_CLASS(Compass, "Vestige")
 	{
 		TEST_METHOD(BearingsWrapAcrossNorth)
@@ -83,69 +59,6 @@ namespace VestigeCompassTests
 			CompassWidget = CreateWidget<UVestigeCompassWidget>(&Spawner.GetWorld(), CompassClass);
 			ASSERT_THAT(IsNotNull(CompassWidget));
 			SlateWidget = CompassWidget->TakeWidget();
-		}
-
-		TEST_METHOD(ViewportInsetsAndLampRailsStaySeparated)
-		{
-			MakeCompass();
-			ASSERT_THAT(IsNotNull(CompassWidget));
-			const UCanvasPanel* Root = Cast<UCanvasPanel>(CompassWidget->GetWidgetFromName(TEXT("CompassRoot")));
-			const UCanvasPanel* Viewport = Cast<UCanvasPanel>(CompassWidget->GetWidgetFromName(TEXT("CompassViewport")));
-			const UImage* Frame = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("CompassFrame")));
-			const UTextBlock* North = Cast<UTextBlock>(CompassWidget->GetWidgetFromName(TEXT("DirectionN")));
-			ASSERT_THAT(IsTrue(Root && Viewport && Frame));
-			ASSERT_THAT(IsNotNull(North));
-
-			const UCanvasPanelSlot* FrameSlot = Cast<UCanvasPanelSlot>(Frame->Slot);
-			const UCanvasPanelSlot* ViewportSlot = Cast<UCanvasPanelSlot>(Viewport->Slot);
-			ASSERT_THAT(IsTrue(FrameSlot && ViewportSlot));
-			ASSERT_THAT(IsTrue(Frame->GetParent() == Root && Viewport->GetParent() == Root));
-			ASSERT_THAT(IsTrue(FrameSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.f), 0.01f)));
-			ASSERT_THAT(IsTrue(FrameSlot->GetAnchors().Maximum.Equals(FVector2D(1.f, 1.f), 0.01f)));
-			ASSERT_THAT(IsTrue(ViewportSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.f), 0.01f)));
-			ASSERT_THAT(IsTrue(ViewportSlot->GetAnchors().Maximum.Equals(FVector2D(1.f, 1.f), 0.01f)));
-			const FMargin ViewportInsets = ViewportSlot->GetOffsets();
-			ASSERT_THAT(IsNear(ViewportInsets.Left, 44.f, 0.01f));
-			ASSERT_THAT(IsNear(ViewportInsets.Top, 16.f, 0.01f));
-			ASSERT_THAT(IsNear(ViewportInsets.Right, 44.f, 0.01f));
-			ASSERT_THAT(IsNear(ViewportInsets.Bottom, 12.f, 0.01f));
-			ASSERT_THAT(IsTrue(Viewport->GetClipping() == EWidgetClipping::ClipToBounds));
-			ASSERT_THAT(IsTrue(HasZOrder(Frame, -1)));
-			ASSERT_THAT(IsTrue(HasZOrder(Viewport, 0)));
-			const UCanvasPanelSlot* NorthSlot = Cast<UCanvasPanelSlot>(North->Slot);
-			ASSERT_THAT(IsNotNull(NorthSlot));
-			ASSERT_THAT(IsTrue(North->GetParent() == Viewport));
-			ASSERT_THAT(IsTrue(NorthSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.f), 0.01f)));
-			ASSERT_THAT(IsTrue(NorthSlot->GetAnchors().Maximum.Equals(FVector2D(0.f, 0.f), 0.01f)));
-			ASSERT_THAT(IsTrue(NorthSlot->GetAlignment().Equals(FVector2D(0.5f, 0.f), 0.01f)));
-			ASSERT_THAT(IsNear(NorthSlot->GetOffsets().Top, 20.f, 0.01f));
-			ASSERT_THAT(IsNear(NorthSlot->GetOffsets().Bottom, 24.f, 0.01f));
-
-			const UImage* LeftBezel = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("LeftFrameLampBezel")));
-			const UImage* LeftGlow = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("LeftFrameLampGlow")));
-			const UImage* RightBezel = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("RightFrameLampBezel")));
-			const UImage* RightGlow = Cast<UImage>(CompassWidget->GetWidgetFromName(TEXT("RightFrameLampGlow")));
-			ASSERT_THAT(IsTrue(LeftBezel && LeftGlow && RightBezel && RightGlow));
-			ASSERT_THAT(IsTrue(HasCompassLampSlot(LeftBezel, Root, false)));
-			ASSERT_THAT(IsTrue(HasCompassLampSlot(LeftGlow, Root, false)));
-			ASSERT_THAT(IsTrue(HasCompassLampSlot(RightBezel, Root, true)));
-			ASSERT_THAT(IsTrue(HasCompassLampSlot(RightGlow, Root, true)));
-			for (const UWidget* Bezel : {static_cast<const UWidget*>(LeftBezel), static_cast<const UWidget*>(RightBezel)})
-			{
-				ASSERT_THAT(IsTrue(HasZOrder(Bezel, 1)));
-			}
-			for (const UWidget* Glow : {static_cast<const UWidget*>(LeftGlow), static_cast<const UWidget*>(RightGlow)})
-			{
-				ASSERT_THAT(IsTrue(HasZOrder(Glow, 2)));
-			}
-
-			// The clipped viewport starts 8 units beyond each 12..36-unit lamp footprint.
-			const UCanvasPanelSlot* LeftLampSlot = Cast<UCanvasPanelSlot>(LeftBezel->Slot);
-			const UCanvasPanelSlot* RightLampSlot = Cast<UCanvasPanelSlot>(RightBezel->Slot);
-			ASSERT_THAT(IsNotNull(LeftLampSlot));
-			ASSERT_THAT(IsNotNull(RightLampSlot));
-			ASSERT_THAT(IsNear(ViewportInsets.Left - (LeftLampSlot->GetOffsets().Left + LeftLampSlot->GetOffsets().Right), 8.f, 0.01f));
-			ASSERT_THAT(IsNear(ViewportInsets.Right - (-RightLampSlot->GetOffsets().Left + RightLampSlot->GetOffsets().Right), 8.f, 0.01f));
 		}
 
 		TEST_METHOD(MarkerAndLabelsFollowTheViewOnTheClippedBand)

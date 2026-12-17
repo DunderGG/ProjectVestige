@@ -8,7 +8,7 @@
 
 **Overall: 6/10.** The HUD is built the right way in the places that matter most for performance and translation. Widgets update from events, never from per-frame bindings or widget ticks. Artwork is soft-referenced and loaded asynchronously, with the load cancelled when it's no longer wanted. All player-facing text is `FText`, with proper plural formatting. The layer order is respected. The next-night growth rule moved into `FFarmTileState::EvaluateNextNightGrowth`, which `AdvanceDay` now reuses, so the HUD doesn't keep a second copy of a game rule.
 
-The weaknesses are in design and maintenance, not in the frame budget. The design document is a pixel specification spread over five documents that already disagree with each other. Four of the six state lamps carry no state. The corner cards cover the bottom quarter of a 1280x800 screen with mostly empty panel. Layout that UMG should own is recomputed in C++ on every resize. The tests pin layout numbers, which the approved test strategy says to delete. The play-test-fix round wasn't verified when it was reviewed; it has been since (H-01).
+The weaknesses are in design and maintenance, not in the frame budget. The design document is a pixel specification spread over five documents that already disagree with each other. Four of the six state lamps carry no state. The corner cards cover the bottom quarter of a 1280x800 screen with mostly empty panel. Layout that UMG should own is recomputed in C++ on every resize. The tests pin layout numbers, which the approved test strategy says to delete (resolved since, H-02). The play-test-fix round wasn't verified when it was reviewed; it has been since (H-01).
 
 Scores use a 1–10 scale: 1 means wrong or risky; 5 means it works but needs material changes; 10 means clean, idiomatic and well matched to the project's rules.
 
@@ -19,7 +19,7 @@ Scores use a 1–10 scale: 1 means wrong or risky; 5 means it works but needs ma
 | UMG and Unreal practice | 5/10 | Common UI layers, async loads and `BindWidgetOptional` parts are right; layout is found by name and rebuilt in C++, and scaling is applied twice. |
 | Ownership and architecture | 6/10 | Good use of existing owners for lamps and the growth rule; `AVestigeHUD` keeps growing, and the zone is tied to the HUD class instead of the map. |
 | Translation and handheld readiness | 8/10 | `FText` throughout, a wrap budget for longer translations, and 1280x800 captures; card sizes cost too much screen on handheld. |
-| Tests | 4/10 | Good behaviour tests for growth text, idle rotation, pause and lamps; many tests copy layout values, against TestStrategy section 6. |
+| Tests | 4/10 | Good behaviour tests for growth text, idle rotation, pause and lamps; many tests copied layout values, against TestStrategy section 6 (resolved since, H-02). |
 | Documentation | 4/10 | Thorough and well linked, but over-specified, duplicated across five documents, and already inconsistent. |
 | Process and verification | 5/10 | The lane flow, reviewer and art reviewer were used; the play-test-fix round had failed verification when it was reviewed (resolved since, H-01). |
 
@@ -41,9 +41,11 @@ The play-test fixes (lamps, compass width, vignette and panorama layout, new art
 
 **Severity: High**
 
-[TestStrategy.md](../TestStrategy.md) section 6, case 2, says to delete a test that pins "a tuning value, a layout number or an asset setting with no rule behind it". Many new HUD tests do exactly that. For example, `Tests/VestigeCompassTests.cpp:90-151` (`ViewportInsetsAndLampRailsStaySeparated`) asserts viewport insets of 44/16/44/12, ZOrders -1/0/1/2, label offsets 20/24 and an 8-unit lamp gap. `Tests/VestigeHudCompositionTests.cpp:149` onwards asserts widget names, ZOrders and texture names. The HUD work added about 2,500 test lines for about 1,100 lines of UI code, about 1,100 of them in the play-test-fix round alone.
+**Status: Resolved (2026-12-17).** The value copies were deleted under TestStrategy section 6, case 2: `Compass.ViewportInsetsAndLampRailsStaySeparated`, five `HudComposition` tests (`HasSeparateCardsAndClippedCompass`, `AuthoredCardsKeepEqualQuarterViewportBounds`, `RuntimeFramesScaleBelowTheReferenceSize`, `ZoneVignetteTracksCardWidthAndMargin`, `LongTargetNameWrapsWithinTheClearanceAtMinimumCardWidth`) and three `UIScale` tests (`CardsKeepReadableBoundsAtLargeScale`, `FramesFollowTheScaleBelowOneHundredPercent`, `CompassFrameWidthScalesBelowOneHundredPercent`). The three `Vestige.HudLayout.ThePartsNeverOverlap` tests (at 1280x800, at 1920x1080 and at 150% on 1280x800) replace them: each lays a fresh HUD out in a virtual window with `Tests/VestigeWidgetLayout.h` (painting works under `-nullrhi`) and checks that the cards, hotbar and compass stay on screen and apart at 1280x800 and 1920x1080 at 100% and at 1280x800 at 150%, each size on a fresh HUD. The lamp-state tests are removed with the lamps, and the 60% case and the message list are added when the cards are laid out in `WBP_Hud` (H-03, H-04).
 
-**Why it matters:** Each such test is a second copy of a designer value. Every visual tweak has to change it, which is the token and maintenance cost the strategy was written to stop, and it catches no bug.
+[TestStrategy.md](../TestStrategy.md) section 6, case 2, says to delete a test that pins "a tuning value, a layout number or an asset setting with no rule behind it". Many new HUD tests did exactly that. For example, `Tests/VestigeCompassTests.cpp:90-151` (`ViewportInsetsAndLampRailsStaySeparated`) asserted viewport insets of 44/16/44/12, ZOrders -1/0/1/2, label offsets 20/24 and an 8-unit lamp gap. `Tests/VestigeHudCompositionTests.cpp:149` onwards asserted widget names, ZOrders and texture names. The HUD work added about 2,500 test lines for about 1,100 lines of UI code, about 1,100 of them in the play-test-fix round alone.
+
+**Why it mattered:** Each such test was a second copy of a designer value. Every visual tweak would have had to change it, which is the token and maintenance cost the strategy was written to stop, and it caught no bug.
 
 **Recommended change:** Keep the behaviour tests: lamps follow their state, bearing wrap at 0/360, idle rotation and the pause restart, the next-night growth text, and cards never overlapping the hotbar at 1280x800, 1920x1080 and at 60% and 150% scale. Keep the off-screen captures for looks. Delete the value copies, citing case 2 in the commit body.
 
@@ -162,7 +164,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 ## Recommended correction order
 
 1. [x] Verify the play-test-fix round and commit it in small commits (H-01).
-2. [ ] Delete the layout-value tests (H-02).
+2. [x] Delete the layout-value tests (H-02).
 3. [ ] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
 4. [ ] Choose the zone from the map (H-07) and extract the target-card presenter (H-08).
 5. [ ] Move the static layout into `WBP_Hud` (H-03) and the compass to render translation with a UV-offset panorama (H-09).
