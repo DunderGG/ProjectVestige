@@ -2,7 +2,7 @@
 
 > **Spoiler-free.** Player-facing text for the lower-right HUD idle card.
 
-**Status: Ready.** The home-farm pool contains 20 spoiler-free level notes and 20 gameplay tips. Each row is a complete, independently localizable message. Show one only when there is no target. The card wraps to four lines; verify translated fit in the assembled HUD.
+**Status: Ready.** The home-farm pool contains 20 spoiler-free level notes and 20 gameplay tips. Each row is a complete, independently localizable message. Show one only when there is no target. The card wraps to three lines; verify translated fit in the assembled HUD.
 
 ## Level notes
 
