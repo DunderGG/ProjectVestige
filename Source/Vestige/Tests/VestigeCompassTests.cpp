@@ -43,10 +43,8 @@ namespace VestigeCompassTests
 		const FVector2D ExpectedAnchor(Edge, 0.5f);
 		const FVector2D ExpectedAlignment(Edge, 0.5f);
 		const FMargin Offsets = Slot->GetOffsets();
-		return Slot->GetAnchors().Minimum.Equals(ExpectedAnchor, 0.01f)
-			&& Slot->GetAnchors().Maximum.Equals(ExpectedAnchor, 0.01f)
-			&& Slot->GetAlignment().Equals(ExpectedAlignment, 0.01f)
-			&& FMath::IsNearlyEqual(Offsets.Left, bRightEdge ? -12.f : 12.f, 0.01f)
+		return Slot->GetAnchors().Minimum.Equals(ExpectedAnchor, 0.01f) && Slot->GetAnchors().Maximum.Equals(ExpectedAnchor, 0.01f)
+			&& Slot->GetAlignment().Equals(ExpectedAlignment, 0.01f) && FMath::IsNearlyEqual(Offsets.Left, bRightEdge ? -12.f : 12.f, 0.01f)
 			&& FMath::IsNearlyEqual(Offsets.Top, -36.f, 0.01f) && FMath::IsNearlyEqual(Offsets.Right, 24.f, 0.01f)
 			&& FMath::IsNearlyEqual(Offsets.Bottom, 72.f, 0.01f);
 	}
@@ -381,15 +379,27 @@ namespace VestigeCompassTests
 					{
 						const APlayerController* Local = Controller.Get();
 						return Local && Local->PlayerCameraManager && FPlatformTime::Seconds() - ChangedAt >= 3.0
-							&& FMath::Abs(FMath::FindDeltaAngleDegrees(Local->PlayerCameraManager->GetCameraRotation().Yaw, DesiredYaw)) < 1.f;
+							&& FMath::Abs(FMath::FindDeltaAngleDegrees(Local->PlayerCameraManager->GetCameraRotation().Yaw, DesiredYaw))
+							< 1.f;
 					},
 					FTimespan::FromSeconds(15.0))
-				.Then([this]() { FScreenshotRequest::RequestScreenshot(CapturePath, true, false); })
+				.Then(
+					[this]()
+					{
+						FScreenshotRequest::RequestScreenshot(CapturePath, true, false);
+					})
 				.Until(
 					TEXT("the compass edge screenshot is written"),
-					[this]() { return IFileManager::Get().FileExists(*CapturePath); },
+					[this]()
+					{
+						return IFileManager::Get().FileExists(*CapturePath);
+					},
 					FTimespan::FromSeconds(15.0))
-				.Then([this]() { UE_LOG(LogTemp, Display, TEXT("Compass edge capture written to %s"), *CapturePath); });
+				.Then(
+					[this]()
+					{
+						UE_LOG(LogTemp, Display, TEXT("Compass edge capture written to %s"), *CapturePath);
+					});
 		}
 
 		TEST_METHOD(CapturesWorstCaseLeftAndRightBearingClearance)
@@ -408,8 +418,8 @@ namespace VestigeCompassTests
 						const AVestigeHUD* Hud = Local ? Cast<AVestigeHUD>(Local->GetHUD()) : nullptr;
 						UVestigeHudWidget* HudWidget = FindActiveHud();
 						const UImage* Vignette = HudWidget ? Cast<UImage>(HudWidget->GetWidgetFromName(TEXT("ZoneVignette"))) : nullptr;
-						return Local && Local->GetLocalPlayer() && Local->PlayerCameraManager && Hud && Hud->GetZoneData()
-							&& Vignette && Vignette->GetVisibility() != ESlateVisibility::Collapsed;
+						return Local && Local->GetLocalPlayer() && Local->PlayerCameraManager && Hud && Hud->GetZoneData() && Vignette
+							&& Vignette->GetVisibility() != ESlateVisibility::Collapsed;
 					},
 					FTimespan::FromSeconds(60.0))
 				.Then(
@@ -431,7 +441,8 @@ namespace VestigeCompassTests
 						Controller = Local;
 						OriginalControlRotation = Local->GetControlRotation();
 						NorthYaw = Hud->GetZoneData()->GetNorthYaw();
-						HudWidget->SetTargetCardText(FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details.")));
+						HudWidget->SetTargetCardText(
+							FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details.")));
 						ASSERT_THAT(IsTrue(TargetGlow->GetVisibility() == ESlateVisibility::HitTestInvisible));
 					});
 			CaptureExtremeBearing(60.f, TEXT("LeftExtreme"));

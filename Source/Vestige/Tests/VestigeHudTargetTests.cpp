@@ -28,8 +28,7 @@ namespace VestigeHudTargetTests
 		TEST_METHOD(TipsAndLoreAlternateAndWrapIndependently)
 		{
 			FVestigeHudIdle Idle;
-			Idle.Initialize({FText::FromString(TEXT("Tip A")), FText::FromString(TEXT("Tip B"))},
-				{FText::FromString(TEXT("Lore A"))});
+			Idle.Initialize({FText::FromString(TEXT("Tip A")), FText::FromString(TEXT("Tip B"))}, {FText::FromString(TEXT("Lore A"))});
 			ASSERT_THAT(IsFalse(Idle.IsEmpty()));
 			ASSERT_THAT(AreEqual(Idle.GetCurrentText().ToString(), FString(TEXT("Tip A"))));
 			Idle.Advance();
@@ -138,7 +137,8 @@ namespace VestigeHudTargetTests
 			Spawner.InitializeGameSubsystems();
 			AFarmGrid& Grid = Spawner.SpawnActor<AFarmGrid>();
 			Grid.DispatchBeginPlay();
-			UClass* FarmerClass = LoadClass<AVestigePlayerCharacter>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerCharacter.BP_PlayerCharacter_C"));
+			UClass* FarmerClass =
+				LoadClass<AVestigePlayerCharacter>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerCharacter.BP_PlayerCharacter_C"));
 			ASSERT_THAT(IsNotNull(FarmerClass));
 			AVestigePlayerCharacter& Farmer = Spawner.SpawnActor<AVestigePlayerCharacter>(FActorSpawnParameters(), FarmerClass);
 			Farmer.DispatchBeginPlay();
