@@ -18,13 +18,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from EditorScripts import Shared
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCE = os.path.join(PROJECT, "Art", "Export", "HUD")
 POOL = os.path.join(PROJECT, "Docs", "Spoilers", "HUD", "IdleCardPool.md")
 TEXTURE_FOLDER = "/Game/Vestige/UI/HUD"
 ZONE_FOLDER = "/Game/Vestige/Zones"
 ZONE_NAME = "DA_Zone_Farm"
 MAP_PATH = "/Game/Maps/L_Farm"
 HUD_PATH = "/Game/Vestige/Blueprints/BP_HUD"
+# The level plan puts east at +X and south at +Y, so north is -Y (Docs/Levels/HomeFarm/README.md).
+NORTH_YAW = -90.0
 
 
 def log(message):
@@ -39,27 +40,11 @@ def save(asset):
     Shared.save(asset, log, fail)
 
 
-def import_texture(name, wrap):
-    source = os.path.join(SOURCE, name + ".png")
-    if not os.path.isfile(source):
-        fail("Missing " + source)
-    task = Shared.create_asset_import_task(source, TEXTURE_FOLDER, name, False)
-    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+def load_texture(name):
+    """Load a texture SetUpHudArt.py imported; this script never imports or changes it."""
     texture = unreal.load_asset(TEXTURE_FOLDER + "/" + name)
     if not texture:
-        fail("Could not import " + source)
-    settings = {
-        "compression_settings": unreal.TextureCompressionSettings.TC_EDITOR_ICON,
-        "lod_group": unreal.TextureGroup.TEXTUREGROUP_UI,
-        "mip_gen_settings": unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE,
-        "never_stream": True,
-        "srgb": True,
-        "address_x": unreal.TextureAddress.TA_WRAP if wrap else unreal.TextureAddress.TA_CLAMP,
-        "address_y": unreal.TextureAddress.TA_CLAMP,
-    }
-    for key, value in settings.items():
-        texture.set_editor_property(key, value)
-    save(texture)
+        fail("Missing " + TEXTURE_FOLDER + "/" + name + ". Run SetUpHudArt.py first.")
     return texture
 
 
@@ -82,8 +67,8 @@ def text_pools():
 
 
 def main():
-    vignette = import_texture("T_HUD_FarmVignette", False)
-    panorama = import_texture("T_HUD_Horizon", True)
+    vignette = load_texture("T_HUD_FarmVignette")
+    panorama = load_texture("T_HUD_Horizon")
     world = unreal.load_asset(MAP_PATH)
     if not world:
         fail("Missing " + MAP_PATH)
@@ -103,7 +88,7 @@ def main():
     zone.set_editor_property("map", world)
     zone.set_editor_property("level_vignette", vignette)
     zone.set_editor_property("panorama", panorama)
-    zone.set_editor_property("north_yaw", 0.0)
+    zone.set_editor_property("north_yaw", NORTH_YAW)
     zone.set_editor_property("text_pools", text_pools())
     save(zone)
     hud = unreal.load_asset(HUD_PATH)
