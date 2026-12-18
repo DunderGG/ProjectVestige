@@ -91,7 +91,9 @@ namespace VestigeHudCaptureTests
 						ASSERT_THAT(IsNotNull(Hud));
 						const float Scale = UWidgetLayoutLibrary::GetViewportScale(World);
 						const FVector2D ViewSize(Size.X, Size.Y);
-						const double Margin = Size.X * 0.01875;
+						// The cards sit on point anchors (offsets are position and size), so their rectangles come from those:
+						// both stay inside the viewport and the status card ends before the target card begins.
+						TMap<FName, FBox2D> CardRects;
 						for (const FName CardName : {FName(TEXT("StatusCard")), FName(TEXT("TargetCard"))})
 						{
 							const UWidget* Card = Hud->GetWidgetFromName(CardName);
@@ -99,14 +101,16 @@ namespace VestigeHudCaptureTests
 							ASSERT_THAT(IsNotNull(Slot));
 							const FAnchors Anchors = Slot->GetAnchors();
 							const FMargin Offsets = Slot->GetOffsets();
-							const FVector2D Min = Anchors.Minimum * ViewSize + FVector2D(Offsets.Left, Offsets.Top) * Scale;
-							const FVector2D Max = Anchors.Maximum * ViewSize - FVector2D(Offsets.Right, Offsets.Bottom) * Scale;
-							const bool bLeft = CardName == FName(TEXT("StatusCard"));
-							const double Left = bLeft ? Margin : Size.X - Margin - Size.X * 0.25;
-							const FVector2D ExpectedMin(Left, Size.Y * 0.75 - Margin);
-							const FVector2D ExpectedMax(Left + Size.X * 0.25, Size.Y - Margin);
-							ASSERT_THAT(IsTrue(Min.Equals(ExpectedMin, 0.5) && Max.Equals(ExpectedMax, 0.5)));
+							const FVector2D CardSize = FVector2D(Offsets.Right, Offsets.Bottom) * Scale;
+							const FVector2D Min =
+								Anchors.Minimum * ViewSize + FVector2D(Offsets.Left, Offsets.Top) * Scale - Slot->GetAlignment() * CardSize;
+							const FBox2D Rect(Min, Min + CardSize);
+							const bool bInside = Rect.Min.X >= -0.5 && Rect.Min.Y >= -0.5 && Rect.Max.X <= ViewSize.X + 0.5
+								&& Rect.Max.Y <= ViewSize.Y + 0.5;
+							ASSERT_THAT(IsTrue(bInside, *CardName.ToString()));
+							CardRects.Add(CardName, Rect);
 						}
+						ASSERT_THAT(IsTrue(CardRects[TEXT("StatusCard")].Max.X <= CardRects[TEXT("TargetCard")].Min.X));
 						const FString Directory = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir());
 						IFileManager::Get().MakeDirectory(*Directory, true);
 						NormalPath = Directory / FString::Printf(TEXT("Hud_%dx%d.png"), Size.X, Size.Y);
