@@ -371,28 +371,6 @@ void AVestigePlayerCharacter::StepHotbarSlot(int32 Direction)
 	}
 }
 
-TArray<FVestigeKeyHint> AVestigePlayerCharacter::GetActionKeyHints(EVestigeHintDevice Device) const
-{
-	TArray<FVestigeKeyHint> Hints;
-	if (!InputConfig)
-	{
-		return Hints;
-	}
-	for (const FVestigeInputAction& Entry : InputConfig->GetNativeInputActions())
-	{
-		if (!Entry.InputAction || Entry.InputAction->ActionDescription.IsEmpty())
-		{
-			continue;
-		}
-		const FKey Key = FindHintKey(Entry.InputAction, Device);
-		if (Key.IsValid())
-		{
-			Hints.Add({VestigeKeyHints::GetKeyName(Key), Entry.InputAction->ActionDescription});
-		}
-	}
-	return Hints;
-}
-
 FText AVestigePlayerCharacter::GetActionKey(const FGameplayTag& InputTag, EVestigeHintDevice Device) const
 {
 	const FKey Key = FindHintKey(FindActionForHint(InputTag), Device);

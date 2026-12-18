@@ -17,11 +17,10 @@ second run gives the same tree (the log lists it). The tree under HudComposition
 - TargetCardSize, the same SizeBox at the lower right, holding the TargetCard widget (WBP_TargetCard).
 - HotbarSize, a SizeBox of the tray's size (828 wide and 190 high, which holds the tab with two lines) at the bottom centre, 24
   units up, holding the Hotbar widget. The C++ reads the tray's height from it.
-- ActionHints (the key hints box, removed in the next commit) above the target card's minimum height.
 
 It also states the stamina lamp's two images (T_HUD_FrameLampBezel and T_HUD_FrameLampGlow) and re-creates the StaminaPulse
-animation on StaminaLight with its current timing. The key hints box is not touched. No text is set here: the texts are the
-ones the widgets already have.
+animation on StaminaLight with its current timing. It removes the old key hints box (ActionHints, ActionHintsPanel and
+KeyHintsText) if the tree still has it. No text is set here: the texts are the ones the widgets already have.
 
 Run with UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash.
@@ -46,7 +45,6 @@ CARD_MIN_HEIGHT = 176
 CARD_MARGIN = 24
 HOTBAR_SIZE = (828, 190)
 HOTBAR_BOTTOM_MARGIN = 24
-HINTS_GAP = 10
 # The frame texture is 448 x 192 and drawn at that size; its corners (with the screws, which reach about 46 units in) stay whole.
 # The content keeps the small rim top and bottom. It starts at the lamp's inner edge on the left and, as this card has no lamp
 # on the right, only just clear of the screws there, so the text column is about 225 units wide:
@@ -79,6 +77,8 @@ PULSE_LOWEST_OPACITY = 0.55
 HOLDER = "CardPartsHolder"
 PARTS = ("StatusText", "StaminaText", "StaminaMeter", "StaminaWarningText", "ExhaustedText", "MoneyLine", "ZoneVignette",
          "StaminaLens", "StaminaLight", "TargetCard", "Hotbar")
+# The key hints box, removed: the hotbar's use key, the bag tab and the target card's prompt show its keys.
+HINTS_BOX_PARTS = ("KeyHintsText", "ActionHintsPanel", "ActionHints")
 CONTAINERS = ("StatusCardSize", "StatusCard", "StaminaWarnings", "TargetCardSize", "HotbarSize")
 
 
@@ -277,10 +277,12 @@ def build_target_and_hotbar(blueprint, canvas, parts):
     tray.set_content(parts["Hotbar"])
 
 
-def place_hints(tree):
-    hints = unreal.find_object(tree, "ActionHints")
-    if hints:
-        canvas_place(hints, (1, 1), (-CARD_MARGIN, -(CARD_MARGIN + CARD_MIN_HEIGHT + HINTS_GAP), 0, 0), (1, 1))
+def remove_hints_box(blueprint, tree):
+    """Removes the old key hints box, the text first, so a second run finds nothing to remove."""
+    for name in HINTS_BOX_PARTS:
+        widget = unreal.find_object(tree, name)
+        if widget and not unreal.VestigeWidgetAuthoringLibrary.remove_named_widget(blueprint, widget):
+            fail("Could not remove the old " + name)
 
 
 def dump(widget, depth=0):
@@ -302,7 +304,7 @@ def main():
     holder, parts = release_parts(blueprint, tree, canvas)
     build_status_card(blueprint, canvas, parts)
     build_target_and_hotbar(blueprint, canvas, parts)
-    place_hints(tree)
+    remove_hints_box(blueprint, tree)
     if not unreal.VestigeWidgetAuthoringLibrary.remove_named_widget(blueprint, holder):
         fail("Could not remove the holder.")
     if not unreal.VestigeWidgetAuthoringLibrary.create_opacity_pulse(

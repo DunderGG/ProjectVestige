@@ -79,14 +79,6 @@ namespace VestigeHudClock
 	}
 }
 
-namespace VestigeHudHints
-{
-	FText Format(const FVestigeKeyHint& Hint)
-	{
-		return FText::FormatNamed(LOCTEXT("KeyHint", "[{Key}] {Action}"), TEXT("Key"), Hint.Key, TEXT("Action"), Hint.Action);
-	}
-}
-
 AVestigeHUD::AVestigeHUD()
 {
 	// The camera is updated by the world before PostUpdateWork. The compass needs the final view for this frame.
@@ -392,7 +384,6 @@ void AVestigeHUD::UpdateHintDevice(ECommonInputType InputType)
 		return;
 	}
 	HintDevice = NewDevice;
-	RefreshKeyHintsText();
 	RefreshPromptText();
 }
 
@@ -415,7 +406,6 @@ void AVestigeHUD::FollowPawn(APawn* OldPawn, APawn* NewPawn)
 	{
 		NewFarmer->OnBagRequested.AddUObject(this, &AVestigeHUD::ShowBag);
 	}
-	RefreshKeyHintsText();
 
 	Interaction = NewPawn ? NewPawn->FindComponentByClass<UVestigeInteractionComponent>() : nullptr;
 	if (UVestigeInteractionComponent* NewInteraction = Interaction.Get())
@@ -816,29 +806,6 @@ void AVestigeHUD::RefreshStamina()
 	FText Text = FText::FormatNamed(
 		LOCTEXT("Stamina", "Stamina {Stamina} / {MaxStamina}"), TEXT("Stamina"), Stamina, TEXT("MaxStamina"), MaxStamina);
 	HudWidget->SetStamina(Text, Stamina, MaxStamina, bOutOfStamina, bExhausted);
-}
-
-void AVestigeHUD::RefreshKeyHintsText()
-{
-	if (!HudWidget)
-	{
-		return;
-	}
-
-	const AVestigePlayerCharacter* CurrentFarmer = Farmer.Get();
-	if (!CurrentFarmer)
-	{
-		HudWidget->SetKeyHintsText(FText::GetEmpty());
-		return;
-	}
-
-	// The slots show the hotbar's keys; the hints are the other actions, set apart from each other.
-	TArray<FText> Groups;
-	for (const FVestigeKeyHint& Hint : CurrentFarmer->GetActionKeyHints(HintDevice))
-	{
-		Groups.Add(VestigeHudHints::Format(Hint));
-	}
-	HudWidget->SetKeyHintsText(FText::Join(FText::AsCultureInvariant(TEXT("\n")), Groups));
 }
 
 void AVestigeHUD::ShowFeedback(const FVestigeFeedbackReport& Report)

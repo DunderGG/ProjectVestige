@@ -98,6 +98,16 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsNotNull(WidgetClass->GetDefaultObject<UVestigeHudWidget>()->GetMessageWidgetClass().Get()));
 		}
 
+		TEST_METHOD(TheHudHasNoHintsBox)
+		{
+			// The hotbar's use key, the bag tab and the target card's prompt show the keys the box once listed.
+			ASSERT_THAT(IsNotNull(Hud->WidgetTree));
+			for (const TCHAR* Name : {TEXT("KeyHintsText"), TEXT("ActionHintsPanel"), TEXT("ActionHints")})
+			{
+				ASSERT_THAT(IsNull(Hud->GetWidgetFromName(Name), Name));
+			}
+		}
+
 		TEST_METHOD(OnlyTheMessageBoxesTick)
 		{
 			TArray<const TCHAR*> NonTickingPaths(TextWidgetPaths, UE_ARRAY_COUNT(TextWidgetPaths));
@@ -196,14 +206,12 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsTrue(MessageBox->GetRenderOpacity() == 0.f));
 		}
 
-		TEST_METHOD(ATalkOrAScreenHidesThePromptHintsAndHotbarUntilTheLastOneCloses)
+		TEST_METHOD(ATalkOrAScreenHidesThePromptAndHotbarUntilTheLastOneCloses)
 		{
 			const UWidget* PromptBox = VestigeTestTargetCard::FindPart(Hud, TEXT("PromptBox"));
-			const UWidget* KeyHints = Hud->GetWidgetFromName(TEXT("KeyHintsText"));
 			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
 			const UWidget* StatusText = Hud->GetWidgetFromName(TEXT("StatusText"));
 			ASSERT_THAT(IsNotNull(PromptBox));
-			ASSERT_THAT(IsNotNull(KeyHints));
 			ASSERT_THAT(IsNotNull(Hotbar));
 			ASSERT_THAT(IsNotNull(StatusText));
 
@@ -223,7 +231,6 @@ namespace VestigeHudWidgetTests
 				const ESlateVisibility Hidden = ESlateVisibility::Collapsed;
 				const ESlateVisibility Expected = bShown ? Visible : Hidden;
 				ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == Expected, *FString::Printf(TEXT("prompt %s"), *When)));
-				ASSERT_THAT(IsTrue(KeyHints->GetVisibility() == Expected, *FString::Printf(TEXT("hints %s"), *When)));
 				ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == Expected, *FString::Printf(TEXT("hotbar %s"), *When)));
 				// The clock, the date and the stamina stay on screen.
 				ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed, *FString::Printf(TEXT("status %s"), *When)));

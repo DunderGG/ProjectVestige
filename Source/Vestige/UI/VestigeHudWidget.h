@@ -63,9 +63,6 @@ public:
 	/** The target card's prompt, a key cap and a verb ("F", "Sleep"); an empty hint collapses it. Fires OnPromptChanged. */
 	void SetPrompt(const FVestigeKeyHint& Hint);
 
-	/** The key hints line. */
-	void SetKeyHintsText(const FText& Text);
-
 	/** Show the target card's picture, name, state, growth meter and contamination line. */
 	void SetTargetCard(const FVestigeTargetCardView& View);
 
@@ -91,7 +88,7 @@ public:
 	void SetCompassAvailable(bool bAvailable);
 
 	/**
-	 * Hides the prompt box, the key hints and the hotbar row while a talk runs, and shows them again after: the box has its own
+	 * Hides the prompt box and the hotbar row while a talk runs, and shows them again after: the box has its own
 	 * hint, and the prompt is about the world. The clock, date, stamina and money stay. Fires OnTalkingChanged.
 	 */
 	void SetTalking(bool bInTalking);
@@ -125,11 +122,11 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 
-	/** After the prompt, key hints and hotbar have been hidden for the bag screen or shown again. */
+	/** After the prompt and hotbar have been hidden for the bag screen or shown again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnBagOpenChanged(bool bInBagOpen);
 
-	/** After the prompt, key hints and hotbar have been hidden for the settings screen or shown again. */
+	/** After the prompt and hotbar have been hidden for the settings screen or shown again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnSettingsOpenChanged(bool bInSettingsOpen);
 
@@ -141,7 +138,7 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnPromptChanged(bool bShown);
 
-	/** After the prompt and key hints have been hidden for a talk or shown again. */
+	/** After the prompt has been hidden for a talk or shown again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnTalkingChanged(bool bInTalking);
 
@@ -155,23 +152,20 @@ private:
 	void RefreshCardLayout();
 	void UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits);
 
-	/** The canvas slots of the card and hotbar size boxes, found once. Only the cards' (and the hints') vertical position changes. */
+	/** The canvas slots of the card and hotbar size boxes, found once. Only the cards' vertical position changes. */
 	TWeakObjectPtr<UCanvasPanelSlot> StatusCardSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> TargetCardSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> HotbarSlot;
-	TWeakObjectPtr<UWidget> ActionHintsPanel;
-	TWeakObjectPtr<UCanvasPanelSlot> ActionHintsSlot;
-	/** The authored vertical positions of the cards and the key hints box, read once at initialisation: what stacking raises from. */
+	/** The authored vertical position of the cards, read once at initialisation: what stacking raises from. */
 	float AuthoredCardY = 0.f;
-	float AuthoredHintsY = 0.f;
 	TWeakObjectPtr<UVestigeSettingsLocal> ScaleSettings;
 	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;
 
-	/** Shows or collapses the prompt box, the key hints and the hotbar: hidden while a talk runs or the bag or the settings are open. */
+	/** Shows or collapses the prompt box and the hotbar: hidden while a talk runs or the bag or the settings are open. */
 	void ApplyScreenVisibility();
 
-	/** Whether a talk runs, which hides the prompt, the key hints and the hotbar. */
+	/** Whether a talk runs, which hides the prompt and the hotbar. */
 	bool bTalking = false;
 
 	/** Whether the bag screen is open, which hides the same parts. */
@@ -238,9 +232,6 @@ private:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVestigeCompassWidget> Compass;
-
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> KeyHintsText;
 
 	/** Where the message boxes go, one under the other. */
 	UPROPERTY(meta = (BindWidget))

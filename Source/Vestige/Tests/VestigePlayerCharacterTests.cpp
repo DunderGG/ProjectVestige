@@ -59,43 +59,6 @@ namespace VestigePlayerCharacterTests
 			return Spawner.SpawnActor<AVestigePlayerCharacter>(FActorSpawnParameters(), FarmerClass);
 		}
 
-		TEST_METHOD(ActionKeyHintsNameTheBoundKeys)
-		{
-			const AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
-
-			const TArray<FVestigeKeyHint> Hints = Farmer.GetActionKeyHints(EVestigeHintDevice::KeyboardAndMouse);
-
-			// One hint per action with a description, with its keyboard key: the gamepad keys (X, B, Y) don't show. The bag ends the list.
-			ASSERT_THAT(IsTrue(Hints.Num() == 3));
-			ASSERT_THAT(IsTrue(Hints[0].Key.ToString() == TEXT("E")));
-			ASSERT_THAT(IsTrue(Hints[1].Key.ToString() == TEXT("F")));
-			ASSERT_THAT(IsTrue(Hints[2].Key.ToString() == TEXT("Tab")));
-			ASSERT_THAT(IsTrue(Hints[2].Action.ToString() == TEXT("Bag")));
-			for (const FVestigeKeyHint& Hint : Hints)
-			{
-				ASSERT_THAT(IsFalse(Hint.Action.IsEmpty()));
-			}
-		}
-
-		TEST_METHOD(GamepadActionHintsNameTheGamepadKeys)
-		{
-			const AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
-
-			const TArray<FVestigeKeyHint> KeyboardHints = Farmer.GetActionKeyHints(EVestigeHintDevice::KeyboardAndMouse);
-			const TArray<FVestigeKeyHint> GamepadHints = Farmer.GetActionKeyHints(EVestigeHintDevice::Gamepad);
-
-			// The same actions, with the gamepad's keys in their short names.
-			ASSERT_THAT(IsTrue(GamepadHints.Num() == 3));
-			ASSERT_THAT(IsTrue(GamepadHints[0].Key.ToString() == TEXT("X")));
-			ASSERT_THAT(IsTrue(GamepadHints[1].Key.ToString() == TEXT("B")));
-			ASSERT_THAT(IsTrue(GamepadHints[2].Key.ToString() == TEXT("Y")));
-			ASSERT_THAT(IsTrue(KeyboardHints.Num() == GamepadHints.Num()));
-			for (int32 Index = 0; Index < GamepadHints.Num(); ++Index)
-			{
-				ASSERT_THAT(IsTrue(GamepadHints[Index].Action.EqualTo(KeyboardHints[Index].Action)));
-			}
-		}
-
 		TEST_METHOD(TheInteractKeyFollowsTheDevice)
 		{
 			const AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
@@ -216,7 +179,6 @@ namespace VestigePlayerCharacterTests
 
 			for (const EVestigeHintDevice Device : {EVestigeHintDevice::KeyboardAndMouse, EVestigeHintDevice::Gamepad})
 			{
-				ASSERT_THAT(IsTrue(Farmer.GetActionKeyHints(Device).IsEmpty()));
 				for (const FText& Key : Farmer.GetHotbarSlotKeys(Device))
 				{
 					ASSERT_THAT(IsTrue(Key.IsEmpty()));

@@ -48,7 +48,7 @@ struct FVestigeMappingContextAndPriority
  * BP_PlayerCharacter (Content/Vestige/Blueprints) is the player in the game: the template's character Blueprint, reparented to this
  * class so it keeps its mesh, animation and movement input.
  * Owns its input setup: binds the actions of its input config by tag to the components that own them, adds its mapping
- * contexts to its player while possessed, and describes the keys for the HUD's key hints (Systems.md, section 5). Its
+ * contexts to its player while possessed, and describes the keys for the HUD's hotbar and prompt (Systems.md, section 5). Its
  * abilities live on the player state, which outlives it; it only hands out that ability system, so code that has the pawn
  * finds it the engine's usual way.
  */
@@ -90,13 +90,6 @@ public:
 	 * catalogue has. Asked the way BeginUsingItem routes the press, so a harvested crop or an empty hand is false.
 	 */
 	bool HasUseForItemInHand() const;
-
-	/**
-	 * The other farming keys and what they do (use tool, interact): every action of the input config with a description, in
-	 * the config's order, with its key on Device in the mapping contexts, so the hints name the keys really bound. Empty
-	 * without an input config.
-	 */
-	TArray<FVestigeKeyHint> GetActionKeyHints(EVestigeHintDevice Device) const;
 
 	/** The key on Device that interacts, for the prompt shown next to an interactable. Empty without an input config. */
 	FText GetInteractKey(EVestigeHintDevice Device) const;

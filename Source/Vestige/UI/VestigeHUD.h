@@ -39,14 +39,14 @@ struct FVestigeFeedbackReport;
 
 /**
  * The farming HUD's data side for its player: the date and time from the game's UVestigeClockSubsystem, the stamina from
- * the ability system on the player state, the farmer's key hints,
+ * the ability system on the player state,
  * the prompt for the interactable the pawn's UVestigeInteractionComponent focuses, the contamination of the tile its
  * UFarmTargetingComponent targets (from the targeting component's and its grid's field's events), and the message FeedbackResponses gives
  * each report UVestigeFeedbackSubsystem carries, with the report's sound. It only presents: texts and sounds.
  * It creates the root layout (LayoutWidgetClass, WBP_Layout) for a local player at BeginPlay, adds it to the screen, pushes its
  * HudWidgetClass widget (WBP_Hud, set on BP_HUD) onto the layout's game layer, builds each text when an event says what it shows
  * has changed, and pushes it to the widget; the messages are the one thing it keeps, and only until they fade. When a talk starts
- * it pushes DialogueWidgetClass (WBP_Dialogue) onto the menu layer and has the HUD widget hide the prompt and hints until the
+ * it pushes DialogueWidgetClass (WBP_Dialogue) onto the menu layer and has the HUD widget hide the prompt and hotbar until the
  * talk ends; the box runs itself. When the farmer asks for the bag it pushes BagWidgetClass (WBP_Bag) the same way. The hotbar row
  * and the item in hand are a widget of their own that finds its data. New HUD parts find their own data rather than growing this class (Systems.md, section 6).
  */
@@ -164,7 +164,7 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "HUD")
 	TObjectPtr<UVestigeVoiceComponent> Voice;
 
-	/** Follows the new pawn's interaction component and key hints. Bound to the controller's OnPossessedPawnChanged. */
+	/** Follows the new pawn's interaction component and prompt. Bound to the controller's OnPossessedPawnChanged. */
 	UFUNCTION()
 	void FollowPawn(APawn* OldPawn, APawn* NewPawn);
 
@@ -217,7 +217,7 @@ private:
 	/** Binds the bag instance's activation events, once per instance, before the stack activates it. */
 	void BindBag(UVestigeBagWidget& Instance);
 
-	/** Hide the prompt, hints and hotbar while the bag is active, and show them again. Bound to the bag's OnActivated and OnDeactivated. */
+	/** Hide the prompt and hotbar while the bag is active, and show them again. Bound to the bag's OnActivated and OnDeactivated. */
 	void ShowBagOpen();
 	void ShowBagClosed();
 
@@ -234,10 +234,10 @@ private:
 	 */
 	void FollowConversation();
 
-	/** Pushes the dialogue box onto the menu layer and hides the prompt and hints. Bound to OnConversationStarted. */
+	/** Pushes the dialogue box onto the menu layer and hides the prompt and hotbar. Bound to OnConversationStarted. */
 	void ShowDialogue();
 
-	/** Shows the prompt and hints again. Bound to OnConversationEnded; the box closes itself. */
+	/** Shows the prompt and hotbar again. Bound to OnConversationEnded; the box closes itself. */
 	void HideDialogue();
 
 	/** Follows the stamina on the player state's ability system, which outlives the pawn, so this happens once, at BeginPlay. */
@@ -249,16 +249,14 @@ private:
 	 */
 	void RefreshStamina();
 
-	void RefreshKeyHintsText();
-
 	/**
-	 * Follows the device the player uses, from Common Input's subsystem on the local player, so the hints name its keys.
+	 * Follows the device the player uses, from Common Input's subsystem on the local player, so the prompt names its keys.
 	 * Only called with a local player, which the widget needs anyway.
 	 */
 	void FollowInputMethod();
 
 	/**
-	 * Rebuilds the key hints and the prompt when the device whose keys they name changes. Bound to Common Input's
+	 * Rebuilds the prompt when the device whose keys it names changes. Bound to Common Input's
 	 * OnInputMethodChangedNative, which also fires with an unchanged type; that rebuilds nothing.
 	 */
 	void UpdateHintDevice(ECommonInputType InputType);
@@ -307,7 +305,7 @@ private:
 	TWeakObjectPtr<AVestigePlayerCharacter> Farmer;
 	TWeakObjectPtr<UCommonInputSubsystem> InputMethod;
 
-	/** The device whose keys the hints and the prompt name. */
+	/** The device whose keys the prompt names. */
 	EVestigeHintDevice HintDevice = EVestigeHintDevice::KeyboardAndMouse;
 
 	/** The date part of the status line, for StatusDay, so the clock's steps don't format it again. */

@@ -41,7 +41,7 @@ public:
 	 */
 	const UInputAction* FindNativeInputActionForTag(const FGameplayTag& Tag, bool bLogNotFound) const;
 
-	/** The entries in their order, which is also the order of the key hints. */
+	/** The entries in their order. */
 	const TArray<FVestigeInputAction>& GetNativeInputActions() const { return NativeInputActions; }
 
 #if WITH_EDITOR

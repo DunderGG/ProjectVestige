@@ -80,16 +80,13 @@ namespace VestigeHudCompositionTests
 					});
 		}
 
-		/** The frame and its hints disappear with their contents when a screen is open. */
+		/** The hotbar's frame disappears with its contents when a screen is open. */
 		void CheckControlsVisibility(bool bHidden)
 		{
 			const UWidget* Tray = Hud->GetWidgetFromName(TEXT("Hotbar"));
-			const UWidget* Hints = Hud->GetWidgetFromName(TEXT("ActionHintsPanel"));
 			ASSERT_THAT(IsNotNull(Tray));
-			ASSERT_THAT(IsNotNull(Hints));
 			const ESlateVisibility Expected = bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible;
 			ASSERT_THAT(IsTrue(Tray->GetVisibility() == Expected));
-			ASSERT_THAT(IsTrue(Hints->GetVisibility() == Expected));
 		}
 
 		TEST_METHOD(ControlsFollowAllScreenVisibilityHolds)

@@ -301,13 +301,6 @@ namespace VestigeSmokeTests
 		return Block ? Block->GetText() : FText::GetEmpty();
 	}
 
-	/** Whether the HUD's key hints are shown: they are collapsed while a talk, the bag or the settings hold the screen. */
-	bool AreKeyHintsShown()
-	{
-		const UTextBlock* Block = ReadHudBlock(FindWidget<UVestigeHudWidget>(), TEXT("KeyHintsText"));
-		return Block && Block->GetVisibility() != ESlateVisibility::Collapsed;
-	}
-
 	/** Whether the hotbar row is shown, collapsed for the same screens. False without a hotbar. */
 	bool IsHotbarShown()
 	{
@@ -323,11 +316,6 @@ namespace VestigeSmokeTests
 	FString StaminaLine()
 	{
 		return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("StaminaText")).ToString();
-	}
-
-	FString KeyHintsLine()
-	{
-		return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("KeyHintsText")).ToString();
 	}
 
 	/** The item-in-hand label above the hotbar row. */
@@ -1468,7 +1456,6 @@ namespace VestigeSmokeTests
 					ASSERT_THAT(IsTrue(Status.Contains(TEXT("06:")), *Status));
 					ASSERT_THAT(AreEqual(FString(TEXT("Stamina 100 / 100")), StaminaLine()));
 					ASSERT_THAT(AreEqual(FString(TEXT("Hoe")), ItemInHandLine()));
-					ASSERT_THAT(IsFalse(KeyHintsLine().IsEmpty()));
 				});
 		}
 
@@ -2668,7 +2655,7 @@ namespace VestigeSmokeTests
 				});
 		}
 
-		/** Step 17: the bag stops the clock and hides the hotbar and the hints, moves a stack, closes with back, and the arrangement comes back from a save. */
+		/** Step 17: the bag stops the clock and hides the hotbar, moves a stack, closes with back, and the arrangement comes back from a save. */
 		TEST_METHOD(TheBagHoldsTheClockMovesAStackAndKeepsItAcrossASave)
 		{
 			StartANewGame();
@@ -2692,7 +2679,6 @@ namespace VestigeSmokeTests
 					{
 						ASSERT_THAT(IsTrue(IsClockHeld()));
 						ASSERT_THAT(IsFalse(IsHotbarShown()));
-						ASSERT_THAT(IsFalse(AreKeyHintsShown()));
 					});
 			ExpectTheClockStandsStill();
 			TestCommandBuilder.Then(
@@ -2713,7 +2699,7 @@ namespace VestigeSmokeTests
 				TEXT("the bag is closed, the clock runs and the hotbar is back"),
 				[]()
 				{
-					return !IsBagOpen() && !IsClockHeld() && IsHotbarShown() && AreKeyHintsShown();
+					return !IsBagOpen() && !IsClockHeld() && IsHotbarShown();
 				},
 				StepTimeout);
 			SleepInBed();
@@ -2729,7 +2715,7 @@ namespace VestigeSmokeTests
 		}
 
 		/**
-		 * Step 18: the settings screen stops the clock and hides the hotbar and hints; a changed volume and V-sync are saved to the
+		 * Step 18: the settings screen stops the clock and hides the hotbar; a changed volume and V-sync are saved to the
 		 * settings file when it closes and read back from it. A restart of the game can't be played in-process, so the file and a
 		 * reload of the settings from it stand for it. The window mode needs Apply and a confirm, so it stays with Vestige.SettingsInput.
 		 */
@@ -2765,7 +2751,6 @@ namespace VestigeSmokeTests
 					{
 						ASSERT_THAT(IsTrue(IsClockHeld()));
 						ASSERT_THAT(IsFalse(IsHotbarShown()));
-						ASSERT_THAT(IsFalse(AreKeyHintsShown()));
 					});
 			ExpectTheClockStandsStill();
 			TestCommandBuilder.Then(
@@ -2797,7 +2782,7 @@ namespace VestigeSmokeTests
 				TEXT("the settings are closed, the clock runs and the hotbar is back"),
 				[]()
 				{
-					return !IsSettingsOpen() && !IsClockHeld() && IsHotbarShown() && AreKeyHintsShown();
+					return !IsSettingsOpen() && !IsClockHeld() && IsHotbarShown();
 				},
 				StepTimeout);
 			TestCommandBuilder.Then(

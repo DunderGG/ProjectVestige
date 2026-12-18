@@ -53,20 +53,13 @@ void UVestigeHudWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	// Read once: NativeConstruct runs again whenever the Slate widget is rebuilt, by when stacking may have moved the slots.
-	if (!StatusCardSize || !WidgetTree)
+	if (!StatusCardSize)
 	{
 		return;
 	}
 	if (const UCanvasPanelSlot* CardSlot = Cast<UCanvasPanelSlot>(StatusCardSize->Slot))
 	{
 		AuthoredCardY = CardSlot->GetPosition().Y;
-	}
-	if (const UWidget* Hints = WidgetTree->FindWidget(TEXT("ActionHints")))
-	{
-		if (const UCanvasPanelSlot* HintsSlot = Cast<UCanvasPanelSlot>(Hints->Slot))
-		{
-			AuthoredHintsY = HintsSlot->GetPosition().Y;
-		}
 	}
 }
 
@@ -93,11 +86,6 @@ void UVestigeHudWidget::NativeConstruct()
 	StatusCardSlot = Cast<UCanvasPanelSlot>(StatusCardSize->Slot);
 	TargetCardSlot = Cast<UCanvasPanelSlot>(TargetCardSize->Slot);
 	HotbarSlot = Cast<UCanvasPanelSlot>(HotbarSize->Slot);
-	ActionHintsPanel = WidgetTree->FindWidget(TEXT("ActionHintsPanel"));
-	if (const UWidget* Hints = WidgetTree->FindWidget(TEXT("ActionHints")))
-	{
-		ActionHintsSlot = Cast<UCanvasPanelSlot>(Hints->Slot);
-	}
 	if (Compass)
 	{
 		// The Blueprint sets the frame's size; the compass places its window and labels inside it.
@@ -139,8 +127,6 @@ void UVestigeHudWidget::NativeDestruct()
 	StatusCardSlot.Reset();
 	TargetCardSlot.Reset();
 	HotbarSlot.Reset();
-	ActionHintsPanel.Reset();
-	ActionHintsSlot.Reset();
 	CompassFrameWidth = 0.f;
 	Super::NativeDestruct();
 }
@@ -198,12 +184,6 @@ void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits)
 		FVector2D Position = CardSlot->GetPosition();
 		Position.Y = AuthoredCardY - Raise;
 		CardSlot->SetPosition(Position);
-	}
-	if (UCanvasPanelSlot* HintsSlot = ActionHintsSlot.Get())
-	{
-		FVector2D Position = HintsSlot->GetPosition();
-		Position.Y = AuthoredHintsY - Raise;
-		HintsSlot->SetPosition(Position);
 	}
 }
 
@@ -325,20 +305,10 @@ void UVestigeHudWidget::ApplyScreenVisibility()
 {
 	const bool bHidden = bTalking || bBagOpen || bSettingsOpen;
 	TargetCard->SetPromptHidden(bHidden);
-	KeyHintsText->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	if (UWidget* HintsPanel = ActionHintsPanel.Get())
-	{
-		HintsPanel->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	}
 	if (Hotbar)
 	{
 		Hotbar->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	}
-}
-
-void UVestigeHudWidget::SetKeyHintsText(const FText& Text)
-{
-	KeyHintsText->SetText(Text);
 }
 
 void UVestigeHudWidget::SetTargetCard(const FVestigeTargetCardView& View)

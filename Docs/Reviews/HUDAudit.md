@@ -53,7 +53,7 @@ The play-test fixes (lamps, compass width, vignette and panorama layout, new art
 
 **Severity: Medium**
 
-**Status: Resolved (2026-12-18), apart from the key hints box.** `SetUpHudCards.py` authors the cards, the hotbar and the status card (the vignette slot included) in `WBP_Hud`; `UVestigeHudWidget` binds `StatusCardSize`, `TargetCardSize`, `HotbarSize` and `TargetCard` and only stacks the cards above the hotbar, reading every size and margin from them. `ReferenceScale`, `CalculateCardLayout` and the vignette sizing are gone. The two string lookups for the key hints box remain until the box is removed in the next commit.
+**Status: Resolved (2026-12-18).** `SetUpHudCards.py` authors the cards, the hotbar and the status card (the vignette slot included) in `WBP_Hud`; `UVestigeHudWidget` binds `StatusCardSize`, `TargetCardSize`, `HotbarSize` and `TargetCard` and only stacks the cards above the hotbar, reading every size and margin from them. `ReferenceScale`, `CalculateCardLayout` and the vignette sizing are gone. The key hints box, which had the last two string lookups, is gone (see H-12).
 
 `UI/VestigeHudWidget.cpp:92-113` finds the cards, hotbar tray and hints with `WidgetTree->FindWidget(TEXT("StatusCard"))` and similar string lookups, not `BindWidgetOptional`. Lines 188-286 then rewrite the anchors, alignment and offsets of both cards, the vignette, the hints and the hotbar tray on every viewport resize and scale change. `ReferenceScale` multiplies viewport-fraction sizes by the UI scale on top of `UUserInterfaceSettings::ApplicationScale`, which already scales the whole layout. The two are made to cancel out below 100%.
 
@@ -158,7 +158,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 - `SetStamina` sets the "No stamina" and "Exhausted" texts on every call (`UI/VestigeHudWidget.cpp:333,339`). Set them once in `NativeConstruct` or the WBP.
 - `AVestigeHUD::RefreshTileText` now builds the whole target card and idle note, and `RefreshPromptText` calls it. Rename it to `RefreshTargetCard` so the coupling is visible. *(Done 2026-12-18.)*
 - `VestigeCompass::SetDirectionSlot` hard-codes the label height `20.f` (`UI/VestigeCompassWidget.cpp:46`). Use a named constant or the WBP slot's own value.
-- The dark key-hints box doesn't match the enamel frames in the 1280x800 capture.
+- The dark key-hints box doesn't match the enamel frames in the 1280x800 capture. *(Done 2026-12-18: the box is removed; the hotbar's use key, the bag tab and the target card's prompt show its keys.)*
 - AGENTS.md gained about 19 lines of sandbox build workarounds. Every agent reads AGENTS.md on every task, so move them to [Setup.md](../Setup.md) or the `Tools/VerifyVestige` README and leave a one-line pointer.
 
 **Recommended change:** Fix each when the code or doc is next touched.
@@ -179,7 +179,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 2. [x] Delete the layout-value tests (H-02).
 3. [x] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
 4. [ ] Choose the zone from the map (H-07) and extract the target-card presenter (H-08).
-5. [ ] Move the static layout into `WBP_Hud` (H-03, done 2026-12-18 apart from the key hints box) and the compass to render translation with a UV-offset panorama (H-09).
+5. [ ] Move the static layout into `WBP_Hud` (H-03, done 2026-12-18) and the compass to render translation with a UV-offset panorama (H-09).
 6. [ ] Improve the target-card content and make interactable names data (H-06).
 7. [ ] Collapse the duplicated HUD numbers in the docs (H-10) and fix the remaining small items (H-11, H-12).
 
