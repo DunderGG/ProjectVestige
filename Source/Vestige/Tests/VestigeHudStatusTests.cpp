@@ -77,6 +77,23 @@ namespace VestigeHudStatusTests
 			ASSERT_THAT(IsTrue(Lens->GetVisibility() == ESlateVisibility::HitTestInvisible));
 		}
 
+		TEST_METHOD(TheStaminaMeterFollowsFullHalfAndZero)
+		{
+			const UProgressBar* Meter = Cast<UProgressBar>(Hud->GetWidgetFromName(TEXT("StaminaMeter")));
+			ASSERT_THAT(IsNotNull(Meter));
+			Hud->SetStamina(FText::GetEmpty(), 100, 100, false, false);
+			ASSERT_THAT(IsNear(Meter->GetPercent(), 1.f, 0.001f));
+			Hud->SetStamina(FText::GetEmpty(), 50, 100, false, false);
+			ASSERT_THAT(IsNear(Meter->GetPercent(), 0.5f, 0.001f));
+			Hud->SetStamina(FText::GetEmpty(), 0, 100, true, false);
+			ASSERT_THAT(IsNear(Meter->GetPercent(), 0.f, 0.001f));
+			// A stamina above its maximum never overfills the meter, and no maximum shows it empty.
+			Hud->SetStamina(FText::GetEmpty(), 120, 100, false, false);
+			ASSERT_THAT(IsNear(Meter->GetPercent(), 1.f, 0.001f));
+			Hud->SetStamina(FText::GetEmpty(), 5, 0, false, false);
+			ASSERT_THAT(IsNear(Meter->GetPercent(), 0.f, 0.001f));
+		}
+
 		TEST_METHOD(ZeroStaminaPulsesOnlyOnEntry)
 		{
 			const FObjectProperty* PulseProperty = FindFProperty<FObjectProperty>(UVestigeHudWidget::StaticClass(), TEXT("StaminaPulse"));

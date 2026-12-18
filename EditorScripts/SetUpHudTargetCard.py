@@ -9,6 +9,8 @@ removes what is under CardRoot and builds the tree again, so running it twice gi
 is T_HUD_CardFrame nine-sliced, with the picture (the mound and an icon image) at the left and, beside it, the name over a rule,
 the state, the growth meter, the note, the contamination line and the prompt (a key cap and a verb) at the bottom. It also sets
 the card's class defaults: the three Style colours. The contamination level names are LOCTEXT defaults in C++, so the asset keeps none of its own.
+The card is an overlay (CardRoot) with the frame as a border around the content, so its height is its content's and the card grows
+upward in its SizeBox when a translation needs more lines; the lamp images sit over the frame's right edge.
 WBP_Hud keeps its card slot: the old canvas TargetCard (frame, lines, lamps) and the prompt box in the key hints column are
 removed and one WBP_TargetCard instance named TargetCard takes the old canvas's slot. Run this before the HUD is compiled
 against the C++ that binds TargetCard (the class needs the instance), and with the editor closed:
@@ -40,8 +42,8 @@ FRAME_TEXTURE_SIZE = (448, 192)
 FRAME_MARGIN = (0.10, 0.20, 0.10, 0.20)
 # The frame's corner screws are centred about 40 units in from the left edge and 28 from the top and bottom, about 6 in radius.
 # The content starts 10 units right of them, also on a card with no picture, so the top and bottom keep the small rim the tallest
-# card needs. Offsets: left, top, right (clear of the lamp) and bottom.
-CONTENT_OFFSETS = (56, 22, 56, 22)
+# card needs. Padding: left, top, right (clear of the lamp) and bottom.
+CONTENT_PADDING = (56, 22, 56, 22)
 PICTURE_SIZE = (76, 76)
 MOUND_SIZE = (76, 38)
 ICON_SIZE = (56, 56)
@@ -54,9 +56,9 @@ KEY_CAP_MARGIN = (0.3, 0.3, 0.3, 0.3)
 KEY_CAP_PADDING = (7, 1, 7, 1)
 PROMPT_ACTION_LEFT_PADDING = 8
 PROMPT_TOP_PADDING = 4
-LAMP_SIZE = (32, 32)
-# The lamp's slot: centred on the right edge, 36 wide and 92 high.
-LAMP_OFFSETS = (-12, -46, 36, 92)
+# The lamp: 36 wide and 92 high, centred on the right edge, 12 units in.
+LAMP_SIZE = (36, 92)
+LAMP_EDGE_PADDING = 12
 METER_PADDING_ABOVE = 4
 ROOT_NAMES = ("CardRoot", "CanvasPanel_0", "CanvasPanel")
 
@@ -102,14 +104,6 @@ def vector(x, y):
     return result
 
 
-def canvas_place(widget, minimum, maximum, offsets, alignment=(0, 0)):
-    slot = widget.slot
-    slot.set_anchors(unreal.Anchors(minimum=unreal.Vector2D(*minimum), maximum=unreal.Vector2D(*maximum)))
-    slot.set_offsets(unreal.Margin(*offsets))
-    slot.set_alignment(unreal.Vector2D(*alignment))
-    slot.set_auto_size(False)
-
-
 def style_text(widget, wrap, color=TEXT_COLOR, shadow=(0, 0, 0, 0), size=TEXT_SIZE):
     font = widget.get_editor_property("font")
     font.set_editor_property("size", size)
@@ -138,13 +132,11 @@ def image_brush(texture, size, draw_as=unreal.SlateBrushDrawType.IMAGE, margin=N
 
 def lamp_image(blueprint, name, parent, texture, visibility):
     widget = make(blueprint, unreal.Image, name, parent)
-    brush = unreal.SlateBrush()
-    brush.set_editor_property("resource_object", texture)
-    brush.set_editor_property("draw_as", unreal.SlateBrushDrawType.IMAGE)
-    brush.set_editor_property("image_size", vector(*LAMP_SIZE))
-    widget.set_brush(brush)
+    widget.set_brush(image_brush(texture, LAMP_SIZE))
     widget.set_visibility(visibility)
-    canvas_place(widget, (1, 0.5), (1, 0.5), LAMP_OFFSETS, (1, 0))
+    widget.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_RIGHT)
+    widget.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
+    widget.slot.set_padding(unreal.Margin(0, 0, LAMP_EDGE_PADDING, 0))
     return widget
 
 
@@ -173,7 +165,7 @@ def clear_tree(blueprint, tree):
     root = root_of(tree)
     if root is None:
         return
-    if root.get_name() == "CardRoot":
+    if root.get_name() == "CardRoot" and isinstance(root, unreal.Overlay):
         for child in [root.get_child_at(i) for i in range(root.get_children_count())]:
             if not unreal.VestigeWidgetAuthoringLibrary.remove_named_widget(blueprint, child):
                 fail("Could not remove " + child.get_name())
@@ -201,14 +193,16 @@ def build_card():
 
     root = unreal.find_object(tree, "CardRoot")
     if root is None:
-        root = make(blueprint, unreal.CanvasPanel, "CardRoot", None)
+        root = make(blueprint, unreal.Overlay, "CardRoot", None)
 
-    frame = make(blueprint, unreal.Image, "TargetFrame", root)
+    # A border, not an image: its desired size is its content's, so the card grows with its content.
+    frame = make(blueprint, unreal.Border, "TargetFrame", root)
     frame.set_brush(image_brush(frame_texture, FRAME_TEXTURE_SIZE, unreal.SlateBrushDrawType.BOX, FRAME_MARGIN))
-    canvas_place(frame, (0, 0), (1, 1), (0, 0, 0, 0))
-
-    content = make(blueprint, unreal.HorizontalBox, "TargetContent", root)
-    canvas_place(content, (0, 0), (1, 1), CONTENT_OFFSETS)
+    frame.set_brush_color(unreal.LinearColor(1, 1, 1, 1))
+    frame.set_padding(unreal.Margin(*CONTENT_PADDING))
+    frame.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
+    frame.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_FILL)
+    content = make(blueprint, unreal.HorizontalBox, "TargetContent", frame)
 
     # The picture: a mound with the icon standing on it. Hidden while the icon loads, collapsed without one (C++ decides).
     picture = make(blueprint, unreal.SizeBox, "PictureBox", content)
@@ -261,7 +255,7 @@ def build_card():
     action.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
 
     lamp_image(blueprint, "TargetFrameLampBezel", root, bezel_texture, unreal.SlateVisibility.HIT_TEST_INVISIBLE)
-    lamp_image(blueprint, "TargetFrameLampGlow", root, glow_texture, unreal.SlateVisibility.COLLAPSED)
+    lamp_image(blueprint, "TargetFrameLampGlow", root, glow_texture, unreal.SlateVisibility.HIT_TEST_INVISIBLE)
 
     compile_checked(blueprint)
     set_style_defaults(blueprint)

@@ -1,13 +1,13 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Build WBP_GrowthMeter and put one under the target details in WBP_Hud, after building VestigeEditor.
+"""Build WBP_GrowthMeter after building VestigeEditor.
 
 This script only loads the textures SetUpHudArt.py imported; it never imports or changes one.
 It creates WBP_GrowthMeter (parent UVestigeGrowthMeterWidget) when it is missing and states its whole tree: it removes
 what is under MeterRoot and builds the tree again, so running it twice gives the same tree (the log lists it). The
 number of segments is the number of images in SegmentRow: C++ reads it, so change SEGMENT_COUNT here and nowhere else.
-WBP_Hud gets one GrowthMeter under TargetDetailsText in TargetLines, unless it has one already.
+It does not place the meter: SetUpHudTargetCard.py puts one in WBP_TargetCard.
 
 Run with UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash, with the editor closed.
@@ -23,7 +23,6 @@ sys.path.insert(0, PROJECT)
 from EditorScripts import Shared
 
 UI = "/Game/Vestige/UI"
-HUD = UI + "/WBP_Hud"
 METER = UI + "/WBP_GrowthMeter"
 TEXTURES = UI + "/HUD"
 
@@ -35,7 +34,6 @@ TEXTURE_WIDTH = 32
 CAP_WIDTH = 6
 SEGMENT_GAP = 2
 SEGMENT_IMAGE_SIZE = (4, METER_HEIGHT)
-METER_PADDING_ABOVE = 4
 FILLED_TINT = (0.30, 0.55, 0.18, 1)
 EMPTY_TINT = (0.12, 0.09, 0.05, 0.55)
 
@@ -174,30 +172,6 @@ def build_meter():
     return blueprint
 
 
-def place_in_hud(meter_blueprint):
-    hud = unreal.load_asset(HUD)
-    tree = tree_of(HUD)
-    if not hud or not tree:
-        fail("Missing " + HUD)
-    lines = unreal.find_object(tree, "TargetLines")
-    water = unreal.find_object(tree, "WaterText")
-    contamination = unreal.find_object(tree, "TileText")
-    if not lines or not water or not contamination:
-        fail("Missing the target card parts in " + HUD)
-    hud.modify()
-    meter = unreal.find_object(tree, "GrowthMeter")
-    if not meter:
-        meter = make(hud, meter_blueprint.generated_class(), "GrowthMeter", lines)
-        # The meter goes under the details, so the two tile lines move behind it.
-        for label in (water, contamination):
-            lines.remove_child(label)
-            lines.add_child_to_vertical_box(label)
-    meter.slot.set_padding(unreal.Margin(0, METER_PADDING_ABOVE, 0, 0))
-    meter.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
-    compile_checked(hud)
-    Shared.save(hud, log, fail)
-
-
 def dump(widget, depth=0):
     log("  " * depth + "{0} ({1})".format(widget.get_name(), widget.get_class().get_name()))
     if isinstance(widget, unreal.PanelWidget) and depth < 2:
@@ -206,10 +180,9 @@ def dump(widget, depth=0):
 
 
 def main():
-    blueprint = build_meter()
+    build_meter()
     dump(root_of(tree_of(METER)))
-    place_in_hud(blueprint)
-    log("Growth meter saved and placed.")
+    log("Growth meter saved.")
 
 
 main()

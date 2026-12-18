@@ -53,6 +53,8 @@ The play-test fixes (lamps, compass width, vignette and panorama layout, new art
 
 **Severity: Medium**
 
+**Status: Resolved (2026-12-18), apart from the key hints box.** `SetUpHudCards.py` authors the cards, the hotbar and the status card (the vignette slot included) in `WBP_Hud`; `UVestigeHudWidget` binds `StatusCardSize`, `TargetCardSize`, `HotbarSize` and `TargetCard` and only stacks the cards above the hotbar, reading every size and margin from them. `ReferenceScale`, `CalculateCardLayout` and the vignette sizing are gone. The two string lookups for the key hints box remain until the box is removed in the next commit.
+
 `UI/VestigeHudWidget.cpp:92-113` finds the cards, hotbar tray and hints with `WidgetTree->FindWidget(TEXT("StatusCard"))` and similar string lookups, not `BindWidgetOptional`. Lines 188-286 then rewrite the anchors, alignment and offsets of both cards, the vignette, the hints and the hotbar tray on every viewport resize and scale change. `ReferenceScale` multiplies viewport-fraction sizes by the UI scale on top of `UUserInterfaceSettings::ApplicationScale`, which already scales the whole layout. The two are made to cancel out below 100%.
 
 **Why it matters:** Renaming a widget in the designer silently breaks the layout, because no compile-time binding catches it. Anything set in the designer is overwritten at runtime, so the WBP no longer shows what the game draws. Two scaling mechanisms working against each other are hard to reason about, and each tweak needs C++.
@@ -63,6 +65,8 @@ The play-test fixes (lamps, compass width, vignette and panorama layout, new art
 
 **Severity: Medium**
 
+**Status: Resolved (2026-12-18).** The cards are 416 wide and at least 176 high (about 16% of the viewport's height at both reference sizes) and grow upward with their text. A card taller than its minimum is expected only for the states HUDDesign.md names: the status card when date and clock wrap, and a growing crop on contaminated soil.
+
 The design gives each corner card a quarter of the viewport's width and height (320x200 at 1280x800). In the 1280x800 capture `Saved/AgentWork/hud-playtest-fixes/capture-target-1280/.../HudTarget_1280x800.png`, the two cards and the hotbar cover the bottom quarter of the screen. Most of that is empty cream panel: the target card shows two short lines in a 320x200 box.
 
 **Why it matters:** With the camera behind and above the farmer, the tiles beside and behind the farmer sit in the lower part of the screen. Opaque, mostly empty panels cost the most view on the handheld target, for no information.
@@ -72,6 +76,8 @@ The design gives each corner card a quarter of the viewport's width and height (
 ### H-05 — Four of the six lamps carry no state
 
 **Severity: Medium**
+
+**Status: Resolved (2026-12-17).** The compass and hotbar tubes are painted into the frame art and the target card's lamp is a static bezel with a steady glow ("Remove the compass, hotbar and target lamp states"); only the status card's lamp is live.
 
 HUDDesign.md says the lights "have meaning" and rejects always-lit bulbs as decoration. But the compass lamps are lit exactly when the compass is visible: `UVestigeCompassWidget::UpdateVisibility` (`UI/VestigeCompassWidget.cpp:223-238`) collapses the whole widget whenever the lamps would be dark. The hotbar lamps mean "the selected slot isn't empty". That's nearly always true, and the selection frame and the item label already show it. Only the stamina and target-card lamps report a state the player would otherwise miss or have to read.
 
@@ -171,9 +177,9 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 
 1. [x] Verify the play-test-fix round and commit it in small commits (H-01).
 2. [x] Delete the layout-value tests (H-02).
-3. [ ] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
+3. [x] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
 4. [ ] Choose the zone from the map (H-07) and extract the target-card presenter (H-08).
-5. [ ] Move the static layout into `WBP_Hud` (H-03) and the compass to render translation with a UV-offset panorama (H-09).
+5. [ ] Move the static layout into `WBP_Hud` (H-03, done 2026-12-18 apart from the key hints box) and the compass to render translation with a UV-offset panorama (H-09).
 6. [ ] Improve the target-card content and make interactable names data (H-06).
 7. [ ] Collapse the duplicated HUD numbers in the docs (H-10) and fix the remaining small items (H-11, H-12).
 

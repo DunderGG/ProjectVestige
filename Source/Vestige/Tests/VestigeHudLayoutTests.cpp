@@ -6,6 +6,8 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/SizeBox.h"
+#include "Components/TextBlock.h"
 #include "Components/Widget.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
@@ -16,6 +18,8 @@
 #include "Tests/VestigeWidgetLayout.h"
 #include "UI/VestigeCompassWidget.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeMoneyWidget.h"
+#include "UI/VestigeTargetCardView.h"
 
 namespace VestigeHudLayoutTests
 {
@@ -28,11 +32,56 @@ namespace VestigeHudLayoutTests
 			&& B.Top < A.Bottom - OverlapTolerance;
 	}
 
+	/** The window's size in layout units for a viewport of PixelSize at UIScalePercent, as the game's viewport has it. */
+	FVector2D WindowSizeInLayoutUnits(const FIntPoint& PixelSize, int32 UIScalePercent)
+	{
+		const float DpiScale = GetDefault<UUserInterfaceSettings>()->GetDPIScaleBasedOnSize(PixelSize) * UIScalePercent / 100.f;
+		return FVector2D(PixelSize) / FMath::Max(DpiScale, UE_KINDA_SMALL_NUMBER);
+	}
+
+	/** What WBP_Hud authors for one size box: its width and height overrides and its canvas slot. */
+	struct FAuthoredSlot
+	{
+		const UCanvasPanelSlot* Slot = nullptr;
+		FAnchors Anchors;
+		FVector2D Alignment = FVector2D::ZeroVector;
+		FVector2D Position = FVector2D::ZeroVector;
+		bool bAutoSize = false;
+		float Width = 0.f;
+		float Height = 0.f;
+
+		bool SameExceptY(const FAuthoredSlot& Other) const
+		{
+			return Slot == Other.Slot && Anchors.Minimum.Equals(Other.Anchors.Minimum, 0.001f)
+				&& Anchors.Maximum.Equals(Other.Anchors.Maximum, 0.001f) && Alignment.Equals(Other.Alignment, 0.001f)
+				&& FMath::IsNearlyEqual(Position.X, Other.Position.X, 0.01) && bAutoSize == Other.bAutoSize
+				&& FMath::IsNearlyEqual(Width, Other.Width, 0.01f) && FMath::IsNearlyEqual(Height, Other.Height, 0.01f);
+		}
+	};
+
 	TEST_CLASS(HudLayout, "Vestige")
 	{
 		FActorTestSpawner Spawner;
 		UVestigeHudWidget* Hud = nullptr;
 		TSharedPtr<SWidget> SlateWidget;
+
+		FAuthoredSlot ReadSlot(const TCHAR* SizeBoxName) const
+		{
+			FAuthoredSlot Authored;
+			const USizeBox* Box = Cast<USizeBox>(Hud->GetWidgetFromName(SizeBoxName));
+			const UCanvasPanelSlot* Slot = Box ? Cast<UCanvasPanelSlot>(Box->Slot) : nullptr;
+			if (Slot)
+			{
+				Authored.Slot = Slot;
+				Authored.Anchors = Slot->GetAnchors();
+				Authored.Alignment = Slot->GetAlignment();
+				Authored.Position = Slot->GetPosition();
+				Authored.bAutoSize = Slot->GetAutoSize();
+				Authored.Width = Box->GetWidthOverride();
+				Authored.Height = Box->GetHeightOverride();
+			}
+			return Authored;
+		}
 
 		// Every test method gets its own HUD, so a size is never measured on geometry left from another size.
 		BEFORE_EACH()
@@ -49,7 +98,7 @@ namespace VestigeHudLayoutTests
 			const float DpiScale = GetDefault<UUserInterfaceSettings>()->GetDPIScaleBasedOnSize(PixelSize) * UIScalePercent / 100.f;
 			ASSERT_THAT(IsTrue(DpiScale > 0.f));
 			const FVector2D WindowSize = FVector2D(PixelSize) / DpiScale;
-			Hud->UpdateCardLayoutForTests(WindowSize, UIScalePercent);
+			Hud->UpdateCardLayoutForTests(WindowSize);
 
 			const TCHAR* Names[] = {TEXT("StatusCard"), TEXT("TargetCard"), TEXT("Hotbar"), TEXT("Compass")};
 			TArray<const UWidget*> Parts;
@@ -80,8 +129,8 @@ namespace VestigeHudLayoutTests
 			}
 		}
 
-		/** The compass shows only with a zone and its panorama loaded, so the check waits for it. */
-		void CheckWhenTheCompassShows(const FIntPoint& PixelSize, int32 UIScalePercent)
+		/** The compass shows only with a zone and its panorama loaded, so a check that needs it runs once it is shown. */
+		void WhenTheCompassShows(TFunction<void()> Check)
 		{
 			Spawner.InitializeGameSubsystems();
 			SlateWidget = Hud->TakeWidget();
@@ -96,11 +145,16 @@ namespace VestigeHudLayoutTests
 						return Compass->GetVisibility() == ESlateVisibility::HitTestInvisible;
 					},
 					FTimespan::FromSeconds(15.0))
-				.Then(
-					[this, PixelSize, UIScalePercent]()
-					{
-						CheckPartsDoNotOverlap(PixelSize, UIScalePercent);
-					});
+				.Then(MoveTemp(Check));
+		}
+
+		void CheckWhenTheCompassShows(const FIntPoint& PixelSize, int32 UIScalePercent)
+		{
+			WhenTheCompassShows(
+				[this, PixelSize, UIScalePercent]()
+				{
+					CheckPartsDoNotOverlap(PixelSize, UIScalePercent);
+				});
 		}
 
 		TEST_METHOD(ThePartsNeverOverlapAt1280x800) { CheckWhenTheCompassShows(FIntPoint(1280, 800), 100); }
@@ -108,6 +162,237 @@ namespace VestigeHudLayoutTests
 		TEST_METHOD(ThePartsNeverOverlapAt1920x1080) { CheckWhenTheCompassShows(FIntPoint(1920, 1080), 100); }
 
 		TEST_METHOD(ThePartsNeverOverlapAt150PercentOn1280x800) { CheckWhenTheCompassShows(FIntPoint(1280, 800), 150); }
+
+		TEST_METHOD(ThePartsNeverOverlapAt60PercentOn1280x800) { CheckWhenTheCompassShows(FIntPoint(1280, 800), 60); }
+
+		/**
+		 * Whether the cards stand above the hotbar (rather than beside it) in a window of PixelSize at UIScalePercent, read from a
+		 * HUD laid out for that window. A new HUD each time, so no rectangle comes from geometry painted at another size.
+		 */
+		void CheckCardsStandAboveTheHotbar(const FIntPoint& PixelSize, int32 UIScalePercent, bool bExpectedAbove)
+		{
+			Hud = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), Hud->GetClass());
+			ASSERT_THAT(IsNotNull(Hud));
+			const FVector2D WindowSize = WindowSizeInLayoutUnits(PixelSize, UIScalePercent);
+			SlateWidget = Hud->TakeWidget();
+			Hud->UpdateCardLayoutForTests(WindowSize);
+			const UWidget* Status = Hud->GetWidgetFromName(TEXT("StatusCard"));
+			const UWidget* Target = Hud->GetWidgetFromName(TEXT("TargetCard"));
+			const UWidget* Tray = Hud->GetWidgetFromName(TEXT("Hotbar"));
+			ASSERT_THAT(IsTrue(Status && Target && Tray));
+			const TMap<const UWidget*, FSlateRect> Rects = VestigeWidgetLayout::ArrangeInWindow(*Hud, WindowSize, {Status, Target, Tray});
+			const FSlateRect* TrayRect = Rects.Find(Tray);
+			ASSERT_THAT(IsTrue(TrayRect != nullptr));
+			for (const UWidget* Card : {Status, Target})
+			{
+				const FSlateRect* Rect = Rects.Find(Card);
+				const FString Where = FString::Printf(TEXT("%s at %dx%d, %d%%"), *Card->GetName(), PixelSize.X, PixelSize.Y, UIScalePercent);
+				ASSERT_THAT(IsTrue(Rect != nullptr, *Where));
+				const bool bAbove = Rect->Bottom <= TrayRect->Top + OverlapTolerance;
+				ASSERT_THAT(IsTrue(bAbove == bExpectedAbove,
+					*FString::Printf(TEXT("%s is %s the hotbar (card bottom %.1f, hotbar top %.1f)"), *Where, bAbove ? TEXT("above") : TEXT("beside"),
+						Rect->Bottom, TrayRect->Top)));
+			}
+		}
+
+		TEST_METHOD(TheCardsStackAboveTheHotbarOnlyWhenTheSideIsTooNarrow)
+		{
+			CheckCardsStandAboveTheHotbar(FIntPoint(1280, 800), 100, false);
+			CheckCardsStandAboveTheHotbar(FIntPoint(1920, 1080), 100, false);
+			CheckCardsStandAboveTheHotbar(FIntPoint(1280, 800), 150, true);
+		}
+
+		TEST_METHOD(TheCardsKeepTheirAuthoredSlotsAtEveryScale)
+		{
+			// Read before the first refresh: the Blueprint's values, not what a layout pass left.
+			SlateWidget = Hud->TakeWidget();
+			const FAuthoredSlot Status = ReadSlot(TEXT("StatusCardSize"));
+			const FAuthoredSlot Target = ReadSlot(TEXT("TargetCardSize"));
+			const FAuthoredSlot Tray = ReadSlot(TEXT("HotbarSize"));
+			ASSERT_THAT(IsTrue(Status.Slot && Target.Slot && Tray.Slot));
+			ASSERT_THAT(IsTrue(Status.Width > 0.f && Target.Width > 0.f && Tray.Width > 0.f && Tray.Height > 0.f));
+
+			for (const FIntPoint PixelSize : {FIntPoint(1280, 800), FIntPoint(1920, 1080)})
+			{
+				for (const int32 UIScalePercent : {60, 100, 150})
+				{
+					Hud->UpdateCardLayoutForTests(WindowSizeInLayoutUnits(PixelSize, UIScalePercent));
+					const FString Where = FString::Printf(TEXT("at %dx%d, %d%%"), PixelSize.X, PixelSize.Y, UIScalePercent);
+					// Anchors, alignment, size and the side margin never change; a card's height above the edge changes only upward.
+					const FAuthoredSlot StatusNow = ReadSlot(TEXT("StatusCardSize"));
+					const FAuthoredSlot TargetNow = ReadSlot(TEXT("TargetCardSize"));
+					const FAuthoredSlot TrayNow = ReadSlot(TEXT("HotbarSize"));
+					ASSERT_THAT(IsTrue(Status.SameExceptY(StatusNow), *(TEXT("StatusCard ") + Where)));
+					ASSERT_THAT(IsTrue(Target.SameExceptY(TargetNow), *(TEXT("TargetCard ") + Where)));
+					ASSERT_THAT(IsTrue(Tray.SameExceptY(TrayNow), *(TEXT("Hotbar ") + Where)));
+					ASSERT_THAT(IsNear(TrayNow.Position.Y, Tray.Position.Y, 0.01, *(TEXT("Hotbar ") + Where)));
+					ASSERT_THAT(IsNear(StatusNow.Position.Y, TargetNow.Position.Y, 0.01, *Where));
+					ASSERT_THAT(IsTrue(StatusNow.Position.Y <= Status.Position.Y + 0.01f, *Where));
+				}
+			}
+		}
+
+		TEST_METHOD(ARebuiltHudDoesNotRaiseStackedCardsTwice)
+		{
+			SlateWidget = Hud->TakeWidget();
+			const FVector2D Stacking = WindowSizeInLayoutUnits(FIntPoint(1280, 800), 150);
+			Hud->UpdateCardLayoutForTests(Stacking);
+			const FAuthoredSlot Stacked = ReadSlot(TEXT("StatusCardSize"));
+			const FAuthoredSlot StackedTarget = ReadSlot(TEXT("TargetCardSize"));
+			ASSERT_THAT(IsTrue(Stacked.Slot != nullptr));
+
+			// The Slate widget is rebuilt (a window change, a screen swap): NativeDestruct and NativeConstruct run again on the same widget.
+			SlateWidget.Reset();
+			SlateWidget = Hud->TakeWidget();
+			Hud->UpdateCardLayoutForTests(Stacking);
+			ASSERT_THAT(IsNear(ReadSlot(TEXT("StatusCardSize")).Position.Y, Stacked.Position.Y, 0.01));
+			ASSERT_THAT(IsNear(ReadSlot(TEXT("TargetCardSize")).Position.Y, StackedTarget.Position.Y, 0.01));
+
+			// And going back to a wide window puts them at the authored place, not at a place read while stacked.
+			Hud->UpdateCardLayoutForTests(WindowSizeInLayoutUnits(FIntPoint(1920, 1080), 100));
+			ASSERT_THAT(IsTrue(ReadSlot(TEXT("StatusCardSize")).Position.Y > Stacked.Position.Y + 1.f));
+		}
+
+		TEST_METHOD(TheWarningsRowTakesNoSpaceUntilAWarningShows)
+		{
+			SlateWidget = Hud->TakeWidget();
+			const FVector2D WindowSize = WindowSizeInLayoutUnits(FIntPoint(1920, 1080), 100);
+			const TSharedRef<SVirtualWindow> Window = SNew(SVirtualWindow).Size(WindowSize);
+			Window->SetContent(Hud->TakeWidget());
+			Window->Resize(WindowSize);
+			const UWidget* Warning = Hud->GetWidgetFromName(TEXT("StaminaWarningText"));
+			ASSERT_THAT(IsNotNull(Warning));
+			const UWidget* Row = Warning->GetParent();
+			ASSERT_THAT(IsNotNull(Row));
+			const TArray<const UWidget*> Parts = {Row};
+
+			Hud->SetStamina(FText::FromString(TEXT("Stamina 50 / 100")), 50, 100, false, false);
+			ASSERT_THAT(IsTrue(VestigeWidgetLayout::ArrangeAgain(Window, Parts).IsEmpty(), TEXT("The row takes space with no warning")));
+
+			Hud->SetStamina(FText::FromString(TEXT("Stamina 0 / 100")), 0, 100, true, false);
+			ASSERT_THAT(IsFalse(VestigeWidgetLayout::ArrangeAgain(Window, Parts).IsEmpty(), TEXT("The row takes no space with a warning")));
+
+			Hud->SetStamina(FText::FromString(TEXT("Stamina 50 / 100")), 50, 100, false, true);
+			ASSERT_THAT(IsFalse(VestigeWidgetLayout::ArrangeAgain(Window, Parts).IsEmpty(), TEXT("The row takes no space when exhausted")));
+
+			Hud->SetStamina(FText::FromString(TEXT("Stamina 50 / 100")), 50, 100, false, false);
+			ASSERT_THAT(IsTrue(VestigeWidgetLayout::ArrangeAgain(Window, Parts).IsEmpty(), TEXT("The row keeps its space after the warning ends")));
+		}
+
+		/**
+		 * Gives the status and target cards longer text and lays the HUD out again in the same window: each card's bottom stays where
+		 * it was, a card that needs the room grows upward, and none reaches the compass or leaves the screen.
+		 */
+		void CheckALongerTextGrowsTheCardsUpward(const FIntPoint& PixelSize, int32 UIScalePercent)
+		{
+			WhenTheCompassShows(
+				[this, PixelSize, UIScalePercent]()
+				{
+					const FVector2D WindowSize = WindowSizeInLayoutUnits(PixelSize, UIScalePercent);
+					const TSharedRef<SVirtualWindow> Window = SNew(SVirtualWindow).Size(WindowSize);
+					Window->SetContent(Hud->TakeWidget());
+					Hud->UpdateCardLayoutForTests(WindowSize);
+					Window->Resize(WindowSize);
+
+					UTextBlock* StatusText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("StatusText")));
+					const UWidget* Status = Hud->GetWidgetFromName(TEXT("StatusCard"));
+					const UWidget* Target = Hud->GetWidgetFromName(TEXT("TargetCard"));
+					const UWidget* Compass = Hud->GetWidgetFromName(TEXT("Compass"));
+					ASSERT_THAT(IsTrue(StatusText && Status && Target && Compass));
+					const TArray<const UWidget*> Parts = {Status, Target, Compass};
+
+					Hud->SetStatusText(FText::FromString(TEXT("Spring, Day 3   18:40")));
+					Hud->SetTargetCard(FVestigeTargetCardView{FText::FromString(TEXT("Parsnip")), FText::FromString(TEXT("Growth 1/4"))});
+					const TMap<const UWidget*, FSlateRect> Before = VestigeWidgetLayout::ArrangeAgain(Window, Parts);
+
+					Hud->SetStatusText(FText::FromString(TEXT("Fruehling, Tag 28, 21:30 Uhr, noch sieben Tage bis zum naechsten Markt am Fluss")));
+					Hud->SetTargetCard(FVestigeTargetCardView{FText::FromString(TEXT("Neighboring farm tile with a very long name")),
+						FText::FromString(TEXT("Growth 2/3. No growth tonight: this plot needs 1 more watered night before it can grow, and the "
+											   "water it holds will have dried out by morning if nobody comes by to refill it."))});
+					const TMap<const UWidget*, FSlateRect> After = VestigeWidgetLayout::ArrangeAgain(Window, Parts);
+
+					const FString Where = FString::Printf(TEXT("at %dx%d, %d%%"), PixelSize.X, PixelSize.Y, UIScalePercent);
+					const FSlateRect* CompassRect = After.Find(Compass);
+					ASSERT_THAT(IsTrue(CompassRect != nullptr, *(TEXT("The compass was not laid out ") + Where)));
+					for (const UWidget* Card : {Status, Target})
+					{
+						const FSlateRect* Was = Before.Find(Card);
+						const FSlateRect* Now = After.Find(Card);
+						ASSERT_THAT(IsTrue(Was && Now, *(Card->GetName() + TEXT(" was not laid out ") + Where)));
+						ASSERT_THAT(IsNear(Now->Bottom, Was->Bottom, OverlapTolerance, *(Card->GetName() + TEXT(" bottom moved ") + Where)));
+						ASSERT_THAT(IsTrue(Now->Top <= Was->Top + OverlapTolerance, *(Card->GetName() + TEXT(" shrank ") + Where)));
+						ASSERT_THAT(IsTrue(Now->Top >= -OverlapTolerance, *(Card->GetName() + TEXT(" leaves the screen ") + Where)));
+						ASSERT_THAT(IsFalse(Overlap(*Now, *CompassRect), *(Card->GetName() + TEXT(" reaches the compass ") + Where)));
+					}
+					const FSlateRect& TargetBefore = Before.FindChecked(Target);
+					const FSlateRect& TargetAfter = After.FindChecked(Target);
+					ASSERT_THAT(IsTrue(TargetAfter.Top < TargetBefore.Top - OverlapTolerance,
+						*FString::Printf(TEXT("The target card did not grow upward %s (%.1f to %.1f)"), *Where, TargetBefore.Top, TargetAfter.Top)));
+				});
+		}
+
+		TEST_METHOD(ALongerTranslationGrowsTheCardUpward) { CheckALongerTextGrowsTheCardsUpward(FIntPoint(1280, 800), 100); }
+
+		TEST_METHOD(ALongerTranslationGrowsTheCardUpwardWhenTheCardsAreStacked) { CheckALongerTextGrowsTheCardsUpward(FIntPoint(1280, 800), 150); }
+
+		/**
+		 * The heights of the stamina and coin lines with the given texts, in a new HUD laid out once for a window of PixelSize at 100%:
+		 * a text block that wrapped remembers the width it had, so no text follows another in the same window.
+		 */
+		TOptional<TPair<float, float>> MeasureStaminaAndCoinLines(const FIntPoint& PixelSize, const FText& StaminaLine, const FText& CoinLine)
+		{
+			UVestigeHudWidget* Fresh = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), Hud->GetClass());
+			const FVector2D WindowSize = WindowSizeInLayoutUnits(PixelSize, 100);
+			const TSharedRef<SVirtualWindow> Window = SNew(SVirtualWindow).Size(WindowSize);
+			Window->SetContent(Fresh->TakeWidget());
+			Fresh->UpdateCardLayoutForTests(WindowSize);
+			Window->Resize(WindowSize);
+			UTextBlock* Stamina = Cast<UTextBlock>(Fresh->GetWidgetFromName(TEXT("StaminaText")));
+			const UUserWidget* MoneyLine = Cast<UUserWidget>(Fresh->GetWidgetFromName(TEXT("MoneyLine")));
+			UTextBlock* Coins = MoneyLine ? Cast<UTextBlock>(MoneyLine->GetWidgetFromName(TEXT("MoneyText"))) : nullptr;
+			if (!Stamina || !Coins)
+			{
+				return {};
+			}
+			Fresh->SetStamina(StaminaLine, 100, 100, false, false);
+			Coins->SetText(CoinLine);
+			const TArray<const UWidget*> Parts = {Stamina, Coins};
+			const TMap<const UWidget*, FSlateRect> Rects = VestigeWidgetLayout::ArrangeAgain(Window, Parts);
+			const FSlateRect* StaminaRect = Rects.Find(Stamina);
+			const FSlateRect* CoinsRect = Rects.Find(Coins);
+			if (!StaminaRect || !CoinsRect)
+			{
+				return {};
+			}
+			return TPair<float, float>(StaminaRect->Bottom - StaminaRect->Top, CoinsRect->Bottom - CoinsRect->Top);
+		}
+
+		/** HUDDesign: stamina and coins take one line each at 100%. A line is as tall as the same text block holding a single digit. */
+		void CheckStaminaAndCoinsTakeOneLine(const FIntPoint& PixelSize)
+		{
+			const FText Digit = FText::FromString(TEXT("0"));
+			const TOptional<TPair<float, float>> OneLine = MeasureStaminaAndCoinLines(PixelSize, Digit, Digit);
+			ASSERT_THAT(IsTrue(OneLine.IsSet(), TEXT("The stamina and coin lines were not laid out")));
+			const TOptional<TPair<float, float>> Stamina =
+				MeasureStaminaAndCoinLines(PixelSize, FText::FromString(TEXT("Stamina 100 / 100")), Digit);
+			ASSERT_THAT(IsTrue(Stamina.IsSet()));
+			ASSERT_THAT(IsTrue(Stamina->Key <= OneLine->Key + OverlapTolerance,
+				*FString::Printf(TEXT("The stamina line wraps at %dx%d (height %.1f against %.1f)"), PixelSize.X, PixelSize.Y, Stamina->Key, OneLine->Key)));
+
+			// The wallet holds up to 999,999,999; a line that fits the largest amount fits every smaller one.
+			for (const int32 Money : {250, 999999999})
+			{
+				const TOptional<TPair<float, float>> Coins = MeasureStaminaAndCoinLines(PixelSize, Digit, UVestigeMoneyWidget::FormatMoney(Money));
+				ASSERT_THAT(IsTrue(Coins.IsSet()));
+				ASSERT_THAT(IsTrue(Coins->Value <= OneLine->Value + OverlapTolerance,
+					*FString::Printf(TEXT("The coin line wraps with %d coins at %dx%d (height %.1f against %.1f)"), Money, PixelSize.X, PixelSize.Y,
+						Coins->Value, OneLine->Value)));
+			}
+		}
+
+		TEST_METHOD(StaminaAndCoinsTakeOneLineAt1280x800) { CheckStaminaAndCoinsTakeOneLine(FIntPoint(1280, 800)); }
+
+		TEST_METHOD(StaminaAndCoinsTakeOneLineAt1920x1080) { CheckStaminaAndCoinsTakeOneLine(FIntPoint(1920, 1080)); }
 
 		/**
 		 * The tray's tabs for a held item with a long label, with the player seated: the tray rises to hold the two-line tab, and
@@ -136,7 +421,7 @@ namespace VestigeHudLayoutTests
 			const TSharedRef<SVirtualWindow> Window = SNew(SVirtualWindow).Size(WindowSize);
 			Window->SetContent(Hud->TakeWidget());
 			// After the widget is built, which finds the card slots the layout moves.
-			Hud->UpdateCardLayoutForTests(WindowSize, UIScalePercent);
+			Hud->UpdateCardLayoutForTests(WindowSize);
 			Window->Resize(WindowSize);
 			ASSERT_THAT(IsTrue(Seat.Inventory->SelectHotbarSlot(1)));
 
@@ -218,7 +503,7 @@ namespace VestigeHudLayoutTests
 			const float Left = Cast<UCanvasPanelSlot>(Viewport->Slot)->GetOffsets().Left;
 			for (const int32 UIScalePercent : {60, 100, 150})
 			{
-				Hud->UpdateCardLayoutForTests(FVector2D(1920.f, 1080.f), UIScalePercent);
+				Hud->UpdateCardLayoutForTests(FVector2D(1920.f, 1080.f) * 100.f / UIScalePercent);
 				const FString Message = FString::Printf(TEXT("at %d%%"), UIScalePercent);
 				ASSERT_THAT(IsNear(Slot->GetSize().X, AuthoredSize.X, 0.01, *Message));
 				ASSERT_THAT(IsNear(Slot->GetSize().Y, AuthoredSize.Y, 0.01, *Message));

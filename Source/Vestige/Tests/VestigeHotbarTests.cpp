@@ -393,7 +393,7 @@ namespace VestigeHotbarTests
 			const TSharedRef<SVirtualWindow> Window = SNew(SVirtualWindow).Size(WindowSize);
 			Window->SetContent(Hud->TakeWidget());
 			Window->Resize(WindowSize);
-			Hud->UpdateCardLayoutForTests(WindowSize, UIScalePercent);
+			Hud->UpdateCardLayoutForTests(WindowSize);
 			const TMap<const UWidget*, FSlateRect> ShortRects = VestigeWidgetLayout::ArrangeAgain(Window, {Text});
 			const FSlateRect* ShortRect = ShortRects.Find(Text);
 			ASSERT_THAT(IsNotNull(ShortRect));

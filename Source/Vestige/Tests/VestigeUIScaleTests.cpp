@@ -3,12 +3,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Blueprint/UserWidget.h"
+#include "Components/ActorTestSpawner.h"
 #include "Core/VestigeSettingsLocal.h"
 #include "CQTest.h"
 #include "Engine/UserInterfaceSettings.h"
 #include "HAL/FileManager.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
+#include "Tests/VestigeWidgetLayout.h"
 #include "UI/VestigeHudWidget.h"
 
 namespace VestigeUIScaleTests
@@ -45,6 +48,8 @@ namespace VestigeUIScaleTests
 
 	TEST_CLASS(UIScale, "Vestige")
 	{
+		FActorTestSpawner Spawner;
+
 		TEST_METHOD(ScaleClampsAndSnapsToTenPointSteps)
 		{
 			FScopedApplicationScale Restore;
@@ -137,13 +142,34 @@ namespace VestigeUIScaleTests
 
 		TEST_METHOD(CardsStayInsideTheActualViewport)
 		{
-			for (const int32 Percent : {60, 100, 150})
+			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C"));
+			ASSERT_THAT(IsNotNull(HudClass));
+			for (const FIntPoint PixelSize : {FIntPoint(1280, 800), FIntPoint(1920, 1080)})
 			{
-				const FVector2D Viewport(500, 400);
-				const FVestigeHudCardLayout Layout = UVestigeHudWidget::CalculateCardLayout(Viewport, Percent);
-				ASSERT_THAT(IsTrue(Layout.CardSize.X > 0 && Layout.CardSize.Y > 0));
-				ASSERT_THAT(IsTrue(2 * (Layout.Margin + Layout.CardSize.X) <= Viewport.X));
-				ASSERT_THAT(IsTrue(Layout.CardBottom + Layout.CardSize.Y + Layout.Margin <= Viewport.Y));
+				for (const int32 Percent : {60, 100, 150})
+				{
+					// A new HUD for every layout, so a rectangle is never read from geometry painted at another size.
+					UVestigeHudWidget* Hud = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
+					ASSERT_THAT(IsNotNull(Hud));
+					const float DpiScale = GetDefault<UUserInterfaceSettings>()->GetDPIScaleBasedOnSize(PixelSize) * Percent / 100.f;
+					ASSERT_THAT(IsTrue(DpiScale > 0.f));
+					const FVector2D WindowSize = FVector2D(PixelSize) / DpiScale;
+					const TSharedRef<SWidget> Built = Hud->TakeWidget();
+					static_cast<void>(Built);
+					Hud->UpdateCardLayoutForTests(WindowSize);
+					const UWidget* Status = Hud->GetWidgetFromName(TEXT("StatusCard"));
+					const UWidget* Target = Hud->GetWidgetFromName(TEXT("TargetCard"));
+					ASSERT_THAT(IsTrue(Status && Target));
+					const TMap<const UWidget*, FSlateRect> Rects = VestigeWidgetLayout::ArrangeInWindow(*Hud, WindowSize, {Status, Target});
+					for (const UWidget* Card : {Status, Target})
+					{
+						const FSlateRect* Rect = Rects.Find(Card);
+						const FString Where = FString::Printf(TEXT("%s at %dx%d, %d%%"), *Card->GetName(), PixelSize.X, PixelSize.Y, Percent);
+						ASSERT_THAT(IsTrue(Rect != nullptr, *Where));
+						ASSERT_THAT(IsTrue(Rect->Left >= -0.5f && Rect->Top >= -0.5f && Rect->Right <= WindowSize.X + 0.5f
+							&& Rect->Bottom <= WindowSize.Y + 0.5f, *Where));
+					}
+				}
 			}
 		}
 	};

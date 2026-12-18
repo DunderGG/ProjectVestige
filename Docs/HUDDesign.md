@@ -44,9 +44,9 @@ Since 2026-12-16 the compass panorama is assembled from these images, as @Dunder
 
 ### Lower left: level and status
 
-- The left 40% or so of the card is a picture of the level being played, at the full inner height. Other levels use their own picture in the same place.
-- To the right, from top to bottom with thin rules between: the date with the clock in a dark, orange-lit pill; stamina with a thin meter; coins. "No stamina" and "Exhausted" share one row under the meter, and the row takes no space when neither applies.
-- Both lower cards are about 416 layout units wide (308 px at 1280x800) and at least 176 high (130 px), with a 24-unit margin to the screen edges. Their bottom edges line up with the hotbar's. The minimum height holds every normal English state. A card that needs more room for a translation grows upward on its own.
+- About the left third of the card's content is a picture of the level being played, keeping its proportions. Other levels use their own picture in the same place. It is a third and not more so that "Stamina 100 / 100" stays on one line.
+- To the right, from top to bottom with thin rules between: the date with the clock in a dark, orange-lit pill; stamina with a thin meter; coins. "No stamina" and "Exhausted" share a row under the meter that wraps when both show and don't fit, and it takes no space when neither applies.
+- Both lower cards are about 416 layout units wide (308 px at 1280x800) and at least 176 high (130 px), with a 24-unit margin to the screen edges. Their bottom edges line up with the hotbar's. A card that needs more room grows upward on its own: today that is the status card when the date and clock wrap, when "No stamina" and "Exhausted" show together and don't fit one row, a longer translation, and the target card for a growing crop on contaminated soil.
 - When the space beside the hotbar is too narrow, as at large interface scales, both cards move above it.
 - Line limits: date and clock two lines together, stamina and coins one each, target name two, target state three, action prompt two, idle note three. Text is at least 12 px tall at 1280x800 and 100% scale. Allow for translations 33% longer than English. Never clip, ellipsize, scroll or shrink text; reword it if it doesn't fit.
 

@@ -65,14 +65,14 @@ namespace VestigeHudStatusCaptureTests
 	struct FCoinsVignetteClearance
 	{
 		double Pixels = -1.0;
-		FVector2D CoinsBottomPixel = FVector2D::ZeroVector;
-		FVector2D VignetteTopPixel = FVector2D::ZeroVector;
+		FVector2D CoinsLeftPixel = FVector2D::ZeroVector;
+		FVector2D VignetteRightPixel = FVector2D::ZeroVector;
 		FIntPoint ViewportSize = FIntPoint::ZeroValue;
 		double DpiScale = 0.0;
 		bool bIsValid = false;
 	};
 
-	FCoinsVignetteClearance MeasurePhysicalClearanceBelowCoins(const UVestigeHudWidget* Hud)
+	FCoinsVignetteClearance MeasurePhysicalClearanceBesideCoins(const UVestigeHudWidget* Hud)
 	{
 		FCoinsVignetteClearance Clearance;
 		UWorld* World = VestigeTestGame::FindGameWorld();
@@ -89,13 +89,12 @@ namespace VestigeHudStatusCaptureTests
 		const FGeometry& VignetteGeometry = Vignette->GetCachedGeometry();
 		FVector2D CoinsViewportPosition;
 		FVector2D VignetteViewportPosition;
+		USlateBlueprintLibrary::LocalToViewport(World, CoinsGeometry, FVector2D(0.0, 0.0), Clearance.CoinsLeftPixel, CoinsViewportPosition);
 		USlateBlueprintLibrary::LocalToViewport(
-			World, CoinsGeometry, FVector2D(0.0, CoinsGeometry.GetLocalSize().Y), Clearance.CoinsBottomPixel, CoinsViewportPosition);
-		USlateBlueprintLibrary::LocalToViewport(
-			World, VignetteGeometry, FVector2D(0.0, 0.0), Clearance.VignetteTopPixel, VignetteViewportPosition);
+			World, VignetteGeometry, FVector2D(VignetteGeometry.GetLocalSize().X, 0.0), Clearance.VignetteRightPixel, VignetteViewportPosition);
 		Clearance.ViewportSize = Viewport->Viewport->GetSizeXY();
 		Clearance.DpiScale = UWidgetLayoutLibrary::GetViewportScale(World);
-		Clearance.Pixels = Clearance.VignetteTopPixel.Y - Clearance.CoinsBottomPixel.Y;
+		Clearance.Pixels = Clearance.CoinsLeftPixel.X - Clearance.VignetteRightPixel.X;
 		Clearance.bIsValid = true;
 		return Clearance;
 	}
@@ -121,9 +120,9 @@ namespace VestigeHudStatusCaptureTests
 			{
 				UE_LOG(LogTemp, Warning,
 					TEXT("Coins/vignette clearance check %s: %.2f physical px at %dx%d "
-						 "(Coins bottom Y %.2f, vignette top Y %.2f, viewport DPI scale %.3f)"),
+						 "(Coins left X %.2f, vignette right X %.2f, viewport DPI scale %.3f)"),
 					LastClearance.bIsValid ? TEXT("below 8 px") : TEXT("unavailable"), LastClearance.Pixels, LastClearance.ViewportSize.X,
-					LastClearance.ViewportSize.Y, LastClearance.CoinsBottomPixel.Y, LastClearance.VignetteTopPixel.Y,
+					LastClearance.ViewportSize.Y, LastClearance.CoinsLeftPixel.X, LastClearance.VignetteRightPixel.X,
 					LastClearance.DpiScale);
 			}
 			LastClearance = FCoinsVignetteClearance();
@@ -283,14 +282,14 @@ namespace VestigeHudStatusCaptureTests
 					[this]()
 					{
 						bClearanceCheckStarted = true;
-						LastClearance = MeasurePhysicalClearanceBelowCoins(Hud.Get());
+						LastClearance = MeasurePhysicalClearanceBesideCoins(Hud.Get());
 						return LastClearance.bIsValid && LastClearance.Pixels >= 8.0;
 					},
 					FTimespan::FromSeconds(10.0))
 				.Then(
 					[this]()
 					{
-						LastClearance = MeasurePhysicalClearanceBelowCoins(Hud.Get());
+						LastClearance = MeasurePhysicalClearanceBesideCoins(Hud.Get());
 						ASSERT_THAT(IsTrue(LastClearance.bIsValid));
 						UE_LOG(LogTemp, Display, TEXT("Coins-to-vignette physical clearance: %.2f px at %dx%d"), LastClearance.Pixels,
 							LastClearance.ViewportSize.X, LastClearance.ViewportSize.Y);

@@ -3,10 +3,9 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Blueprint/SlateBlueprintLibrary.h"
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
-#include "Blueprint/WidgetLayoutLibrary.h"
-#include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
 #include "CQTest.h"
 #include "Engine/GameViewportClient.h"
@@ -14,6 +13,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
+#include "Layout/Geometry.h"
 #include "Misc/Paths.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Tests/VestigeTestGame.h"
@@ -90,22 +90,20 @@ namespace VestigeHudCaptureTests
 						const FIntPoint Size = Viewport->Viewport->GetSizeXY();
 						const UVestigeHudWidget* Hud = FindHud();
 						ASSERT_THAT(IsNotNull(Hud));
-						const float Scale = UWidgetLayoutLibrary::GetViewportScale(World);
 						const FVector2D ViewSize(Size.X, Size.Y);
-						// The cards sit on point anchors (offsets are position and size), so their rectangles come from those:
-						// both stay inside the viewport and the status card ends before the target card begins.
+						// The cards' drawn rectangles: both stay inside the viewport and the status card ends before the target card begins.
 						TMap<FName, FBox2D> CardRects;
 						for (const FName CardName : {FName(TEXT("StatusCard")), FName(TEXT("TargetCard"))})
 						{
 							const UWidget* Card = Hud->GetWidgetFromName(CardName);
-							const UCanvasPanelSlot* Slot = Card ? Cast<UCanvasPanelSlot>(Card->Slot) : nullptr;
-							ASSERT_THAT(IsNotNull(Slot));
-							const FAnchors Anchors = Slot->GetAnchors();
-							const FMargin Offsets = Slot->GetOffsets();
-							const FVector2D CardSize = FVector2D(Offsets.Right, Offsets.Bottom) * Scale;
-							const FVector2D Min =
-								Anchors.Minimum * ViewSize + FVector2D(Offsets.Left, Offsets.Top) * Scale - Slot->GetAlignment() * CardSize;
-							const FBox2D Rect(Min, Min + CardSize);
+							ASSERT_THAT(IsNotNull(Card));
+							const FGeometry& Geometry = Card->GetCachedGeometry();
+							FVector2D Min;
+							FVector2D Max;
+							FVector2D Unused;
+							USlateBlueprintLibrary::LocalToViewport(World, Geometry, FVector2D::ZeroVector, Min, Unused);
+							USlateBlueprintLibrary::LocalToViewport(World, Geometry, Geometry.GetLocalSize(), Max, Unused);
+							const FBox2D Rect(Min, Max);
 							const bool bInside = Rect.Min.X >= -0.5 && Rect.Min.Y >= -0.5 && Rect.Max.X <= ViewSize.X + 0.5
 								&& Rect.Max.Y <= ViewSize.Y + 0.5;
 							ASSERT_THAT(IsTrue(bInside, *CardName.ToString()));

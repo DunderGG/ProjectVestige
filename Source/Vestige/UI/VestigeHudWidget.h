@@ -17,6 +17,7 @@ struct FStreamableHandle;
 class UWidget;
 class UVerticalBox;
 class UCanvasPanelSlot;
+class USizeBox;
 class FViewport;
 class UVestigeHotbarWidget;
 class UVestigeCompassWidget;
@@ -28,15 +29,6 @@ struct FVestigeHudMessage;
 struct FVestigeKeyHint;
 struct FVestigeTargetCardView;
 
-/** Card positions and sizes in viewport layout units. */
-struct FVestigeHudCardLayout
-{
-	FVector2D CardSize = FVector2D::ZeroVector;
-	float Margin = 0.f;
-	float CardBottom = 0.f;
-	bool bAboveHotbar = false;
-};
-
 /**
  * The farming HUD's layout: the base of WBP_Hud (Content/Vestige/UI), which holds the layout and style (Systems.md,
  * section 6). AVestigeHUD builds every text and pushes it here when its event fires; this widget never reads the game
@@ -44,7 +36,10 @@ struct FVestigeHudCardLayout
  * Blueprint can restyle from the event (a stamina bar from the numbers) without C++, and needs no graph to work.
  * Each feedback message shows in a box of its own (UVestigeHudMessageWidget), made once and reused. The money line is a widget of its
  * own (UVestigeMoneyWidget, WBP_Money) that finds its wallet itself, so this one holds none of it. The target card is a widget
- * of its own too (UVestigeTargetCardWidget, WBP_TargetCard): this one places it and forwards the card's view and prompt.
+ * of its own too (UVestigeTargetCardWidget, WBP_TargetCard): this one forwards the card's view and prompt.
+ * WBP_Hud authors the layout: the cards and the hotbar sit in SizeBoxes on point anchors, the cards 416 wide and at least 176 high
+ * (a longer text grows them upward), level with the hotbar. The one thing this widget does is stack the cards above the hotbar when
+ * the viewport is too narrow to put them beside it, reading every size and margin from those authored widgets.
  * It is the game layer's activatable widget (Systems.md, section 6, Common UI): while it is the active screen, input goes to the
  * game, so closing the last screen on the menu layer hands the input back. It never takes the mouse or the focus.
  */
@@ -58,8 +53,6 @@ public:
 
 	/** "Spring, Day 3   18:40   |   Hoe". */
 	void SetStatusText(const FText& Text);
-
-	static FVestigeHudCardLayout CalculateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent = 100);
 
 	/**
 	 * "Stamina 85 / 100", with the numbers it shows. The line takes StaminaWarningColor while the player is out of
@@ -85,10 +78,7 @@ public:
 #if WITH_DEV_AUTOMATION_TESTS
 	int32 GetStaminaPulseStartsForTests() const { return StaminaPulseStarts; }
 	FSoftObjectPath GetVignettePathForTests() const { return VignettePath; }
-	void UpdateCardLayoutForTests(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent = 100)
-	{
-		UpdateCardLayout(ViewportSizeInLayoutUnits, UIScalePercent);
-	}
+	void UpdateCardLayoutForTests(FVector2D ViewportSizeInLayoutUnits) { UpdateCardLayout(ViewportSizeInLayoutUnits); }
 #endif
 
 	/** Give the compass its zone artwork and north alignment. */
@@ -112,7 +102,10 @@ public:
 	 */
 	void SetBagOpen(bool bInBagOpen);
 
-	/** Hides the same parts while the settings screen is open: a part stays hidden while a talk, the bag or the settings hold it. Fires OnSettingsOpenChanged. */
+	/**
+	 * Hides the same parts while the settings screen is open: a part stays hidden while a talk, the bag or the settings hold it.
+	 * Fires OnSettingsOpenChanged.
+	 */
 	void SetSettingsOpen(bool bInSettingsOpen);
 
 	/** The input config while the HUD is the active screen: the game's, with the mouse captured and hidden. */
@@ -128,6 +121,7 @@ public:
 	TSubclassOf<UVestigeHudMessageWidget> GetMessageWidgetClass() const { return MessageWidgetClass; }
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 
@@ -155,18 +149,21 @@ private:
 	void ReleaseVignette();
 	void LoadVignette();
 	void OnVignetteLoaded(FSoftObjectPath LoadedPath);
-	/** Repositions the cards when the viewport or UI scale changes. */
+	/** Stacks the cards above the hotbar, or puts them beside it, when the viewport or UI scale changes. */
 	void OnViewportResized(FViewport* Viewport, uint32);
 	void OnUIScaleChanged(int32 Percent);
 	void RefreshCardLayout();
-	void UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits, int32 UIScalePercent);
+	void UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits);
 
+	/** The canvas slots of the card and hotbar size boxes, found once. Only the cards' (and the hints') vertical position changes. */
 	TWeakObjectPtr<UCanvasPanelSlot> StatusCardSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> TargetCardSlot;
+	TWeakObjectPtr<UCanvasPanelSlot> HotbarSlot;
 	TWeakObjectPtr<UWidget> ActionHintsPanel;
 	TWeakObjectPtr<UCanvasPanelSlot> ActionHintsSlot;
-	/** The hotbar's canvas slot: only its bottom offset is set here, until the layout is authored in WBP_Hud. */
-	TWeakObjectPtr<UCanvasPanelSlot> HotbarSlot;
+	/** The authored vertical positions of the cards and the key hints box, read once at initialisation: what stacking raises from. */
+	float AuthoredCardY = 0.f;
+	float AuthoredHintsY = 0.f;
 	TWeakObjectPtr<UVestigeSettingsLocal> ScaleSettings;
 	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;
@@ -189,7 +186,20 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StaminaText;
 
-	/** The target card (WBP_TargetCard): the name, details, growth meter, tile lines and prompt. This widget places it and forwards to it. */
+	/**
+	 * The size boxes of the two cards and of the hotbar, in WBP_Hud's canvas on point anchors at the lower left, lower right and bottom
+	 * centre (SetUpHudCards.py). Their width and height overrides and the slots' positions are the layout this widget reads.
+	 */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<USizeBox> StatusCardSize;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<USizeBox> TargetCardSize;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<USizeBox> HotbarSize;
+
+	/** The target card (WBP_TargetCard) in TargetCardSize: name, details, growth meter, tile lines and prompt. This widget forwards to it. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVestigeTargetCardWidget> TargetCard;
 
@@ -222,10 +232,7 @@ private:
 	int32 StaminaPulseStarts = 0;
 #endif
 
-	/**
-	 * The hotbar tray with its frame and tabs (WBP_Hotbar), which finds its own data: this widget only collapses it and sets its
-	 * bottom offset. Optional, as TileText is: it was added after WBP_Hud's layout, so a person adds it in the designer.
-	 */
+	/** The hotbar tray with its frame and tabs (WBP_Hotbar) in HotbarSize, which finds its own data: this widget only collapses it. */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVestigeHotbarWidget> Hotbar;
 

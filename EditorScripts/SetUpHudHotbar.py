@@ -1,14 +1,14 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Build the concept's hotbar after building VestigeEditor: the slot tiles, the tray with its tabs, and its place in WBP_Hud.
+"""Build the concept's hotbar after building VestigeEditor: the slot tiles and the tray with its tabs.
 
 This script only loads the textures SetUpHudArt.py imported; it never imports or changes one.
 It states WBP_Hotbar's whole tree (it removes the old root and builds the tree again, so a second run gives the same tree and
 the log lists it): the frame, the row of slots, the tab above the frame with the held item's name and the use key, the bag tab
 and, for a gamepad, the two step key caps. It gives WBP_ItemSlot the well (T_HUD_SlotWell) and the selection ring
-(T_HUD_SlotSelection), clears the plain frame colour, puts Hotbar directly in WBP_Hud's canvas at bottom centre (the old tray
-goes), and moves WBP_Bag's hotbar row clear of the ring.
+(T_HUD_SlotSelection), clears the plain frame colour and moves WBP_Bag's hotbar row clear of the ring. It does not touch
+WBP_Hud: SetUpHudCards.py places the tray there.
 
 Run with UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash, with the editor closed.
@@ -24,7 +24,6 @@ sys.path.insert(0, PROJECT)
 from EditorScripts import Shared
 
 UI = "/Game/Vestige/UI"
-HUD = UI + "/WBP_Hud"
 HOTBAR = UI + "/WBP_Hotbar"
 ITEM_SLOT = UI + "/WBP_ItemSlot"
 BAG = UI + "/WBP_Bag"
@@ -54,7 +53,6 @@ WELL_CONTENT_PADDING = 6
 FRAME_THICKNESS = 2
 FRAME_CORNER_RADIUS = 15
 BAG_ROW_TOP_PADDING = 12
-HOTBAR_BOTTOM_MARGIN = 36
 
 
 def log(message):
@@ -289,30 +287,6 @@ def build_item_slot():
     Shared.save(blueprint, log, fail)
 
 
-def place_in_hud():
-    hud = unreal.load_asset(HUD)
-    tree = tree_of(HUD)
-    if not hud or not tree:
-        fail("Missing " + HUD)
-    hotbar = unreal.find_object(tree, "Hotbar")
-    canvas = unreal.find_object(tree, "HudCompositionRoot")
-    if not hotbar or not canvas:
-        fail("Missing Hotbar or HudCompositionRoot in " + HUD)
-    hud.modify()
-    old_tray = unreal.find_object(tree, "HotbarTraySize")
-    if old_tray:
-        canvas.add_child_to_canvas(hotbar)
-    slot = hotbar.slot
-    slot.set_anchors(unreal.Anchors(minimum=unreal.Vector2D(0.5, 1), maximum=unreal.Vector2D(0.5, 1)))
-    slot.set_alignment(unreal.Vector2D(0.5, 1))
-    slot.set_auto_size(True)
-    slot.set_offsets(unreal.Margin(0, -HOTBAR_BOTTOM_MARGIN, 0, 0))
-    if old_tray and not unreal.VestigeWidgetAuthoringLibrary.remove_named_widget(hud, old_tray):
-        fail("Could not remove the old hotbar tray.")
-    compile_checked(hud)
-    Shared.save(hud, log, fail)
-
-
 def place_in_bag():
     bag = unreal.load_asset(BAG)
     tree = tree_of(BAG)
@@ -340,9 +314,8 @@ def main():
     hotbar = build_hotbar()
     tree = tree_of(HOTBAR)
     dump(unreal.find_object(tree, "HotbarRoot"))
-    place_in_hud()
     place_in_bag()
-    log("Hotbar saved and placed.")
+    log("Hotbar saved.")
 
 
 main()
