@@ -19,7 +19,9 @@
 #include "Layout/Geometry.h"
 #include "Misc/Paths.h"
 #include "Tests/VestigeTestGame.h"
+#include "Tests/VestigeTestTargetCard.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardWidget.h"
 #include "UI/VestigeTargetCardView.h"
 #include "UObject/UnrealType.h"
 #include "UnrealClient.h"
@@ -194,19 +196,19 @@ namespace VestigeHudStatusCaptureTests
 						const UProgressBar* Meter = Cast<UProgressBar>(Current->GetWidgetFromName(TEXT("StaminaMeter")));
 						const UTextBlock* Warning = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("StaminaWarningText")));
 						const UTextBlock* Exhausted = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("ExhaustedText")));
-						const UTextBlock* Water = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("WaterText")));
-						const UTextBlock* Contamination = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("TileText")));
+						const UTextBlock* Water = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("WaterText")));
+						const UTextBlock* Contamination = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("TileText")));
 						ASSERT_THAT(IsTrue(Stamina && Meter && Warning && Exhausted && Water && Contamination));
 						OriginalStamina = Stamina->GetText();
 						OriginalPercent = Meter->GetPercent();
 						bOriginalWarning = Warning->GetVisibility() != ESlateVisibility::Collapsed;
 						bOriginalExhausted = Exhausted->GetVisibility() != ESlateVisibility::Collapsed;
 						bOriginalHasTile = Water->GetVisibility() != ESlateVisibility::Collapsed;
-						OriginalWater = Water->GetText().EqualTo(UVestigeHudWidget::FormatWater(1)) ? 1
-							: Water->GetText().EqualTo(UVestigeHudWidget::FormatWater(2))           ? 2
+						OriginalWater = Water->GetText().EqualTo(UVestigeTargetCardWidget::FormatWater(1)) ? 1
+							: Water->GetText().EqualTo(UVestigeTargetCardWidget::FormatWater(2))           ? 2
 																									: 0;
-						OriginalContamination = Contamination->GetText().EqualTo(UVestigeHudWidget::FormatContamination(1)) ? 1
-							: Contamination->GetText().EqualTo(UVestigeHudWidget::FormatContamination(2))                   ? 2
+						OriginalContamination = Contamination->GetText().EqualTo(UVestigeTargetCardWidget::FormatContamination(1)) ? 1
+							: Contamination->GetText().EqualTo(UVestigeTargetCardWidget::FormatContamination(2))                   ? 2
 																															: 0;
 					});
 			CaptureState(0, TEXT("Normal"), 72, false, false, 1, 0);
@@ -225,7 +227,7 @@ namespace VestigeHudStatusCaptureTests
 						}
 						else
 						{
-							Current->ClearTileStatus();
+							Current->SetTargetCard(FVestigeTargetCardView());
 						}
 					}
 					UE_LOG(LogTemp, Display, TEXT("HUD status captures written to %s"), *CaptureDirectory);
@@ -276,12 +278,12 @@ namespace VestigeHudStatusCaptureTests
 						const bool bSupportedResolution = ViewportSize == FIntPoint(1280, 800) || ViewportSize == FIntPoint(1920, 1080);
 						ASSERT_THAT(IsTrue(bSupportedResolution));
 						ASSERT_THAT(IsTrue(Vignette->GetVisibility() != ESlateVisibility::Collapsed));
-						OriginalTargetName = CastChecked<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetNameText")))->GetText();
-						OriginalTargetDetails = CastChecked<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetDetailsText")))->GetText();
+						OriginalTargetName = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("TargetNameText")))->GetText();
+						OriginalTargetDetails = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("TargetDetailsText")))->GetText();
 						OriginalTargetNameVisibility =
-							CastChecked<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetNameText")))->GetVisibility();
+							CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("TargetNameText")))->GetVisibility();
 						OriginalTargetDetailsVisibility =
-							CastChecked<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetDetailsText")))->GetVisibility();
+							CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("TargetDetailsText")))->GetVisibility();
 						OriginalStamina = Stamina->GetText();
 						OriginalPercent = Meter->GetPercent();
 						bOriginalWarning = Warning->GetVisibility() != ESlateVisibility::Collapsed;
@@ -389,8 +391,8 @@ namespace VestigeHudStatusCaptureTests
 							const FText OriginalName = OriginalTargetName;
 							const FText OriginalDetails = OriginalTargetDetails;
 							Current->SetTargetCard(FVestigeTargetCardView{OriginalName, OriginalDetails});
-							UTextBlock* Name = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetNameText")));
-							UTextBlock* Details = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("TargetDetailsText")));
+							UTextBlock* Name = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("TargetNameText")));
+							UTextBlock* Details = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("TargetDetailsText")));
 							if (Name && Details)
 							{
 								Name->SetText(OriginalName);

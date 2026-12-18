@@ -24,11 +24,10 @@
 #include "Slate/SceneViewport.h"
 #include "UnrealClient.h"
 #include "UI/VestigeCompassWidget.h"
-#include "UI/VestigeGrowthMeterWidget.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
-#include "UI/VestigeTargetCardView.h"
+#include "UI/VestigeTargetCardWidget.h"
 
 #define LOCTEXT_NAMESPACE "VestigeHudStatus"
 
@@ -96,10 +95,7 @@ void UVestigeHudWidget::NativeConstruct()
 	{
 		StatusCardSlot = Cast<UCanvasPanelSlot>(StatusCard->Slot);
 	}
-	if (const UWidget* TargetCard = WidgetTree->FindWidget(TEXT("TargetCard")))
-	{
-		TargetCardSlot = Cast<UCanvasPanelSlot>(TargetCard->Slot);
-	}
+	TargetCardSlot = Cast<UCanvasPanelSlot>(TargetCard->Slot);
 	ActionHintsPanel = WidgetTree->FindWidget(TEXT("ActionHintsPanel"));
 	if (Hotbar)
 	{
@@ -348,16 +344,8 @@ void UVestigeHudWidget::SetStamina(const FText& Text, int32 Stamina, int32 MaxSt
 
 void UVestigeHudWidget::SetPromptText(const FText& Text)
 {
-	bPromptHasText = !Text.IsEmpty();
-	PromptText->SetText(Text);
-	ApplyPromptVisibility();
-	OnPromptChanged(bPromptHasText);
-}
-
-void UVestigeHudWidget::ApplyPromptVisibility()
-{
-	const bool bShown = bPromptHasText && !bTalking && !bBagOpen && !bSettingsOpen;
-	PromptBox->SetVisibility(bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	TargetCard->SetPromptText(Text);
+	OnPromptChanged(!Text.IsEmpty());
 }
 
 void UVestigeHudWidget::SetTalking(bool bInTalking)
@@ -383,8 +371,8 @@ void UVestigeHudWidget::SetSettingsOpen(bool bInSettingsOpen)
 
 void UVestigeHudWidget::ApplyScreenVisibility()
 {
-	ApplyPromptVisibility();
 	const bool bHidden = bTalking || bBagOpen || bSettingsOpen;
+	TargetCard->SetPromptHidden(bHidden);
 	KeyHintsText->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	if (UWidget* HintsPanel = ActionHintsPanel.Get())
 	{
@@ -401,77 +389,19 @@ void UVestigeHudWidget::SetKeyHintsText(const FText& Text)
 	KeyHintsText->SetText(Text);
 }
 
-FText UVestigeHudWidget::FormatWater(int32 WaterLevel)
-{
-	if (WaterLevel <= 0)
-	{
-		return LOCTEXT("Dry", "Dry");
-	}
-	return FText::FormatNamed(LOCTEXT("WaterLevel", "Water {Level}"), TEXT("Level"), FText::AsNumber(WaterLevel));
-}
-
 void UVestigeHudWidget::SetTargetCard(const FVestigeTargetCardView& View)
 {
-	ClearTileStatus();
-	if (TargetNameText)
-	{
-		TargetNameText->SetText(View.Name);
-		TargetNameText->SetVisibility(View.Name.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	}
-	if (TargetDetailsText)
-	{
-		TargetDetailsText->SetText(View.Details);
-		TargetDetailsText->SetVisibility(View.Details.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	}
-	if (GrowthMeter)
-	{
-		GrowthMeter->SetGrowth(View.GrowthDays, View.GrowthDaysToMature);
-	}
+	TargetCard->SetCard(View);
 }
 
 void UVestigeHudWidget::SetIdleCardText(const FText& Text)
 {
-	FVestigeTargetCardView View;
-	View.Name = Text.IsEmpty() ? FText::GetEmpty() : LOCTEXT("FieldNotes", "Field notes");
-	View.Details = Text;
-	SetTargetCard(View);
-}
-
-FText UVestigeHudWidget::FormatContamination(int32 Contamination)
-{
-	if (Contamination <= 0)
-	{
-		return LOCTEXT("Clean", "Clean");
-	}
-	return Contamination == 1 ? LOCTEXT("LightContamination", "Light contamination") : LOCTEXT("HeavyContamination", "Heavy contamination");
+	TargetCard->SetIdleText(Text);
 }
 
 void UVestigeHudWidget::SetTileStatus(int32 WaterLevel, int32 Contamination)
 {
-	if (WaterText)
-	{
-		WaterText->SetText(FormatWater(WaterLevel));
-		WaterText->SetColorAndOpacity(WaterLevel > 0 ? FLinearColor(0.015f, 0.13f, 0.25f) : StaminaColor);
-		WaterText->SetVisibility(ESlateVisibility::HitTestInvisible);
-	}
-	if (TileText)
-	{
-		TileText->SetText(FormatContamination(Contamination));
-		TileText->SetColorAndOpacity(Contamination > 0 ? FLinearColor(0.28f, 0.035f, 0.16f) : StaminaColor);
-		TileText->SetVisibility(ESlateVisibility::HitTestInvisible);
-	}
-}
-
-void UVestigeHudWidget::ClearTileStatus()
-{
-	for (UTextBlock* Label : {WaterText.Get(), TileText.Get()})
-	{
-		if (Label)
-		{
-			Label->SetText(FText::GetEmpty());
-			Label->SetVisibility(ESlateVisibility::Collapsed);
-		}
-	}
+	TargetCard->SetTileStatus(WaterLevel, Contamination);
 }
 
 void UVestigeHudWidget::SetStatusZone(const UVestigeZoneData* Zone)

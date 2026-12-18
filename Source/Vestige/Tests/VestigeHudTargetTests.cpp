@@ -18,6 +18,7 @@
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Tests/VestigeTestInteractable.h"
+#include "Tests/VestigeTestTargetCard.h"
 #include "UI/VestigeGrowthMeterWidget.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudIdle.h"
@@ -115,7 +116,7 @@ namespace VestigeHudTargetTests
 			Hud.DispatchBeginPlay();
 			Hud.SetHudWidgetForTests(Widget);
 			Hud.InitializeIdleForTests({}, {});
-			const UTextBlock* IdleDetails = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("TargetDetailsText")));
+			const UTextBlock* IdleDetails = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetDetailsText")));
 			ASSERT_THAT(IsNotNull(IdleDetails));
 			ASSERT_THAT(AreEqual(IdleDetails->GetText().ToString(), FString(TEXT("Face an object or farm tile to see details."))));
 			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
@@ -163,8 +164,8 @@ namespace VestigeHudTargetTests
 			TickTimers(30.f);
 			Hud.FollowPawnForTests(&Farmer);
 			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
-			UTextBlock* Name = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("TargetNameText")));
-			UTextBlock* Details = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("TargetDetailsText")));
+			UTextBlock* Name = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetNameText")));
+			UTextBlock* Details = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetDetailsText")));
 			ASSERT_THAT(IsNotNull(Name));
 			ASSERT_THAT(IsNotNull(Details));
 			const FText TileName = Name->GetText();
@@ -253,7 +254,7 @@ namespace VestigeHudTargetTests
 			Hud.DispatchBeginPlay();
 			Hud.SetHudWidgetForTests(Widget);
 			Hud.FollowPawnForTests(&Farmer);
-			UVestigeGrowthMeterWidget* Meter = Cast<UVestigeGrowthMeterWidget>(Widget->GetWidgetFromName(TEXT("GrowthMeter")));
+			UVestigeGrowthMeterWidget* Meter = Cast<UVestigeGrowthMeterWidget>(VestigeTestTargetCard::FindPart(Widget, TEXT("GrowthMeter")));
 			ASSERT_THAT(IsNotNull(Meter));
 			const auto IsMeterShown = [Meter]()
 			{

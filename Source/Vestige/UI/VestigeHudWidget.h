@@ -20,7 +20,7 @@ class UCanvasPanelSlot;
 class FViewport;
 class UVestigeHotbarWidget;
 class UVestigeCompassWidget;
-class UVestigeGrowthMeterWidget;
+class UVestigeTargetCardWidget;
 class UVestigeHudMessageWidget;
 class UVestigeZoneData;
 class UVestigeSettingsLocal;
@@ -42,7 +42,8 @@ struct FVestigeHudCardLayout
  * or the HUD, so it has no bindings and no tick. Each setter sets its parts first and then fires its event, so a
  * Blueprint can restyle from the event (a stamina bar from the numbers) without C++, and needs no graph to work.
  * Each feedback message shows in a box of its own (UVestigeHudMessageWidget), made once and reused. The money line is a widget of its
- * own (UVestigeMoneyWidget, WBP_Money) that finds its wallet itself, so this one holds none of it.
+ * own (UVestigeMoneyWidget, WBP_Money) that finds its wallet itself, so this one holds none of it. The target card is a widget
+ * of its own too (UVestigeTargetCardWidget, WBP_TargetCard): this one places it and forwards the card's view, tile status and prompt.
  * It is the game layer's activatable widget (Systems.md, section 6, Common UI): while it is the active screen, input goes to the
  * game, so closing the last screen on the menu layer hands the input back. It never takes the mouse or the focus.
  */
@@ -65,20 +66,20 @@ public:
 	 */
 	void SetStamina(const FText& Text, int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted);
 
-	/** "F Sleep" while an interactable is focused; empty collapses the prompt box. Fires OnPromptChanged. */
+	/** "F Sleep" while an interactable is focused; empty collapses the target card's prompt box. Fires OnPromptChanged. */
 	void SetPromptText(const FText& Text);
 
 	/** The key hints line. */
 	void SetKeyHintsText(const FText& Text);
 
-	/** Show the faced tile's water and contamination, or clear both when there is no tile. */
+	/** Show the faced tile's water and contamination lines on the target card. SetTargetCard clears them. */
 	void SetTileStatus(int32 WaterLevel, int32 Contamination);
-	void ClearTileStatus();
+
 	/** Show the target card's name, details and growth meter, and clear the tile status. */
 	void SetTargetCard(const FVestigeTargetCardView& View);
+
+	/** Show an idle note on the target card. */
 	void SetIdleCardText(const FText& Text);
-	static FText FormatWater(int32 WaterLevel);
-	static FText FormatContamination(int32 Contamination);
 
 	/** Load the zone's illustration independently of the compass. */
 	void SetStatusZone(const UVestigeZoneData* Zone);
@@ -172,14 +173,8 @@ private:
 	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;
 
-	/** Shows or collapses the prompt box: shown while the prompt has a text and no talk runs. */
-	void ApplyPromptVisibility();
-
 	/** Shows or collapses the prompt box, the key hints and the hotbar: hidden while a talk runs or the bag or the settings are open. */
 	void ApplyScreenVisibility();
-
-	/** Whether the prompt has a text to show, kept so a talk can hide the box and give it back. */
-	bool bPromptHasText = false;
 
 	/** Whether a talk runs, which hides the prompt, the key hints and the hotbar. */
 	bool bTalking = false;
@@ -196,28 +191,9 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StaminaText;
 
+	/** The target card (WBP_TargetCard): the name, details, growth meter, tile lines and prompt. This widget places it and forwards to it. */
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UTextBlock> PromptText;
-
-	/**
-	 * The faced tile's contamination line, under the prompt for now. Optional: it was added after WBP_Hud's layout, so a person
-	 * adds it to WBP_Hud in the designer. Without it the HUD shows no tile line.
-	 */
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> TileText;
-
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> WaterText;
-
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> TargetNameText;
-
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> TargetDetailsText;
-
-	/** The growth meter under the target details. Optional: it was added after WBP_Hud's layout. */
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UVestigeGrowthMeterWidget> GrowthMeter;
+	TObjectPtr<UVestigeTargetCardWidget> TargetCard;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StaminaWarningText;
@@ -257,10 +233,6 @@ private:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVestigeCompassWidget> Compass;
-
-	/** The backdrop around PromptText, collapsed while the prompt is empty. */
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UWidget> PromptBox;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> KeyHintsText;

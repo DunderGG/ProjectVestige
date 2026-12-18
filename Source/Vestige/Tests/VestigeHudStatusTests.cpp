@@ -94,38 +94,6 @@ namespace VestigeHudStatusTests
 			ASSERT_THAT(AreEqual(Hud->GetStaminaPulseStartsForTests(), Start + 2));
 		}
 
-		TEST_METHOD(TileWaterAndContaminationAreSeparateAndClearTogether)
-		{
-			const UTextBlock* Water = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("WaterText")));
-			const UTextBlock* Contamination = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")));
-			ASSERT_THAT(IsNotNull(Water));
-			ASSERT_THAT(IsNotNull(Contamination));
-
-			Hud->SetTileStatus(0, 0);
-			const FText Dry = Water->GetText();
-			const FText Clean = Contamination->GetText();
-			ASSERT_THAT(IsFalse(Dry.IsEmpty()));
-			ASSERT_THAT(IsFalse(Clean.IsEmpty()));
-			Hud->SetTileStatus(1, 0);
-			const FText Wet = Water->GetText();
-			ASSERT_THAT(IsFalse(Wet.EqualTo(Dry)));
-			ASSERT_THAT(IsTrue(Contamination->GetText().EqualTo(Clean)));
-			Hud->SetTileStatus(1, 1);
-			const FText Light = Contamination->GetText();
-			ASSERT_THAT(IsFalse(Light.EqualTo(Clean)));
-			ASSERT_THAT(IsTrue(Water->GetText().EqualTo(Wet)));
-			Hud->SetTileStatus(2, 2);
-			ASSERT_THAT(IsFalse(Water->GetText().EqualTo(Wet)));
-			ASSERT_THAT(IsFalse(Contamination->GetText().EqualTo(Light)));
-			const FText SecondWaterLevel = Water->GetText();
-			Hud->SetTileStatus(7, 2);
-			ASSERT_THAT(IsFalse(Water->GetText().EqualTo(SecondWaterLevel)));
-			ASSERT_THAT(IsTrue(Contamination->GetText().EqualTo(UVestigeHudWidget::FormatContamination(2))));
-			Hud->ClearTileStatus();
-			ASSERT_THAT(IsTrue(Water->GetText().IsEmpty()));
-			ASSERT_THAT(IsTrue(Contamination->GetText().IsEmpty()));
-		}
-
 		TEST_METHOD(VignetteReplacementAndDestructionDiscardOldLoads)
 		{
 			Spawner.InitializeGameSubsystems();

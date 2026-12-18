@@ -26,6 +26,7 @@
 #include "Player/VestigePlayerCharacter.h"
 #include "UObject/UnrealType.h"
 #include "Sound/SoundWave.h"
+#include "Tests/VestigeTestTargetCard.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeDialogueWidget.h"
 #include "UI/VestigeFeedbackResponses.h"
@@ -193,24 +194,9 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsTrue(MessageBox->GetRenderOpacity() == 0.f));
 		}
 
-		TEST_METHOD(ThePromptHidesWhenEmpty)
-		{
-			const UWidget* PromptBox = Hud->GetWidgetFromName(TEXT("PromptBox"));
-			ASSERT_THAT(IsNotNull(PromptBox));
-
-			Hud->SetPromptText(FText::GetEmpty());
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
-
-			Hud->SetPromptText(LOCTEXT("Sleep", "F Sleep"));
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
-
-			Hud->SetPromptText(FText::GetEmpty());
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
-		}
-
 		TEST_METHOD(ATalkOrAScreenHidesThePromptHintsAndHotbarUntilTheLastOneCloses)
 		{
-			const UWidget* PromptBox = Hud->GetWidgetFromName(TEXT("PromptBox"));
+			const UWidget* PromptBox = VestigeTestTargetCard::FindPart(Hud, TEXT("PromptBox"));
 			const UWidget* KeyHints = Hud->GetWidgetFromName(TEXT("KeyHintsText"));
 			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
 			const UWidget* StatusText = Hud->GetWidgetFromName(TEXT("StatusText"));
@@ -274,17 +260,6 @@ namespace VestigeHudWidgetTests
 					ExpectParts(true, FString::Printf(TEXT("after the %s and the %s closed"), First.Name, Second.Name));
 				}
 			}
-		}
-
-		TEST_METHOD(AnEmptyPromptStaysHiddenAfterATalk)
-		{
-			const UWidget* PromptBox = Hud->GetWidgetFromName(TEXT("PromptBox"));
-			ASSERT_THAT(IsNotNull(PromptBox));
-
-			Hud->SetTalking(true);
-			Hud->SetTalking(false);
-
-			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
 		}
 
 		TEST_METHOD(TheGameViewportClientIsCommonUIs)
@@ -508,32 +483,12 @@ namespace VestigeHudWidgetTests
 			return HudActorClass && HudActorClass->IsChildOf<AVestigeHUD>() ? HudActorClass->GetDefaultObject<AVestigeHUD>() : nullptr;
 		}
 
-		TEST_METHOD(TheTileLineNamesEachContaminationLevel)
-		{
-			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(0).ToString(), FString(TEXT("Clean"))));
-			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(-1).ToString(), FString(TEXT("Clean"))));
-			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(1).ToString(), FString(TEXT("Light contamination"))));
-			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(2).ToString(), FString(TEXT("Heavy contamination"))));
-			ASSERT_THAT(AreEqual(UVestigeHudWidget::FormatContamination(3).ToString(), FString(TEXT("Heavy contamination"))));
-		}
-
-		TEST_METHOD(TheHudWidgetHasTheTileLine)
-		{
-			UTextBlock* TileText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")));
-			ASSERT_THAT(IsNotNull(TileText));
-
-			Hud->SetTileStatus(0, 1);
-			ASSERT_THAT(AreEqual(TileText->GetText().ToString(), FString(TEXT("Light contamination"))));
-			Hud->ClearTileStatus();
-			ASSERT_THAT(IsTrue(TileText->GetText().IsEmpty()));
-		}
-
 		// The tile line's binding (Systems/27-Contamination.md, "Binding lifetime"). The HUD is spawned without a player, so
 		// it makes no widget of its own: the test gives it the WBP_Hud made above and a pawn to follow.
 
 		UTextBlock* TileTextBlock()
 		{
-			return CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")));
+			return CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TileText")));
 		}
 
 		FString TileLine() { return TileTextBlock()->GetText().ToString(); }

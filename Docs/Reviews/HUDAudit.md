@@ -146,7 +146,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 **Severity: Low**
 
 - `SetStamina` sets the "No stamina" and "Exhausted" texts on every call (`UI/VestigeHudWidget.cpp:333,339`). Set them once in `NativeConstruct` or the WBP.
-- `AVestigeHUD::RefreshTileText` now builds the whole target card and idle note, and `RefreshPromptText` calls it. Rename it to `RefreshTargetCard` so the coupling is visible.
+- `AVestigeHUD::RefreshTileText` now builds the whole target card and idle note, and `RefreshPromptText` calls it. Rename it to `RefreshTargetCard` so the coupling is visible. *(Done 2026-12-18.)*
 - `VestigeCompass::SetDirectionSlot` hard-codes the label height `20.f` (`UI/VestigeCompassWidget.cpp:46`). Use a named constant or the WBP slot's own value.
 - The dark key-hints box doesn't match the enamel frames in the 1280x800 capture.
 - AGENTS.md gained about 19 lines of sandbox build workarounds. Every agent reads AGENTS.md on every task, so move them to [Setup.md](../Setup.md) or the `Tools/VerifyVestige` README and leave a one-line pointer.

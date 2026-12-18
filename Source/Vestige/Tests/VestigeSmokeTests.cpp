@@ -277,11 +277,22 @@ namespace VestigeSmokeTests
 		return nullptr;
 	}
 
-	/** What a text block of the HUD widget shows. The widget keeps them private, as a Blueprint binds them, so they are read by name. */
+	/** The text block bound to PropertyName in Owner, which keeps it private, as a Blueprint binds it, so it is read by name. */
+	const UTextBlock* ReadBoundBlock(const UUserWidget* Owner, const TCHAR* PropertyName)
+	{
+		const FObjectProperty* Property = Owner ? FindFProperty<FObjectProperty>(Owner->GetClass(), PropertyName) : nullptr;
+		return Property ? Cast<UTextBlock>(Property->GetObjectPropertyValue_InContainer(Owner)) : nullptr;
+	}
+
+	/** What a text block of the HUD widget shows: one of its own, or one of its target card's. */
 	const UTextBlock* ReadHudBlock(const UVestigeHudWidget* Hud, const TCHAR* PropertyName)
 	{
-		const FObjectProperty* Property = Hud ? FindFProperty<FObjectProperty>(UVestigeHudWidget::StaticClass(), PropertyName) : nullptr;
-		return Property ? Cast<UTextBlock>(Property->GetObjectPropertyValue_InContainer(Hud)) : nullptr;
+		if (const UTextBlock* Block = ReadBoundBlock(Hud, PropertyName))
+		{
+			return Block;
+		}
+		const FObjectProperty* CardProperty = Hud ? FindFProperty<FObjectProperty>(UVestigeHudWidget::StaticClass(), TEXT("TargetCard")) : nullptr;
+		return CardProperty ? ReadBoundBlock(Cast<UUserWidget>(CardProperty->GetObjectPropertyValue_InContainer(Hud)), PropertyName) : nullptr;
 	}
 
 	FText ReadHudText(const UVestigeHudWidget* Hud, const TCHAR* PropertyName)

@@ -204,11 +204,11 @@ private:
 	/** Bound to the targeting component's OnTargetTileChanged. */
 	void FollowTargetFieldOf(const TOptional<FIntPoint>& Tile);
 
-	/** Bound to the followed field's OnTileChanged: rebuilds the tile line when the changed tile is the target. */
-	void RefreshTileTextIfTarget(const FIntPoint& Coordinates);
+	/** Bound to the followed field's OnTileChanged: rebuilds the target card when the changed tile is the target. */
+	void RefreshTargetCardIfTarget(const FIntPoint& Coordinates);
 
-	/** Rebuilds the tile line from the target tile's contamination. Also bound to the followed field's OnTilesChanged. */
-	void RefreshTileText();
+	/** Rebuilds the target card from the focused actor and the target tile, and pushes it. Also bound to the followed field's OnTilesChanged. */
+	void RefreshTargetCard();
 
 	void UpdateIdleRotation();
 	void AdvanceIdle();

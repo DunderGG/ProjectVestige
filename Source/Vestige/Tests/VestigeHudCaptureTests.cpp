@@ -17,6 +17,7 @@
 #include "Misc/Paths.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Tests/VestigeTestGame.h"
+#include "Tests/VestigeTestTargetCard.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeTargetCardView.h"
@@ -78,8 +79,8 @@ namespace VestigeHudCaptureTests
 					[]()
 					{
 						const UVestigeHudWidget* Hud = FindHud();
-						return Hud && Hud->GetWidgetFromName(TEXT("StatusText")) && Hud->GetWidgetFromName(TEXT("TargetNameText"))
-							&& Hud->GetWidgetFromName(TEXT("TargetDetailsText"));
+						return Hud && Hud->GetWidgetFromName(TEXT("StatusText")) && VestigeTestTargetCard::FindPart(Hud, TEXT("TargetNameText"))
+							&& VestigeTestTargetCard::FindPart(Hud, TEXT("TargetDetailsText"));
 					},
 					FTimespan::FromSeconds(60.0))
 				.Then(
@@ -148,10 +149,10 @@ namespace VestigeHudCaptureTests
 						UVestigeHudWidget* Hud = FindHud();
 						ASSERT_THAT(IsNotNull(Hud));
 						UTextBlock* Status = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("StatusText")));
-						UTextBlock* Name = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TargetNameText")));
-						UTextBlock* Details = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TargetDetailsText")));
-						UTextBlock* Water = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("WaterText")));
-						UTextBlock* Contamination = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")));
+						UTextBlock* Name = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetNameText")));
+						UTextBlock* Details = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetDetailsText")));
+						UTextBlock* Water = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("WaterText")));
+						UTextBlock* Contamination = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TileText")));
 						ASSERT_THAT(IsTrue(Status && Name && Details && Water && Contamination));
 						OriginalStatus = Status->GetText();
 						OriginalName = Name->GetText();
@@ -210,10 +211,10 @@ namespace VestigeHudCaptureTests
 						ASSERT_THAT(IsNotNull(Hud));
 						CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("StatusText")))->SetText(OriginalStatus);
 						Hud->SetTargetCard(FVestigeTargetCardView{OriginalName, OriginalDetails});
-						UTextBlock* Name = CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("TargetNameText")));
-						UTextBlock* Details = CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("TargetDetailsText")));
-						UTextBlock* Water = CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("WaterText")));
-						UTextBlock* Contamination = CastChecked<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")));
+						UTextBlock* Name = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetNameText")));
+						UTextBlock* Details = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetDetailsText")));
+						UTextBlock* Water = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("WaterText")));
+						UTextBlock* Contamination = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TileText")));
 						Name->SetVisibility(OriginalNameVisibility);
 						Details->SetVisibility(OriginalDetailsVisibility);
 						Water->SetText(OriginalWater);

@@ -11,6 +11,7 @@
 #include "Content/FarmCropData.h"
 #include "CQTest.h"
 #include "Farming/FarmTileState.h"
+#include "Tests/VestigeTestTargetCard.h"
 #include "UI/VestigeGrowthMeterWidget.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudWidget.h"
@@ -177,7 +178,7 @@ namespace VestigeGrowthMeterTests
 			ASSERT_THAT(IsNotNull(HudClass));
 			UVestigeHudWidget* Hud = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
 			ASSERT_THAT(IsNotNull(Hud));
-			UVestigeGrowthMeterWidget* Meter = Cast<UVestigeGrowthMeterWidget>(Hud->GetWidgetFromName(TEXT("GrowthMeter")));
+			UVestigeGrowthMeterWidget* Meter = Cast<UVestigeGrowthMeterWidget>(VestigeTestTargetCard::FindPart(Hud, TEXT("GrowthMeter")));
 			ASSERT_THAT(IsNotNull(Meter));
 			FVestigeTargetCardView View;
 			View.Name = FText::FromString(TEXT("Crop"));

@@ -12,6 +12,7 @@
 #include "CQTest.h"
 #include "Engine/Texture2D.h"
 #include "Tests/VestigeWidgetLayout.h"
+#include "Tests/VestigeTestTargetCard.h"
 #include "UI/VestigeCompassWidget.h"
 #include "UI/VestigeHudWidget.h"
 
@@ -127,26 +128,37 @@ namespace VestigeHudCompositionTests
 			ASSERT_THAT(IsNotNull(Target));
 			const UTextBlock* StatusText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("StatusText")));
 			const UTextBlock* StaminaText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("StaminaText")));
-			const UTextBlock* TargetName = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TargetNameText")));
-			const UTextBlock* TileText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("TileText")));
+			const UTextBlock* TargetName = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetNameText")));
+			const UTextBlock* TileText = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TileText")));
 			ASSERT_THAT(IsTrue(IsInside(StatusText, Status)));
 			ASSERT_THAT(IsTrue(IsInside(StaminaText, Status)));
-			ASSERT_THAT(IsTrue(IsInside(TargetName, Target)));
-			ASSERT_THAT(IsTrue(IsInside(TileText, Target)));
+			// The target card's lines are in the card widget's own tree.
+			const UUserWidget* TargetCard = Cast<UUserWidget>(Target);
+			ASSERT_THAT(IsNotNull(TargetCard));
+			ASSERT_THAT(IsTrue(TargetName && TargetName->GetTypedOuter<UUserWidget>() == TargetCard));
+			ASSERT_THAT(IsTrue(TileText && TileText->GetTypedOuter<UUserWidget>() == TargetCard));
 			ASSERT_THAT(IsNotNull(Hud->GetWidgetFromName(TEXT("Hotbar"))));
 
 			// At the 1920x1080 authoring baseline, 18 units scales to 12 at 1280x800.
 			constexpr float MinimumCardFontSize = 18.f;
 			FString TooSmall;
-			Hud->WidgetTree->ForEachWidget(
-				[Status, Target, &TooSmall](UWidget* Child)
+			const auto CheckFontSize = [&TooSmall](UWidget* Child)
+			{
+				const UTextBlock* Text = Cast<UTextBlock>(Child);
+				if (Text && Text->GetFont().Size < MinimumCardFontSize)
 				{
-					const UTextBlock* Text = Cast<UTextBlock>(Child);
-					if (Text && (IsInside(Text, Status) || IsInside(Text, Target)) && Text->GetFont().Size < MinimumCardFontSize)
+					TooSmall += Text->GetName() + TEXT(" ");
+				}
+			};
+			Hud->WidgetTree->ForEachWidget(
+				[Status, &CheckFontSize](UWidget* Child)
+				{
+					if (IsInside(Child, Status))
 					{
-						TooSmall += Text->GetName() + TEXT(" ");
+						CheckFontSize(Child);
 					}
 				});
+			TargetCard->WidgetTree->ForEachWidget(CheckFontSize);
 			ASSERT_THAT(IsTrue(TooSmall.IsEmpty(), *TooSmall));
 
 			const UUserWidget* Money = Cast<UUserWidget>(Hud->GetWidgetFromName(TEXT("MoneyLine")));

@@ -466,11 +466,11 @@ void AVestigeHUD::FollowTargetField()
 		TileField = NewField;
 		if (NewField)
 		{
-			NewField->OnTileChanged.AddUObject(this, &AVestigeHUD::RefreshTileTextIfTarget);
-			NewField->OnTilesChanged.AddUObject(this, &AVestigeHUD::RefreshTileText);
+			NewField->OnTileChanged.AddUObject(this, &AVestigeHUD::RefreshTargetCardIfTarget);
+			NewField->OnTilesChanged.AddUObject(this, &AVestigeHUD::RefreshTargetCard);
 		}
 	}
-	RefreshTileText();
+	RefreshTargetCard();
 }
 
 void AVestigeHUD::WaitForField(AFarmGrid& Grid)
@@ -523,17 +523,17 @@ void AVestigeHUD::FollowTargetFieldOf(const TOptional<FIntPoint>& Tile)
 	FollowTargetField();
 }
 
-void AVestigeHUD::RefreshTileTextIfTarget(const FIntPoint& Coordinates)
+void AVestigeHUD::RefreshTargetCardIfTarget(const FIntPoint& Coordinates)
 {
 	const UFarmTargetingComponent* CurrentTargeting = Targeting.Get();
 	const TOptional<FIntPoint> Target = CurrentTargeting ? CurrentTargeting->GetTargetTile() : TOptional<FIntPoint>();
 	if (Target.IsSet() && Target.GetValue() == Coordinates)
 	{
-		RefreshTileText();
+		RefreshTargetCard();
 	}
 }
 
-void AVestigeHUD::RefreshTileText()
+void AVestigeHUD::RefreshTargetCard()
 {
 	if (!HudWidget)
 	{
@@ -605,7 +605,7 @@ void AVestigeHUD::HandlePauseChanged(bool bPaused)
 
 void AVestigeHUD::RefreshPromptText()
 {
-	RefreshTileText();
+	RefreshTargetCard();
 	if (!HudWidget)
 	{
 		return;
