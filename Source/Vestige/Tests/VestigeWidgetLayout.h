@@ -55,18 +55,11 @@ namespace VestigeWidgetLayout
 	}
 
 	/**
-	 * The rectangle, in layout units from the window's top-left corner, that each part of Root takes in a window of WindowSize.
-	 * A part that is not bound, not yet built or not arranged (collapsed) has no entry. Needs a Slate application, which the editor suite has.
-	 * Give it a widget that has not been painted at another size: a part laid out off screen or under a collapsed parent is not
-	 * painted again, and would keep the rectangle of the earlier size.
+	 * Lays Window out and paints it again, and reads the parts' rectangles as ArrangeInWindow does. For a test that changes
+	 * something between two layouts in the same window, as the game does: wrapped text remembers the width it last had.
 	 */
-	inline TMap<const UWidget*, FSlateRect> ArrangeInWindow(
-		UUserWidget& Root, const FVector2D& WindowSize, TConstArrayView<const UWidget*> Parts)
+	inline TMap<const UWidget*, FSlateRect> ArrangeAgain(const TSharedRef<SVirtualWindow>& Window, TConstArrayView<const UWidget*> Parts)
 	{
-		const TSharedRef<SVirtualWindow> Window = SNew(SVirtualWindow).Size(WindowSize);
-		Window->SetContent(Root.TakeWidget());
-		Window->Resize(WindowSize);
-
 		// A second pass lets text that wrapped in the first one change the desired sizes.
 		for (int32 Pass = 0; Pass < 2; ++Pass)
 		{
@@ -91,6 +84,22 @@ namespace VestigeWidgetLayout
 			}
 		}
 		return Rects;
+	}
+
+	/**
+	 * The rectangle, in layout units from the window's top-left corner, that each part of Root takes in a window of WindowSize.
+	 * A part that is not bound, not yet built or not arranged (collapsed) has no entry. Needs a Slate application, which the editor
+	 * suite has.
+	 * Give it a widget that has not been painted at another size: a part laid out off screen or under a collapsed parent is not
+	 * painted again, and would keep the rectangle of the earlier size.
+	 */
+	inline TMap<const UWidget*, FSlateRect> ArrangeInWindow(
+		UUserWidget& Root, const FVector2D& WindowSize, TConstArrayView<const UWidget*> Parts)
+	{
+		const TSharedRef<SVirtualWindow> Window = SNew(SVirtualWindow).Size(WindowSize);
+		Window->SetContent(Root.TakeWidget());
+		Window->Resize(WindowSize);
+		return ArrangeAgain(Window, Parts);
 	}
 }
 

@@ -37,8 +37,10 @@ namespace VestigeHudLayout
 	/** The corner margin as a fraction of viewport width at both reference resolutions. */
 	constexpr float CardMarginFraction = 0.01875f;
 	constexpr float CardGap = 6.f;
-	constexpr float HotbarWidth = 780.f;
-	constexpr float HotbarHeight = 150.f;
+	/** The hotbar tray's size: its frame (828 x 128) and the tabs that rise above it. */
+	constexpr float HotbarWidth = 828.f;
+	/** The tray with its held-item tab wrapped to two lines (the frame's 116 above its bottom, plus the two-line tab's 74). */
+	constexpr float HotbarHeight = 190.f;
 	constexpr float StackedGap = 12.f;
 	constexpr float HintsGap = 10.f;
 	constexpr float PreferredCardWidth = 432.f;
@@ -98,11 +100,10 @@ void UVestigeHudWidget::NativeConstruct()
 	{
 		TargetCardSlot = Cast<UCanvasPanelSlot>(TargetCard->Slot);
 	}
-	HotbarTray = WidgetTree->FindWidget(TEXT("HotbarTraySize"));
 	ActionHintsPanel = WidgetTree->FindWidget(TEXT("ActionHintsPanel"));
-	if (const UWidget* Tray = HotbarTray.Get())
+	if (Hotbar)
 	{
-		HotbarTraySlot = Cast<UCanvasPanelSlot>(Tray->Slot);
+		HotbarSlot = Cast<UCanvasPanelSlot>(Hotbar->Slot);
 	}
 	if (const UWidget* Hints = WidgetTree->FindWidget(TEXT("ActionHints")))
 	{
@@ -145,10 +146,9 @@ void UVestigeHudWidget::NativeDestruct()
 	ViewportResizedHandle.Reset();
 	StatusCardSlot.Reset();
 	TargetCardSlot.Reset();
-	HotbarTray.Reset();
 	ActionHintsPanel.Reset();
 	ActionHintsSlot.Reset();
-	HotbarTraySlot.Reset();
+	HotbarSlot.Reset();
 	CompassFrameWidth = 0.f;
 	Super::NativeDestruct();
 }
@@ -251,7 +251,7 @@ void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits, in
 		HintsSlot->SetAutoSize(true);
 		HintsSlot->SetOffsets(FMargin(-Layout.Margin, -Layout.CardBottom - Layout.CardSize.Y - VestigeHudLayout::HintsGap, 0.f, 0.f));
 	}
-	if (UCanvasPanelSlot* TraySlot = HotbarTraySlot.Get())
+	if (UCanvasPanelSlot* TraySlot = HotbarSlot.Get())
 	{
 		FMargin Offsets = TraySlot->GetOffsets();
 		Offsets.Top = -Layout.Margin;
@@ -389,10 +389,6 @@ void UVestigeHudWidget::ApplyScreenVisibility()
 	if (UWidget* HintsPanel = ActionHintsPanel.Get())
 	{
 		HintsPanel->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	}
-	if (UWidget* Tray = HotbarTray.Get())
-	{
-		Tray->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	}
 	if (Hotbar)
 	{

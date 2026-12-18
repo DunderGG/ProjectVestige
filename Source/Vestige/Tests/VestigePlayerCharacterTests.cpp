@@ -3,11 +3,14 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AbilitySystem/VestigeGameplayTags.h"
 #include "Characters/VestigeConversationComponent.h"
 #include "Components/ActorTestSpawner.h"
 #include "Content/VestigeCharacterData.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
+#include "Content/VestigeToolData.h"
+#include "Content/VestigeToolFragment.h"
 #include "CQTest.h"
 #include "Farming/FarmGrid.h"
 #include "Farming/FarmingComponent.h"
@@ -338,6 +341,68 @@ namespace VestigePlayerCharacterTests
 
 			ASSERT_THAT(AreEqual(Farmer.GetBagKey(EVestigeHintDevice::KeyboardAndMouse).ToString(), FString(TEXT("Tab"))));
 			ASSERT_THAT(AreEqual(Farmer.GetBagKey(EVestigeHintDevice::Gamepad).ToString(), FString(TEXT("Y"))));
+		}
+
+		// ---- The action keys and the use rule ----
+
+		TEST_METHOD(ActionKeysFollowTheDevice)
+		{
+			const AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
+
+			ASSERT_THAT(AreEqual(Farmer.GetActionKey(VestigeGameplayTags::Input_UseTool, EVestigeHintDevice::KeyboardAndMouse).ToString(),
+				FString(TEXT("E"))));
+			ASSERT_THAT(AreEqual(Farmer.GetActionKey(VestigeGameplayTags::Input_UseTool, EVestigeHintDevice::Gamepad).ToString(),
+				FString(TEXT("X"))));
+			ASSERT_THAT(AreEqual(Farmer.GetActionKey(VestigeGameplayTags::Input_Bag, EVestigeHintDevice::KeyboardAndMouse).ToString(),
+				FString(TEXT("Tab"))));
+			ASSERT_THAT(AreEqual(Farmer.GetActionKey(VestigeGameplayTags::Input_Bag, EVestigeHintDevice::Gamepad).ToString(),
+				FString(TEXT("Y"))));
+
+			// The interact key is the same lookup.
+			ASSERT_THAT(IsTrue(Farmer.GetActionKey(VestigeGameplayTags::Input_Interact, EVestigeHintDevice::Gamepad).EqualTo(
+				Farmer.GetInteractKey(EVestigeHintDevice::Gamepad))));
+		}
+
+		TEST_METHOD(AnActionKeyWithoutABindingIsEmpty)
+		{
+			const AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
+
+			ASSERT_THAT(IsTrue(Farmer.GetActionKey(FGameplayTag(), EVestigeHintDevice::KeyboardAndMouse).IsEmpty()));
+			ASSERT_THAT(IsTrue(Farmer.GetActionKey(FGameplayTag(), EVestigeHintDevice::Gamepad).IsEmpty()));
+		}
+
+		TEST_METHOD(TheUseKeyHasAUseOnlyForAToolOrPlaceable)
+		{
+			AVestigePlayerState* PlayerState = nullptr;
+			AVestigePlayerCharacter& Farmer = SpawnPossessedFarmer(PlayerState);
+			UVestigeInventoryComponent* Inventory = PlayerState->GetInventory();
+			ASSERT_THAT(IsNotNull(Inventory));
+			UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			UVestigeItemData& Crop = Spawner.SpawnObject<UVestigeItemData>();
+			Crop.SetContentIdForTests(TEXT("Test.Crop"));
+			UVestigeItemData& Ghost = Spawner.SpawnObject<UVestigeItemData>();
+			Ghost.SetContentIdForTests(TEXT("Test.Ghost"));
+			UVestigeToolFragment* GhostTool = NewObject<UVestigeToolFragment>(&Ghost);
+			GhostTool->SetToolIdForTests(FPrimaryAssetId(UVestigeToolData::AssetType, TEXT("Test.NoSuchTool")));
+			Ghost.AddFragmentForTests(GhostTool);
+			ASSERT_THAT(IsTrue(Catalog->AddForTests(Crop)));
+			ASSERT_THAT(IsTrue(Catalog->AddForTests(Ghost)));
+			FVestigeInventorySaveData Bag;
+			Bag.Slots = {{0, TEXT("Base.Hoe"), 1}, {1, TEXT("Base.Sprinkler"), 1}, {2, TEXT("Base.TurnipSeeds"), 5},
+				{3, Crop.GetContentId(), 3}, {4, Ghost.GetContentId(), 1}};
+			ASSERT_THAT(IsTrue(Inventory->RestoreFromSaveData(Bag) == 0));
+
+			ASSERT_THAT(IsTrue(Inventory->SelectHotbarSlot(0)));
+			ASSERT_THAT(IsTrue(Farmer.HasUseForItemInHand()));
+			ASSERT_THAT(IsTrue(Inventory->SelectHotbarSlot(1)));
+			ASSERT_THAT(IsTrue(Farmer.HasUseForItemInHand()));
+
+			// A harvested crop, a tool fragment naming a tool the catalogue lacks, and an empty hand: the press would do nothing.
+			for (const int32 Slot : {3, 4, 5})
+			{
+				ASSERT_THAT(IsTrue(Inventory->SelectHotbarSlot(Slot)));
+				ASSERT_THAT(IsFalse(Farmer.HasUseForItemInHand(), *FString::Printf(TEXT("slot %d"), Slot)));
+			}
 		}
 	};
 }

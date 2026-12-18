@@ -26,6 +26,14 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+<a id="hotbar-tiles-2026-12-18"></a>
+
+### The hotbar as concept slot tiles, 2026-12-18
+
+For the milestone 2 play-test. Commit "Rebuild the hotbar as concept slot tiles". The hotbar is one tray with a glowing ring on the selected slot (the row stays level), a tab above the frame naming the item in hand with its use key (shown only for a tool, seeds or a placeable), and a bag tab ("Tab Bag", "Y Bag"). The use rule, the keys per device, the long-label wrapping (at most two lines, never reaching the bag tab) and the tab layout are automated (`Vestige.Hotbar.*`, `Vestige.ItemSlot.*`, `Vestige.PlayerCharacter.*`); off-screen captures cover keyboard, gamepad, a long label and the bag open at 1280x800 and 1920x1080.
+
+- [ ] **Ring and tab at a glance** (why a person: a look and a reading-speed judgment): while farming, on keyboard and then on a gamepad, change the item in hand. The selected slot's ring and the tab's name and key should read at once, without looking for them.
+
 <a id="compass-strip-2026-12-17"></a>
 
 ### The compass as a 225-degree strip, 2026-12-17

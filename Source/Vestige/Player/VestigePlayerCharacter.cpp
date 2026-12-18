@@ -330,8 +330,13 @@ bool AVestigePlayerCharacter::GetHotbarStepKeys(EVestigeHintDevice Device, FText
 
 FText AVestigePlayerCharacter::GetBagKey(EVestigeHintDevice Device) const
 {
-	const FKey Key = FindHintKey(FindActionForHint(VestigeGameplayTags::Input_Bag), Device);
-	return Key.IsValid() ? VestigeKeyHints::GetKeyName(Key) : FText::GetEmpty();
+	return GetActionKey(VestigeGameplayTags::Input_Bag, Device);
+}
+
+bool AVestigePlayerCharacter::HasUseForItemInHand() const
+{
+	// The same routing as BeginUsingItem: placement first, then the tool.
+	return Placement->HasPlaceableInHand() || Farming->GetCurrentTool() != nullptr;
 }
 
 void AVestigePlayerCharacter::RequestBag()
@@ -388,10 +393,15 @@ TArray<FVestigeKeyHint> AVestigePlayerCharacter::GetActionKeyHints(EVestigeHintD
 	return Hints;
 }
 
+FText AVestigePlayerCharacter::GetActionKey(const FGameplayTag& InputTag, EVestigeHintDevice Device) const
+{
+	const FKey Key = FindHintKey(FindActionForHint(InputTag), Device);
+	return Key.IsValid() ? VestigeKeyHints::GetKeyName(Key) : FText::GetEmpty();
+}
+
 FText AVestigePlayerCharacter::GetInteractKey(EVestigeHintDevice Device) const
 {
-	const FKey Key = FindHintKey(FindActionForHint(VestigeGameplayTags::Input_Interact), Device);
-	return Key.IsValid() ? VestigeKeyHints::GetKeyName(Key) : FText::GetEmpty();
+	return GetActionKey(VestigeGameplayTags::Input_Interact, Device);
 }
 
 const UInputAction* AVestigePlayerCharacter::FindActionForHint(const FGameplayTag& Tag) const

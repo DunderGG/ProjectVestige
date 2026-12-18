@@ -187,17 +187,28 @@ namespace VestigeItemSlotTests
 			ASSERT_THAT(AreEqual(SlotWidget->GetKeyTextForTests().ToString(), FString(TEXT("3"))));
 		}
 
-		TEST_METHOD(TheSelectedSlotIsRaised)
+		TEST_METHOD(TheSelectedSlotShowsTheRingAndStaysLevel)
 		{
+			ASSERT_THAT(IsFalse(SlotWidget->IsSelectionRingShownForTests()));
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetRaiseForTests(), 0.f)));
 
 			SlotWidget->SetSelected(true);
 			ASSERT_THAT(IsTrue(SlotWidget->IsSelected()));
-			ASSERT_THAT(IsTrue(SlotWidget->GetRaiseForTests() > 0.f));
+			ASSERT_THAT(IsTrue(SlotWidget->IsSelectionRingShownForTests()));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetRaiseForTests(), 0.f)));
 
 			SlotWidget->SetSelected(false);
 			ASSERT_THAT(IsFalse(SlotWidget->IsSelected()));
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetRaiseForTests(), 0.f)));
+			ASSERT_THAT(IsFalse(SlotWidget->IsSelectionRingShownForTests()));
+		}
+
+		TEST_METHOD(ThePickedStackStillRaisesWhileTheRingShows)
+		{
+			SlotWidget->SetSelected(true);
+			SlotWidget->SetPicked(true);
+
+			ASSERT_THAT(IsTrue(SlotWidget->IsSelectionRingShownForTests()));
+			ASSERT_THAT(IsTrue(SlotWidget->GetRaiseForTests() > 0.f));
 		}
 
 		TEST_METHOD(APickedSlotIsRaisedAndTheFocusDoesNotMoveIt)

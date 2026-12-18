@@ -15,7 +15,9 @@
 #include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/Paths.h"
+#include "Player/VestigePlayerCharacter.h"
 #include "Tests/VestigeTestGame.h"
+#include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeTargetCardView.h"
 #include "UnrealClient.h"
@@ -219,6 +221,119 @@ namespace VestigeHudCaptureTests
 						Contamination->SetText(OriginalContamination);
 						Contamination->SetVisibility(OriginalContaminationVisibility);
 						UE_LOG(LogTemp, Display, TEXT("HUD captures written to %s, %s and %s"), *NormalPath, *LongPath, *IdlePath);
+					});
+		}
+
+		/** One step of CaptureHotbar: what to do, then how long to wait before the next step. */
+		struct FCaptureStep
+		{
+			TFunction<void()> Action;
+			double WaitSeconds = 1.0;
+		};
+
+		int32 CaptureStepIndex = 0;
+		double CaptureStepAt = 0.0;
+		FText ShortLabel;
+
+		/**
+		 * Opt-in: with -HotbarCapture, shoots the hotbar in the live game on the keyboard and on a gamepad, with a long label,
+		 * at 1920x1080 and 1280x800, and with the bag open at 1280x800. The pictures go in the userdir's screenshot folder.
+		 */
+		TEST_METHOD(CaptureHotbar)
+		{
+			if (!FParse::Param(FCommandLine::Get(), TEXT("HotbarCapture")))
+			{
+				return;
+			}
+			TestCommandBuilder
+				.Until(
+					TEXT("the local farm HUD is active"),
+					[]()
+					{
+						const UVestigeHudWidget* Hud = FindHud();
+						return Hud && Hud->GetWidgetFromName(TEXT("Hotbar"));
+					},
+					FTimespan::FromSeconds(60.0))
+				.Then(
+					[this]()
+					{
+						CaptureStepIndex = 0;
+						CaptureStepAt = FPlatformTime::Seconds();
+						// The label of the hotbar as the game starts it, read once: the steps change the text.
+						const UVestigeHudWidget* Hud = FindHud();
+						const UWidget* Hotbar = Hud ? Hud->GetWidgetFromName(TEXT("Hotbar")) : nullptr;
+						const UUserWidget* Tray = Cast<UUserWidget>(Hotbar);
+						const UTextBlock* HeldText = Tray ? Cast<UTextBlock>(Tray->GetWidgetFromName(TEXT("ItemInHandText"))) : nullptr;
+						ShortLabel = HeldText ? HeldText->GetText() : FText::GetEmpty();
+					})
+				.Until(
+					TEXT("every capture step has run"),
+					[this]()
+					{
+						UWorld* World = VestigeTestGame::FindGameWorld();
+						APlayerController* Controller = World ? World->GetFirstPlayerController() : nullptr;
+						UVestigeHudWidget* Hud = FindHud();
+						UVestigeHotbarWidget* Hotbar =
+							Hud ? Cast<UVestigeHotbarWidget>(Hud->GetWidgetFromName(TEXT("Hotbar"))) : nullptr;
+						UTextBlock* HeldText = Hotbar ? Cast<UTextBlock>(Hotbar->GetWidgetFromName(TEXT("ItemInHandText"))) : nullptr;
+						AVestigePlayerCharacter* Farmer = Controller ? Cast<AVestigePlayerCharacter>(Controller->GetPawn()) : nullptr;
+						if (!Controller || !Hotbar || !HeldText || !Farmer)
+						{
+							return false;
+						}
+						const FString Directory = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir());
+						IFileManager::Get().MakeDirectory(*Directory, true);
+						const FText LongLabel = FText::FromString(TEXT("Extra Large Cabbage Seeds (10 days to ripen)"));
+						const FText Short = ShortLabel;
+						auto Shoot = [Directory](const TCHAR* Name)
+						{
+							const FString Path = Directory / FString::Printf(TEXT("Hotbar_%s.png"), Name);
+							FScreenshotRequest::RequestScreenshot(Path, true, false);
+						};
+						auto Device = [Hotbar, HeldText](EVestigeHintDevice Pad, const FText& Label)
+						{
+							Hotbar->SetDeviceForTests(Pad);
+							HeldText->SetText(Label);
+						};
+						const EVestigeHintDevice Keys = EVestigeHintDevice::KeyboardAndMouse;
+						const EVestigeHintDevice Pad = EVestigeHintDevice::Gamepad;
+						const TArray<FCaptureStep> Steps = {
+							{[=]() { Controller->ConsoleCommand(TEXT("r.SetRes 1920x1080w")); }, 4.0},
+							{[=]() { Shoot(TEXT("1920_Keyboard")); }, 3.0},
+							{[=]() { Device(Pad, Short); }, 1.5},
+							{[=]() { Shoot(TEXT("1920_Gamepad")); }, 3.0},
+							{[=]() { Device(Pad, LongLabel); }, 1.5},
+							{[=]() { Shoot(TEXT("1920_GamepadLong")); }, 3.0},
+							{[=]() { Device(Keys, LongLabel); }, 1.5},
+							{[=]() { Shoot(TEXT("1920_KeyboardLong")); }, 3.0},
+							{[=]() { Controller->ConsoleCommand(TEXT("r.SetRes 1280x800w")); }, 4.0},
+							{[=]() { Shoot(TEXT("1280_KeyboardLong")); }, 3.0},
+							{[=]() { Device(Pad, LongLabel); }, 1.5},
+							{[=]() { Shoot(TEXT("1280_GamepadLong")); }, 3.0},
+							{[=]() { Device(Keys, Short); }, 1.5},
+							{[=]() { Shoot(TEXT("1280_Keyboard")); }, 3.0},
+							{[=]() { Farmer->RequestBag(); }, 3.0},
+							{[=]() { Shoot(TEXT("1280_Bag")); }, 3.0},
+						};
+						const double Wait = CaptureStepIndex == 0 ? 3.0 : Steps[CaptureStepIndex - 1].WaitSeconds;
+						if (FPlatformTime::Seconds() - CaptureStepAt < Wait)
+						{
+							return false;
+						}
+						if (CaptureStepIndex >= Steps.Num())
+						{
+							return true;
+						}
+						Steps[CaptureStepIndex].Action();
+						++CaptureStepIndex;
+						CaptureStepAt = FPlatformTime::Seconds();
+						return false;
+					},
+					FTimespan::FromSeconds(150.0))
+				.Then(
+					[]()
+					{
+						UE_LOG(LogTemp, Display, TEXT("Hotbar captures written to %s"), *FPaths::ScreenShotDir());
 					});
 		}
 	};

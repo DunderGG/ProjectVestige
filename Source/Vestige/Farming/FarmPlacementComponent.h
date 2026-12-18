@@ -11,6 +11,7 @@ class AController;
 class AFarmGrid;
 class APawn;
 class UFarmField;
+class UFarmPlaceableFragment;
 class UFarmTargetingComponent;
 class UStaticMesh;
 class UVestigeInventoryComponent;
@@ -42,6 +43,9 @@ public:
 	/** Handles the use press for a placeable, even if placement is refused. False leaves the press to farming. */
 	bool UsePlaceableInHand();
 
+	/** Whether the item in hand has a placeable fragment, so the use press is handled here (UsePlaceableInHand). */
+	bool HasPlaceableInHand() const;
+
 	const FFarmPlacementPreview& GetPreview() const { return Preview; }
 	FOnFarmPlacementPreviewChanged OnPreviewChanged;
 
@@ -52,6 +56,9 @@ protected:
 private:
 	UFUNCTION()
 	void FollowController(APawn* Pawn, AController* OldController, AController* NewController);
+
+	/** The placeable fragment of the item in hand, or null when there is none. */
+	const UFarmPlaceableFragment* FindPlaceableInHand() const;
 
 	void FollowInventory();
 	void FollowGrid();

@@ -15,11 +15,11 @@ import unreal
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT)
-from EditorScripts import HudHotbarLabel, Shared
+from EditorScripts import Shared
 
 HUD = "/Game/Vestige/UI/WBP_Hud"
 MONEY = "/Game/Vestige/UI/WBP_Money"
-HOTBAR = "/Game/Vestige/UI/WBP_Hotbar"
+HOTBAR_BOTTOM_MARGIN = 36  # the same as SetUpHudHotbar.py
 TEXTURES = "/Game/Vestige/UI/HUD"
 SOURCE = os.path.join(PROJECT, "Art", "Export", "HUD")
 TEXT_SIZE = 18
@@ -184,7 +184,6 @@ def main():
         fail("Missing existing TileText binding.")
     status_frame = texture("T_HUD_StatusFrame")
     compass_frame = texture("T_HUD_CompassFrame")
-    hotbar_frame = texture("T_HUD_HotbarFrame")
 
     blueprint.modify()
     root_overlay = unreal.find_object(tree, "Root")
@@ -228,16 +227,8 @@ def main():
     actions.add_child_to_vertical_box(parts["PromptBox"])
     canvas_place(root, actions, (0.98125, 0.75), (0.98125, 0.75), (0, -MARGIN - 10, 0, 0), (1, 1), True)
 
-    tray_size = make(unreal.SizeBox, "HotbarTraySize", root)
-    hotbar = make(unreal.Overlay, "HotbarTray", tray_size)
-    overlay_fill(hotbar, frame(hotbar, "HotbarFrame", hotbar_frame, (768, 128), (0.09, 0.30, 0.09, 0.30)))
-    hotbar_slot = hotbar.add_child_to_overlay(parts["Hotbar"])
-    hotbar_slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
-    hotbar_slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
-    hotbar_slot.set_padding(unreal.Margin(12, 8, 12, 8))
-    tray_size.set_width_override(780)
-    tray_size.set_height_override(150)
-    canvas_place(root, tray_size, (0.5, 1), (0.5, 1), (0, -MARGIN, 0, 0), (0.5, 1), True)
+    # WBP_Hotbar draws its own frame and tabs (SetUpHudHotbar.py); it sits directly in the canvas, bottom centre.
+    canvas_place(root, parts["Hotbar"], (0.5, 1), (0.5, 1), (0, -HOTBAR_BOTTOM_MARGIN, 0, 0), (0.5, 1), True)
 
     compass = make(unreal.CanvasPanel, "CompassViewport", root)
     compass.set_clipping(unreal.WidgetClipping.CLIP_TO_BOUNDS)
@@ -264,23 +255,12 @@ def main():
     style_text(money_text)
     money_blueprint = unreal.load_asset(MONEY)
     money_blueprint.modify()
-    hotbar_tree = tree_of(HOTBAR)
-    held_text = unreal.find_object(hotbar_tree, "ItemInHandText") if hotbar_tree else None
-    if not held_text:
-        fail("Missing WBP_Hotbar's ItemInHandText.")
-    held_text.modify()
-    style_text(held_text)
-    hotbar_blueprint = unreal.load_asset(HOTBAR)
-    hotbar_blueprint.modify()
-    HudHotbarLabel.configure(hotbar_blueprint)
     hud_defaults = unreal.get_default_object(blueprint.generated_class())
     hud_defaults.modify()
     hud_defaults.set_editor_property("stamina_color", unreal.SlateColor(unreal.LinearColor(0.055, 0.04, 0.025, 1)))
     compile_checked(money_blueprint)
-    compile_checked(hotbar_blueprint)
     compile_checked(blueprint)
     save(money_blueprint)
-    save(hotbar_blueprint)
     save(blueprint)
     log("HUD composition saved.")
 

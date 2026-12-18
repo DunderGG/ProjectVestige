@@ -5,6 +5,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "GameplayTagContainer.h"
 #include "Player/VestigeKeyHints.h"
 #include "Template/VestigeCharacter.h"
 #include "VestigePlayerCharacter.generated.h"
@@ -75,8 +76,20 @@ public:
 	 */
 	bool GetHotbarStepKeys(EVestigeHintDevice Device, FText& OutPrevious, FText& OutNext) const;
 
+	/**
+	 * The short key name on Device of the input action registered under InputTag in the input config (Input_UseTool, Input_Bag,
+	 * Input_Interact...), from the mapping contexts. Empty without an input config, an action for the tag, or a key on Device.
+	 */
+	FText GetActionKey(const FGameplayTag& InputTag, EVestigeHintDevice Device) const;
+
 	/** The key on Device that opens the bag, for the bag screen's hint. Empty without one. */
 	FText GetBagKey(EVestigeHintDevice Device) const;
+
+	/**
+	 * Whether the use key does something with the item in hand: it is a placeable, or its tool fragment names a tool the content
+	 * catalogue has. Asked the way BeginUsingItem routes the press, so a harvested crop or an empty hand is false.
+	 */
+	bool HasUseForItemInHand() const;
 
 	/**
 	 * The other farming keys and what they do (use tool, interact): every action of the input config with a description, in

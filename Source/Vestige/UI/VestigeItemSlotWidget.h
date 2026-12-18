@@ -71,7 +71,7 @@ public:
 	/** Applies the picture look again when the owner's load completed. */
 	void RefreshIcon(bool bIconsLoading);
 
-	/** Marks the slot as the selected hotbar slot: the thick yellow frame and the raise. Fires OnSlotStateChanged. */
+	/** Marks the slot as the selected hotbar slot: its selection ring shows and nothing moves. Fires OnSlotStateChanged. */
 	void SetSelected(bool bInSelected);
 
 	/** Marks the slot as the picked stack of the bag screen. Fires OnSlotStateChanged. */
@@ -98,6 +98,7 @@ public:
 	bool IsWaterBarShownForTests() const;
 	float GetWaterPercentForTests() const;
 	float GetRaiseForTests() const;
+	bool IsSelectionRingShownForTests() const;
 #endif
 
 protected:
@@ -113,11 +114,16 @@ private:
 	/** Shows the picture area for Look. */
 	void ApplyIconLook(EVestigeSlotIconLook Look);
 
-	/** Sets the frame colour and thickness and the raise for the two marks. */
+	/** Sets the frame and the raise for the picked and focused marks, and the selection ring for the selected one. */
 	void ApplyState();
 
+	/** The coloured rim around the well, shown only for a picked or focused slot: clear otherwise. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UBorder> Frame;
+
+	/** The glowing ring of the selected hotbar slot (T_HUD_SlotSelection), wider than the slot. The only cue for "selected". */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UImage> SelectionRing;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> IconImage;
@@ -136,19 +142,15 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UProgressBar> WaterBar;
 
-	/** The frame's colour. */
+	/** The frame's colour while the slot is neither picked nor focused: clear, so only the well shows. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
-	FSlateColor FrameColor = FLinearColor(0.8f, 0.8f, 0.8f, 0.6f);
-
-	/** The frame's colour while selected: the tile frame's yellow. */
-	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
-	FSlateColor SelectedFrameColor = FLinearColor(1.f, 0.85f, 0.25f);
+	FSlateColor FrameColor = FLinearColor(0.f, 0.f, 0.f, 0.f);
 
 	/** The frame's colour while picked: the lighter panel of a stack in the player's hand. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
 	FSlateColor PickedColor = FLinearColor(0.9f, 0.9f, 0.9f, 0.9f);
 
-	/** The frame's colour while the bag screen's focus is on the slot (the selected slot keeps its own colour, thicker). */
+	/** The frame's colour while the bag screen's focus is on the slot. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
 	FSlateColor FocusedFrameColor = FLinearColor(1.f, 1.f, 1.f, 1.f);
 
@@ -156,18 +158,11 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
 	float FrameThickness = 2.f;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
-	float SelectedFrameThickness = 4.f;
-
-	/** The frame's thickness while the focus is on the slot and it isn't selected. */
+	/** The frame's thickness while the focus is on the slot. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
 	float FocusedFrameThickness = 3.f;
 
-	/** How far the selected slot is lifted, in Slate units (about 6 px at 1280x800). A render translation, so the layout never moves. */
-	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
-	float SelectedRaise = 8.f;
-
-	/** How far a picked stack is lifted. */
+	/** How far a picked stack is lifted, in Slate units (about 6 px at 1280x800). A render translation, so the layout never moves. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
 	float PickedRaise = 8.f;
 

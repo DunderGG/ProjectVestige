@@ -14,15 +14,17 @@ class UCommonInputSubsystem;
 class UHorizontalBox;
 class UTextBlock;
 class UVestigeInventoryComponent;
+class UWidget;
 class UVestigeItemSlotWidget;
 enum class ECommonInputType : uint8;
 
 /**
- * The hotbar row and the item-in-hand label above it: the base of WBP_Hotbar (Content/Vestige/UI), placed in WBP_Hud's overlay
- * (Systems.md, section 6). It finds the player's inventory itself, listens to its events (no polling, no tick), and shows one
- * slot widget per hotbar slot with the selected one marked, each slot's key from the farmer (the gamepad's stepping keys beside
- * the row instead), and the item in hand's label. It keeps the icons of the hotbar's items loaded with a handle of its own. It
- * takes no input and never the mouse; AVestigeHUD feeds it nothing.
+ * The hotbar tray: the base of WBP_Hotbar (Content/Vestige/UI), placed in WBP_Hud's overlay (Systems.md, section 6). It owns its
+ * frame and everything on it: the row of slot widgets with the selected one's ring, the tab above the frame that names the item in
+ * hand (with the use key beside the name when the item has a use), the bag tab with the bag key, and on a gamepad the key caps
+ * that step the row. It finds the player's inventory itself, listens to its events (no polling, no tick), and gets every key
+ * from the farmer. It keeps the icons of the hotbar's items loaded with a handle of its own. It takes no input and never the
+ * mouse; AVestigeHUD feeds it nothing.
  */
 UCLASS(Abstract, meta = (DisableNativeTick))
 class UVestigeHotbarWidget : public UCommonUserWidget
@@ -47,6 +49,10 @@ public:
 
 	FText GetLabelTextForTests() const;
 	bool IsLabelShownForTests() const;
+	FText GetUseKeyTextForTests() const;
+	bool IsUseKeyShownForTests() const;
+	FText GetBagKeyTextForTests() const;
+	bool IsBagTabShownForTests() const;
 	bool AreIconsLoadingForTests() const { return IconLoader.IsLoading(); }
 #endif
 
@@ -74,10 +80,16 @@ private:
 	/** Marks the selected slot. Bound to OnItemInHandChanged. */
 	void RefreshSelection();
 
-	/** Rebuilds the label of the item in hand, and sets it only when it changed. */
+	/**
+	 * Rebuilds the tab of the item in hand: its label (set only when it changed) and the use key beside it when the farmer says
+	 * the item has a use. An empty hand hides the whole tab.
+	 */
 	void RefreshLabel();
 
-	/** Shows the gamepad's stepping keys beside the row, or hides them. */
+	/** Shows the bag tab with the farmer's bag key on the current device, or hides it when there is no such key. */
+	void RefreshBagTab();
+
+	/** Shows the gamepad's stepping keys above the frame's left end, or hides them. */
 	void RefreshStepKeys();
 
 	/** The icons the loader asked for have loaded: every slot applies its look again. */
@@ -93,17 +105,41 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UHorizontalBox> SlotRow;
 
-	/** "Cabbage Seeds (10 days to ripen)": the item in hand, above the row. Collapsed for an empty hand. */
+	/** "Cabbage Seeds (10 days to ripen)": the item in hand, on the tab above the frame. Wraps; never cut short. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> ItemInHandText;
 
-	/** The gamepad's key that steps back, beside the row's left end. */
+	/** The use key ("E", "RT") on the tab, beside the name. */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> UseKeyText;
+
+	/** The bag key ("Tab", "Y") on the bag tab. */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> BagKeyText;
+
+	/** The gamepad's key that steps back, on a cap above the frame's left end. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> PreviousKeyText;
 
-	/** The gamepad's key that steps forward, beside the row's right end. */
+	/** The gamepad's key that steps forward, on the cap beside it. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> NextKeyText;
+
+	/** The tab that holds the label and the use key: hidden for an empty hand. Optional, so a Blueprint can restyle it away. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> HeldTab;
+
+	/** The key cap behind UseKeyText: hidden when the item in hand has no use. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> UseKeyCap;
+
+	/** The bag tab: hidden when the farmer has no bag key on the device. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> BagTab;
+
+	/** The two step key caps, hidden together off a gamepad. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> StepKeyCaps;
 
 	/** The slot widget for each hotbar slot (WBP_ItemSlot). */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))

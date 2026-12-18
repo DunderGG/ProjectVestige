@@ -3,12 +3,14 @@
 
 #include "UI/VestigeHotbarWidget.h"
 
+#include "AbilitySystem/VestigeGameplayTags.h"
 #include "CommonInputSubsystem.h"
 #include "CommonInputTypeEnum.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
+#include "Components/Widget.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
 #include "Core/VestigeLog.h"
@@ -20,6 +22,18 @@
 #include "Player/VestigePlayerCharacter.h"
 #include "UI/VestigeItemSlotWidget.h"
 #include "UI/VestigeItemTexts.h"
+
+namespace
+{
+	/** Shows Widget without taking the mouse, or collapses it; a missing optional part is skipped. */
+	void SetShown(UWidget* Widget, bool bShown)
+	{
+		if (Widget)
+		{
+			Widget->SetVisibility(bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		}
+	}
+} // namespace
 
 UVestigeHotbarWidget::UVestigeHotbarWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
@@ -161,6 +175,7 @@ void UVestigeHotbarWidget::RefreshSlots()
 		SlotWidget->SetupSlot(View);
 	}
 	RefreshSelection();
+	RefreshBagTab();
 	RefreshStepKeys();
 	OnRowSet();
 }
@@ -187,7 +202,29 @@ void UVestigeHotbarWidget::RefreshLabel()
 	{
 		ItemInHandText->SetText(Label);
 	}
-	ItemInHandText->SetVisibility(Label.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	SetShown(ItemInHandText, !Label.IsEmpty());
+	SetShown(HeldTab, !Label.IsEmpty());
+
+	// The farmer owns the use rule (BeginUsingItem routes the press), so the tab asks it and keeps no list of its own.
+	const AVestigePlayerCharacter* CurrentFarmer = Farmer.Get();
+	const FText UseKey = CurrentFarmer && CurrentFarmer->HasUseForItemInHand()
+		? CurrentFarmer->GetActionKey(VestigeGameplayTags::Input_UseTool, HintDevice)
+		: FText::GetEmpty();
+	if (!UseKey.EqualTo(UseKeyText->GetText()))
+	{
+		UseKeyText->SetText(UseKey);
+	}
+	SetShown(UseKeyText, !UseKey.IsEmpty());
+	SetShown(UseKeyCap, !UseKey.IsEmpty());
+}
+
+void UVestigeHotbarWidget::RefreshBagTab()
+{
+	const AVestigePlayerCharacter* CurrentFarmer = Farmer.Get();
+	const FText BagKey = CurrentFarmer ? CurrentFarmer->GetActionKey(VestigeGameplayTags::Input_Bag, HintDevice) : FText::GetEmpty();
+	BagKeyText->SetText(BagKey);
+	SetShown(BagKeyText, !BagKey.IsEmpty());
+	SetShown(BagTab, !BagKey.IsEmpty());
 }
 
 void UVestigeHotbarWidget::RefreshStepKeys()
@@ -199,9 +236,9 @@ void UVestigeHotbarWidget::RefreshStepKeys()
 		HintDevice == EVestigeHintDevice::Gamepad && CurrentFarmer && CurrentFarmer->GetHotbarStepKeys(HintDevice, Previous, Next);
 	PreviousKeyText->SetText(Previous);
 	NextKeyText->SetText(Next);
-	const ESlateVisibility KeyVisibility = bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
-	PreviousKeyText->SetVisibility(KeyVisibility);
-	NextKeyText->SetVisibility(KeyVisibility);
+	SetShown(PreviousKeyText, bShown);
+	SetShown(NextKeyText, bShown);
+	SetShown(StepKeyCaps, bShown);
 }
 
 void UVestigeHotbarWidget::RefreshIcons()
@@ -249,5 +286,25 @@ FText UVestigeHotbarWidget::GetLabelTextForTests() const
 bool UVestigeHotbarWidget::IsLabelShownForTests() const
 {
 	return ItemInHandText->GetVisibility() != ESlateVisibility::Collapsed;
+}
+
+FText UVestigeHotbarWidget::GetUseKeyTextForTests() const
+{
+	return UseKeyText->GetText();
+}
+
+bool UVestigeHotbarWidget::IsUseKeyShownForTests() const
+{
+	return UseKeyText->GetVisibility() != ESlateVisibility::Collapsed;
+}
+
+FText UVestigeHotbarWidget::GetBagKeyTextForTests() const
+{
+	return BagKeyText->GetText();
+}
+
+bool UVestigeHotbarWidget::IsBagTabShownForTests() const
+{
+	return BagKeyText->GetVisibility() != ESlateVisibility::Collapsed;
 }
 #endif

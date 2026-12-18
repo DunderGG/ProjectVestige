@@ -107,17 +107,16 @@ void UVestigeItemSlotWidget::SetFocused(bool bInFocused)
 
 void UVestigeItemSlotWidget::ApplyState()
 {
-	// What the player holds shows first, then the hotbar's hand, then where the focus is. The hand keeps its yellow when it has the
-	// focus, with a thicker frame to show it.
-	const FSlateColor& Color = bPicked ? PickedColor : (bSelected ? SelectedFrameColor : (bFocused ? FocusedFrameColor : FrameColor));
-	const float Thickness = bSelected ? SelectedFrameThickness + (bFocused ? FocusedFrameThickness - FrameThickness : 0.f)
-									  : (bFocused ? FocusedFrameThickness : FrameThickness);
+	// What the player holds shows first, then where the focus is. The hotbar's hand shows by the ring alone, so the row stays level.
+	const FSlateColor& Color = bPicked ? PickedColor : (bFocused ? FocusedFrameColor : FrameColor);
+	const float Thickness = bFocused ? FocusedFrameThickness : FrameThickness;
 	Frame->SetBrushColor(Color.GetSpecifiedColor());
 	Frame->SetPadding(FMargin(Thickness));
 
-	// The larger raise of the two, as a render translation: the layout around the slot never moves.
-	const float Raise = FMath::Max(bSelected ? SelectedRaise : 0.f, bPicked ? PickedRaise : 0.f);
-	SetRenderTranslation(FVector2D(0.0, -Raise));
+	SelectionRing->SetVisibility(bSelected ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+
+	// A picked stack is lifted as a render translation: the layout around the slot never moves.
+	SetRenderTranslation(FVector2D(0.0, bPicked ? -PickedRaise : 0.0));
 }
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -164,5 +163,10 @@ float UVestigeItemSlotWidget::GetWaterPercentForTests() const
 float UVestigeItemSlotWidget::GetRaiseForTests() const
 {
 	return -static_cast<float>(GetRenderTransform().Translation.Y);
+}
+
+bool UVestigeItemSlotWidget::IsSelectionRingShownForTests() const
+{
+	return SelectionRing->GetVisibility() != ESlateVisibility::Collapsed;
 }
 #endif

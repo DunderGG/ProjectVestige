@@ -164,10 +164,10 @@ private:
 
 	TWeakObjectPtr<UCanvasPanelSlot> StatusCardSlot;
 	TWeakObjectPtr<UCanvasPanelSlot> TargetCardSlot;
-	TWeakObjectPtr<UWidget> HotbarTray;
 	TWeakObjectPtr<UWidget> ActionHintsPanel;
 	TWeakObjectPtr<UCanvasPanelSlot> ActionHintsSlot;
-	TWeakObjectPtr<UCanvasPanelSlot> HotbarTraySlot;
+	/** The hotbar's canvas slot: only its bottom offset is set here, until the layout is authored in WBP_Hud. */
+	TWeakObjectPtr<UCanvasPanelSlot> HotbarSlot;
 	TWeakObjectPtr<UVestigeSettingsLocal> ScaleSettings;
 	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;
@@ -249,8 +249,8 @@ private:
 #endif
 
 	/**
-	 * The hotbar row and the item-in-hand label (WBP_Hotbar), which finds its own data: this widget only collapses it. Optional, as
-	 * TileText is: it was added after WBP_Hud's layout, so a person adds it in the designer.
+	 * The hotbar tray with its frame and tabs (WBP_Hotbar), which finds its own data: this widget only collapses it and sets its
+	 * bottom offset. Optional, as TileText is: it was added after WBP_Hud's layout, so a person adds it in the designer.
 	 */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVestigeHotbarWidget> Hotbar;

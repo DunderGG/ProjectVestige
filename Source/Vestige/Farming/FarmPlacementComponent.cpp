@@ -173,19 +173,32 @@ void UFarmPlacementComponent::RefreshPreview()
 	}
 }
 
+const UFarmPlaceableFragment* UFarmPlacementComponent::FindPlaceableInHand() const
+{
+	const UVestigeInventoryComponent* OwnerInventory = UVestigeInventoryComponent::FindForPawn(GetOwner());
+	const UVestigeItemData* Item = OwnerInventory ? OwnerInventory->GetItemInHand() : nullptr;
+	return Item ? Item->FindFragment<UFarmPlaceableFragment>() : nullptr;
+}
+
+bool UFarmPlacementComponent::HasPlaceableInHand() const
+{
+	return FindPlaceableInHand() != nullptr;
+}
+
 bool UFarmPlacementComponent::UsePlaceableInHand()
 {
 	if (bConfirmingPlacement)
 	{
 		return true;
 	}
-	UVestigeInventoryComponent* OwnerInventory = UVestigeInventoryComponent::FindForPawn(GetOwner());
-	const UVestigeItemData* Item = OwnerInventory ? OwnerInventory->GetItemInHand() : nullptr;
-	const UFarmPlaceableFragment* Definition = Item ? Item->FindFragment<UFarmPlaceableFragment>() : nullptr;
+	const UFarmPlaceableFragment* Definition = FindPlaceableInHand();
 	if (!Definition)
 	{
 		return false;
 	}
+	// A placeable in hand means the pawn has an inventory with an item in hand.
+	UVestigeInventoryComponent* OwnerInventory = UVestigeInventoryComponent::FindForPawn(GetOwner());
+	const UVestigeItemData* Item = OwnerInventory->GetItemInHand();
 
 	TGuardValue<bool> ConfirmingPlacement(bConfirmingPlacement, true);
 	const int32 Slot = OwnerInventory->GetSelectedHotbarSlot();

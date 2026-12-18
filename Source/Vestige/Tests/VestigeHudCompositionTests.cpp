@@ -82,7 +82,7 @@ namespace VestigeHudCompositionTests
 		/** The frame and its hints disappear with their contents when a screen is open. */
 		void CheckControlsVisibility(bool bHidden)
 		{
-			const UWidget* Tray = Hud->GetWidgetFromName(TEXT("HotbarTraySize"));
+			const UWidget* Tray = Hud->GetWidgetFromName(TEXT("Hotbar"));
 			const UWidget* Hints = Hud->GetWidgetFromName(TEXT("ActionHintsPanel"));
 			ASSERT_THAT(IsNotNull(Tray));
 			ASSERT_THAT(IsNotNull(Hints));
