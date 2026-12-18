@@ -4,6 +4,9 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Components/ActorTestSpawner.h"
+#include "Content/FarmCropData.h"
+#include "Content/VestigeContentCatalog.h"
+#include "Content/VestigeItemData.h"
 #include "CQTest.h"
 #include "Farming/FarmTileState.h"
 #include "Interaction/VestigeInteractable.h"
@@ -47,7 +50,23 @@ namespace VestigeTargetCardPresenterTests
 			ASSERT_THAT(AreEqual(View->Details.ToString(), FString(TEXT("Target details unavailable."))));
 		}
 
-		TEST_METHOD(EmptyDetailsAreFilledIn)
+		TEST_METHOD(DetailsThatRepeatThePromptAreDropped)
+		{
+			AVestigeTestInteractable& Offered = Spawner.SpawnActor<AVestigeTestInteractable>();
+			Offered.DescribeOptions();
+			FVestigeInteractionOption Option;
+			Option.Text = FText::FromString(TEXT("Open"));
+			Option.Action = TEXT("Open");
+			FVestigeTargetCardTarget Target;
+			Target.Focus = &Offered;
+			Target.Option = &Option;
+			const TOptional<FVestigeTargetCardView> View = FVestigeTargetCardPresenter().Present(Target);
+			ASSERT_THAT(IsTrue(View.IsSet()));
+			ASSERT_THAT(AreEqual(View->Name.ToString(), FString(TEXT("Open"))));
+			ASSERT_THAT(IsTrue(View->Details.IsEmpty(), *View->Details.ToString()));
+		}
+
+		TEST_METHOD(EmptyDetailsStayEmptyForTheCardToFill)
 		{
 			AVestigeTestInteractable& Offered = Spawner.SpawnActor<AVestigeTestInteractable>();
 			Offered.DescribeNameOnly();
@@ -59,7 +78,7 @@ namespace VestigeTargetCardPresenterTests
 			const TOptional<FVestigeTargetCardView> View = FVestigeTargetCardPresenter().Present(Target);
 			ASSERT_THAT(IsTrue(View.IsSet()));
 			ASSERT_THAT(AreEqual(View->Name.ToString(), FString(TEXT("Open"))));
-			ASSERT_THAT(AreEqual(View->Details.ToString(), FString(TEXT("No further details."))));
+			ASSERT_THAT(IsTrue(View->Details.IsEmpty(), *View->Details.ToString()));
 		}
 
 		TEST_METHOD(TheFocusedGridShowsItsTile)
@@ -84,12 +103,160 @@ namespace VestigeTargetCardPresenterTests
 			const TOptional<FVestigeTargetCardView> View = FVestigeTargetCardPresenter().Present(Target);
 			ASSERT_THAT(IsTrue(View.IsSet()));
 			ASSERT_THAT(AreEqual(View->Name.ToString(), FString(TEXT("Farm tile"))));
-			ASSERT_THAT(AreEqual(View->Details.ToString(), FString(TEXT("No further details."))));
+			ASSERT_THAT(IsTrue(View->Details.IsEmpty()));
 		}
 
 		TEST_METHOD(NothingTargetedGivesNoView)
 		{
 			ASSERT_THAT(IsFalse(FVestigeTargetCardPresenter().Present(FVestigeTargetCardTarget()).IsSet()));
+		}
+	};
+
+	/** What a tile puts on the card: the picture's item, the note, the contamination and the state. */
+	TEST_CLASS(TargetCardPresenterTile, "Vestige")
+	{
+		FActorTestSpawner Spawner;
+		UVestigeContentCatalog* Catalog = nullptr;
+		UFarmCropData* Crop = nullptr;
+
+		static inline const FPrimaryAssetId PlainId = FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Test.Plain"));
+		static inline const FPrimaryAssetId MutatedId = FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Test.Mutated"));
+
+		BEFORE_EACH()
+		{
+			Spawner.InitializeGameSubsystems();
+			Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Catalog));
+			MakeItem(PlainId.PrimaryAssetName);
+			MakeItem(MutatedId.PrimaryAssetName);
+			Crop = &Spawner.SpawnObject<UFarmCropData>();
+			Crop->SetContentIdForTests(TEXT("Test.Crop"));
+			Crop->SetDaysToMatureForTests(1);
+			Crop->SetHarvestItemIdForTests(PlainId);
+			Crop->SetMutationForTests(MutatedId, TSoftObjectPtr<UStaticMesh>());
+		}
+
+		void MakeItem(FName ContentId)
+		{
+			UVestigeItemData& Item = Spawner.SpawnObject<UVestigeItemData>();
+			Item.SetContentIdForTests(ContentId);
+			Catalog->AddForTests(Item);
+		}
+
+		/** A tile with Crop planted, and ripe when bRipe. */
+		FFarmTileState MakeTile(bool bRipe) const
+		{
+			FFarmTileState Tile;
+			Tile.Till();
+			Tile.Plant(Crop);
+			if (bRipe)
+			{
+				Tile.AddWater(1, 3);
+				Tile.AdvanceDay(1);
+			}
+			return Tile;
+		}
+
+		FVestigeTargetCardView Show(const FFarmTileState& Tile) const
+		{
+			FVestigeTargetCardView View;
+			FVestigeTargetCardPresenter::FormatTile(Tile, View, Catalog);
+			return View;
+		}
+
+		TEST_METHOD(AGrowingCropShowsItsHarvestIconEvenIfItWillMutate)
+		{
+			const FFarmTileState Tile = MakeTile(false);
+			ASSERT_THAT(IsFalse(Tile.IsRipe()));
+			const FVestigeTargetCardView View = Show(Tile);
+			ASSERT_THAT(IsTrue(View.PictureItem.Get() == Catalog->Find<UVestigeItemData>(PlainId)));
+		}
+
+		TEST_METHOD(ARipeCropShowsItsHarvestIcon)
+		{
+			const FFarmTileState Tile = MakeTile(true);
+			ASSERT_THAT(IsTrue(Tile.IsRipe()));
+			const FVestigeTargetCardView View = Show(Tile);
+			ASSERT_THAT(IsTrue(View.PictureItem.Get() == Catalog->Find<UVestigeItemData>(PlainId)));
+			ASSERT_THAT(AreEqual(View.Details.ToString(), FString(TEXT("Ready to harvest"))));
+			ASSERT_THAT(IsTrue(View.GrowthDays == View.GrowthDaysToMature));
+		}
+
+		TEST_METHOD(AMutatedRipeCropShowsTheMutatedIcon)
+		{
+			FFarmTileState Tile = MakeTile(true);
+			ASSERT_THAT(IsTrue(Tile.Mutate()));
+			const FVestigeTargetCardView View = Show(Tile);
+			ASSERT_THAT(IsTrue(View.PictureItem.Get() == Catalog->Find<UVestigeItemData>(MutatedId)));
+		}
+
+		TEST_METHOD(AHarvestItemTheCatalogDoesNotKnowShowsNoPicture)
+		{
+			Crop->SetHarvestItemIdForTests(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Test.Unknown")));
+			const FFarmTileState Tile = MakeTile(false);
+			ASSERT_THAT(IsFalse(Show(Tile).PictureItem.IsValid()));
+			FVestigeTargetCardView NoCatalog;
+			FVestigeTargetCardPresenter::FormatTile(Tile, NoCatalog, nullptr);
+			ASSERT_THAT(IsFalse(NoCatalog.PictureItem.IsValid()));
+		}
+
+		TEST_METHOD(AWitheredCropShowsNoPicture)
+		{
+			FFarmTileState Tile = MakeTile(false);
+			ASSERT_THAT(IsTrue(Tile.Wither()));
+			const FVestigeTargetCardView View = Show(Tile);
+			ASSERT_THAT(AreEqual(View.Details.ToString(), FString(TEXT("Withered"))));
+			ASSERT_THAT(IsFalse(View.PictureItem.IsValid()));
+		}
+
+		TEST_METHOD(ABareTilesWaterIsTheNoteAndColoursIt)
+		{
+			FFarmTileState Tile;
+			Tile.Till();
+			FVestigeTargetCardView View = Show(Tile);
+			ASSERT_THAT(AreEqual(View.Name.ToString(), FString(TEXT("Tilled soil"))));
+			ASSERT_THAT(AreEqual(View.Note.ToString(), FString(TEXT("Dry"))));
+			ASSERT_THAT(IsFalse(View.bWatered));
+			ASSERT_THAT(IsTrue(View.Details.IsEmpty()));
+			Tile.AddWater(2, 3);
+			View = Show(Tile);
+			ASSERT_THAT(AreEqual(View.Note.ToString(), FString(TEXT("Water 2"))));
+			ASSERT_THAT(IsTrue(View.bWatered));
+			ASSERT_THAT(IsFalse(View.PictureItem.IsValid()));
+		}
+
+		TEST_METHOD(OnlyAWaterNoteTakesTheWaterColour)
+		{
+			UFarmCropData& Thirsty = Spawner.SpawnObject<UFarmCropData>();
+			Thirsty.SetDaysToMatureForTests(2);
+			Thirsty.SetContaminationResponseForTests({1, 2, 0}, 0, 0);
+			FFarmTileState Tile;
+			Tile.Till();
+			Tile.Plant(&Thirsty);
+			ASSERT_THAT(IsTrue(Tile.EvaluateNextNightGrowth().Result == EFarmNextNightGrowth::Dry));
+			ASSERT_THAT(IsFalse(Show(Tile).bWatered));
+
+			Tile.AddWater(1, 3);
+			ASSERT_THAT(IsTrue(Tile.EvaluateNextNightGrowth().Result == EFarmNextNightGrowth::Grows));
+			ASSERT_THAT(IsTrue(Show(Tile).bWatered));
+
+			Tile.SetContamination(1, 2);
+			ASSERT_THAT(IsTrue(Tile.EvaluateNextNightGrowth().Result == EFarmNextNightGrowth::Partial));
+			ASSERT_THAT(IsFalse(Show(Tile).bWatered));
+
+			Tile.AddWater(1, 3);
+			Tile.SetContamination(2, 2);
+			ASSERT_THAT(IsTrue(Tile.EvaluateNextNightGrowth().Result == EFarmNextNightGrowth::Blocked));
+			ASSERT_THAT(IsFalse(Show(Tile).bWatered));
+		}
+
+		TEST_METHOD(ACleanTileCarriesNoContaminationAndADirtyOneItsLevel)
+		{
+			FFarmTileState Tile;
+			Tile.Till();
+			ASSERT_THAT(IsTrue(Show(Tile).Contamination == 0));
+			Tile.SetContamination(2, 2);
+			ASSERT_THAT(IsTrue(Show(Tile).Contamination == 2));
 		}
 	};
 }

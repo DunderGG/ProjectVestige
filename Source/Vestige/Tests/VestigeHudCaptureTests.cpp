@@ -60,11 +60,9 @@ namespace VestigeHudCaptureTests
 		FText OriginalStatus;
 		FText OriginalName;
 		FText OriginalDetails;
-		FText OriginalWater;
 		FText OriginalContamination;
 		ESlateVisibility OriginalNameVisibility = ESlateVisibility::Collapsed;
 		ESlateVisibility OriginalDetailsVisibility = ESlateVisibility::Collapsed;
-		ESlateVisibility OriginalWaterVisibility = ESlateVisibility::Collapsed;
 		ESlateVisibility OriginalContaminationVisibility = ESlateVisibility::Collapsed;
 
 		TEST_METHOD(CaptureComposition)
@@ -151,17 +149,14 @@ namespace VestigeHudCaptureTests
 						UTextBlock* Status = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("StatusText")));
 						UTextBlock* Name = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetNameText")));
 						UTextBlock* Details = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetDetailsText")));
-						UTextBlock* Water = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("WaterText")));
 						UTextBlock* Contamination = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TileText")));
-						ASSERT_THAT(IsTrue(Status && Name && Details && Water && Contamination));
+						ASSERT_THAT(IsTrue(Status && Name && Details && Contamination));
 						OriginalStatus = Status->GetText();
 						OriginalName = Name->GetText();
 						OriginalDetails = Details->GetText();
-						OriginalWater = Water->GetText();
 						OriginalContamination = Contamination->GetText();
 						OriginalNameVisibility = Name->GetVisibility();
 						OriginalDetailsVisibility = Details->GetVisibility();
-						OriginalWaterVisibility = Water->GetVisibility();
 						OriginalContaminationVisibility = Contamination->GetVisibility();
 						Status->SetText(FText::FromString(TEXT("Spring, Day 28   21:30")));
 						Hud->SetTargetCard(FVestigeTargetCardView{FText::FromString(TEXT("Neighboring farm tile")),
@@ -213,12 +208,9 @@ namespace VestigeHudCaptureTests
 						Hud->SetTargetCard(FVestigeTargetCardView{OriginalName, OriginalDetails});
 						UTextBlock* Name = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetNameText")));
 						UTextBlock* Details = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetDetailsText")));
-						UTextBlock* Water = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("WaterText")));
 						UTextBlock* Contamination = CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TileText")));
 						Name->SetVisibility(OriginalNameVisibility);
 						Details->SetVisibility(OriginalDetailsVisibility);
-						Water->SetText(OriginalWater);
-						Water->SetVisibility(OriginalWaterVisibility);
 						Contamination->SetText(OriginalContamination);
 						Contamination->SetVisibility(OriginalContaminationVisibility);
 						UE_LOG(LogTemp, Display, TEXT("HUD captures written to %s, %s and %s"), *NormalPath, *LongPath, *IdlePath);

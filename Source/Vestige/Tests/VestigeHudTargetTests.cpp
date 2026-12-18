@@ -90,10 +90,10 @@ namespace VestigeHudTargetTests
 			const auto CheckDetails = [&Tile, &View](const TCHAR* Expected)
 			{
 				FVestigeTargetCardPresenter::FormatTile(Tile, View);
-				return View.Details.ToString().Contains(Expected);
+				return (View.Details.ToString() + TEXT(" ") + View.Note.ToString()).Contains(Expected);
 			};
-			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Growth 0/2"))));
-			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Dry — no growth tonight"))));
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Growth 0 / 2"))));
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Dry · no growth tonight"))));
 			Tile.AddWater(1, 3);
 			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Grows tonight"))));
 			Tile.SetContamination(1, 2);
@@ -199,16 +199,16 @@ namespace VestigeHudTargetTests
 			ASSERT_THAT(IsFalse(Interaction->GetFocusedOption().Action.IsNone()));
 			Unknown.DescribeOptions();
 			Unknown.ClearOffers();
-			Unknown.Offer(FText::FromString(TEXT("Open")), TEXT("Open"));
+			Unknown.Offer(FText::FromString(TEXT("Open")), TEXT("Opens"));
 			Interaction->Scan();
 			ASSERT_THAT(IsTrue(Interaction->GetFocusedActor() == &Unknown));
 			ASSERT_THAT(AreEqual(Name->GetText().ToString(), FString(TEXT("Open"))));
-			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Open"))));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Opens"))));
 			Unknown.ClearOffers();
-			Unknown.Offer(FText::FromString(TEXT("Close")), TEXT("Close"));
+			Unknown.Offer(FText::FromString(TEXT("Close")), TEXT("Closes"));
 			Interaction->Scan();
 			ASSERT_THAT(AreEqual(Name->GetText().ToString(), FString(TEXT("Close"))));
-			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Close"))));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Closes"))));
 
 			Unknown.SetActorLocation(FVector(1000.f, 50.f, 0.f));
 			Interaction->Scan();

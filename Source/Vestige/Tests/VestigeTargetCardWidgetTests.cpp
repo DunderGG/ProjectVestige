@@ -5,10 +5,15 @@
 
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorTestSpawner.h"
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
+#include "Content/VestigeItemData.h"
 #include "CQTest.h"
+#include "Engine/Texture2D.h"
+#include "Player/VestigeKeyHints.h"
 #include "Tests/VestigeTestTargetCard.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardPresenter.h"
 #include "UI/VestigeTargetCardView.h"
 #include "UI/VestigeTargetCardWidget.h"
 
@@ -47,7 +52,8 @@ namespace VestigeTargetCardWidgetTests
 		TEST_METHOD(AnEmptyLineCollapses)
 		{
 			FVestigeTargetCardView View;
-			View.Name = FText::FromString(TEXT("Parsnip"));
+			View.Name = FText::FromString(TEXT("Tilled soil"));
+			View.Note = FText::FromString(TEXT("Dry"));
 			Card->SetCard(View);
 			ASSERT_THAT(IsTrue(Text(TEXT("TargetDetailsText"))->GetVisibility() == ESlateVisibility::Collapsed));
 			Card->SetCard(FVestigeTargetCardView());
@@ -63,53 +69,171 @@ namespace VestigeTargetCardWidgetTests
 			ASSERT_THAT(IsTrue(Text(TEXT("TargetNameText"))->GetText().IsEmpty()));
 		}
 
-		TEST_METHOD(TheWaterAndContaminationLinesAreSeparateAndClearWithTheNextCard)
+		TEST_METHOD(ContaminationNamesComeFromTheListAndRepeatTheLast)
 		{
-			Card->SetTileStatus(0, 0);
-			ASSERT_THAT(AreEqual(Text(TEXT("WaterText"))->GetText().ToString(), FString(TEXT("Dry"))));
-			ASSERT_THAT(AreEqual(Text(TEXT("TileText"))->GetText().ToString(), FString(TEXT("Clean"))));
-			ASSERT_THAT(IsTrue(Text(TEXT("WaterText"))->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			Card->SetTileStatus(2, 0);
-			ASSERT_THAT(AreEqual(Text(TEXT("WaterText"))->GetText().ToString(), FString(TEXT("Water 2"))));
-			ASSERT_THAT(AreEqual(Text(TEXT("TileText"))->GetText().ToString(), FString(TEXT("Clean"))));
-			Card->SetTileStatus(2, 1);
-			ASSERT_THAT(AreEqual(Text(TEXT("WaterText"))->GetText().ToString(), FString(TEXT("Water 2"))));
+			ASSERT_THAT(IsTrue(Card->GetContaminationName(0).IsEmpty()));
+			ASSERT_THAT(IsTrue(Card->GetContaminationName(-1).IsEmpty()));
+			ASSERT_THAT(AreEqual(Card->GetContaminationName(1).ToString(), FString(TEXT("Light contamination"))));
+			ASSERT_THAT(AreEqual(Card->GetContaminationName(2).ToString(), FString(TEXT("Heavy contamination"))));
+			ASSERT_THAT(AreEqual(Card->GetContaminationName(3).ToString(), FString(TEXT("Heavy contamination"))));
+		}
+
+		TEST_METHOD(TheContaminationLineShowsOnlyAboveZeroAndClearsWithTheNextCard)
+		{
+			FVestigeTargetCardView View;
+			View.Name = FText::FromString(TEXT("Tilled soil"));
+			View.Note = FText::FromString(TEXT("Dry"));
+			Card->SetCard(View);
+			ASSERT_THAT(IsTrue(Text(TEXT("TileText"))->GetVisibility() == ESlateVisibility::Collapsed));
+			View.Contamination = 1;
+			Card->SetCard(View);
 			ASSERT_THAT(AreEqual(Text(TEXT("TileText"))->GetText().ToString(), FString(TEXT("Light contamination"))));
-			Card->SetTileStatus(7, 2);
-			ASSERT_THAT(AreEqual(Text(TEXT("WaterText"))->GetText().ToString(), FString(TEXT("Water 7"))));
+			ASSERT_THAT(IsTrue(Text(TEXT("TileText"))->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			View.Contamination = 2;
+			Card->SetCard(View);
 			ASSERT_THAT(AreEqual(Text(TEXT("TileText"))->GetText().ToString(), FString(TEXT("Heavy contamination"))));
 			Card->SetCard(FVestigeTargetCardView());
-			ASSERT_THAT(IsTrue(Text(TEXT("WaterText"))->GetText().IsEmpty()));
 			ASSERT_THAT(IsTrue(Text(TEXT("TileText"))->GetText().IsEmpty()));
-			ASSERT_THAT(IsTrue(Text(TEXT("WaterText"))->GetVisibility() == ESlateVisibility::Collapsed));
 			ASSERT_THAT(IsTrue(Text(TEXT("TileText"))->GetVisibility() == ESlateVisibility::Collapsed));
 		}
 
-		TEST_METHOD(WaterAndContaminationAreNamedByLevel)
+		UWidget* Part(const TCHAR* PartName) const { return Card->GetWidgetFromName(PartName); }
+
+		/** A view of a named target with the picture of an item that has Icon (null for none). */
+		FVestigeTargetCardView ViewWithPicture(const TSoftObjectPtr<UTexture2D>& Icon)
 		{
-			ASSERT_THAT(AreEqual(UVestigeTargetCardWidget::FormatWater(0).ToString(), FString(TEXT("Dry"))));
-			ASSERT_THAT(AreEqual(UVestigeTargetCardWidget::FormatWater(-1).ToString(), FString(TEXT("Dry"))));
-			ASSERT_THAT(AreEqual(UVestigeTargetCardWidget::FormatWater(3).ToString(), FString(TEXT("Water 3"))));
-			ASSERT_THAT(AreEqual(UVestigeTargetCardWidget::FormatContamination(0).ToString(), FString(TEXT("Clean"))));
-			ASSERT_THAT(AreEqual(UVestigeTargetCardWidget::FormatContamination(-1).ToString(), FString(TEXT("Clean"))));
-			ASSERT_THAT(AreEqual(UVestigeTargetCardWidget::FormatContamination(1).ToString(), FString(TEXT("Light contamination"))));
-			ASSERT_THAT(AreEqual(UVestigeTargetCardWidget::FormatContamination(2).ToString(), FString(TEXT("Heavy contamination"))));
-			ASSERT_THAT(AreEqual(UVestigeTargetCardWidget::FormatContamination(3).ToString(), FString(TEXT("Heavy contamination"))));
+			UVestigeItemData& Item = Spawner.SpawnObject<UVestigeItemData>();
+			Item.SetIconForTests(Icon);
+			FVestigeTargetCardView View;
+			View.Name = FText::FromString(TEXT("Parsnip"));
+			View.PictureItem = &Item;
+			return View;
+		}
+
+		TEST_METHOD(WithoutAPictureTheTextUsesTheFullWidth)
+		{
+			FVestigeTargetCardView View;
+			View.Name = FText::FromString(TEXT("Well"));
+			Card->SetCard(View);
+			ASSERT_THAT(IsTrue(Part(TEXT("PictureBox"))->GetVisibility() == ESlateVisibility::Collapsed));
+			// An item with no icon of its own leaves no picture either.
+			Card->SetCard(ViewWithPicture(TSoftObjectPtr<UTexture2D>()));
+			ASSERT_THAT(IsTrue(Part(TEXT("PictureBox"))->GetVisibility() == ESlateVisibility::Collapsed));
+		}
+
+		TEST_METHOD(AnIconAlreadyInMemoryShowsAtOnce)
+		{
+			UTexture2D* Texture = NewObject<UTexture2D>(GetTransientPackage());
+			Card->SetCard(ViewWithPicture(TSoftObjectPtr<UTexture2D>(Texture)));
+			ASSERT_THAT(IsTrue(Part(TEXT("PictureBox"))->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			ASSERT_THAT(IsTrue(Cast<UImage>(Part(TEXT("PictureIcon")))->GetBrush().GetResourceObject() == Texture));
+		}
+
+		TEST_METHOD(ALoadingPictureKeepsItsSpace)
+		{
+			// An icon that is not in memory (this path names nothing) is loading: hidden, so the text doesn't jump.
+			const TSoftObjectPtr<UTexture2D> NotLoaded{FSoftObjectPath(TEXT("/Game/Vestige/Tests/T_NotInMemory.T_NotInMemory"))};
+			Card->SetCard(ViewWithPicture(NotLoaded));
+			ASSERT_THAT(IsTrue(Part(TEXT("PictureBox"))->GetVisibility() == ESlateVisibility::Hidden));
+		}
+
+		TEST_METHOD(TheNextCardWithoutAPictureCollapsesALoadingOne)
+		{
+			const TSoftObjectPtr<UTexture2D> NotLoaded{FSoftObjectPath(TEXT("/Game/Vestige/Tests/T_NotInMemory.T_NotInMemory"))};
+			Card->SetCard(ViewWithPicture(NotLoaded));
+			ASSERT_THAT(IsTrue(Part(TEXT("PictureBox"))->GetVisibility() == ESlateVisibility::Hidden));
+			FVestigeTargetCardView Next;
+			Next.Name = FText::FromString(TEXT("Bed"));
+			Card->SetCard(Next);
+			ASSERT_THAT(IsTrue(Part(TEXT("PictureBox"))->GetVisibility() == ESlateVisibility::Collapsed));
+		}
+
+		TEST_METHOD(ANamedTargetWithNothingToSayShowsTheFillerUnlessThePromptSpeaks)
+		{
+			FVestigeTargetCardView View;
+			View.Name = FText::FromString(TEXT("Crate"));
+			Card->SetCard(View);
+			ASSERT_THAT(AreEqual(Text(TEXT("TargetDetailsText"))->GetText().ToString(), FString(TEXT("No further details."))));
+			// The prompt says what there is to say, in either order.
+			Card->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Open"))});
+			ASSERT_THAT(IsTrue(Text(TEXT("TargetDetailsText"))->GetVisibility() == ESlateVisibility::Collapsed));
+			Card->SetPrompt(FVestigeKeyHint());
+			ASSERT_THAT(AreEqual(Text(TEXT("TargetDetailsText"))->GetText().ToString(), FString(TEXT("No further details."))));
+			Card->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Open"))});
+			Card->SetCard(View);
+			ASSERT_THAT(IsTrue(Text(TEXT("TargetDetailsText"))->GetVisibility() == ESlateVisibility::Collapsed));
+		}
+
+		TEST_METHOD(ACardWithNoNameNeedsNoFiller)
+		{
+			Card->SetCard(FVestigeTargetCardView());
+			ASSERT_THAT(IsTrue(Text(TEXT("TargetDetailsText"))->GetVisibility() == ESlateVisibility::Collapsed));
+		}
+
+		TEST_METHOD(TheNoteTakesTheWaterColourOnlyWhileTheTileIsWatered)
+		{
+			FVestigeTargetCardView View;
+			View.Name = FText::FromString(TEXT("Tilled soil"));
+			View.Note = FText::FromString(TEXT("Dry"));
+			Card->SetCard(View);
+			const FSlateColor Plain = Text(TEXT("TargetNoteText"))->GetColorAndOpacity();
+			View.Note = FText::FromString(TEXT("Water 1"));
+			View.bWatered = true;
+			Card->SetCard(View);
+			ASSERT_THAT(IsTrue(Text(TEXT("TargetNoteText"))->GetColorAndOpacity() != Plain));
+			View.bWatered = false;
+			Card->SetCard(View);
+			ASSERT_THAT(IsTrue(Text(TEXT("TargetNoteText"))->GetColorAndOpacity() == Plain));
+		}
+
+		TEST_METHOD(TheTextColourStylesTheNameDetailsNoteAndPrompt)
+		{
+			const FLinearColor Sentinel(1.f, 0.f, 1.f);
+			const FStructProperty* ColorProperty = CastField<FStructProperty>(Card->GetClass()->FindPropertyByName(TEXT("TextColor")));
+			ASSERT_THAT(IsNotNull(ColorProperty));
+			*ColorProperty->ContainerPtrToValuePtr<FLinearColor>(Card) = Sentinel;
+			// Building the widget runs its pre-construct, as the designer preview and the game do.
+			Card->TakeWidget();
+			for (const TCHAR* PartName : {TEXT("TargetNameText"), TEXT("TargetDetailsText"), TEXT("TargetNoteText"), TEXT("PromptKeyText"),
+					 TEXT("PromptActionText")})
+			{
+				ASSERT_THAT(IsNotNull(Text(PartName)));
+				ASSERT_THAT(IsTrue(Text(PartName)->GetColorAndOpacity().GetSpecifiedColor() == Sentinel, PartName));
+			}
+			// The contamination line keeps a colour of its own.
+			ASSERT_THAT(IsTrue(Text(TEXT("TileText"))->GetColorAndOpacity().GetSpecifiedColor() != Sentinel));
+		}
+
+		TEST_METHOD(AHintWithoutAKeyShowsNoCap)
+		{
+			Card->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Open"))});
+			ASSERT_THAT(IsTrue(Part(TEXT("PromptKeyCap"))->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			Card->SetPrompt({FText(), FText::FromString(TEXT("Walk closer"))});
+			ASSERT_THAT(IsTrue(Part(TEXT("PromptKeyCap"))->GetVisibility() == ESlateVisibility::Collapsed));
+			ASSERT_THAT(IsTrue(Part(TEXT("PromptBox"))->GetVisibility() == ESlateVisibility::HitTestInvisible));
+		}
+
+		TEST_METHOD(WaterIsNamedByLevel)
+		{
+			ASSERT_THAT(AreEqual(FVestigeTargetCardPresenter::FormatWater(0).ToString(), FString(TEXT("Dry"))));
+			ASSERT_THAT(AreEqual(FVestigeTargetCardPresenter::FormatWater(-1).ToString(), FString(TEXT("Dry"))));
+			ASSERT_THAT(AreEqual(FVestigeTargetCardPresenter::FormatWater(3).ToString(), FString(TEXT("Water 3"))));
 		}
 
 		TEST_METHOD(ThePromptShowsOnlyWithATextAndNoHold)
 		{
 			const UWidget* PromptBox = Card->GetWidgetFromName(TEXT("PromptBox"));
 			ASSERT_THAT(IsNotNull(PromptBox));
-			Card->SetPromptText(FText::GetEmpty());
+			Card->SetPrompt(FVestigeKeyHint());
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
 			Card->SetPromptHidden(true);
-			Card->SetPromptText(FText::FromString(TEXT("F Sleep")));
+			Card->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Sleep"))});
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
 			Card->SetPromptHidden(false);
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(AreEqual(Text(TEXT("PromptText"))->GetText().ToString(), FString(TEXT("F Sleep"))));
-			Card->SetPromptText(FText::GetEmpty());
+			ASSERT_THAT(AreEqual(Text(TEXT("PromptKeyText"))->GetText().ToString(), FString(TEXT("F"))));
+			ASSERT_THAT(AreEqual(Text(TEXT("PromptActionText"))->GetText().ToString(), FString(TEXT("Sleep"))));
+			Card->SetPrompt(FVestigeKeyHint());
 			ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed));
 			// A hold that lets go doesn't show an empty prompt.
 			Card->SetPromptHidden(true);
@@ -146,13 +270,15 @@ namespace VestigeTargetCardWidgetTests
 			ASSERT_THAT(AreEqual(Text(TEXT("TargetNameText"))->GetText().ToString(), FString(TEXT("Field notes"))));
 		}
 
-		TEST_METHOD(TheHudForwardsTheTileStatusAndThePrompt)
+		TEST_METHOD(TheHudForwardsTheContaminationAndThePrompt)
 		{
-			Hud->SetTileStatus(0, 2);
-			ASSERT_THAT(AreEqual(Text(TEXT("WaterText"))->GetText().ToString(), FString(TEXT("Dry"))));
+			FVestigeTargetCardView View;
+			View.Name = FText::FromString(TEXT("Tilled soil"));
+			View.Contamination = 2;
+			Hud->SetTargetCard(View);
 			ASSERT_THAT(AreEqual(Text(TEXT("TileText"))->GetText().ToString(), FString(TEXT("Heavy contamination"))));
-			Hud->SetPromptText(FText::FromString(TEXT("F Open")));
-			ASSERT_THAT(AreEqual(Text(TEXT("PromptText"))->GetText().ToString(), FString(TEXT("F Open"))));
+			Hud->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Open"))});
+			ASSERT_THAT(AreEqual(Text(TEXT("PromptActionText"))->GetText().ToString(), FString(TEXT("Open"))));
 		}
 	};
 }

@@ -4,6 +4,8 @@
 #include "UI/VestigeTargetCardPresenter.h"
 
 #include "Content/FarmCropData.h"
+#include "Content/VestigeContentCatalog.h"
+#include "Content/VestigeItemData.h"
 #include "Farming/FarmTileState.h"
 #include "GameFramework/Actor.h"
 #include "Interaction/VestigeInteractable.h"
@@ -24,34 +26,37 @@ TOptional<FVestigeTargetCardView> FVestigeTargetCardPresenter::Present(const FVe
 		{
 			View.Details = LOCTEXT("TargetUnavailable", "Target details unavailable.");
 		}
-		else if (View.Details.IsEmpty())
+		else if (Target.Option && View.Details.EqualTo(Target.Option->Text))
 		{
-			View.Details = LOCTEXT("NoTargetDetails", "No further details.");
+			// Only a fallback: the prompt already says it, and an interactable shouldn't repeat it.
+			View.Details = FText::GetEmpty();
 		}
 		return View;
 	}
 	if (Target.Tile)
 	{
-		FormatTile(*Target.Tile, View);
+		FormatTile(*Target.Tile, View, Target.Catalog);
 		return View;
 	}
 	if (Target.Focus)
 	{
 		View.Name = LOCTEXT("FarmTile", "Farm tile");
-		View.Details = LOCTEXT("NoTargetDetails", "No further details.");
 		return View;
 	}
 	return TOptional<FVestigeTargetCardView>();
 }
 
-void FVestigeTargetCardPresenter::FormatTile(const FFarmTileState& Tile, FVestigeTargetCardView& View)
+void FVestigeTargetCardPresenter::FormatTile(
+	const FFarmTileState& Tile, FVestigeTargetCardView& View, const UVestigeContentCatalog* Catalog)
 {
 	View = FVestigeTargetCardView();
+	View.Contamination = Tile.GetContamination();
 	const UFarmCropData* Crop = Tile.GetCrop();
 	if (!Crop)
 	{
+		View.bWatered = Tile.GetWaterLevel() > 0;
 		View.Name = Tile.GetState() == EFarmTileState::Grass ? LOCTEXT("Grass", "Grass") : LOCTEXT("Tilled", "Tilled soil");
-		View.Details = FText::GetEmpty();
+		View.Note = FormatWater(Tile.GetWaterLevel());
 		return;
 	}
 	View.Name = Crop->GetDisplayName();
@@ -59,6 +64,11 @@ void FVestigeTargetCardPresenter::FormatTile(const FFarmTileState& Tile, FVestig
 	{
 		View.Details = LOCTEXT("Withered", "Withered");
 		return;
+	}
+	if (Catalog)
+	{
+		const FPrimaryAssetId ItemId = Tile.IsRipe() ? Tile.GetHarvestItemId() : Crop->GetHarvestItemId();
+		View.PictureItem = Catalog->Find<UVestigeItemData>(ItemId);
 	}
 	if (Tile.IsRipe())
 	{
@@ -69,29 +79,39 @@ void FVestigeTargetCardPresenter::FormatTile(const FFarmTileState& Tile, FVestig
 	}
 	View.GrowthDays = Tile.GetGrowthDays();
 	View.GrowthDaysToMature = Crop->GetDaysToMature();
+	View.Details = FText::FormatNamed(LOCTEXT("GrowthDetails", "Growth {Days} / {Max}"), TEXT("Days"),
+		FText::AsNumber(Tile.GetGrowthDays()), TEXT("Max"), FText::AsNumber(Crop->GetDaysToMature()));
 	const FFarmNextNightGrowth Growth = Tile.EvaluateNextNightGrowth();
-	FText Tonight;
 	switch (Growth.Result)
 	{
 	case EFarmNextNightGrowth::Blocked:
-		Tonight = LOCTEXT("Blocked", "Cannot grow at this contamination");
+		View.Note = LOCTEXT("Blocked", "Cannot grow at this contamination");
 		break;
 	case EFarmNextNightGrowth::Dry:
-		Tonight = LOCTEXT("DryTonight", "Dry — no growth tonight");
+		View.Note = LOCTEXT("DryTonight", "Dry · no growth tonight");
 		break;
 	case EFarmNextNightGrowth::Partial:
-		Tonight =
-			FText::FormatNamed(LOCTEXT("Partial", "No growth tonight — needs {Count} more watered {Count}|plural(one=night,other=nights)"),
-				TEXT("Count"), FText::AsNumber(Growth.RemainingNights));
+		View.Note = FText::FormatNamed(
+			LOCTEXT("Partial", "No growth tonight · {Count} more watered {Count}|plural(one=night,other=nights)"), TEXT("Count"),
+			FText::AsNumber(Growth.RemainingNights));
 		break;
 	case EFarmNextNightGrowth::Grows:
-		Tonight = LOCTEXT("Grows", "Grows tonight");
+		View.bWatered = true;
+		View.Note = FText::FormatNamed(
+			LOCTEXT("Grows", "Water {Level} · grows tonight"), TEXT("Level"), FText::AsNumber(Tile.GetWaterLevel()));
 		break;
 	case EFarmNextNightGrowth::NotGrowing:
 		break;
 	}
-	View.Details = FText::FormatNamed(LOCTEXT("GrowthDetails", "Growth {Days}/{Max} · {Tonight}"), TEXT("Days"),
-		FText::AsNumber(Tile.GetGrowthDays()), TEXT("Max"), FText::AsNumber(Crop->GetDaysToMature()), TEXT("Tonight"), Tonight);
+}
+
+FText FVestigeTargetCardPresenter::FormatWater(int32 WaterLevel)
+{
+	if (WaterLevel <= 0)
+	{
+		return LOCTEXT("Dry", "Dry");
+	}
+	return FText::FormatNamed(LOCTEXT("WaterLevel", "Water {Level}"), TEXT("Level"), FText::AsNumber(WaterLevel));
 }
 
 #undef LOCTEXT_NAMESPACE

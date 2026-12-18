@@ -87,6 +87,8 @@ The target-card texts added to the interactables mostly restate the prompt. The 
 
 **Why it matters:** The card earns its screen space only by saying what the prompt doesn't. Hard rule 11 ("design for mods") expects player-facing content to be data: a Blueprint or mod subclass can't rename a C++ literal.
 
+**Partly resolved (2026-12-18):** the card shows only the name and the prompt when an interactable has nothing to add (`AFarmWell` gives no details while it offers its option), and "No further details." shows only when there is no prompt either. The interactables' names are still `LOCTEXT` in C++.
+
 **Recommended change:** Give each interactable an editable `FText` display name (an `EditAnywhere` property or its data asset). Show state the prompt lacks, such as a dispenser's price or the bin's pending payout for the night. When there's nothing more, show only the name instead of filler.
 
 ### H-07 — The zone is chosen by the HUD class, not by the map
@@ -138,6 +140,8 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 `UVestigeHudWidget::SetTileStatus` (`UI/VestigeHudWidget.cpp:488,494`) uses literal `FLinearColor`s for the water and contamination text, while the stamina colours are Style properties. `UVestigeHudWidget::NativeConstruct` (lines 79-84) applies the UI scale setting in PIE.
 
 **Why it matters:** Hard rule 8 asks for named constants, and look settings belong in the WBP. Applying a user setting isn't the HUD's job: if the HUD class changes, the setting stops applying in PIE.
+
+**Partly resolved (2026-12-18):** the water and contamination colours, with the text colour, are `EditDefaultsOnly` Style properties of `UVestigeTargetCardWidget` (`TextColor`, `WateredColor`, `ContaminatedColor`); `TextColor` colours every card text but the contamination line. The UI scale in PIE is not moved yet.
 
 **Recommended change:** Make the two colours `EditDefaultsOnly` Style properties. Apply the UI scale when PIE starts from the editor module or the settings object, not from a widget.
 

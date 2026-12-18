@@ -21,7 +21,7 @@
 #include "Tests/VestigeTestGame.h"
 #include "Tests/VestigeTestTargetCard.h"
 #include "UI/VestigeHudWidget.h"
-#include "UI/VestigeTargetCardWidget.h"
+#include "UI/VestigeTargetCardPresenter.h"
 #include "UI/VestigeTargetCardView.h"
 #include "UObject/UnrealType.h"
 #include "UnrealClient.h"
@@ -111,9 +111,6 @@ namespace VestigeHudStatusCaptureTests
 		float OriginalPercent = 0.f;
 		bool bOriginalWarning = false;
 		bool bOriginalExhausted = false;
-		bool bOriginalHasTile = false;
-		int32 OriginalWater = 0;
-		int32 OriginalContamination = 0;
 		double ChangedAt = 0.0;
 		FCoinsVignetteClearance LastClearance;
 		bool bClearanceCheckStarted = false;
@@ -144,7 +141,12 @@ namespace VestigeHudStatusCaptureTests
 						ASSERT_THAT(IsNotNull(Current));
 						Current->SetStamina(
 							FText::FromString(FString::Printf(TEXT("Stamina %d / 100"), Stamina)), Stamina, 100, bWarning, bExhausted);
-						Current->SetTileStatus(Water, Contamination);
+						FVestigeTargetCardView Tile;
+						Tile.Name = FText::FromString(TEXT("Tilled soil"));
+						Tile.Note = FVestigeTargetCardPresenter::FormatWater(Water);
+						Tile.bWatered = Water > 0;
+						Tile.Contamination = Contamination;
+						Current->SetTargetCard(Tile);
 						ChangedAt = FPlatformTime::Seconds();
 						UE_LOG(LogTemp, Display, TEXT("Preparing HUD status capture %d"), Index);
 					})
@@ -196,20 +198,11 @@ namespace VestigeHudStatusCaptureTests
 						const UProgressBar* Meter = Cast<UProgressBar>(Current->GetWidgetFromName(TEXT("StaminaMeter")));
 						const UTextBlock* Warning = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("StaminaWarningText")));
 						const UTextBlock* Exhausted = Cast<UTextBlock>(Current->GetWidgetFromName(TEXT("ExhaustedText")));
-						const UTextBlock* Water = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("WaterText")));
-						const UTextBlock* Contamination = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Current, TEXT("TileText")));
-						ASSERT_THAT(IsTrue(Stamina && Meter && Warning && Exhausted && Water && Contamination));
+						ASSERT_THAT(IsTrue(Stamina && Meter && Warning && Exhausted));
 						OriginalStamina = Stamina->GetText();
 						OriginalPercent = Meter->GetPercent();
 						bOriginalWarning = Warning->GetVisibility() != ESlateVisibility::Collapsed;
 						bOriginalExhausted = Exhausted->GetVisibility() != ESlateVisibility::Collapsed;
-						bOriginalHasTile = Water->GetVisibility() != ESlateVisibility::Collapsed;
-						OriginalWater = Water->GetText().EqualTo(UVestigeTargetCardWidget::FormatWater(1)) ? 1
-							: Water->GetText().EqualTo(UVestigeTargetCardWidget::FormatWater(2))           ? 2
-																									: 0;
-						OriginalContamination = Contamination->GetText().EqualTo(UVestigeTargetCardWidget::FormatContamination(1)) ? 1
-							: Contamination->GetText().EqualTo(UVestigeTargetCardWidget::FormatContamination(2))                   ? 2
-																															: 0;
 					});
 			CaptureState(0, TEXT("Normal"), 72, false, false, 1, 0);
 			CaptureState(1, TEXT("Zero"), 0, true, false, 1, 1);
@@ -221,14 +214,7 @@ namespace VestigeHudStatusCaptureTests
 					{
 						Current->SetStamina(
 							OriginalStamina, FMath::RoundToInt(OriginalPercent * 10000.f), 10000, bOriginalWarning, bOriginalExhausted);
-						if (bOriginalHasTile)
-						{
-							Current->SetTileStatus(OriginalWater, OriginalContamination);
-						}
-						else
-						{
-							Current->SetTargetCard(FVestigeTargetCardView());
-						}
+						Current->SetTargetCard(FVestigeTargetCardView());
 					}
 					UE_LOG(LogTemp, Display, TEXT("HUD status captures written to %s"), *CaptureDirectory);
 				});

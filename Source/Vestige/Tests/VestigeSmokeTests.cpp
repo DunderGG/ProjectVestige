@@ -647,7 +647,8 @@ namespace VestigeSmokeTests
 	/** The interaction prompt of the HUD, "F Harvest". */
 	FString PromptLine()
 	{
-		return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("PromptText")).ToString();
+		const UVestigeHudWidget* Hud = FindWidget<UVestigeHudWidget>();
+		return ReadHudText(Hud, TEXT("PromptKeyText")).ToString() + TEXT(" ") + ReadHudText(Hud, TEXT("PromptActionText")).ToString();
 	}
 
 	/** The status line's start on a day of a season: the date, then the separator before the clock. */
@@ -1601,7 +1602,7 @@ namespace VestigeSmokeTests
 				TEXT("the crop card says it is dry"),
 				[]()
 				{
-					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).ToString().Contains(TEXT("Dry — no growth tonight"));
+					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetNoteText")).ToString().Contains(TEXT("Dry · no growth tonight"));
 				},
 				StepTimeout);
 			TapSlot(WateringCanSlot);
@@ -1610,7 +1611,7 @@ namespace VestigeSmokeTests
 				TEXT("the crop card says it grows tonight"),
 				[]()
 				{
-					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).ToString().Contains(TEXT("Grows tonight"));
+					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetNoteText")).ToString().Contains(TEXT("grows tonight"));
 				},
 				StepTimeout);
 			if (FParse::Param(FCommandLine::Get(), TEXT("HudSmokeCapture")))
@@ -2200,7 +2201,7 @@ namespace VestigeSmokeTests
 				TEXT("the HUD says the tile is clean"),
 				[]()
 				{
-					return TileLine() == TEXT("Clean");
+					return TileLine().IsEmpty();
 				},
 				StepTimeout);
 		}

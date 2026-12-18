@@ -755,6 +755,23 @@ namespace FarmWaterTests
 			ASSERT_THAT(IsTrue(GetOptions(Well).IsEmpty()));
 		}
 
+		TEST_METHOD(TheWellCardRepeatsNoPromptWhileItOffersFill)
+		{
+			AFarmWell& Well = PlaceWell();
+			HoldCan();
+			const TArray<FVestigeInteractionOption> Options = GetOptions(Well);
+			ASSERT_THAT(IsTrue(Options.Num() == 1));
+			FText Name;
+			FText Details;
+			IVestigeInteractable::Execute_GetTargetCardInfo(&Well, Farmer, Options[0], Name, Details);
+			ASSERT_THAT(AreEqual(Name.ToString(), FString(TEXT("Well"))));
+			ASSERT_THAT(IsTrue(Details.IsEmpty(), *Details.ToString()));
+
+			// With nothing on offer the card says what the well is for.
+			IVestigeInteractable::Execute_GetTargetCardInfo(&Well, Farmer, FVestigeInteractionOption(), Name, Details);
+			ASSERT_THAT(AreEqual(Details.ToString(), FString(TEXT("Fills a watering can."))));
+		}
+
 		TEST_METHOD(FillingTopsUpTheCanAndDrawsOnlyWhatItLacks)
 		{
 			AFarmWell& Well = PlaceWell();

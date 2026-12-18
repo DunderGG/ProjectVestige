@@ -23,6 +23,7 @@
 #include "Engine/Engine.h"
 #include "GameFramework/GameModeBase.h"
 #include "Input/UIActionBindingHandle.h"
+#include "Player/VestigeKeyHints.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "UObject/UnrealType.h"
 #include "Sound/SoundWave.h"
@@ -35,6 +36,7 @@
 #include "UI/VestigeBagWidget.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardView.h"
 #include "UI/VestigeLayoutWidget.h"
 
 #if WITH_EDITOR
@@ -214,7 +216,7 @@ namespace VestigeHudWidgetTests
 			const FHolder Holders[] = {{TEXT("talk"), &UVestigeHudWidget::SetTalking}, {TEXT("bag"), &UVestigeHudWidget::SetBagOpen},
 				{TEXT("settings"), &UVestigeHudWidget::SetSettingsOpen}};
 
-			Hud->SetPromptText(LOCTEXT("Sleep", "F Sleep"));
+			Hud->SetPrompt({LOCTEXT("SleepKey", "F"), LOCTEXT("Sleep", "Sleep")});
 			const auto ExpectParts = [&](bool bShown, const FString& When)
 			{
 				const ESlateVisibility Visible = ESlateVisibility::HitTestInvisible;
@@ -233,12 +235,12 @@ namespace VestigeHudWidgetTests
 				ExpectParts(false, FString::Printf(TEXT("while the %s holds"), Holder.Name));
 
 				// A prompt that changes meanwhile stays hidden.
-				Hud->SetPromptText(LOCTEXT("Talk", "F Talk to Hob"));
+				Hud->SetPrompt({LOCTEXT("TalkKey", "F"), LOCTEXT("Talk", "Talk to Hob")});
 				ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed, Holder.Name));
 
 				(Hud->*Holder.SetOpen)(false);
 				ExpectParts(true, FString::Printf(TEXT("after the %s closes"), Holder.Name));
-				Hud->SetPromptText(LOCTEXT("Sleep", "F Sleep"));
+				Hud->SetPrompt({LOCTEXT("SleepKey", "F"), LOCTEXT("Sleep", "Sleep")});
 			}
 
 			// Two at once, in every order of closing: the parts stay hidden until the last one closes.
@@ -540,7 +542,10 @@ namespace VestigeHudWidgetTests
 			Spawner.InitializeGameSubsystems();
 			AVestigePlayerCharacter& Farmer = SpawnFarmer();
 			ASSERT_THAT(IsNull(TargetingOf(Farmer).GetGrid()));
-			Hud->SetTileStatus(1, 1);
+			FVestigeTargetCardView Contaminated;
+			Contaminated.Name = LOCTEXT("TileName", "Tilled soil");
+			Contaminated.Contamination = 1;
+			Hud->SetTargetCard(Contaminated);
 
 			SpawnHudFollowing(&Farmer);
 
@@ -590,7 +595,7 @@ namespace VestigeHudWidgetTests
 			Field.SetContamination(FIntPoint(3, 0), 0);
 			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Heavy contamination"))));
 			Field.SetContamination(FIntPoint(4, 0), 0);
-			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Clean"))));
+			ASSERT_THAT(IsTrue(TileLine().IsEmpty()));
 			Field.SetContamination(FIntPoint(4, 0), 1);
 			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Light contamination"))));
 
@@ -622,9 +627,9 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsFalse(FollowsField(*OldField, HudActor)));
 			ASSERT_THAT(IsFalse(TargetingOf(OldFarmer).OnTargetTileChanged.IsBoundToObject(&HudActor)));
 			ASSERT_THAT(IsTrue(FollowsField(*NewField, HudActor)));
-			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Clean"))));
+			ASSERT_THAT(IsTrue(TileLine().IsEmpty()));
 			OldField->SetContamination(FIntPoint(3, 0), 2);
-			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Clean"))));
+			ASSERT_THAT(IsTrue(TileLine().IsEmpty()));
 			NewField->SetContamination(FIntPoint(3, 0), 2);
 			ASSERT_THAT(AreEqual(TileLine(), FString(TEXT("Heavy contamination"))));
 		}

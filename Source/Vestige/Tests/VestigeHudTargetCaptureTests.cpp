@@ -5,6 +5,8 @@
 
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Components/TextBlock.h"
+#include "Content/VestigeContentCatalog.h"
+#include "Content/VestigeItemData.h"
 #include "Content/VestigeZoneData.h"
 #include "CQTest.h"
 #include "Engine/GameViewportClient.h"
@@ -16,6 +18,7 @@
 #include "HAL/PlatformTime.h"
 #include "Interaction/VestigeInteractable.h"
 #include "Misc/Paths.h"
+#include "Player/VestigeKeyHints.h"
 #include "Tests/VestigeTestGame.h"
 #include "Tests/VestigeTestTargetCard.h"
 #include "UI/VestigeHUD.h"
@@ -37,7 +40,18 @@ namespace VestigeHudTargetCaptureTests
 		FString GrowthPaths[3];
 		/** The tallest card: a ripe crop with the water and contamination lines and the prompt. */
 		FString TallestPath;
+		/** A ripe crop with its prompt, and the well, whose card names it and leaves the rest to the prompt. */
+		FString RipePath;
+		FString WellPath;
 		double ChangedAt = 0.0;
+
+		/** The turnip's item, whose icon is the capture cards' picture, or null when the catalogue lacks it. */
+		const UVestigeItemData* FindTurnip() const
+		{
+			const UWorld* World = VestigeTestGame::FindGameWorld();
+			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(World);
+			return Catalog ? Catalog->Find<UVestigeItemData>(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Turnip"))) : nullptr;
+		}
 
 		void Capture(const FString* Path)
 		{
@@ -116,7 +130,7 @@ namespace VestigeHudTargetCaptureTests
 						ASSERT_THAT(IsFalse(BedName.IsEmpty()));
 						ASSERT_THAT(IsFalse(BedDetails.IsEmpty()));
 						Card->SetTargetCard(FVestigeTargetCardView{BedName, BedDetails});
-						Card->SetPromptText(FText::FromString(TEXT("F Sleep")));
+						Card->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Sleep"))});
 						const FIntPoint Size = World->GetGameViewport()->Viewport->GetSizeXY();
 						const FString Directory = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir());
 						IFileManager::Get().MakeDirectory(*Directory, true);
@@ -126,6 +140,10 @@ namespace VestigeHudTargetCaptureTests
 						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*IdlePath)));
 						TallestPath = Directory / FString::Printf(TEXT("HudTallest_%dx%d.png"), Size.X, Size.Y);
 						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*TallestPath)));
+						RipePath = Directory / FString::Printf(TEXT("HudRipe_%dx%d.png"), Size.X, Size.Y);
+						WellPath = Directory / FString::Printf(TEXT("HudWell_%dx%d.png"), Size.X, Size.Y);
+						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*RipePath)));
+						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*WellPath)));
 						static const TCHAR* const GrowthNames[] = {TEXT("Growing3"), TEXT("Ripe10"), TEXT("Growing20")};
 						for (int32 Index = 0; Index < 3; ++Index)
 						{
@@ -143,7 +161,7 @@ namespace VestigeHudTargetCaptureTests
 					APlayerController* Local = World ? World->GetFirstPlayerController() : nullptr;
 					const AVestigeHUD* Hud = Local ? Cast<AVestigeHUD>(Local->GetHUD()) : nullptr;
 					ASSERT_THAT(IsTrue(Widget.IsValid() && Hud && Hud->GetZoneData() && !Hud->GetZoneData()->GetTips().IsEmpty()));
-					Widget->SetPromptText(FText::GetEmpty());
+					Widget->SetPrompt(FVestigeKeyHint());
 					Widget->SetIdleCardText(Hud->GetZoneData()->GetTips()[0]);
 				});
 			Capture(&IdlePath);
@@ -159,8 +177,11 @@ namespace VestigeHudTargetCaptureTests
 					{
 						ASSERT_THAT(IsTrue(Widget.IsValid()));
 						FVestigeTargetCardView View;
-						View.Name = FText::FromString(TEXT("Parsnip"));
-						View.Details = FText::FromString(TEXT("Grows tonight"));
+						View.Name = FText::FromString(TEXT("Turnip"));
+						View.Details = FText::FromString(TEXT("Growth 2 / 3"));
+						View.Note = FText::FromString(TEXT("Water 1 · grows tonight"));
+						View.bWatered = true;
+						View.PictureItem = FindTurnip();
 						View.GrowthDays = Growths[Index].Days;
 						View.GrowthDaysToMature = Growths[Index].DaysToMature;
 						Widget->SetTargetCard(View);
@@ -172,21 +193,47 @@ namespace VestigeHudTargetCaptureTests
 				{
 					ASSERT_THAT(IsTrue(Widget.IsValid()));
 					FVestigeTargetCardView View;
-					View.Name = FText::FromString(TEXT("Parsnip"));
-					View.Details = FText::FromString(TEXT("Ready to harvest"));
-					View.GrowthDays = 10;
-					View.GrowthDaysToMature = 10;
+					View.Name = FText::FromString(TEXT("Turnip"));
+					View.Details = FText::FromString(TEXT("Growth 2 / 3"));
+					View.Note = FText::FromString(TEXT("No growth tonight · 1 more watered night"));
+					View.Contamination = 2;
+					View.PictureItem = FindTurnip();
+					View.GrowthDays = 2;
+					View.GrowthDaysToMature = 3;
 					Widget->SetTargetCard(View);
-					Widget->SetTileStatus(1, 2);
-					Widget->SetPromptText(FText::FromString(TEXT("F Harvest")));
+					Widget->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Harvest"))});
 				});
 			Capture(&TallestPath);
 			TestCommandBuilder.Then(
 				[this]()
 				{
+					ASSERT_THAT(IsTrue(Widget.IsValid()));
+					FVestigeTargetCardView View;
+					View.Name = FText::FromString(TEXT("Turnip"));
+					View.Details = FText::FromString(TEXT("Ready to harvest"));
+					View.PictureItem = FindTurnip();
+					View.GrowthDays = 3;
+					View.GrowthDaysToMature = 3;
+					Widget->SetTargetCard(View);
+					Widget->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Harvest"))});
+				});
+			Capture(&RipePath);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(Widget.IsValid()));
+					FVestigeTargetCardView View;
+					View.Name = FText::FromString(TEXT("Well"));
+					Widget->SetTargetCard(View);
+					Widget->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Fill can (24 left)"))});
+				});
+			Capture(&WellPath);
+			TestCommandBuilder.Then(
+				[this]()
+				{
 					if (Widget.IsValid())
 					{
-						Widget->SetPromptText(FText::GetEmpty());
+						Widget->SetPrompt(FVestigeKeyHint());
 						Widget->SetTargetCard(FVestigeTargetCardView{OriginalName, OriginalDetails});
 					}
 				});

@@ -7,6 +7,7 @@
 #include "UI/VestigeTargetCardView.h"
 
 class AActor;
+class UVestigeContentCatalog;
 struct FFarmTileState;
 struct FVestigeInteractionOption;
 
@@ -27,6 +28,9 @@ struct FVestigeTargetCardTarget
 
 	/** True when Focus is the targeting component's grid, which the tile describes. */
 	bool bFocusIsGrid = false;
+
+	/** Finds the item behind a crop's picture. Without one, a crop has no picture. */
+	const UVestigeContentCatalog* Catalog = nullptr;
 };
 
 /**
@@ -35,9 +39,20 @@ struct FVestigeTargetCardTarget
  */
 struct FVestigeTargetCardPresenter
 {
-	/** The view for Target: the focused actor's own text, else the tile's, else a plain grid tile. Unset when nothing is targeted. */
+	/**
+	 * The view for Target: the focused actor's own text, else the tile's, else a plain grid tile. Unset when nothing is targeted.
+	 * Details stay empty when the target has nothing to add to its name (or only repeats the option's text, as the well does): the
+	 * card decides whether its prompt makes that enough.
+	 */
 	TOptional<FVestigeTargetCardView> Present(const FVestigeTargetCardTarget& Target) const;
 
-	/** Format a farm-owned tile, its next-night result and its growth days for the target card. */
-	static void FormatTile(const FFarmTileState& Tile, FVestigeTargetCardView& View);
+	/**
+	 * Format a farm-owned tile for the target card: its state, next-night result, growth days, water, contamination and picture.
+	 * A crop's picture is its harvest item's; a ripe, mutated crop shows the mutated item's, an unripe one never does, so the
+	 * picture doesn't give the mutation away early. Without a Catalog there is no picture.
+	 */
+	static void FormatTile(const FFarmTileState& Tile, FVestigeTargetCardView& View, const UVestigeContentCatalog* Catalog = nullptr);
+
+	/** "Dry", or "Water 2". */
+	static FText FormatWater(int32 WaterLevel);
 };

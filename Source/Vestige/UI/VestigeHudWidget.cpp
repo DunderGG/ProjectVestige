@@ -21,6 +21,7 @@
 #include "Engine/World.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/Texture2D.h"
+#include "Player/VestigeKeyHints.h"
 #include "Slate/SceneViewport.h"
 #include "UnrealClient.h"
 #include "UI/VestigeCompassWidget.h"
@@ -342,10 +343,10 @@ void UVestigeHudWidget::SetStamina(const FText& Text, int32 Stamina, int32 MaxSt
 	OnStaminaChanged(Stamina, MaxStamina, bOutOfStamina, bExhausted);
 }
 
-void UVestigeHudWidget::SetPromptText(const FText& Text)
+void UVestigeHudWidget::SetPrompt(const FVestigeKeyHint& Hint)
 {
-	TargetCard->SetPromptText(Text);
-	OnPromptChanged(!Text.IsEmpty());
+	TargetCard->SetPrompt(Hint);
+	OnPromptChanged(!Hint.Key.IsEmpty() || !Hint.Action.IsEmpty());
 }
 
 void UVestigeHudWidget::SetTalking(bool bInTalking)
@@ -397,11 +398,6 @@ void UVestigeHudWidget::SetTargetCard(const FVestigeTargetCardView& View)
 void UVestigeHudWidget::SetIdleCardText(const FText& Text)
 {
 	TargetCard->SetIdleText(Text);
-}
-
-void UVestigeHudWidget::SetTileStatus(int32 WaterLevel, int32 Contamination)
-{
-	TargetCard->SetTileStatus(WaterLevel, Contamination);
 }
 
 void UVestigeHudWidget::SetStatusZone(const UVestigeZoneData* Zone)

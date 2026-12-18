@@ -25,6 +25,7 @@ class UVestigeHudMessageWidget;
 class UVestigeZoneData;
 class UVestigeSettingsLocal;
 struct FVestigeHudMessage;
+struct FVestigeKeyHint;
 struct FVestigeTargetCardView;
 
 /** Card positions and sizes in viewport layout units. */
@@ -43,7 +44,7 @@ struct FVestigeHudCardLayout
  * Blueprint can restyle from the event (a stamina bar from the numbers) without C++, and needs no graph to work.
  * Each feedback message shows in a box of its own (UVestigeHudMessageWidget), made once and reused. The money line is a widget of its
  * own (UVestigeMoneyWidget, WBP_Money) that finds its wallet itself, so this one holds none of it. The target card is a widget
- * of its own too (UVestigeTargetCardWidget, WBP_TargetCard): this one places it and forwards the card's view, tile status and prompt.
+ * of its own too (UVestigeTargetCardWidget, WBP_TargetCard): this one places it and forwards the card's view and prompt.
  * It is the game layer's activatable widget (Systems.md, section 6, Common UI): while it is the active screen, input goes to the
  * game, so closing the last screen on the menu layer hands the input back. It never takes the mouse or the focus.
  */
@@ -66,16 +67,13 @@ public:
 	 */
 	void SetStamina(const FText& Text, int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted);
 
-	/** "F Sleep" while an interactable is focused; empty collapses the target card's prompt box. Fires OnPromptChanged. */
-	void SetPromptText(const FText& Text);
+	/** The target card's prompt, a key cap and a verb ("F", "Sleep"); an empty hint collapses it. Fires OnPromptChanged. */
+	void SetPrompt(const FVestigeKeyHint& Hint);
 
 	/** The key hints line. */
 	void SetKeyHintsText(const FText& Text);
 
-	/** Show the faced tile's water and contamination lines on the target card. SetTargetCard clears them. */
-	void SetTileStatus(int32 WaterLevel, int32 Contamination);
-
-	/** Show the target card's name, details and growth meter, and clear the tile status. */
+	/** Show the target card's picture, name, state, growth meter and contamination line. */
 	void SetTargetCard(const FVestigeTargetCardView& View);
 
 	/** Show an idle note on the target card. */

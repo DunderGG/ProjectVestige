@@ -120,7 +120,8 @@ void AFarmWell::GetTargetCardInfo_Implementation(
 	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
 {
 	OutName = LOCTEXT("WellName", "Well");
-	OutDetails = Option.Text.IsEmpty() ? LOCTEXT("WellDetails", "Fills a watering can.") : Option.Text;
+	// While the well offers its option, its prompt already says what it does: the card shows the name and the prompt only.
+	OutDetails = Option.Text.IsEmpty() ? LOCTEXT("WellDetails", "Fills a watering can.") : FText::GetEmpty();
 }
 
 #undef LOCTEXT_NAMESPACE

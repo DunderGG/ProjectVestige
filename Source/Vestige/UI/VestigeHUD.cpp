@@ -554,13 +554,10 @@ void AVestigeHUD::RefreshTargetCard()
 	CardTarget.Option = CurrentInteraction ? &CurrentInteraction->GetFocusedOption() : nullptr;
 	CardTarget.Tile = Tile;
 	CardTarget.bFocusIsGrid = bFocusedGrid;
+	CardTarget.Catalog = UVestigeContentCatalog::Get(GetWorld());
 	if (const TOptional<FVestigeTargetCardView> View = TargetCardPresenter.Present(CardTarget))
 	{
 		HudWidget->SetTargetCard(View.GetValue());
-	}
-	if (Tile && !(Focus && !bFocusedGrid))
-	{
-		HudWidget->SetTileStatus(Tile->GetWaterLevel(), Tile->GetContamination());
 	}
 	UpdateIdleRotation();
 }
@@ -615,11 +612,10 @@ void AVestigeHUD::RefreshPromptText()
 	const AVestigePlayerCharacter* CurrentFarmer = Farmer.Get();
 	if (!CurrentInteraction || !CurrentFarmer || !CurrentInteraction->GetFocusedActor())
 	{
-		HudWidget->SetPromptText(FText::GetEmpty());
+		HudWidget->SetPrompt(FVestigeKeyHint());
 		return;
 	}
-	HudWidget->SetPromptText(
-		VestigeHudHints::Format({CurrentFarmer->GetInteractKey(HintDevice), CurrentInteraction->GetFocusedOption().Text}));
+	HudWidget->SetPrompt({CurrentFarmer->GetInteractKey(HintDevice), CurrentInteraction->GetFocusedOption().Text});
 }
 
 void AVestigeHUD::FollowConversation()

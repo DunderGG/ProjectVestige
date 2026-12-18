@@ -3,43 +3,84 @@
 
 #include "UI/VestigeTargetCardWidget.h"
 
+#include "Components/Image.h"
 #include "Components/TextBlock.h"
+#include "Content/VestigeItemData.h"
+#include "Engine/Texture2D.h"
+#include "Player/VestigeKeyHints.h"
 #include "UI/VestigeGrowthMeterWidget.h"
+#include "UI/VestigeItemSlotWidget.h"
 #include "UI/VestigeTargetCardView.h"
 
 #define LOCTEXT_NAMESPACE "VestigeTargetCard"
-
-namespace VestigeTargetCardColors
-{
-	/** The card's text on its cream frame, and the water and contamination lines when there is something to warn about. */
-	const FLinearColor Normal(0.055f, 0.04f, 0.025f);
-	const FLinearColor Watered(0.015f, 0.13f, 0.25f);
-	const FLinearColor Contaminated(0.28f, 0.035f, 0.16f);
-}
 
 UVestigeTargetCardWidget::UVestigeTargetCardWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	// The card never takes the mouse. Internal, as the HUD widget's constructor does, so no visibility event fires on the default object.
 	SetVisibilityInternal(ESlateVisibility::HitTestInvisible);
+	ContaminationLevelNames = {LOCTEXT("LightContamination", "Light contamination"), LOCTEXT("HeavyContamination", "Heavy contamination")};
+}
+
+void UVestigeTargetCardWidget::NativePreConstruct()
+{
+	Super::NativePreConstruct();
+	for (UTextBlock* Text :
+		{TargetNameText.Get(), TargetDetailsText.Get(), TargetNoteText.Get(), PromptKeyText.Get(), PromptActionText.Get()})
+	{
+		if (Text)
+		{
+			Text->SetColorAndOpacity(TextColor);
+		}
+	}
+	if (TileText)
+	{
+		TileText->SetColorAndOpacity(ContaminatedColor);
+	}
+}
+
+void UVestigeTargetCardWidget::NativeDestruct()
+{
+	IconLoader.Release();
+	Super::NativeDestruct();
 }
 
 void UVestigeTargetCardWidget::SetCard(const FVestigeTargetCardView& View)
 {
-	ClearTileStatus();
+	const bool bHasName = !View.Name.IsEmpty();
 	if (TargetNameText)
 	{
 		TargetNameText->SetText(View.Name);
-		TargetNameText->SetVisibility(View.Name.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+		TargetNameText->SetVisibility(bHasName ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
-	if (TargetDetailsText)
+	if (TargetRule)
 	{
-		TargetDetailsText->SetText(View.Details);
-		TargetDetailsText->SetVisibility(View.Details.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+		TargetRule->SetVisibility(bHasName ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
+
+	ShownDetails = View.Details;
+	bFillsEmptyDetails = !View.bIdle && bHasName && View.Details.IsEmpty() && View.Note.IsEmpty();
+	ApplyDetails();
+
 	if (GrowthMeter)
 	{
 		GrowthMeter->SetGrowth(View.GrowthDays, View.GrowthDaysToMature);
 	}
+	if (TargetNoteText)
+	{
+		TargetNoteText->SetText(View.Note);
+		TargetNoteText->SetColorAndOpacity(View.bWatered ? WateredColor : TextColor);
+		TargetNoteText->SetVisibility(View.Note.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+	if (TileText)
+	{
+		const FText Line = GetContaminationName(View.Contamination);
+		TileText->SetText(Line);
+		TileText->SetColorAndOpacity(ContaminatedColor);
+		TileText->SetVisibility(Line.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+
+	PictureItem = View.PictureItem;
+	ApplyPicture();
 }
 
 void UVestigeTargetCardWidget::SetIdleText(const FText& Text)
@@ -47,42 +88,80 @@ void UVestigeTargetCardWidget::SetIdleText(const FText& Text)
 	FVestigeTargetCardView View;
 	View.Name = Text.IsEmpty() ? FText::GetEmpty() : LOCTEXT("FieldNotes", "Field notes");
 	View.Details = Text;
+	View.bIdle = true;
 	SetCard(View);
 }
 
-void UVestigeTargetCardWidget::SetTileStatus(int32 WaterLevel, int32 Contamination)
+FText UVestigeTargetCardWidget::GetContaminationName(int32 Contamination) const
 {
-	if (WaterText)
+	if (Contamination <= 0 || ContaminationLevelNames.IsEmpty())
 	{
-		WaterText->SetText(FormatWater(WaterLevel));
-		WaterText->SetColorAndOpacity(WaterLevel > 0 ? VestigeTargetCardColors::Watered : VestigeTargetCardColors::Normal);
-		WaterText->SetVisibility(ESlateVisibility::HitTestInvisible);
+		return FText::GetEmpty();
 	}
-	if (TileText)
-	{
-		TileText->SetText(FormatContamination(Contamination));
-		TileText->SetColorAndOpacity(Contamination > 0 ? VestigeTargetCardColors::Contaminated : VestigeTargetCardColors::Normal);
-		TileText->SetVisibility(ESlateVisibility::HitTestInvisible);
-	}
+	return ContaminationLevelNames[FMath::Min(Contamination, ContaminationLevelNames.Num()) - 1];
 }
 
-void UVestigeTargetCardWidget::ClearTileStatus()
+void UVestigeTargetCardWidget::ApplyDetails()
 {
-	for (UTextBlock* Label : {WaterText.Get(), TileText.Get()})
+	if (!TargetDetailsText)
 	{
-		if (Label)
+		return;
+	}
+	const bool bShowsFiller = bFillsEmptyDetails && !bPromptHasText;
+	const FText Shown = bShowsFiller ? LOCTEXT("NoTargetDetails", "No further details.") : ShownDetails;
+	TargetDetailsText->SetText(Shown);
+	TargetDetailsText->SetVisibility(Shown.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+}
+
+void UVestigeTargetCardWidget::ApplyPicture()
+{
+	const UVestigeItemData* Item = PictureItem.Get();
+	TArray<const UVestigeItemData*, TInlineAllocator<1>> Items;
+	if (Item)
+	{
+		Items.Add(Item);
+	}
+	IconLoader.Keep(Items,
+		FSimpleDelegate::CreateWeakLambda(this,
+			[this]()
+			{
+				ApplyPicture();
+			}));
+
+	// The look follows the item slots': an icon already in memory shows at once, and only a real load hides the picture.
+	const EVestigeSlotIconLook Look = UVestigeItemSlotWidget::GetIconLook(Item, IconLoader.IsLoading());
+	if (Look == EVestigeSlotIconLook::Icon && PictureIcon)
+	{
+		PictureIcon->SetBrushFromTexture(Item->GetIcon().Get(), false);
+	}
+	if (PictureBox)
+	{
+		switch (Look)
 		{
-			Label->SetText(FText::GetEmpty());
-			Label->SetVisibility(ESlateVisibility::Collapsed);
+		case EVestigeSlotIconLook::Icon:
+			PictureBox->SetVisibility(ESlateVisibility::HitTestInvisible);
+			break;
+		case EVestigeSlotIconLook::FrameOnly:
+			PictureBox->SetVisibility(ESlateVisibility::Hidden);
+			break;
+		default:
+			PictureBox->SetVisibility(ESlateVisibility::Collapsed);
+			break;
 		}
 	}
 }
 
-void UVestigeTargetCardWidget::SetPromptText(const FText& Text)
+void UVestigeTargetCardWidget::SetPrompt(const FVestigeKeyHint& Hint)
 {
-	bPromptHasText = !Text.IsEmpty();
-	PromptText->SetText(Text);
+	bPromptHasText = !Hint.Key.IsEmpty() || !Hint.Action.IsEmpty();
+	PromptKeyText->SetText(Hint.Key);
+	PromptActionText->SetText(Hint.Action);
+	if (PromptKeyCap)
+	{
+		PromptKeyCap->SetVisibility(Hint.Key.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
 	ApplyPromptVisibility();
+	ApplyDetails();
 }
 
 void UVestigeTargetCardWidget::SetPromptHidden(bool bHidden)
@@ -95,24 +174,6 @@ void UVestigeTargetCardWidget::ApplyPromptVisibility()
 {
 	const bool bShown = bPromptHasText && !bPromptHidden;
 	PromptBox->SetVisibility(bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-}
-
-FText UVestigeTargetCardWidget::FormatWater(int32 WaterLevel)
-{
-	if (WaterLevel <= 0)
-	{
-		return LOCTEXT("Dry", "Dry");
-	}
-	return FText::FormatNamed(LOCTEXT("WaterLevel", "Water {Level}"), TEXT("Level"), FText::AsNumber(WaterLevel));
-}
-
-FText UVestigeTargetCardWidget::FormatContamination(int32 Contamination)
-{
-	if (Contamination <= 0)
-	{
-		return LOCTEXT("Clean", "Clean");
-	}
-	return Contamination == 1 ? LOCTEXT("LightContamination", "Light contamination") : LOCTEXT("HeavyContamination", "Heavy contamination");
 }
 
 #undef LOCTEXT_NAMESPACE

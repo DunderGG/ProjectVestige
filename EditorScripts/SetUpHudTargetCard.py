@@ -5,7 +5,10 @@
 
 This script only loads the textures SetUpHudArt.py imported and WBP_GrowthMeter (SetUpHudGrowthMeter.py); it never imports or
 changes one. It creates WBP_TargetCard (parent UVestigeTargetCardWidget) when it is missing and states its whole tree: it
-removes what is under CardRoot and builds the tree again, so running it twice gives the same tree (the log lists it).
+removes what is under CardRoot and builds the tree again, so running it twice gives the same tree (the log lists it). The card
+is T_HUD_CardFrame nine-sliced, with the picture (the mound and an icon image) at the left and, beside it, the name over a rule,
+the state, the growth meter, the note, the contamination line and the prompt (a key cap and a verb) at the bottom. It also sets
+the card's class defaults: the three Style colours. The contamination level names are LOCTEXT defaults in C++, so the asset keeps none of its own.
 WBP_Hud keeps its card slot: the old canvas TargetCard (frame, lines, lamps) and the prompt box in the key hints column are
 removed and one WBP_TargetCard instance named TargetCard takes the old canvas's slot. Run this before the HUD is compiled
 against the C++ that binds TargetCard (the class needs the instance), and with the editor closed:
@@ -30,15 +33,31 @@ TEXTURES = UI + "/HUD"
 
 TEXT_SIZE = 18
 TEXT_COLOR = (0.055, 0.04, 0.025, 1)
-# The lines sit inside the frame's rim: left and bottom, the top clear of the rim, the right clear of the lamp.
-LINES_OFFSETS = (24, 36, 56, 24)
-FRAME_MARGIN = (0.10, 0.14, 0.10, 0.14)
+WATERED_COLOR = (0.015, 0.13, 0.25, 1)
+CONTAMINATED_COLOR = (0.28, 0.035, 0.16, 1)
+# The frame texture is 448 x 192 and drawn at that size; its corners (with the screws) stay whole.
+FRAME_TEXTURE_SIZE = (448, 192)
+FRAME_MARGIN = (0.10, 0.20, 0.10, 0.20)
+# The frame's corner screws are centred about 40 units in from the left edge and 28 from the top and bottom, about 6 in radius.
+# The content starts 10 units right of them, also on a card with no picture, so the top and bottom keep the small rim the tallest
+# card needs. Offsets: left, top, right (clear of the lamp) and bottom.
+CONTENT_OFFSETS = (56, 22, 56, 22)
+PICTURE_SIZE = (76, 76)
+MOUND_SIZE = (76, 38)
+ICON_SIZE = (56, 56)
+ICON_BOTTOM_PADDING = 10
+PICTURE_RIGHT_PADDING = 8
+RULE_TEXTURE_SIZE = (256, 4)
+RULE_PADDING = (0, 2, 0, 4)
+KEY_CAP_TEXTURE_SIZE = (32, 28)
+KEY_CAP_MARGIN = (0.3, 0.3, 0.3, 0.3)
+KEY_CAP_PADDING = (7, 1, 7, 1)
+PROMPT_ACTION_LEFT_PADDING = 8
+PROMPT_TOP_PADDING = 4
 LAMP_SIZE = (32, 32)
 # The lamp's slot: centred on the right edge, 36 wide and 92 high.
 LAMP_OFFSETS = (-12, -46, 36, 92)
 METER_PADDING_ABOVE = 4
-PROMPT_BACKDROP = (0, 0, 0, 0.45)
-PROMPT_PADDING = (16, 8, 16, 8)
 ROOT_NAMES = ("CardRoot", "CanvasPanel_0", "CanvasPanel")
 
 
@@ -91,9 +110,9 @@ def canvas_place(widget, minimum, maximum, offsets, alignment=(0, 0)):
     slot.set_auto_size(False)
 
 
-def style_text(widget, wrap, color=TEXT_COLOR, shadow=(0, 0, 0, 0)):
+def style_text(widget, wrap, color=TEXT_COLOR, shadow=(0, 0, 0, 0), size=TEXT_SIZE):
     font = widget.get_editor_property("font")
-    font.set_editor_property("size", TEXT_SIZE)
+    font.set_editor_property("size", size)
     widget.set_editor_property("font", font)
     widget.set_editor_property("auto_wrap_text", wrap)
     widget.set_color_and_opacity(unreal.SlateColor(unreal.LinearColor(*color)))
@@ -105,6 +124,16 @@ def text(blueprint, name, parent, content, wrap, **style):
     widget.set_text(unreal.TextLibrary.make_invariant_text(content))
     style_text(widget, wrap, **style)
     return widget
+
+
+def image_brush(texture, size, draw_as=unreal.SlateBrushDrawType.IMAGE, margin=None):
+    result = unreal.SlateBrush()
+    result.set_editor_property("resource_object", texture)
+    result.set_editor_property("draw_as", draw_as)
+    result.set_editor_property("image_size", vector(*size))
+    if margin:
+        result.set_editor_property("margin", unreal.Margin(*margin))
+    return result
 
 
 def lamp_image(blueprint, name, parent, texture, visibility):
@@ -158,9 +187,12 @@ def build_card():
     tree = tree_of(CARD)
     if not tree:
         fail("Missing the widget tree of " + CARD)
-    frame_texture = load_texture("T_HUD_StatusFrame")
+    frame_texture = load_texture("T_HUD_CardFrame")
     bezel_texture = load_texture("T_HUD_FrameLampBezel")
     glow_texture = load_texture("T_HUD_FrameLampGlow")
+    mound_texture = load_texture("T_HUD_IconMound")
+    rule_texture = load_texture("T_HUD_Rule")
+    key_texture = load_texture("T_HUD_KeyCap")
     meter = unreal.load_asset(METER)
     if not meter:
         fail("Missing " + METER + ". Run SetUpHudGrowthMeter.py first.")
@@ -172,36 +204,82 @@ def build_card():
         root = make(blueprint, unreal.CanvasPanel, "CardRoot", None)
 
     frame = make(blueprint, unreal.Image, "TargetFrame", root)
-    frame.set_brush_from_texture(frame_texture, False)
-    frame_brush = frame.get_editor_property("brush")
-    frame_brush.set_editor_property("margin", unreal.Margin(*FRAME_MARGIN))
-    frame_brush.set_editor_property("draw_as", unreal.SlateBrushDrawType.BOX)
-    frame.set_brush(frame_brush)
+    frame.set_brush(image_brush(frame_texture, FRAME_TEXTURE_SIZE, unreal.SlateBrushDrawType.BOX, FRAME_MARGIN))
     canvas_place(frame, (0, 0), (1, 1), (0, 0, 0, 0))
 
-    lines = make(blueprint, unreal.VerticalBox, "TargetLines", root)
-    canvas_place(lines, (0, 0), (1, 1), LINES_OFFSETS)
+    content = make(blueprint, unreal.HorizontalBox, "TargetContent", root)
+    canvas_place(content, (0, 0), (1, 1), CONTENT_OFFSETS)
+
+    # The picture: a mound with the icon standing on it. Hidden while the icon loads, collapsed without one (C++ decides).
+    picture = make(blueprint, unreal.SizeBox, "PictureBox", content)
+    picture.set_width_override(PICTURE_SIZE[0])
+    picture.set_height_override(PICTURE_SIZE[1])
+    picture.set_visibility(unreal.SlateVisibility.COLLAPSED)
+    picture.slot.set_padding(unreal.Margin(0, 0, PICTURE_RIGHT_PADDING, 0))
+    picture.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
+    layers = make(blueprint, unreal.Overlay, "PictureLayers", picture)
+    mound = make(blueprint, unreal.Image, "PictureMound", layers)
+    mound.set_brush(image_brush(mound_texture, MOUND_SIZE))
+    mound.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
+    mound.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_BOTTOM)
+    icon = make(blueprint, unreal.Image, "PictureIcon", layers)
+    icon.set_brush(image_brush(None, ICON_SIZE))
+    icon.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
+    icon.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_BOTTOM)
+    icon.slot.set_padding(unreal.Margin(0, 0, 0, ICON_BOTTOM_PADDING))
+
+    lines = make(blueprint, unreal.VerticalBox, "TargetLines", content)
+    lines.slot.set_size(unreal.SlateChildSize(1.0, unreal.SlateSizeRule.FILL))
     text(blueprint, "TargetNameText", lines, "", True)
+    rule = make(blueprint, unreal.Image, "TargetRule", lines)
+    rule.set_brush(image_brush(rule_texture, RULE_TEXTURE_SIZE))
+    rule.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
+    rule.slot.set_padding(unreal.Margin(*RULE_PADDING))
     text(blueprint, "TargetDetailsText", lines, "", True)
     growth = make(blueprint, meter.generated_class(), "GrowthMeter", lines)
     growth.slot.set_padding(unreal.Margin(0, METER_PADDING_ABOVE, 0, 0))
     growth.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
-    water = text(blueprint, "WaterText", lines, "", False)
-    water.set_visibility(unreal.SlateVisibility.COLLAPSED)
-    contamination = text(blueprint, "TileText", lines, "", True)
+    text(blueprint, "TargetNoteText", lines, "", True)
+    contamination = text(blueprint, "TileText", lines, "", True, color=CONTAMINATED_COLOR)
     contamination.set_visibility(unreal.SlateVisibility.COLLAPSED)
-    prompt_box = make(blueprint, unreal.Border, "PromptBox", lines)
-    prompt_box.set_brush_color(unreal.LinearColor(*PROMPT_BACKDROP))
-    prompt_box.set_padding(unreal.Margin(*PROMPT_PADDING))
+    spacer = make(blueprint, unreal.Spacer, "TargetSpacer", lines)
+    spacer.slot.set_size(unreal.SlateChildSize(1.0, unreal.SlateSizeRule.FILL))
+
+    # The prompt, always the last row: a key cap and its verb. The cap collapses when the hint has no key.
+    prompt_box = make(blueprint, unreal.HorizontalBox, "PromptBox", lines)
     prompt_box.set_visibility(unreal.SlateVisibility.COLLAPSED)
-    text(blueprint, "PromptText", prompt_box, "", False, color=(1, 1, 1, 1), shadow=(0, 0, 0, 1))
+    prompt_box.slot.set_padding(unreal.Margin(0, PROMPT_TOP_PADDING, 0, 0))
+    key_cap = make(blueprint, unreal.Border, "PromptKeyCap", prompt_box)
+    key_cap.set_brush(image_brush(key_texture, KEY_CAP_TEXTURE_SIZE, unreal.SlateBrushDrawType.BOX, KEY_CAP_MARGIN))
+    key_cap.set_brush_color(unreal.LinearColor(1, 1, 1, 1))
+    key_cap.set_padding(unreal.Margin(*KEY_CAP_PADDING))
+    key_cap.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
+    key_text = text(blueprint, "PromptKeyText", key_cap, "", False)
+    key_text.set_editor_property("justification", unreal.TextJustify.CENTER)
+    action = text(blueprint, "PromptActionText", prompt_box, "", False)
+    action.slot.set_padding(unreal.Margin(PROMPT_ACTION_LEFT_PADDING, 0, 0, 0))
+    action.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
 
     lamp_image(blueprint, "TargetFrameLampBezel", root, bezel_texture, unreal.SlateVisibility.HIT_TEST_INVISIBLE)
     lamp_image(blueprint, "TargetFrameLampGlow", root, glow_texture, unreal.SlateVisibility.COLLAPSED)
 
     compile_checked(blueprint)
+    set_style_defaults(blueprint)
+    compile_checked(blueprint)
     Shared.save(blueprint, log, fail)
     return blueprint
+
+
+def set_style_defaults(blueprint):
+    """The Style colours as asset values of WBP_TargetCard; the level names go back to the class default (gathered LOCTEXT)."""
+    defaults = unreal.get_default_object(blueprint.generated_class())
+    defaults.modify()
+    defaults.set_editor_property("text_color", unreal.LinearColor(*TEXT_COLOR))
+    defaults.set_editor_property("watered_color", unreal.LinearColor(*WATERED_COLOR))
+    defaults.set_editor_property("contaminated_color", unreal.LinearColor(*CONTAMINATED_COLOR))
+    native = unreal.get_default_object(unreal.VestigeTargetCardWidget)
+    defaults.set_editor_property("contamination_level_names", native.get_editor_property("contamination_level_names"))
+    log("Style colours set; contamination level names reset to the class default.")
 
 
 def swap_into_hud(card_blueprint):
