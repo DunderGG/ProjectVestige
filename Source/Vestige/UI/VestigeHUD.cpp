@@ -15,7 +15,6 @@
 #include "Content/VestigeCalendar.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeZoneData.h"
-#include "Content/FarmCropData.h"
 #include "Characters/VestigeConversationComponent.h"
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "Core/VestigeLog.h"
@@ -48,6 +47,7 @@
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeNavigationConfig.h"
 #include "UI/VestigeSettingsWidget.h"
+#include "UI/VestigeTargetCardPresenter.h"
 #include "UI/VestigeTargetCardView.h"
 
 #define LOCTEXT_NAMESPACE "VestigeHUD"
@@ -548,89 +548,21 @@ void AVestigeHUD::RefreshTileText()
 	AActor* Focus = CurrentInteraction ? CurrentInteraction->GetFocusedActor() : nullptr;
 	const bool bFocusedGrid = Focus && Focus == (CurrentTargeting ? CurrentTargeting->GetGrid() : nullptr);
 	bHasTarget = Focus != nullptr || Tile != nullptr;
-	if (Focus && !bFocusedGrid)
+	FVestigeTargetCardTarget CardTarget;
+	CardTarget.Focus = Focus;
+	CardTarget.Interactor = CurrentInteraction ? CurrentInteraction->GetOwner() : nullptr;
+	CardTarget.Option = CurrentInteraction ? &CurrentInteraction->GetFocusedOption() : nullptr;
+	CardTarget.Tile = Tile;
+	CardTarget.bFocusIsGrid = bFocusedGrid;
+	if (const TOptional<FVestigeTargetCardView> View = TargetCardPresenter.Present(CardTarget))
 	{
-		FVestigeTargetCardView View;
-		if (Focus->Implements<UVestigeInteractable>())
-		{
-			IVestigeInteractable::Execute_GetTargetCardInfo(
-				Focus, CurrentInteraction->GetOwner(), CurrentInteraction->GetFocusedOption(), View.Name, View.Details);
-		}
-		if (View.Name.IsEmpty())
-		{
-			View.Details = LOCTEXT("TargetUnavailable", "Target details unavailable.");
-		}
-		else if (View.Details.IsEmpty())
-		{
-			View.Details = LOCTEXT("NoTargetDetails", "No further details.");
-		}
-		HudWidget->SetTargetCard(View);
+		HudWidget->SetTargetCard(View.GetValue());
 	}
-	else if (Tile)
+	if (Tile && !(Focus && !bFocusedGrid))
 	{
-		FVestigeTargetCardView View;
-		FormatTileTarget(*Tile, View);
-		HudWidget->SetTargetCard(View);
 		HudWidget->SetTileStatus(Tile->GetWaterLevel(), Tile->GetContamination());
 	}
-	else if (Focus)
-	{
-		FVestigeTargetCardView View;
-		View.Name = LOCTEXT("FarmTile", "Farm tile");
-		View.Details = LOCTEXT("NoTargetDetails", "No further details.");
-		HudWidget->SetTargetCard(View);
-	}
 	UpdateIdleRotation();
-}
-
-void AVestigeHUD::FormatTileTarget(const FFarmTileState& Tile, FVestigeTargetCardView& View)
-{
-	View = FVestigeTargetCardView();
-	const UFarmCropData* Crop = Tile.GetCrop();
-	if (!Crop)
-	{
-		View.Name = Tile.GetState() == EFarmTileState::Grass ? LOCTEXT("Grass", "Grass") : LOCTEXT("Tilled", "Tilled soil");
-		View.Details = FText::GetEmpty();
-		return;
-	}
-	View.Name = Crop->GetDisplayName();
-	if (Tile.IsWithered())
-	{
-		View.Details = LOCTEXT("Withered", "Withered");
-		return;
-	}
-	if (Tile.IsRipe())
-	{
-		View.Details = LOCTEXT("Ready", "Ready to harvest");
-		View.GrowthDays = Crop->GetDaysToMature();
-		View.GrowthDaysToMature = Crop->GetDaysToMature();
-		return;
-	}
-	View.GrowthDays = Tile.GetGrowthDays();
-	View.GrowthDaysToMature = Crop->GetDaysToMature();
-	const FFarmNextNightGrowth Growth = Tile.EvaluateNextNightGrowth();
-	FText Tonight;
-	switch (Growth.Result)
-	{
-	case EFarmNextNightGrowth::Blocked:
-		Tonight = LOCTEXT("Blocked", "Cannot grow at this contamination");
-		break;
-	case EFarmNextNightGrowth::Dry:
-		Tonight = LOCTEXT("DryTonight", "Dry — no growth tonight");
-		break;
-	case EFarmNextNightGrowth::Partial:
-		Tonight =
-			FText::FormatNamed(LOCTEXT("Partial", "No growth tonight — needs {Count} more watered {Count}|plural(one=night,other=nights)"),
-				TEXT("Count"), FText::AsNumber(Growth.RemainingNights));
-		break;
-	case EFarmNextNightGrowth::Grows:
-		Tonight = LOCTEXT("Grows", "Grows tonight");
-		break;
-	default:
-		break;
-	}
-	View.Details = FText::FormatNamed(LOCTEXT("GrowthDetails", "Growth {Days}/{Max} · {Tonight}"), TEXT("Days"),
-		FText::AsNumber(Tile.GetGrowthDays()), TEXT("Max"), FText::AsNumber(Crop->GetDaysToMature()), TEXT("Tonight"), Tonight);
 }
 
 void AVestigeHUD::UpdateIdleRotation()

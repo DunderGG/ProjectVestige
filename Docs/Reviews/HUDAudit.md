@@ -109,6 +109,8 @@ The target-card texts added to the interactables mostly restate the prompt. The 
 
 **Recommended change:** Move target resolution, tile formatting and idle rotation into a small target-card presenter the HUD owns (a plain struct or `UObject`), and test it without a HUD. Update the ownership table in the same commit.
 
+**Partly resolved (2026-12-18):** the card's content from the focused actor, option and tile, with the tile formatting, moved into `FVestigeTargetCardPresenter` (`UI/VestigeTargetCardPresenter.h`), a plain struct the HUD owns. The idle rotation (the pool, its world timer and the pause and screen holds) stays in the HUD; it is a Roadmap item.
+
 ### H-09 — The compass relays out canvas slots every frame
 
 **Severity: Low**

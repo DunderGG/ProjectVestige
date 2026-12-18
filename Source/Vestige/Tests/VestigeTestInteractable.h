@@ -36,6 +36,12 @@ public:
 
 	/** Opt in to describing the focused option on the target card. */
 	void DescribeOptions() { bDescribeOptions = true; }
+	/** Opt in to describing the focused option by name only, with empty details. */
+	void DescribeNameOnly()
+	{
+		bDescribeOptions = true;
+		bEmptyDetails = true;
+	}
 	void ClearOffers() { OfferedOptions.Reset(); }
 
 	/** The actions of the options it was asked to do, oldest first. */
@@ -52,6 +58,7 @@ private:
 
 	TArray<FVestigeInteractionOption> OfferedOptions;
 	bool bDescribeOptions = false;
+	bool bEmptyDetails = false;
 	TArray<FName> Interactions;
 };
 

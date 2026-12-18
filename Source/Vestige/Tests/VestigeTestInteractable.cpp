@@ -57,7 +57,7 @@ void AVestigeTestInteractable::GetTargetCardInfo_Implementation(
 	if (bDescribeOptions)
 	{
 		OutName = Option.Text;
-		OutDetails = FText::FromName(Option.Action);
+		OutDetails = bEmptyDetails ? FText::GetEmpty() : FText::FromName(Option.Action);
 	}
 }
 

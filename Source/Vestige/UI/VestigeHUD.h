@@ -9,6 +9,7 @@
 #include "TimerManager.h"
 #include "UI/VestigeHudMessages.h"
 #include "UI/VestigeHudIdle.h"
+#include "UI/VestigeTargetCardPresenter.h"
 #include "VestigeHUD.generated.h"
 
 class AFarmGrid;
@@ -32,9 +33,7 @@ class UVestigeLayoutWidget;
 class UVestigeSettingsWidget;
 class UVestigeVoiceComponent;
 class UVestigeZoneData;
-struct FFarmTileState;
 struct FGameplayTag;
-struct FVestigeTargetCardView;
 struct FVestigeDate;
 struct FVestigeFeedbackReport;
 
@@ -96,9 +95,6 @@ public:
 
 	/** The status line: "{Date}   {Clock}", "Spring, Day 3   06:40". The item in hand is the hotbar row's label. */
 	static FText FormatStatusLine(const FText& Date, const FText& Clock);
-
-	/** Format a farm-owned tile, its next-night result and its growth days for the target card. */
-	static void FormatTileTarget(const FFarmTileState& Tile, FVestigeTargetCardView& View);
 
 #if WITH_DEV_AUTOMATION_TESTS
 	bool IsIdleTimerActiveForTests() const { return GetWorldTimerManager().IsTimerActive(IdleTimer); }
@@ -325,6 +321,9 @@ private:
 	FTimerHandle ExpireTimer;
 	FTimerHandle IdleTimer;
 	FVestigeHudIdle Idle;
+
+	/** Builds what the target card shows from the focused actor, option and tile. */
+	FVestigeTargetCardPresenter TargetCardPresenter;
 	bool bHasTarget = false;
 	bool bShowingIdle = false;
 	bool bDialogueOpen = false;

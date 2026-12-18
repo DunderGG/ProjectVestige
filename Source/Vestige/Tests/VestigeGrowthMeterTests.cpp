@@ -14,6 +14,7 @@
 #include "UI/VestigeGrowthMeterWidget.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardPresenter.h"
 #include "UI/VestigeTargetCardView.h"
 
 namespace VestigeGrowthMeterTests
@@ -126,12 +127,12 @@ namespace VestigeGrowthMeterTests
 			Tile.Till();
 			Tile.Plant(MakeCrop(3));
 			FVestigeTargetCardView View;
-			AVestigeHUD::FormatTileTarget(Tile, View);
+			FVestigeTargetCardPresenter::FormatTile(Tile, View);
 			ASSERT_THAT(AreEqual(View.GrowthDays, 0));
 			ASSERT_THAT(AreEqual(View.GrowthDaysToMature, 3));
 			Tile.AddWater(1, 3);
 			Tile.AdvanceDay(1);
-			AVestigeHUD::FormatTileTarget(Tile, View);
+			FVestigeTargetCardPresenter::FormatTile(Tile, View);
 			ASSERT_THAT(AreEqual(View.GrowthDays, Tile.GetGrowthDays()));
 			ASSERT_THAT(AreEqual(View.GrowthDaysToMature, 3));
 			ASSERT_THAT(IsTrue(View.GrowthDays > 0 && View.GrowthDays < 3));
@@ -149,7 +150,7 @@ namespace VestigeGrowthMeterTests
 			}
 			ASSERT_THAT(IsTrue(Tile.IsRipe()));
 			FVestigeTargetCardView View;
-			AVestigeHUD::FormatTileTarget(Tile, View);
+			FVestigeTargetCardPresenter::FormatTile(Tile, View);
 			ASSERT_THAT(AreEqual(View.GrowthDays, 2));
 			ASSERT_THAT(AreEqual(View.GrowthDaysToMature, 2));
 		}
@@ -158,14 +159,14 @@ namespace VestigeGrowthMeterTests
 		{
 			FFarmTileState Tile;
 			FVestigeTargetCardView View;
-			AVestigeHUD::FormatTileTarget(Tile, View);
+			FVestigeTargetCardPresenter::FormatTile(Tile, View);
 			ASSERT_THAT(AreEqual(View.GrowthDaysToMature, 0));
 			Tile.Till();
-			AVestigeHUD::FormatTileTarget(Tile, View);
+			FVestigeTargetCardPresenter::FormatTile(Tile, View);
 			ASSERT_THAT(AreEqual(View.GrowthDaysToMature, 0));
 			Tile.Plant(MakeCrop(3));
 			ASSERT_THAT(IsTrue(Tile.Wither()));
-			AVestigeHUD::FormatTileTarget(Tile, View);
+			FVestigeTargetCardPresenter::FormatTile(Tile, View);
 			ASSERT_THAT(AreEqual(View.GrowthDays, 0));
 			ASSERT_THAT(AreEqual(View.GrowthDaysToMature, 0));
 		}

@@ -22,6 +22,7 @@
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudIdle.h"
 #include "UI/VestigeHudWidget.h"
+#include "UI/VestigeTargetCardPresenter.h"
 #include "UI/VestigeTargetCardView.h"
 #include "TimerManager.h"
 
@@ -87,7 +88,7 @@ namespace VestigeHudTargetTests
 			FVestigeTargetCardView View;
 			const auto CheckDetails = [&Tile, &View](const TCHAR* Expected)
 			{
-				AVestigeHUD::FormatTileTarget(Tile, View);
+				FVestigeTargetCardPresenter::FormatTile(Tile, View);
 				return View.Details.ToString().Contains(Expected);
 			};
 			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Growth 0/2"))));
