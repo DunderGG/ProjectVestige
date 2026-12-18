@@ -51,13 +51,6 @@ For the milestone 2 play-test. Commits "Refine HUD illustrations" and "Improve H
 - [ ] **Visual balance** (why a person: the weight of the frames and cues in motion): walk and turn the camera, switch between the watering can and seeds, and check that the compass, hotbar and corner cards leave enough of the farm visible.
 - [ ] **Cue and reading pace** (why a person: the pulse's feel): reach zero stamina and check that the amber pulse is plainly visible once, draws attention gently, then holds steadily beside the readable `No stamina`, `0` and empty meter.
 
-### The level look, exposure range and night bias, 2026-12-11
-
-For the milestone 2 play-test. Commit "Add BP_LevelLook and set up the farm's sun, sky light, fog and night exposure". The farm gets one level look (exposure range, adaptation speeds, vignette) and the night's exposure bias goes from -2.5 to -1.0 to match the new exposure floor. Everything that can be measured is automated or was checked off-screen: at High and Low the night's stills are as dark as before outside and the farmhouse room shows no sheen from the sky.
-
-- [x] **The night and the farmhouse adaptation** (why a person: how the eye adaptation feels in motion, and how it looks on your monitor): in Play in Editor at High, `SkipToTime 2200`. Outside it should be as dark as before (stars, a dark yard, only the farmhouse door and window glowing). Then walk in and out of the farmhouse a few times at night and by day: the picture should settle at a speed that feels natural, neither snapping nor lagging for seconds.
-- [x] **The lit room at night is not too bright** (why a person: a look judgment; my call as the test author): the farmhouse room at night now measures about 1.5 stops brighter than before (the floor on the exposure range lets the camera open further indoors). Stand inside at 22:00 and 02:00: the room should read as a warm lamp-lit room, not as a room lit by day. If it is too bright, tell the agent; the fix is the exposure floor in `EditorScripts/SetUpLevelLook.py`.
-
 ### The farm's ground is a Landscape, 2026-12-11
 
 For the milestone 2 play-test. Commits "Add the farm's Landscape in place of the blockout floor", "Scatter dead grass over the Landscape" and "Improve landscape ground material detail". The grey blockout floor is replaced by a Landscape (a heightfield with four paint layers: dust, dead grass, path dirt, rubble), flat over the whole full farm and rolling gently out to 200 m. The flatness, the heights, the collision, the layer names and the Nanite build, the dead grass's settings and budget, the grass types stored in the map and the grass growing at High are automated (`Vestige.Level.*`, `Vestige.Rendering.*` and `Vestige.Ground.*`). Dead grass (two small tuft meshes, thinning out to 40 m) grows on the dead-grass layer, never on the field, the yard or around the farmhouse.
@@ -79,12 +72,6 @@ For the milestone 2 play-test. Commit "Make dry crops look paler". A growing cro
 
 - [ ] **A dry crop reads as thirsty, not dead** (why a person: a look judgment in motion): in Play in Editor at High, plant a few crops and water only some. Walking the field by day, the dry ones should read as thirsty (paler, slightly lower) and clearly different from a withered crop and a ripe one; watering one should turn it back at once. Look hardest at the Sinkwort and at freshly planted sprouts, where the change is smallest.
    - It is very hard to read them as "dry". We might need some more explicit kind of signal that the plant is dry, rather than just changing color.
-
-### Mutated crops show their own meshes, 2026-12-13
-
-For the milestone 2 play-test. Commit "Show the mutated meshes on mutated crops". A mutated ripe turnip, potato or cabbage now has its own taller, twisted mesh (with the magenta glow) instead of the ripe mesh alone. That every crop that can mutate has such a mesh, taller than the ripe one, at most 0.6 m wide and drawn with instancing-ready materials is automated (`Vestige.FarmCrop.*`).
-
-- [x] **Mutated crops read as mutated** (why a person: a look and feel judgment while moving): in Play in Editor at High, get some ripe crops to mutate (plant on contaminated soil) and walk round them by day. They should read as overgrown and twisted, odd but not unpleasant (no gore), stay clearly a turnip, a potato or a cabbage, and not crowd their neighbours.
 
 ### Editor chores
 
