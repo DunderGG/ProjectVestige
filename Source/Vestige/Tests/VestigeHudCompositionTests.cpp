@@ -127,7 +127,9 @@ namespace VestigeHudCompositionTests
 			const UTextBlock* StaminaText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("StaminaText")));
 			const UTextBlock* TargetName = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TargetNameText")));
 			const UTextBlock* TileText = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TileText")));
+			const UTextBlock* ClockText = Cast<UTextBlock>(Hud->GetWidgetFromName(TEXT("ClockText")));
 			ASSERT_THAT(IsTrue(IsInside(StatusText, Status)));
+			ASSERT_THAT(IsTrue(IsInside(ClockText, Status)));
 			ASSERT_THAT(IsTrue(IsInside(StaminaText, Status)));
 			// The target card's lines are in the card widget's own tree.
 			const UUserWidget* TargetCard = Cast<UUserWidget>(Target);

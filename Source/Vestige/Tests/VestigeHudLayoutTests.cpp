@@ -301,11 +301,13 @@ namespace VestigeHudLayoutTests
 					ASSERT_THAT(IsTrue(StatusText && Status && Target && Compass));
 					const TArray<const UWidget*> Parts = {Status, Target, Compass};
 
-					Hud->SetStatusText(FText::FromString(TEXT("Spring, Day 3   18:40")));
+					Hud->SetDateText(FText::FromString(TEXT("Spring, Day 3")));
+					Hud->SetClockText(FText::FromString(TEXT("18:40")));
 					Hud->SetTargetCard(FVestigeTargetCardView{FText::FromString(TEXT("Parsnip")), FText::FromString(TEXT("Growth 1/4"))});
 					const TMap<const UWidget*, FSlateRect> Before = VestigeWidgetLayout::ArrangeAgain(Window, Parts);
 
-					Hud->SetStatusText(FText::FromString(TEXT("Fruehling, Tag 28, 21:30 Uhr, noch sieben Tage bis zum naechsten Markt am Fluss")));
+					Hud->SetDateText(FText::FromString(TEXT("Fruehling, Tag 28, noch sieben Tage bis zum naechsten Markt am Fluss")));
+					Hud->SetClockText(FText::FromString(TEXT("21:30")));
 					Hud->SetTargetCard(FVestigeTargetCardView{FText::FromString(TEXT("Neighboring farm tile with a very long name")),
 						FText::FromString(TEXT("Growth 2/3. No growth tonight: this plot needs 1 more watered night before it can grow, and the "
 											   "water it holds will have dried out by morning if nobody comes by to refill it."))});
@@ -393,6 +395,99 @@ namespace VestigeHudLayoutTests
 		TEST_METHOD(StaminaAndCoinsTakeOneLineAt1280x800) { CheckStaminaAndCoinsTakeOneLine(FIntPoint(1280, 800)); }
 
 		TEST_METHOD(StaminaAndCoinsTakeOneLineAt1920x1080) { CheckStaminaAndCoinsTakeOneLine(FIntPoint(1920, 1080)); }
+
+		/** Where the status card, its clock pill and its date lay out for one date, in a new HUD laid out once at 100%. */
+		struct FStatusCardRects
+		{
+			FSlateRect Card;
+			FSlateRect Pill;
+			FSlateRect Date;
+		};
+
+		/** A new HUD each time: a text block that wrapped remembers the width it had. */
+		TOptional<FStatusCardRects> MeasureStatusCard(const FIntPoint& PixelSize, const FText& Date)
+		{
+			UVestigeHudWidget* Fresh = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), Hud->GetClass());
+			const FVector2D WindowSize = WindowSizeInLayoutUnits(PixelSize, 100);
+			const TSharedRef<SVirtualWindow> Window = SNew(SVirtualWindow).Size(WindowSize);
+			Window->SetContent(Fresh->TakeWidget());
+			Fresh->UpdateCardLayoutForTests(WindowSize);
+			Window->Resize(WindowSize);
+			const UWidget* Card = Fresh->GetWidgetFromName(TEXT("StatusCard"));
+			const UWidget* Pill = Fresh->GetWidgetFromName(TEXT("ClockPill"));
+			const UWidget* DateText = Fresh->GetWidgetFromName(TEXT("StatusText"));
+			if (!Card || !Pill || !DateText)
+			{
+				return {};
+			}
+			Fresh->SetDateText(Date);
+			Fresh->SetClockText(FText::FromString(TEXT("06:40")));
+			const TMap<const UWidget*, FSlateRect> Rects = VestigeWidgetLayout::ArrangeAgain(Window, {Card, Pill, DateText});
+			if (!Rects.Contains(Card) || !Rects.Contains(Pill) || !Rects.Contains(DateText))
+			{
+				return {};
+			}
+			return FStatusCardRects{Rects.FindChecked(Card), Rects.FindChecked(Pill), Rects.FindChecked(DateText)};
+		}
+
+		/** The frame's screws reach this far into each corner (SetUpHudCards.py); no text or pill may touch them. */
+		static constexpr float ScrewReach = 46.f;
+
+		void CheckTheClockPillClearsTheScrews(const FIntPoint& PixelSize)
+		{
+			const TOptional<FStatusCardRects> Rects = MeasureStatusCard(PixelSize, FText::FromString(TEXT("Summer, Day 28")));
+			ASSERT_THAT(IsTrue(Rects.IsSet(), TEXT("The status card was not laid out")));
+			const FString Where = FString::Printf(TEXT("at %dx%d"), PixelSize.X, PixelSize.Y);
+			const FSlateRect& Card = Rects->Card;
+			const FSlateRect TopLeft(Card.Left, Card.Top, Card.Left + ScrewReach, Card.Top + ScrewReach);
+			const FSlateRect TopRight(Card.Right - ScrewReach, Card.Top, Card.Right, Card.Top + ScrewReach);
+			for (const FSlateRect& Part : {Rects->Pill, Rects->Date})
+			{
+				ASSERT_THAT(IsFalse(Overlap(Part, TopLeft), *(TEXT("A part touches the top left screw ") + Where)));
+				ASSERT_THAT(IsFalse(Overlap(Part, TopRight), *(TEXT("A part touches the top right screw ") + Where)));
+			}
+			ASSERT_THAT(IsFalse(Overlap(Rects->Pill, Rects->Date), TEXT("The clock pill and the date overlap")));
+		}
+
+		TEST_METHOD(TheClockPillClearsTheScrewsAt1280x800) { CheckTheClockPillClearsTheScrews(FIntPoint(1280, 800)); }
+
+		TEST_METHOD(TheClockPillClearsTheScrewsAt1920x1080) { CheckTheClockPillClearsTheScrews(FIntPoint(1920, 1080)); }
+
+		/** The longest English date takes one line, so the card keeps its minimum height on a normal day. */
+		void CheckTheDateTakesOneLine(const FIntPoint& PixelSize)
+		{
+			const TOptional<FStatusCardRects> OneDigit = MeasureStatusCard(PixelSize, FText::FromString(TEXT("0")));
+			const TOptional<FStatusCardRects> Longest = MeasureStatusCard(PixelSize, FText::FromString(TEXT("Summer, Day 28")));
+			ASSERT_THAT(IsTrue(OneDigit.IsSet() && Longest.IsSet(), TEXT("The status card was not laid out")));
+			const FString Where = FString::Printf(TEXT("at %dx%d"), PixelSize.X, PixelSize.Y);
+			ASSERT_THAT(IsTrue(Longest->Date.GetSize().Y <= OneDigit->Date.GetSize().Y + OverlapTolerance, *(TEXT("It wraps ") + Where)));
+			ASSERT_THAT(IsNear(Longest->Card.GetSize().Y, OneDigit->Card.GetSize().Y, OverlapTolerance, *(TEXT("The card grew ") + Where)));
+		}
+
+		TEST_METHOD(TheDateTakesOneLineAt1280x800) { CheckTheDateTakesOneLine(FIntPoint(1280, 800)); }
+
+		TEST_METHOD(TheDateTakesOneLineAt1920x1080) { CheckTheDateTakesOneLine(FIntPoint(1920, 1080)); }
+
+		/** A date that needs two lines grows the card upward and the pill goes with the card's top: its offset from the corner holds. */
+		void CheckALongerDateTakesTwoLinesAtMost(const FIntPoint& PixelSize)
+		{
+			const TOptional<FStatusCardRects> OneLine = MeasureStatusCard(PixelSize, FText::FromString(TEXT("Summer, Day 28")));
+			const TOptional<FStatusCardRects> Longer = MeasureStatusCard(PixelSize, FText::FromString(TEXT("Late Summer Harvest, Day 28")));
+			ASSERT_THAT(IsTrue(OneLine.IsSet() && Longer.IsSet(), TEXT("The status card was not laid out")));
+			const FString Where = FString::Printf(TEXT("at %dx%d"), PixelSize.X, PixelSize.Y);
+			const float LineHeight = OneLine->Date.GetSize().Y;
+			ASSERT_THAT(IsTrue(Longer->Date.GetSize().Y > LineHeight + OverlapTolerance, *(TEXT("The longer date did not wrap ") + Where)));
+			ASSERT_THAT(IsTrue(Longer->Date.GetSize().Y <= 2.f * LineHeight + OverlapTolerance, *(TEXT("More than two lines ") + Where)));
+			ASSERT_THAT(IsTrue(Longer->Card.GetSize().Y > OneLine->Card.GetSize().Y + OverlapTolerance, *(TEXT("No growth ") + Where)));
+			ASSERT_THAT(IsNear(Longer->Pill.Left - Longer->Card.Left, OneLine->Pill.Left - OneLine->Card.Left, OverlapTolerance,
+				*(TEXT("The pill moved sideways in the card ") + Where)));
+			ASSERT_THAT(IsNear(Longer->Pill.Top - Longer->Card.Top, OneLine->Pill.Top - OneLine->Card.Top, OverlapTolerance,
+				*(TEXT("The pill moved down from the card's top ") + Where)));
+		}
+
+		TEST_METHOD(ALongerDateTakesTwoLinesAtMostAt1280x800) { CheckALongerDateTakesTwoLinesAtMost(FIntPoint(1280, 800)); }
+
+		TEST_METHOD(ALongerDateTakesTwoLinesAtMostAt1920x1080) { CheckALongerDateTakesTwoLinesAtMost(FIntPoint(1920, 1080)); }
 
 		/**
 		 * The tray's tabs for a held item with a long label, with the player seated: the tray rises to hold the two-line tab, and

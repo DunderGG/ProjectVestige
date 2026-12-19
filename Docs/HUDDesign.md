@@ -44,11 +44,11 @@ Since 2026-12-16 the compass panorama is assembled from these images, as @Dunder
 
 ### Lower left: level and status
 
-- About the left third of the card's content is a picture of the level being played, keeping its proportions. Other levels use their own picture in the same place. It is a third and not more so that "Stamina 100 / 100" stays on one line.
-- To the right, from top to bottom with thin rules between: the date with the clock in a dark, orange-lit pill; stamina with a thin meter; coins. "No stamina" and "Exhausted" share a row under the meter that wraps when both show and don't fit, and it takes no space when neither applies.
-- Both lower cards are about 416 layout units wide (308 px at 1280x800) and at least 176 high (130 px), with a 24-unit margin to the screen edges. Their bottom edges line up with the hotbar's. A card that needs more room grows upward on its own: today that is the status card when the date and clock wrap, when "No stamina" and "Exhausted" show together and don't fit one row, a longer translation, and the target card for a growing crop on contaminated soil.
+- About the left third of the card's content is a column: the clock's pill on top, then a picture of the level being played, keeping its proportions in the height left under the pill. Other levels use their own picture in the same place. The column is a third and not more so that "Stamina 100 / 100" stays on one line.
+- To the right, from top to bottom with thin rules between: the date; stamina with a thin meter; coins. "No stamina" and "Exhausted" share a row under the meter that wraps when both show and don't fit, and it takes no space when neither applies. The clock stands in its own dark pill with orange digits, centred over the picture and left of the date. It does not sit beside the date, because at the card's text size (never below 12 px at 1280x800, 18 layout units) the date and the pill don't fit on one line, and the card would then always grow.
+- Both lower cards are about 416 layout units wide (308 px at 1280x800) and at least 176 high (130 px), with a 24-unit margin to the screen edges. Their bottom edges line up with the hotbar's. A card that needs more room grows upward on its own: today that is the status card when the date wraps, when "No stamina" and "Exhausted" show together and don't fit one row, a longer translation, and the target card for a growing crop on contaminated soil.
 - When the space beside the hotbar is too narrow, as at large interface scales, both cards move above it.
-- Line limits: date and clock two lines together, stamina and coins one each, target name two, target state three, action prompt two, idle note three. Text is at least 12 px tall at 1280x800 and 100% scale. Allow for translations 33% longer than English. Never clip, ellipsize, scroll or shrink text; reword it if it doesn't fit.
+- Line limits: date two lines (the clock is one, in its pill, which keeps its offset from the card's top left corner when a long date grows the card upward), stamina and coins one each, target name two, target state three, action prompt two, idle note three. Text is at least 12 px tall at 1280x800 and 100% scale. Allow for translations 33% longer than English. Never clip, ellipsize, scroll or shrink text; reword it if it doesn't fit.
 
 ### Bottom centre: hotbar
 
@@ -90,7 +90,7 @@ Since 2026-12-16 the compass panorama is assembled from these images, as @Dunder
 
 ### Assembled concept fidelity (2026-12-16)
 
-The saved concept is the target for composition as well as finish: a side-by-side capture should read as the same HUD. It differs on purpose in five places: the compass shows four or five directions instead of eight, the status card has a stamina meter, the radio tower's beacon isn't lit red, the green corner plates are plain unlit enamel, and no drawing runs under the status text.
+The saved concept is the target for composition as well as finish: a side-by-side capture should read as the same HUD. It differs on purpose in six places: the compass shows four or five directions instead of eight, the status card has a stamina meter, its clock pill stands above the picture instead of at the right of the date, the radio tower's beacon isn't lit red, the green corner plates are plain unlit enamel, and no drawing runs under the status text.
 
 #### HUD frames
 

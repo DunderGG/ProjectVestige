@@ -104,8 +104,8 @@ namespace VestigeSmokeTests
 	/** The farmer stands where the level's Player Start put it, give or take a step. */
 	constexpr double StartSlack = 100.0;
 
-	/** The status line's start on day 1: the date, then the separator before the clock, so days 10 to 19 don't match. */
-	const TCHAR* const DayOneStatusPrefix = TEXT("Spring, Day 1   ");
+	/** The date on day 1, matched exactly, so days 10 to 19 don't match. */
+	const TCHAR* const DayOneDate = TEXT("Spring, Day 1");
 
 	/** The hotbar slots of a new game's bag, in order: Hoe, Turnip Seeds, Watering Can, Potato Seeds, Cabbage Seeds, and the empty ones after. */
 	constexpr int32 HoeSlot = 0;
@@ -308,9 +308,14 @@ namespace VestigeSmokeTests
 		return Hotbar && Hotbar->GetVisibility() != ESlateVisibility::Collapsed;
 	}
 
-	FString StatusLine()
+	FString DateLine()
 	{
 		return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("StatusText")).ToString();
+	}
+
+	FString ClockLine()
+	{
+		return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("ClockText")).ToString();
 	}
 
 	FString StaminaLine()
@@ -639,10 +644,10 @@ namespace VestigeSmokeTests
 		return ReadHudText(Hud, TEXT("PromptKeyText")).ToString() + TEXT(" ") + ReadHudText(Hud, TEXT("PromptActionText")).ToString();
 	}
 
-	/** The status line's start on a day of a season: the date, then the separator before the clock. */
-	FString DatePrefix(const TCHAR* Season, int32 DayOfSeason)
+	/** The date the HUD shows on a day of a season. */
+	FString DateOf(const TCHAR* Season, int32 DayOfSeason)
 	{
-		return FString::Printf(TEXT("%s, Day %d   "), Season, DayOfSeason);
+		return FString::Printf(TEXT("%s, Day %d"), Season, DayOfSeason);
 	}
 
 	/**
@@ -945,7 +950,7 @@ namespace VestigeSmokeTests
 				[]()
 				{
 					return FindFarmer() != nullptr && FindWidget<UVestigeHudWidget>() != nullptr
-						&& FindWidget<UVestigeHotbarWidget>() != nullptr && !StatusLine().IsEmpty();
+						&& FindWidget<UVestigeHotbarWidget>() != nullptr && !DateLine().IsEmpty();
 				},
 				SetupTimeout);
 		}
@@ -969,7 +974,7 @@ namespace VestigeSmokeTests
 					TEXT("the new game's world has begun play and the HUD shows day 1"),
 					[OldWorld]()
 					{
-						return IsAnotherWorldPlaying(*OldWorld) && StatusLine().StartsWith(DayOneStatusPrefix);
+						return IsAnotherWorldPlaying(*OldWorld) && DateLine() == DayOneDate;
 					},
 					SetupTimeout);
 		}
@@ -1017,19 +1022,19 @@ namespace VestigeSmokeTests
 					TEXT("the reloaded world has begun play and shows its HUD"),
 					[this, OldWorld]()
 					{
-						return !ReloadHandle.IsValid() && IsAnotherWorldPlaying(*OldWorld) && !StatusLine().IsEmpty();
+						return !ReloadHandle.IsValid() && IsAnotherWorldPlaying(*OldWorld) && !DateLine().IsEmpty();
 					},
 					SetupTimeout);
 		}
 
-		/** Waits until the HUD's status line starts with Prefix. */
-		void ExpectStatusStarting(const FString& Prefix)
+		/** Waits until the HUD's date is exactly Date. */
+		void ExpectDateShown(const FString& Date)
 		{
 			TestCommandBuilder.Until(
-				TEXT("the status line shows the date"),
-				[Prefix]()
+				TEXT("the HUD shows the date"),
+				[Date]()
 				{
-					return StatusLine().StartsWith(Prefix);
+					return DateLine() == Date;
 				},
 				StepTimeout);
 		}
@@ -1042,7 +1047,7 @@ namespace VestigeSmokeTests
 				{
 					RunConsoleCommand(*FString::Printf(TEXT("SetDay %d"), Day));
 				});
-			ExpectStatusStarting(DatePrefix(Season, DayOfSeason));
+			ExpectDateShown(DateOf(Season, DayOfSeason));
 		}
 
 		/** Walks up to the bed and presses the interact key, then waits for the next day to begin. */
@@ -1451,9 +1456,8 @@ namespace VestigeSmokeTests
 			TestCommandBuilder.Then(
 				[this]()
 				{
-					const FString Status = StatusLine();
-					ASSERT_THAT(IsTrue(Status.StartsWith(DayOneStatusPrefix), *Status));
-					ASSERT_THAT(IsTrue(Status.Contains(TEXT("06:")), *Status));
+					ASSERT_THAT(AreEqual(FString(DayOneDate), DateLine()));
+					ASSERT_THAT(IsTrue(ClockLine().StartsWith(TEXT("06:")), *ClockLine()));
 					ASSERT_THAT(AreEqual(FString(TEXT("Stamina 100 / 100")), StaminaLine()));
 					ASSERT_THAT(AreEqual(FString(TEXT("Hoe")), ItemInHandLine()));
 				});
@@ -1608,7 +1612,7 @@ namespace VestigeSmokeTests
 				TestCommandBuilder.Then([]() { RunConsoleCommand(TEXT("SkipToTime 1200")); });
 				TestCommandBuilder.Until(
 					TEXT("the clock reaches midday"),
-					[]() { return StatusLine().Contains(TEXT("12:")); },
+					[]() { return ClockLine().StartsWith(TEXT("12:")); },
 					StepTimeout);
 				TestCommandBuilder.Then([SettledAt]() { *SettledAt = FPlatformTime::Seconds(); });
 				TestCommandBuilder.Until(
@@ -1779,7 +1783,7 @@ namespace VestigeSmokeTests
 					const UVestigeInventoryComponent* Bag = UVestigeInventoryComponent::FindForPawn(FindFarmer());
 					ASSERT_THAT(IsNotNull(Bag));
 					ASSERT_THAT(AreEqual(2, CurrentDay()));
-					ASSERT_THAT(IsTrue(StatusLine().StartsWith(DatePrefix(TEXT("Spring"), 2))));
+					ASSERT_THAT(IsTrue(DateLine() == DateOf(TEXT("Spring"), 2)));
 					ASSERT_THAT(AreEqual(9, CountInBag(TEXT("Base.TurnipSeeds"))));
 					ASSERT_THAT(AreEqual(PotatoSeedsSlot, Bag->GetSelectedHotbarSlot()));
 					ASSERT_THAT(IsTrue(IsTileIn(0, EFarmTileState::Planted)));
@@ -1797,17 +1801,17 @@ namespace VestigeSmokeTests
 			SetDay(DayBeforeTheLastSpringDay, TEXT("Spring"), DayBeforeTheLastSpringDay);
 			SleepInBed();
 			ExpectMessageContaining(TEXT("You slept. Spring, day 28 begins. It's the last day of spring."));
-			ExpectStatusStarting(DatePrefix(TEXT("Spring"), LastSpringDay));
+			ExpectDateShown(DateOf(TEXT("Spring"), LastSpringDay));
 			SleepInBed();
 			ExpectMessageContaining(TEXT("You slept. Spring is over, and summer has begun. 27 days left."));
 			ExpectMessage(TEXT("Game Saved!"));
-			ExpectStatusStarting(DatePrefix(TEXT("Summer"), 1));
+			ExpectDateShown(DateOf(TEXT("Summer"), 1));
 			ReloadTheSave();
 			TestCommandBuilder.Then(
 				[this]()
 				{
 					ASSERT_THAT(AreEqual(FirstSummerDay, CurrentDay()));
-					ASSERT_THAT(IsTrue(StatusLine().StartsWith(DatePrefix(TEXT("Summer"), 1))));
+					ASSERT_THAT(IsTrue(DateLine() == DateOf(TEXT("Summer"), 1)));
 				});
 		}
 

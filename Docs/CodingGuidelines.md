@@ -396,7 +396,7 @@ Not in `Tick`, not in a timer that runs every frame, and not in a Slate or UMG b
 
 ### 12.6 User interface
 
-- UMG property bindings and Slate attribute bindings run every frame, so we use none: a widget is set when an event says what it shows changed. The clock is the one value that changes with no event; `AVestigeHUD::Tick` reads it and sets the status line only when the shown minute changes. No Blueprint `Tick` in widgets; a widget that animates every frame (a fading message box) ticks in C++ only while it is shown.
+- UMG property bindings and Slate attribute bindings run every frame, so we use none: a widget is set when an event says what it shows changed. The clock is the one value that changes with no event; `AVestigeHUD::Tick` reads it and sets the clock text only when the shown minute changes (the date only when the day does). No Blueprint `Tick` in widgets; a widget that animates every frame (a fading message box) ticks in C++ only while it is shown.
 - A bound getter only reads values the widget or HUD already holds. It never searches, loads or calls into game code that does.
 
 ### 12.7 Bulk and once-a-day work

@@ -193,9 +193,14 @@ TOptional<FUIInputConfig> UVestigeHudWidget::GetDesiredInputConfig() const
 	return FUIInputConfig(ECommonInputMode::Game, EMouseCaptureMode::CapturePermanently);
 }
 
-void UVestigeHudWidget::SetStatusText(const FText& Text)
+void UVestigeHudWidget::SetDateText(const FText& Text)
 {
 	StatusText->SetText(Text);
+}
+
+void UVestigeHudWidget::SetClockText(const FText& Text)
+{
+	ClockText->SetText(Text);
 }
 
 void UVestigeHudWidget::SetCompassZone(const UVestigeZoneData* Zone)

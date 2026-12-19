@@ -51,8 +51,11 @@ class UVestigeHudWidget : public UCommonActivatableWidget
 public:
 	UVestigeHudWidget(const FObjectInitializer& ObjectInitializer);
 
-	/** "Spring, Day 3   18:40   |   Hoe". */
-	void SetStatusText(const FText& Text);
+	/** The date, "Spring, Day 3", on the status card's first line. */
+	void SetDateText(const FText& Text);
+
+	/** The clock, "06:40", in its pill above the zone picture. */
+	void SetClockText(const FText& Text);
 
 	/**
 	 * "Stamina 85 / 100", with the numbers it shows. The line takes StaminaWarningColor while the player is out of
@@ -174,8 +177,13 @@ private:
 	/** Whether the settings screen is open, which hides the same parts. */
 	bool bSettingsOpen = false;
 
+	/** The date. It keeps its name, which WBP_Hud and the captures know; the clock has ClockText. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StatusText;
+
+	/** The clock in its pill (SetUpHudCards.py). */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> ClockText;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> StaminaText;

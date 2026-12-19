@@ -35,6 +35,7 @@
 #include "UI/VestigeHudMessages.h"
 #include "UI/VestigeBagWidget.h"
 #include "UI/VestigeHotbarWidget.h"
+#include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeTargetCardView.h"
 #include "UI/VestigeLayoutWidget.h"
@@ -214,6 +215,8 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsNotNull(PromptBox));
 			ASSERT_THAT(IsNotNull(Hotbar));
 			ASSERT_THAT(IsNotNull(StatusText));
+			const UWidget* ClockText = Hud->GetWidgetFromName(TEXT("ClockText"));
+			ASSERT_THAT(IsNotNull(ClockText));
 
 			// What takes the screen over: a talk, the bag, the settings. Each row is one of them.
 			struct FHolder
@@ -233,7 +236,8 @@ namespace VestigeHudWidgetTests
 				ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == Expected, *FString::Printf(TEXT("prompt %s"), *When)));
 				ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == Expected, *FString::Printf(TEXT("hotbar %s"), *When)));
 				// The clock, the date and the stamina stay on screen.
-				ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed, *FString::Printf(TEXT("status %s"), *When)));
+				ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed, *FString::Printf(TEXT("date %s"), *When)));
+				ASSERT_THAT(IsTrue(ClockText->GetVisibility() != ESlateVisibility::Collapsed, *FString::Printf(TEXT("clock %s"), *When)));
 			};
 
 			for (const FHolder& Holder : Holders)
@@ -870,12 +874,74 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsNull(DirtyFill->Sound.Get()));
 		}
 
-		TEST_METHOD(TheStatusLineIsTheDateAndTheClock)
+		FString TextOf(const TCHAR* Name) const
 		{
-			// The item in hand and the bag are the hotbar row's now: the status line holds the date and the clock only.
-			ASSERT_THAT(
-				AreEqual(AVestigeHUD::FormatStatusLine(LOCTEXT("TestDate", "Spring, Day 3"), LOCTEXT("TestClock", "06:40")).ToString(),
-					FString(TEXT("Spring, Day 3   06:40"))));
+			const UTextBlock* Text = Cast<UTextBlock>(Hud->GetWidgetFromName(Name));
+			return Text ? Text->GetText().ToString() : FString(TEXT("<missing>"));
+		}
+
+		TEST_METHOD(TheDateAndTheClockAreSeparateTexts)
+		{
+			// The item in hand and the bag are the hotbar row's: the date and the clock each have a text of their own.
+			Hud->SetDateText(LOCTEXT("TestDate", "Spring, Day 3"));
+			Hud->SetClockText(LOCTEXT("TestClock", "06:40"));
+			ASSERT_THAT(AreEqual(FString(TEXT("Spring, Day 3")), TextOf(TEXT("StatusText"))));
+			ASSERT_THAT(AreEqual(FString(TEXT("06:40")), TextOf(TEXT("ClockText"))));
+			Hud->SetClockText(LOCTEXT("TestLaterClock", "06:50"));
+			ASSERT_THAT(AreEqual(FString(TEXT("Spring, Day 3")), TextOf(TEXT("StatusText"))));
+		}
+
+		/** A HUD that has begun play without a player, shows the fixture's widget and follows the world's clock. */
+		AVestigeHUD& SpawnHudFollowingTheClock()
+		{
+			AVestigeHUD& HudActor = Spawner.SpawnActor<AVestigeHUD>();
+			HudActor.DispatchBeginPlay();
+			HudActor.SetHudWidgetForTests(Hud);
+			HudActor.FollowClockForTests();
+			return HudActor;
+		}
+
+		TEST_METHOD(TheClocksStepLeavesTheDateAlone)
+		{
+			Spawner.InitializeGameSubsystems();
+			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Clock));
+			AVestigeHUD& HudActor = SpawnHudFollowingTheClock();
+			HudActor.Tick(0.f);
+			const FString FirstClock = TextOf(TEXT("ClockText"));
+			ASSERT_THAT(IsFalse(FirstClock.IsEmpty()));
+			ASSERT_THAT(IsFalse(TextOf(TEXT("StatusText")).IsEmpty()));
+
+			// A marker where the date is shows whether the clock's step pushes the date again.
+			const FString Marker(TEXT("marker"));
+			Hud->SetDateText(FText::FromString(Marker));
+			constexpr float HalfAnHour = 0.5f;
+			ASSERT_THAT(IsTrue(Clock->AdvanceTo(Clock->GetTimeOfDay() + HalfAnHour)));
+			HudActor.Tick(0.f);
+			ASSERT_THAT(IsTrue(TextOf(TEXT("ClockText")) != FirstClock, TEXT("The clock did not step")));
+			ASSERT_THAT(AreEqual(Marker, TextOf(TEXT("StatusText"))));
+
+			ASSERT_THAT(IsTrue(Clock->JumpToDay(Clock->GetCurrentDay() + 1)));
+			HudActor.Tick(0.f);
+			ASSERT_THAT(IsTrue(TextOf(TEXT("StatusText")) != Marker, TEXT("The new day did not replace the date")));
+		}
+
+		TEST_METHOD(ANewDayAtTheSameMinuteChangesOnlyTheDate)
+		{
+			Spawner.InitializeGameSubsystems();
+			UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Clock));
+			AVestigeHUD& HudActor = SpawnHudFollowingTheClock();
+			HudActor.Tick(0.f);
+			const FString FirstDate = TextOf(TEXT("StatusText"));
+
+			// A marker where the clock is: the same shown minute on the next day is not pushed again, and it is already right.
+			const FString Marker(TEXT("marker"));
+			Hud->SetClockText(FText::FromString(Marker));
+			ASSERT_THAT(IsTrue(Clock->JumpToDay(Clock->GetCurrentDay() + 1)));
+			HudActor.Tick(0.f);
+			ASSERT_THAT(IsTrue(TextOf(TEXT("StatusText")) != FirstDate, TEXT("The date did not change")));
+			ASSERT_THAT(AreEqual(Marker, TextOf(TEXT("ClockText"))));
 		}
 
 		TEST_METHOD(TheHudWidgetHasTheHotbar)

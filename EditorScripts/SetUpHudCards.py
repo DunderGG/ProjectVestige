@@ -10,10 +10,12 @@ second run gives the same tree (the log lists it). The tree under HudComposition
 
 - StatusCardSize, a SizeBox 416 wide with a minimum height of 176 on a point anchor at the lower left, 24 units in from both
   edges and growing upward. Inside it StatusCard (an overlay: T_HUD_CardFrame nine-sliced as a border, the lamp images over it)
-  and, inside the border, the zone vignette in about the left third (30% of the content, a ScaleBox keeps its proportions) and
-  the status lines in the rest: date and clock, a rule, stamina and its meter, one wrapping row for the "No stamina" and
-  "Exhausted" lines (no space when neither shows), a rule, the money line. This script is the one that places
-  the vignette; the C++ only loads its picture.
+  and, inside the border, the picture column in about the left third (30% of the content: the clock's pill, ClockPill with
+  ClockText, on top, and the zone vignette under it, its ScaleBox keeping its proportions) and the status lines in the rest: the
+  date (it wraps, so a long translation takes two lines), a rule, stamina and its meter, one wrapping row for the "No stamina"
+  and "Exhausted" lines (no space when neither shows), a rule, the money line. This script is the one that places the vignette
+  and the pill; the C++ only loads the picture and sets the date and clock texts. ClockText is made here on each run (it isn't
+  in PARTS), so run this script before the build that adds its binding.
 - TargetCardSize, the same SizeBox at the lower right, holding the TargetCard widget (WBP_TargetCard).
 - HotbarSize, a SizeBox of the tray's size (828 wide and 190 high, which holds the tab with two lines) at the bottom centre, 24
   units up, holding the Hotbar widget. The C++ reads the tray's height from it.
@@ -74,6 +76,12 @@ LAMP_SIZE = (36, 92)
 LAMP_EDGE_PADDING = 12
 PULSE_SECONDS = 1.2
 PULSE_LOWEST_OPACITY = 0.55
+# The clock's pill: T_HUD_ClockPill (152 x 64) at its 2x size. The padding around the 62-wide clock keeps it unstretched.
+PILL_SIZE = (76, 32)
+PILL_PADDING = (7, 2, 7, 2)
+PILL_GAP_BELOW = 2
+CLOCK_COLOR = (1.0, 0.55, 0.16, 1.0)
+DATE_RIGHT_PADDING = 18
 HOLDER = "CardPartsHolder"
 PARTS = ("StatusText", "StaminaText", "StaminaMeter", "StaminaWarningText", "ExhaustedText", "MoneyLine", "ZoneVignette",
          "StaminaLens", "StaminaLight", "TargetCard", "Hotbar")
@@ -202,6 +210,22 @@ def meter_fill_brush():
     return result
 
 
+def build_clock_pill(blueprint, column, date_text, texture):
+    """The clock in its pill at the top of the picture column. ClockText is made here, with the date's font, on each run."""
+    pill = make(blueprint, unreal.Border, "ClockPill", column)
+    pill.set_brush(brush(texture, PILL_SIZE))
+    pill.set_brush_color(unreal.LinearColor(1, 1, 1, 1))
+    pill.set_padding(unreal.Margin(*PILL_PADDING))
+    pill.slot.set_size(unreal.SlateChildSize(1.0, unreal.SlateSizeRule.AUTOMATIC))
+    pill.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_CENTER)
+    pill.slot.set_padding(unreal.Margin(0, 0, 0, PILL_GAP_BELOW))
+    clock = make(blueprint, unreal.TextBlock, "ClockText", pill)
+    clock.set_font(date_text.get_editor_property("font"))
+    clock.set_auto_wrap_text(False)
+    clock.set_color_and_opacity(unreal.SlateColor(unreal.LinearColor(*CLOCK_COLOR)))
+    clock.set_text(unreal.TextLibrary.make_invariant_text("06:40"))
+
+
 def build_status_card(blueprint, canvas, parts):
     frame_texture = load_texture("T_HUD_CardFrame")
     rule_texture = load_texture("T_HUD_Rule")
@@ -221,10 +245,14 @@ def build_status_card(blueprint, canvas, parts):
     fill_slot(frame.slot)
     content = make(blueprint, unreal.HorizontalBox, "StatusContent", frame)
 
-    # The vignette keeps its proportions in the left 30% of the inner width, at the inner height.
-    scale = make(blueprint, unreal.ScaleBox, "VignetteScale", content)
+    # The picture column, 30% of the inner width: the clock's pill on top, the vignette under it keeping its proportions.
+    column = make(blueprint, unreal.VerticalBox, "PictureColumn", content)
+    column.slot.set_size(unreal.SlateChildSize(VIGNETTE_WEIGHT, unreal.SlateSizeRule.FILL))
+    fill_slot(column.slot)
+    build_clock_pill(blueprint, column, parts["StatusText"], load_texture("T_HUD_ClockPill"))
+    scale = make(blueprint, unreal.ScaleBox, "VignetteScale", column)
     scale.set_stretch(unreal.Stretch.SCALE_TO_FIT)
-    scale.slot.set_size(unreal.SlateChildSize(VIGNETTE_WEIGHT, unreal.SlateSizeRule.FILL))
+    scale.slot.set_size(unreal.SlateChildSize(1.0, unreal.SlateSizeRule.FILL))
     fill_slot(scale.slot)
     vignette = parts["ZoneVignette"]
     scale.set_content(vignette)
@@ -236,6 +264,9 @@ def build_status_card(blueprint, canvas, parts):
     lines.slot.set_padding(unreal.Margin(LINES_LEFT_PADDING, 0, 0, 0))
     fill_slot(lines.slot)
     lines.add_child_to_vertical_box(parts["StatusText"])
+    # The date wraps to a second line if a translation needs it; the right padding keeps it clear of the screw.
+    parts["StatusText"].set_auto_wrap_text(True)
+    parts["StatusText"].slot.set_padding(unreal.Margin(0, 0, DATE_RIGHT_PADDING, 0))
     rule(blueprint, "StatusRule", lines, rule_texture)
     lines.add_child_to_vertical_box(parts["StaminaText"])
     meter_size = make(blueprint, unreal.SizeBox, "StaminaMeterSize", lines)

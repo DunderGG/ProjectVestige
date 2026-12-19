@@ -88,13 +88,10 @@ public:
 	const UVestigeZoneData* GetZoneData() const { return ZoneData; }
 
 	/**
-	 * The status line's date, counting up through the season: "Spring, Day 3", or "Day 31" (the day count) when SeasonName is
+	 * The status card's date, counting up through the season: "Spring, Day 3", or "Day 31" (the day count) when SeasonName is
 	 * empty because the calendar has no seasons. The days left are the morning message's.
 	 */
 	static FText FormatDate(const FVestigeDate& Date, const FText& SeasonName);
-
-	/** The status line: "{Date}   {Clock}", "Spring, Day 3   06:40". The item in hand is the hotbar row's label. */
-	static FText FormatStatusLine(const FText& Date, const FText& Clock);
 
 #if WITH_DEV_AUTOMATION_TESTS
 	bool IsIdleTimerActiveForTests() const { return GetWorldTimerManager().IsTimerActive(IdleTimer); }
@@ -107,6 +104,9 @@ public:
 	void SetIdlePauseForTests(bool bPaused) { HandlePauseChanged(bPaused); }
 	/** For tests only. BeginPlay makes the widget only with a local player and a viewport, which a test world lacks. */
 	void SetHudWidgetForTests(UVestigeHudWidget* InHudWidget) { HudWidget = InHudWidget; }
+
+	/** For tests only. Finds the world's clock as BeginPlay does, so Tick can push the date and the clock. */
+	void FollowClockForTests();
 
 	/** For tests only. Follows InPawn as a possession does, so the bindings to its components can be tested. */
 	void FollowPawnForTests(APawn* InPawn) { FollowPawn(nullptr, InPawn); }
@@ -170,7 +170,7 @@ private:
 
 	void StopFollowingPawn();
 
-	/** Rebuilds the date and clock line and remembers the day and minute it shows; the date only on a new day. */
+	/** Pushes the date when the day changed and the clock when the shown minute changed, and remembers both. */
 	void RefreshStatusText();
 
 	/** Sample the active camera and player projection after the camera update. */
@@ -308,10 +308,7 @@ private:
 	/** The device whose keys the prompt names. */
 	EVestigeHintDevice HintDevice = EVestigeHintDevice::KeyboardAndMouse;
 
-	/** The date part of the status line, for StatusDay, so the clock's steps don't format it again. */
-	FText DateText;
-
-	// The day and minute the status line shows, so Tick rebuilds it only when one changes.
+	// The day and minute the date and the clock show, so each is pushed only when it changes.
 	int32 StatusDay = INDEX_NONE;
 	int32 StatusClockMinutes = INDEX_NONE;
 

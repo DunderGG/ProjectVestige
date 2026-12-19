@@ -156,7 +156,7 @@ namespace VestigeHudCaptureTests
 						OriginalNameVisibility = Name->GetVisibility();
 						OriginalDetailsVisibility = Details->GetVisibility();
 						OriginalContaminationVisibility = Contamination->GetVisibility();
-						Status->SetText(FText::FromString(TEXT("Spring, Day 28   21:30")));
+						Status->SetText(FText::FromString(TEXT("Late Summer Harvest, Day 28")));
 						Hud->SetTargetCard(FVestigeTargetCardView{FText::FromString(TEXT("Neighboring farm tile")),
 							FText::FromString(TEXT("Growth 2/3 · No growth tonight — needs 1 more watered night before it can grow."))});
 						ChangedAt = FPlatformTime::Seconds();

@@ -78,7 +78,7 @@ try:
     save(bag_context)
 
     # DA_InputConfig_Player's entries are EditDefaultsOnly, which Python refuses on a new struct: the commandlet's Config step adds
-    # the bag entry (last, so "Tab Bag" ends the key hints).
+    # the bag entry (last).
 
     # DA_FeedbackResponses' struct fields are EditDefaultsOnly too: the commandlet's Config step adds the two responses.
 

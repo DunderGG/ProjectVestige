@@ -331,6 +331,13 @@ void AVestigeHUD::RefreshCompass()
 	HudWidget->SetCompassAvailable(true);
 }
 
+#if WITH_DEV_AUTOMATION_TESTS
+void AVestigeHUD::FollowClockForTests()
+{
+	Clock = UVestigeClockSubsystem::Get(GetWorld());
+}
+#endif
+
 void AVestigeHUD::RefreshStatusText()
 {
 	const UVestigeClockSubsystem* CurrentClock = Clock.Get();
@@ -342,16 +349,15 @@ void AVestigeHUD::RefreshStatusText()
 	if (CurrentClock->GetCurrentDay() != StatusDay)
 	{
 		const FVestigeDate Today = CurrentClock->GetDate();
-		DateText = FormatDate(Today, CurrentClock->GetCalendar().GetSeasonName(Today));
 		StatusDay = Today.Day;
+		HudWidget->SetDateText(FormatDate(Today, CurrentClock->GetCalendar().GetSeasonName(Today)));
 	}
-	StatusClockMinutes = VestigeHudClock::ToShownMinutes(CurrentClock->GetTimeOfDay());
-	HudWidget->SetStatusText(FormatStatusLine(DateText, VestigeHudClock::Format(StatusClockMinutes)));
-}
-
-FText AVestigeHUD::FormatStatusLine(const FText& Date, const FText& Clock)
-{
-	return FText::FormatNamed(LOCTEXT("Status", "{Date}   {Clock}"), TEXT("Date"), Date, TEXT("Clock"), Clock);
+	const int32 ShownMinutes = VestigeHudClock::ToShownMinutes(CurrentClock->GetTimeOfDay());
+	if (ShownMinutes != StatusClockMinutes)
+	{
+		StatusClockMinutes = ShownMinutes;
+		HudWidget->SetClockText(VestigeHudClock::Format(StatusClockMinutes));
+	}
 }
 
 FText AVestigeHUD::FormatDate(const FVestigeDate& Date, const FText& SeasonName)
