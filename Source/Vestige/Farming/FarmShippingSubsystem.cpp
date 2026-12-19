@@ -66,6 +66,7 @@ FFarmShipResult UFarmShippingSubsystem::ShipFromSlot(UVestigeInventoryComponent&
 	}
 	AddToShipment(Item->GetPrimaryAssetId(), Count);
 	VESTIGE_LOG(this, LogFarm, Verbose, "Shipped {Count} of {Item}.", Count, Item->GetContentId().ToString());
+	OnShipmentChanged.Broadcast();
 	return {Item, Count};
 }
 
@@ -82,6 +83,23 @@ void UFarmShippingSubsystem::AddToShipment(const FPrimaryAssetId& ItemId, int32 
 	Shipment.Add({ItemId, Count});
 }
 
+int64 UFarmShippingSubsystem::GetStackValue(const FVestigeItemStack& Stack) const
+{
+	const UVestigeItemData* Item = Catalog ? Catalog->Find<UVestigeItemData>(Stack.ItemId) : nullptr;
+	return Item && Item->CanBeSold() ? static_cast<int64>(Stack.Count) * Item->GetSellPrice() : 0;
+}
+
+int32 UFarmShippingSubsystem::GetShipmentValue() const
+{
+	// In int64, which a few stacks can't overflow.
+	int64 Sum = 0;
+	for (const FVestigeItemStack& Stack : Shipment)
+	{
+		Sum += GetStackValue(Stack);
+	}
+	return static_cast<int32>(FMath::Min<int64>(Sum, VestigeWallet::MaxMoney));
+}
+
 int32 UFarmShippingSubsystem::SellShipment(UVestigeWalletComponent& Wallet)
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmShippingSubsystem::SellShipment);
@@ -91,19 +109,22 @@ int32 UFarmShippingSubsystem::SellShipment(UVestigeWalletComponent& Wallet)
 		return 0;
 	}
 
-	// The price on the night, whatever it was when the stack went in. The sum is in int64, which a few stacks can't overflow.
+	// The price on the night, whatever it was when the stack went in.
+	const int32 Total = GetShipmentValue();
+
+	// The rest of the pass is for the log: what sold, what was dropped, and whether the limit cut the sale.
 	int64 Sum = 0;
 	TArray<FString> Sold;
 	for (const FVestigeItemStack& Stack : Shipment)
 	{
-		const UVestigeItemData* Item = Catalog ? Catalog->Find<UVestigeItemData>(Stack.ItemId) : nullptr;
-		if (!Item || !Item->CanBeSold())
+		const int64 StackValue = GetStackValue(Stack);
+		if (StackValue <= 0)
 		{
 			VESTIGE_LOG(this, LogFarm, Warning, "{Count} of {Item} in the bin no longer sell, so they pay nothing and are dropped.",
 				Stack.Count, Stack.ItemId.PrimaryAssetName.ToString());
 			continue;
 		}
-		Sum += static_cast<int64>(Stack.Count) * Item->GetSellPrice();
+		Sum += StackValue;
 		Sold.Add(FString::Printf(TEXT("%s x%d"), *Stack.ItemId.PrimaryAssetName.ToString(), Stack.Count));
 	}
 
@@ -112,7 +133,6 @@ int32 UFarmShippingSubsystem::SellShipment(UVestigeWalletComponent& Wallet)
 		VESTIGE_LOG(
 			this, LogFarm, Warning, "The sale of {Sum} is above the limit of {Max}, so it pays the limit.", Sum, VestigeWallet::MaxMoney);
 	}
-	const int32 Total = static_cast<int32>(FMath::Min<int64>(Sum, VestigeWallet::MaxMoney));
 	if (Total > 0)
 	{
 		Wallet.AddMoney(Total, VestigeGameplayTags::Money_Payout_Shipping);
@@ -123,12 +143,18 @@ int32 UFarmShippingSubsystem::SellShipment(UVestigeWalletComponent& Wallet)
 	}
 	Shipment.Reset();
 	VESTIGE_LOG(this, LogFarm, Log, "Sold {Stacks} for {Total}.", FString::Join(Sold, TEXT(", ")), Total);
+	OnShipmentChanged.Broadcast();
 	return Total;
 }
 
 void UFarmShippingSubsystem::StartNewGame()
 {
+	if (Shipment.IsEmpty())
+	{
+		return;
+	}
 	Shipment.Reset();
+	OnShipmentChanged.Broadcast();
 }
 
 FName UFarmShippingSubsystem::GetSaveKey() const
@@ -165,6 +191,7 @@ bool UFarmShippingSubsystem::ReadSaveRecord(const FVestigeSaveRecord& Record, in
 		return false;
 	}
 
+	const bool bWasEmpty = Shipment.IsEmpty();
 	Shipment.Reset();
 	for (const FFarmShippedStackSaveData& Saved : Data.Stacks)
 	{
@@ -177,6 +204,10 @@ bool UFarmShippingSubsystem::ReadSaveRecord(const FVestigeSaveRecord& Record, in
 			continue;
 		}
 		AddToShipment(ItemId, Saved.Count);
+	}
+	if (!bWasEmpty || !Shipment.IsEmpty())
+	{
+		OnShipmentChanged.Broadcast();
 	}
 	return true;
 }

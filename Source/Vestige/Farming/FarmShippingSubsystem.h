@@ -15,6 +15,9 @@ class UVestigeMilestoneSubsystem;
 class UVestigeSaveRegistry;
 class UVestigeWalletComponent;
 
+/** The shipment changed. Broadcast once its new state is final. */
+DECLARE_MULTICAST_DELEGATE(FOnFarmShipmentChanged);
+
 /** What ShipFromSlot shipped: the item and how many of it, or no item and 0 when nothing was shipped. */
 struct FFarmShipResult
 {
@@ -52,6 +55,12 @@ public:
 	const TArray<FVestigeItemStack>& GetShippedStacks() const { return Shipment; }
 
 	/**
+	 * What SellShipment would pay now: the shipment at each item's sell price now, at most VestigeWallet::MaxMoney. 0 for an
+	 * empty bin or one whose items no longer sell.
+	 */
+	int32 GetShipmentValue() const;
+
+	/**
 	 * Sells the shipment at each item's sell price now, pays Wallet and empties the bin. Returns the total paid: 0 for an empty
 	 * bin, which changes nothing. An item that no longer exists or no longer sells is dropped with a warning and pays nothing.
 	 */
@@ -65,7 +74,13 @@ public:
 	virtual FVestigeSaveRecord WriteSaveRecord() const override;
 	virtual bool ReadSaveRecord(const FVestigeSaveRecord& Record, int32& OutLeftOutCount) override;
 
+	/** Broadcast after something is shipped, the bin is emptied (a sale or a new game) or a save replaces the shipment. */
+	FOnFarmShipmentChanged OnShipmentChanged;
+
 private:
+	/** What the stack pays at its item's sell price now, or 0 when the item no longer exists or no longer sells. */
+	int64 GetStackValue(const FVestigeItemStack& Stack) const;
+
 	/** Adds Count of the item to the shipment, merged into its entry. */
 	void AddToShipment(const FPrimaryAssetId& ItemId, int32 Count);
 

@@ -6,6 +6,7 @@
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/TextBlock.h"
 #include "Content/FarmCropData.h"
 #include "Content/VestigeCalendar.h"
 #include "Content/VestigeContentCatalog.h"
@@ -34,10 +35,12 @@
 #include "Inventory/VestigeWalletSaveData.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
+#include "Tests/VestigeTestTargetCard.h"
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeFeedbackResponses.h"
 #include "UI/VestigeHUD.h"
+#include "UI/VestigeHudWidget.h"
 #include "UObject/UnrealType.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
@@ -626,6 +629,137 @@ namespace FarmShippingTests
 				ASSERT_THAT(IsTrue(Interaction.GetFocusedActor() == &Bin, Offset.ToString()));
 				ASSERT_THAT(IsTrue(Interaction.GetFocusedOption().Action == AFarmShippingBin::ShipAction, Offset.ToString()));
 			}
+		}
+
+		/** What the bin's card says under its name. */
+		FString GetBinDetails(AFarmShippingBin& Bin) const
+		{
+			FText Name;
+			FText Details;
+			IVestigeInteractable::Execute_GetTargetCardInfo(&Bin, nullptr, FVestigeInteractionOption(), Name, Details);
+			return Details.ToString();
+		}
+
+		TEST_METHOD(TheBinsCardNamesWhatItPaysAndIsSilentWhenEmpty)
+		{
+			AFarmShippingBin& Bin = PlaceBin();
+			FText Name;
+			FText Details;
+			IVestigeInteractable::Execute_GetTargetCardInfo(&Bin, nullptr, FVestigeInteractionOption(), Name, Details);
+			ASSERT_THAT(AreEqual(Name.ToString(), FString(TEXT("Shipping bin"))));
+			ASSERT_THAT(IsTrue(Details.IsEmpty(), *Details.ToString()));
+
+			const UVestigeItemData& Turnip = MakeItem(TEXT("Test.Turnip"), 25);
+			Ship(Turnip, 10);
+			ASSERT_THAT(AreEqual(GetBinDetails(Bin), FString(TEXT("Pays 250 in the morning."))));
+
+			// Prices move: the card follows the price on the night, and an item that no longer sells pays nothing.
+			SetSellPrice(Turnip, 30);
+			ASSERT_THAT(AreEqual(GetBinDetails(Bin), FString(TEXT("Pays 300 in the morning."))));
+			SetSellPrice(Turnip, 0);
+			ASSERT_THAT(AreEqual(GetBinDetails(Bin), FString()));
+		}
+
+		TEST_METHOD(TheShipmentValueIsWhatTheSaleThenPays)
+		{
+			ASSERT_THAT(AreEqual(Shipment->GetShipmentValue(), 0));
+			Ship(MakeItem(TEXT("Test.Turnip"), 25), 10);
+			Ship(MakeItem(TEXT("Test.Cabbage"), 110), 3);
+			const UVestigeItemData& Leek = MakeItem(TEXT("Test.Leek"), 5);
+			Ship(Leek, 2);
+			SetSellPrice(Leek, 0);
+			const int32 Value = Shipment->GetShipmentValue();
+			ASSERT_THAT(AreEqual(Value, 580));
+
+			TestRunner->AddExpectedMessagePlain(TEXT("no longer sell"), ELogVerbosity::Warning);
+			ASSERT_THAT(AreEqual(Shipment->SellShipment(MakeWallet()), Value));
+			ASSERT_THAT(AreEqual(Shipment->GetShipmentValue(), 0));
+		}
+
+		TEST_METHOD(TheShipmentValueIsClampedLikeTheSale)
+		{
+			Ship(MakeItem(TEXT("Test.Gem"), 500000000), 5);
+
+			ASSERT_THAT(AreEqual(Shipment->GetShipmentValue(), VestigeWallet::MaxMoney));
+		}
+
+		TEST_METHOD(TheShipmentChangedEventFiresOnAChangeAndNotOtherwise)
+		{
+			int32 Changes = 0;
+			Shipment->OnShipmentChanged.AddLambda(
+				[&Changes]()
+				{
+					++Changes;
+				});
+			const UVestigeItemData& Beet = MakeItem(TEXT("Test.Beet"), 25);
+
+			// A refused ship (an empty hand) changes nothing.
+			UVestigeInventoryComponent& EmptyBag = MakeBag();
+			ASSERT_THAT(IsNull(Shipment->ShipFromSlot(EmptyBag, 0).Item));
+			ASSERT_THAT(AreEqual(Changes, 0));
+
+			Ship(Beet, 2);
+			ASSERT_THAT(AreEqual(Changes, 1));
+
+			// A sale fires once; a sale, a new game or a load of an empty bin, with the bin empty before, changes nothing.
+			ASSERT_THAT(AreEqual(Shipment->SellShipment(MakeWallet()), 50));
+			ASSERT_THAT(AreEqual(Changes, 2));
+			ASSERT_THAT(AreEqual(Shipment->SellShipment(MakeWallet()), 0));
+			Shipment->StartNewGame();
+			int32 LeftOut = 0;
+			ASSERT_THAT(IsTrue(Shipment->ReadSaveRecord(FVestigeSaveRecord::Write(FFarmShippingSaveData()), LeftOut)));
+			ASSERT_THAT(AreEqual(Changes, 2));
+
+			// A new game that empties something, and a load that brings something or takes it away.
+			Ship(Beet, 2);
+			Shipment->StartNewGame();
+			ASSERT_THAT(AreEqual(Changes, 4));
+			FFarmShippingSaveData Data;
+			Data.Stacks.Add({TEXT("Base.Turnip"), 5});
+			ASSERT_THAT(IsTrue(Shipment->ReadSaveRecord(FVestigeSaveRecord::Write(Data), LeftOut)));
+			ASSERT_THAT(AreEqual(Changes, 5));
+			ASSERT_THAT(IsTrue(Shipment->ReadSaveRecord(FVestigeSaveRecord::Write(FFarmShippingSaveData()), LeftOut)));
+			ASSERT_THAT(AreEqual(Changes, 6));
+		}
+
+		TEST_METHOD(TheHudsCardFollowsTheShipmentWhileTheBinIsInFocus)
+		{
+			SetUpPlayer(true);
+			AFarmShippingBin& Bin = PlaceBin();
+			SetBag({{0, TEXT("Base.Turnip"), 4}});
+			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C"));
+			ASSERT_THAT(IsNotNull(HudClass));
+			UVestigeHudWidget* Widget = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
+			ASSERT_THAT(IsNotNull(Widget));
+			AVestigeHUD& Hud = Spawner.SpawnActor<AVestigeHUD>();
+			Hud.DispatchBeginPlay();
+			Hud.SetHudWidgetForTests(Widget);
+			Hud.FollowPawnForTests(Farmer);
+			Hud.FollowShipmentForTests();
+			const UTextBlock* Name = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetNameText")));
+			const UTextBlock* Details = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetDetailsText")));
+			ASSERT_THAT(IsTrue(Name && Details));
+
+			StandAtTheBin(FVector(-87.f, 0.f, 0.f));
+			ASSERT_THAT(IsTrue(Farmer->FindComponentByClass<UVestigeInteractionComponent>()->GetFocusedActor() == &Bin));
+			ASSERT_THAT(AreEqual(Name->GetText().ToString(), FString(TEXT("Shipping bin"))));
+			ASSERT_THAT(IsTrue(Details->GetText().IsEmpty(), *Details->GetText().ToString()));
+
+			// Shipping without looking away: the card is told by the shipment, not by a new focus.
+			PressShip(Bin);
+			ASSERT_THAT(IsTrue(Farmer->FindComponentByClass<UVestigeInteractionComponent>()->GetFocusedActor() == &Bin));
+			const int32 Value = Shipment->GetShipmentValue();
+			ASSERT_THAT(IsTrue(Value > 0));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString::Printf(TEXT("Pays %d in the morning."), Value)));
+
+			// The night's sale empties it again.
+			Shipment->SellShipment(*Wallet);
+			ASSERT_THAT(IsTrue(Details->GetText().IsEmpty(), *Details->GetText().ToString()));
+
+			// The shipment outlives the map, so the HUD lets go of it.
+			ASSERT_THAT(IsTrue(Shipment->OnShipmentChanged.IsBoundToObject(&Hud)));
+			Hud.Destroy();
+			ASSERT_THAT(IsFalse(Shipment->OnShipmentChanged.IsBoundToObject(&Hud)));
 		}
 
 		TEST_METHOD(TheBinBlueprintHasItsMesh)

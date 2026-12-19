@@ -46,6 +46,7 @@ AFarmShippingBin::AFarmShippingBin()
 	InteractionVolume->SetGenerateOverlapEvents(false);
 	InteractionVolume->SetCanEverAffectNavigation(false);
 
+	DisplayName = LOCTEXT("BinName", "Shipping bin");
 	ShipText = LOCTEXT("Ship", "Ship");
 }
 
@@ -92,8 +93,13 @@ void AFarmShippingBin::Interact_Implementation(AActor* Interactor, const FVestig
 void AFarmShippingBin::GetTargetCardInfo_Implementation(
 	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
 {
-	OutName = LOCTEXT("BinName", "Shipping bin");
-	OutDetails = LOCTEXT("BinDetails", "Ships the item in your hand.");
+	OutName = DisplayName;
+
+	const UFarmShippingSubsystem* Shipping = UFarmShippingSubsystem::Get(GetWorld());
+	const int32 Payout = Shipping ? Shipping->GetShipmentValue() : 0;
+	OutDetails = Payout > 0
+		? FText::FormatNamed(LOCTEXT("BinPayout", "Pays {Payout} in the morning."), TEXT("Payout"), FText::AsNumber(Payout))
+		: FText::GetEmpty();
 }
 
 #undef LOCTEXT_NAMESPACE

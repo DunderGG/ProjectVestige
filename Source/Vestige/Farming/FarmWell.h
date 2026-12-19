@@ -46,6 +46,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Interaction")
 	TObjectPtr<UBoxComponent> InteractionVolume;
 
+	/** The name the target card shows. Editable per placed well. */
+	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
+	FText DisplayName;
+
 	/** Cached prompt for the current supply and whether this fill replaces dirty water. */
 	const FText& GetFillText(int32 Left, bool bReplacesDirtyWater) const;
 

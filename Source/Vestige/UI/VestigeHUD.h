@@ -121,6 +121,9 @@ public:
 
 	/** For tests only. Follows InPawn as a possession does, so the bindings to its components can be tested. */
 	void FollowPawnForTests(APawn* InPawn) { FollowPawn(nullptr, InPawn); }
+
+	/** For tests only. Follows the game's shipment as BeginPlay does, so the bin's card can be tested. */
+	void FollowShipmentForTests() { FollowShipment(); }
 #endif
 
 protected:
@@ -214,8 +217,14 @@ private:
 	/** Bound to the followed field's OnTileChanged: rebuilds the target card when the changed tile is the target. */
 	void RefreshTargetCardIfTarget(const FIntPoint& Coordinates);
 
-	/** Rebuilds the target card from the focused actor and the target tile, and pushes it. Also bound to the followed field's OnTilesChanged. */
+	/**
+	 * Rebuilds the target card from the focused actor and the target tile, and pushes it. Also bound to the followed field's
+	 * OnTilesChanged and the shipment's OnShipmentChanged.
+	 */
 	void RefreshTargetCard();
+
+	/** Follows the game's shipment, so the shipping bin's card shows what it pays. Once, at BeginPlay; EndPlay lets go of it. */
+	void FollowShipment();
 
 	/** Starts the idle notes, sending their text to the HUD widget, which must exist. The next RefreshTargetCard shows the first. */
 	void StartIdleRotation(const TArray<FText>& Tips, const TArray<FText>& Lore);

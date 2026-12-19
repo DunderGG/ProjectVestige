@@ -36,6 +36,8 @@ AVestigeBed::AVestigeBed()
 	InteractionVolume->SetRelativeLocation(VestigeBedInteraction::InteractionLocation);
 	InteractionVolume->SetCollisionProfileName(VestigeInteraction::CollisionProfile);
 	InteractionVolume->SetGenerateOverlapEvents(false);
+
+	DisplayName = LOCTEXT("BedName", "Bed");
 }
 
 void AVestigeBed::GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const
@@ -63,8 +65,8 @@ void AVestigeBed::Interact_Implementation(AActor* Interactor, const FVestigeInte
 void AVestigeBed::GetTargetCardInfo_Implementation(
 	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
 {
-	OutName = LOCTEXT("BedName", "Bed");
-	OutDetails = LOCTEXT("BedDetails", "Sleep until morning.");
+	OutName = DisplayName;
+	OutDetails = FText::GetEmpty();
 }
 
 #undef LOCTEXT_NAMESPACE

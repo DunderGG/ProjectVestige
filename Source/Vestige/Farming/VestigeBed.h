@@ -39,4 +39,8 @@ private:
 	/** Where the bed can be used from: a box a little bigger than the bed, on the interactables' collision channel. */
 	UPROPERTY(VisibleAnywhere, Category = "Interaction")
 	TObjectPtr<UBoxComponent> InteractionVolume;
+
+	/** The name the target card shows. Editable per placed bed. */
+	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
+	FText DisplayName;
 };

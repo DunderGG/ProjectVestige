@@ -66,6 +66,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Interaction")
 	TObjectPtr<UBoxComponent> InteractionVolume;
 
+	/** The name the target card shows. Editable per placed dispenser. */
+	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
+	FText DisplayName;
+
 	/** The shop whose offer this dispenser sells. */
 	UPROPERTY(EditDefaultsOnly, Category = "Shop", meta = (AllowPrivateAccess = "true", AllowedTypes = "VestigeShop"))
 	FPrimaryAssetId ShopId;

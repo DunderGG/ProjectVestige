@@ -767,9 +767,9 @@ namespace FarmWaterTests
 			ASSERT_THAT(AreEqual(Name.ToString(), FString(TEXT("Well"))));
 			ASSERT_THAT(IsTrue(Details.IsEmpty(), *Details.ToString()));
 
-			// With nothing on offer the card says what the well is for.
+			// A focus always has an option, so the card never has anything else to say.
 			IVestigeInteractable::Execute_GetTargetCardInfo(&Well, Farmer, FVestigeInteractionOption(), Name, Details);
-			ASSERT_THAT(AreEqual(Details.ToString(), FString(TEXT("Fills a watering can."))));
+			ASSERT_THAT(IsTrue(Details.IsEmpty(), *Details.ToString()));
 		}
 
 		TEST_METHOD(FillingTopsUpTheCanAndDrawsOnlyWhatItLacks)

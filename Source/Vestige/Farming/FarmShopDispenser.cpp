@@ -52,6 +52,8 @@ AFarmShopDispenser::AFarmShopDispenser()
 	InteractionVolume->SetCollisionProfileName(VestigeInteraction::CollisionProfile);
 	InteractionVolume->SetGenerateOverlapEvents(false);
 	InteractionVolume->SetCanEverAffectNavigation(false);
+
+	DisplayName = LOCTEXT("DispenserName", "Seed dispenser");
 }
 
 void AFarmShopDispenser::BeginPlay()
@@ -142,8 +144,8 @@ void AFarmShopDispenser::Interact_Implementation(AActor* Interactor, const FVest
 void AFarmShopDispenser::GetTargetCardInfo_Implementation(
 	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
 {
-	OutName = LOCTEXT("DispenserName", "Seed dispenser");
-	OutDetails = BuyText;
+	OutName = DisplayName;
+	OutDetails = FText::GetEmpty();
 }
 
 #undef LOCTEXT_NAMESPACE

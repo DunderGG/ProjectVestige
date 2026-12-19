@@ -14,7 +14,8 @@ class UStaticMeshComponent;
 /**
  * The farm's shipping bin: the place the player puts crops to be sold overnight. It offers "Ship" to anyone with a bag and
  * ships the stack in hand through the farm's shipment (UFarmShippingSubsystem), telling the player how it went. It is not
- * the shipment, which belongs to the subsystem, so a second bin or a robot adds to the same one, and it shows no state.
+ * the shipment, which belongs to the subsystem, so a second bin or a robot adds to the same one; the target card only reads
+ * from it what the night will pay.
  * BP_ShippingBin (Content/Vestige/Blueprints) is the one placed in levels and sets the mesh, which this class doesn't have.
  * Systems.md, section 25.
  */
@@ -47,6 +48,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Interaction")
 	TObjectPtr<UBoxComponent> InteractionVolume;
 
-	/** What the prompt says. Built once: the bin shows no state, and the scan asks five times a second. */
+	/** The name the target card shows. Editable per placed bin. */
+	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
+	FText DisplayName;
+
+	/** What the prompt says. Built once: it never changes, and the scan asks five times a second. */
 	FText ShipText;
 };

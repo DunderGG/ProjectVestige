@@ -128,7 +128,6 @@ namespace VestigeHudTargetCaptureTests
 						ASSERT_THAT(IsFalse(Options.IsEmpty()));
 						IVestigeInteractable::Execute_GetTargetCardInfo(Bed, Local->GetPawn(), Options[0], BedName, BedDetails);
 						ASSERT_THAT(IsFalse(BedName.IsEmpty()));
-						ASSERT_THAT(IsFalse(BedDetails.IsEmpty()));
 						Card->SetTargetCard(FVestigeTargetCardView{BedName, BedDetails});
 						Card->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Sleep"))});
 						const FIntPoint Size = World->GetGameViewport()->Viewport->GetSizeXY();

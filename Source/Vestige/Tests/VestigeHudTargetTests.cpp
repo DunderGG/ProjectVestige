@@ -3,29 +3,33 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "Content/FarmCropData.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/HorizontalBox.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
+#include "Content/FarmCropData.h"
 #include "CQTest.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmGrid.h"
+#include "Farming/FarmShippingBin.h"
+#include "Farming/FarmShopDispenser.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "Farming/FarmTileState.h"
+#include "Farming/FarmWell.h"
 #include "Farming/VestigeBed.h"
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Tests/VestigeTestInteractable.h"
 #include "Tests/VestigeTestTargetCard.h"
+#include "TimerManager.h"
 #include "UI/VestigeGrowthMeterWidget.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudIdle.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeTargetCardPresenter.h"
 #include "UI/VestigeTargetCardView.h"
-#include "TimerManager.h"
+#include "UObject/UnrealType.h"
 
 namespace VestigeHudTargetTests
 {
@@ -106,6 +110,33 @@ namespace VestigeHudTargetTests
 			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Cannot grow at this contamination"))));
 		}
 
+		/** Sets the private DisplayName a designer edits on a placed actor, through reflection as the editor does. */
+		static void SetDisplayName(AActor& Actor, const FText& Name)
+		{
+			FTextProperty* Property = FindFProperty<FTextProperty>(Actor.GetClass(), TEXT("DisplayName"));
+			check(Property);
+			Property->SetPropertyValue_InContainer(&Actor, Name);
+		}
+
+		TEST_METHOD(AnEditedNameShowsOnTheCardOfTheBedWellBinAndDispenser)
+		{
+			AActor* Actors[] = {&Spawner.SpawnActor<AVestigeBed>(), &Spawner.SpawnActor<AFarmWell>(), &Spawner.SpawnActor<AFarmShippingBin>(),
+				&Spawner.SpawnActor<AFarmShopDispenser>()};
+			const TCHAR* const Defaults[] = {TEXT("Bed"), TEXT("Well"), TEXT("Shipping bin"), TEXT("Seed dispenser")};
+			for (int32 Index = 0; Index < UE_ARRAY_COUNT(Actors); ++Index)
+			{
+				AActor& Actor = *Actors[Index];
+				FText Name;
+				FText Details;
+				IVestigeInteractable::Execute_GetTargetCardInfo(&Actor, nullptr, FVestigeInteractionOption(), Name, Details);
+				ASSERT_THAT(AreEqual(Name.ToString(), FString(Defaults[Index])));
+
+				SetDisplayName(Actor, FText::FromString(TEXT("Old Faithful")));
+				IVestigeInteractable::Execute_GetTargetCardInfo(&Actor, nullptr, FVestigeInteractionOption(), Name, Details);
+				ASSERT_THAT(AreEqual(Name.ToString(), FString(TEXT("Old Faithful")), Defaults[Index]));
+			}
+		}
+
 		TEST_METHOD(PauseRestartsTheFullIdleInterval)
 		{
 			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C"));
@@ -181,7 +212,7 @@ namespace VestigeHudTargetTests
 			FText BedDetails;
 			IVestigeInteractable::Execute_GetTargetCardInfo(&Bed, &Farmer, FVestigeInteractionOption(), BedName, BedDetails);
 			ASSERT_THAT(AreEqual(BedName.ToString(), FString(TEXT("Bed"))));
-			ASSERT_THAT(AreEqual(BedDetails.ToString(), FString(TEXT("Sleep until morning."))));
+			ASSERT_THAT(IsTrue(BedDetails.IsEmpty(), *BedDetails.ToString()));
 			AVestigeTestInteractable& Offered = Spawner.SpawnActor<AVestigeTestInteractable>();
 			Offered.SetActorLocation(FVector(330.f, 50.f, 0.f));
 			Offered.DescribeOptions();

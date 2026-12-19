@@ -1638,7 +1638,7 @@ namespace VestigeSmokeTests
 				[]()
 				{
 					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetNameText")).ToString() == TEXT("Hob")
-						&& ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).ToString() == TEXT("Talk.");
+						&& ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).IsEmpty();
 				},
 				StepTimeout);
 		}
@@ -2085,6 +2085,30 @@ namespace VestigeSmokeTests
 					ASSERT_THAT(AreEqual(0, CountInBag(TEXT("Base.Turnip"))));
 					ASSERT_THAT(AreEqual(StartingCoins, CoinsOfFarmer()));
 				});
+			// The live target card says what the bin pays without the farmer looking away.
+			TestCommandBuilder.Until(
+				TEXT("the bin's card says what it pays"),
+				[]()
+				{
+					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).ToString()
+						== FString::Printf(TEXT("Pays %d in the morning."), TurnipsPayment);
+				},
+				StepTimeout);
+			if (FParse::Param(FCommandLine::Get(), TEXT("HudSmokeCapture")))
+			{
+				const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir() / TEXT("HudBinLive.png"));
+				TestCommandBuilder.Then(
+					[this, Path]()
+					{
+						IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path), true);
+						ASSERT_THAT(IsFalse(IFileManager::Get().FileExists(*Path)));
+						FScreenshotRequest::RequestScreenshot(Path, true, false);
+					});
+				TestCommandBuilder.Until(
+					TEXT("the live bin screenshot is written"),
+					[Path]() { return IFileManager::Get().FileExists(*Path); },
+					StepTimeout);
+			}
 			SleepInBed();
 			ExpectMessageContaining(FString::Printf(TEXT("The bin paid %d."), TurnipsPayment));
 			TestCommandBuilder

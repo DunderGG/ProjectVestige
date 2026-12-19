@@ -45,6 +45,8 @@ AFarmWell::AFarmWell()
 	InteractionVolume->SetRelativeLocation(FarmWellInteraction::Location);
 	InteractionVolume->SetCollisionProfileName(VestigeInteraction::CollisionProfile);
 	InteractionVolume->SetGenerateOverlapEvents(false);
+
+	DisplayName = LOCTEXT("WellName", "Well");
 }
 
 void AFarmWell::GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const
@@ -119,9 +121,8 @@ void AFarmWell::Interact_Implementation(AActor* Interactor, const FVestigeIntera
 void AFarmWell::GetTargetCardInfo_Implementation(
 	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
 {
-	OutName = LOCTEXT("WellName", "Well");
-	// While the well offers its option, its prompt already says what it does: the card shows the name and the prompt only.
-	OutDetails = Option.Text.IsEmpty() ? LOCTEXT("WellDetails", "Fills a watering can.") : FText::GetEmpty();
+	OutName = DisplayName;
+	OutDetails = FText::GetEmpty();
 }
 
 #undef LOCTEXT_NAMESPACE

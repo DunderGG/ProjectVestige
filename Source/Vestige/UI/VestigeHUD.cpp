@@ -22,6 +22,7 @@
 #include "Engine/World.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmGrid.h"
+#include "Farming/FarmShippingSubsystem.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "Farming/FarmTileState.h"
 #include "Engine/LocalPlayer.h"
@@ -196,6 +197,7 @@ void AVestigeHUD::BeginPlay()
 	}
 	PlayerOwner->OnPossessedPawnChanged.AddDynamic(this, &AVestigeHUD::FollowPawn);
 	FollowPawn(nullptr, PlayerOwner->GetPawn());
+	FollowShipment();
 	FollowConversation();
 	FollowAbilitySystem();
 	if (!FeedbackResponses)
@@ -250,6 +252,11 @@ void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (UVestigeFeedbackSubsystem* Feedback = UWorld::GetSubsystem<UVestigeFeedbackSubsystem>(GetWorld()))
 	{
 		Feedback->OnFeedback.RemoveAll(this);
+	}
+	// The shipment is the game instance's, which outlives this map.
+	if (UFarmShippingSubsystem* Shipping = UFarmShippingSubsystem::Get(GetWorld()))
+	{
+		Shipping->OnShipmentChanged.RemoveAll(this);
 	}
 	if (UCommonInputSubsystem* CurrentInputMethod = InputMethod.Get())
 	{
@@ -553,6 +560,14 @@ void AVestigeHUD::RefreshTargetCard()
 		HudWidget->SetTargetCard(View.GetValue());
 	}
 	IdleRotation.SetTargetShown(Focus != nullptr || Tile != nullptr);
+}
+
+void AVestigeHUD::FollowShipment()
+{
+	if (UFarmShippingSubsystem* Shipping = UFarmShippingSubsystem::Get(GetWorld()))
+	{
+		Shipping->OnShipmentChanged.AddUObject(this, &AVestigeHUD::RefreshTargetCard);
+	}
 }
 
 void AVestigeHUD::StartIdleRotation(const TArray<FText>& Tips, const TArray<FText>& Lore)

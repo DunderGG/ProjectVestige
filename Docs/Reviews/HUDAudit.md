@@ -14,7 +14,7 @@ Scores use a 1–10 scale: 1 means wrong or risky; 5 means it works but needs ma
 
 | Area | Score | Assessment |
 |---|---:|---|
-| Player-facing design | 5/10 | Clear target precedence, a careful growth readout and a good zero-stamina cue; oversized cards, decorative lamps and a target card that mostly repeats the prompt. |
+| Player-facing design | 5/10 | Clear target precedence, a careful growth readout and a good zero-stamina cue; oversized cards, decorative lamps and a target card that mostly repeated the prompt (all resolved since, H-04 to H-06). |
 | Event-driven performance | 8/10 | No widget tick or bindings; the per-frame compass sampling is justified and recorded, and its slot moves cost no more than render translation would (H-09, closed). |
 | UMG and Unreal practice | 5/10 | Common UI layers, async loads and `BindWidgetOptional` parts are right; layout is found by name and rebuilt in C++, and scaling is applied twice. |
 | Ownership and architecture | 6/10 | Good use of existing owners for lamps and the growth rule; `AVestigeHUD` keeps growing, and the zone is tied to the HUD class instead of the map. |
@@ -89,11 +89,11 @@ HUDDesign.md says the lights "have meaning" and rejects always-lit bulbs as deco
 
 **Severity: Medium**
 
-The target-card texts added to the interactables mostly restate the prompt. The well shows its option text, the bed "Sleep until morning.", the shipping bin "Ships the item in your hand." and Hob "Talk.". The names ("Well", "Shipping bin", "Seed dispenser") are `LOCTEXT` in actor C++ (`Farming/FarmWell.cpp`, `Farming/FarmShippingBin.cpp`, `Farming/FarmShopDispenser.cpp`).
+**Status: Resolved (2026-12-19).** The bed, well, shipping bin and seed dispenser have an editable `DisplayName`; Hob's name was already character data. The shipping bin's card says what its contents will pay ("Pays 250 in the morning.") and follows the shipment while the player faces the bin. The bed, well, dispensers and Hob show the name and the prompt only; a dispenser's price stays in its prompt. The card's fallback without filler was done on 2026-12-18. `Tools/Verify-Vestige.ps1 -GameTarget` passed all 1,510 tests, and the off-screen `Vestige.Smoke` game run passed.
 
-**Why it matters:** The card earns its screen space only by saying what the prompt doesn't. Hard rule 11 ("design for mods") expects player-facing content to be data: a Blueprint or mod subclass can't rename a C++ literal.
+The target-card texts added to the interactables mostly restated the prompt. The well showed its option text, the bed "Sleep until morning.", the shipping bin "Ships the item in your hand." and Hob "Talk.". The names ("Well", "Shipping bin", "Seed dispenser") were `LOCTEXT` in actor C++ (`Farming/FarmWell.cpp`, `Farming/FarmShippingBin.cpp`, `Farming/FarmShopDispenser.cpp`).
 
-**Partly resolved (2026-12-18):** the card shows only the name and the prompt when an interactable has nothing to add (`AFarmWell` gives no details while it offers its option), and "No further details." shows only when there is no prompt either. The interactables' names are still `LOCTEXT` in C++.
+**Why it mattered:** The card earns its screen space only by saying what the prompt doesn't. Hard rule 11 ("design for mods") expects player-facing content to be data: a Blueprint or mod subclass can't rename a C++ literal.
 
 **Recommended change:** Give each interactable an editable `FText` display name (an `EditAnywhere` property or its data asset). Show state the prompt lacks, such as a dispenser's price or the bin's pending payout for the night. When there's nothing more, show only the name instead of filler.
 
@@ -184,7 +184,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 3. [x] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
 4. [x] Choose the zone from the map (H-07) and extract the target-card presenter and the idle rotation (H-08).
 5. [x] Move the static layout into `WBP_Hud` (H-03). The compass keeps its slots (H-09, closed 2026-12-19 without a code change).
-6. [ ] Improve the target-card content and make interactable names data (H-06).
+6. [x] Improve the target-card content and make interactable names data (H-06).
 7. [ ] Collapse the duplicated HUD numbers in the docs (H-10) and fix the remaining small items (H-11, H-12).
 
 ## Review limits
