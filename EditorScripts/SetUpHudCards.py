@@ -344,8 +344,6 @@ def main():
     compile_checked(blueprint)
     Shared.save(blueprint, log, fail)
     dump(canvas)
-    referencers = unreal.EditorAssetLibrary.find_package_referencers_for_asset(TEXTURES + "/T_HUD_StatusFrame", False)
-    log("Referencers of T_HUD_StatusFrame: {0}".format(list(referencers)))
     log("Card layout saved.")
 
 
