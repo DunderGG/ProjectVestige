@@ -113,13 +113,13 @@ The target-card texts added to the interactables mostly restate the prompt. The 
 
 **Severity: Medium**
 
-`UI/VestigeHUD.cpp` is now 967 lines. On top of the status line, prompts, key hints, messages, screens, voice and navigation config, it now resolves the target card, formats farm tiles, runs the idle-note rotation and its timer, listens for pause, and samples the camera for the compass every frame. Its row in Architecture.md section 13 has become a paragraph.
+**Status: Resolved (2026-12-19).** `AVestigeHUD` owns two small types that tests can use without a HUD. `FVestigeTargetCardPresenter` (2026-12-18) builds the target card's content from the focused actor, option and tile, with the tile formatting. `FVestigeIdleRotation` (`UI/VestigeIdleRotation.h`) runs the idle notes: the current note, the neutral text, the world timer and what holds it (a target, a talk, the bag, the settings, pause). The HUD still finds the target, follows the events and samples the camera for the compass. `Tools/Verify-Vestige.ps1 -GameTarget` passed all 1,504 tests.
 
-**Why it matters:** Hard rule 1 gives every class one job. A presentation class that collects every HUD concern becomes the place every HUD change lands, and every test has to build it.
+`UI/VestigeHUD.cpp` was 967 lines. On top of the status line, prompts, key hints, messages, screens, voice and navigation config, it resolved the target card, formatted farm tiles, ran the idle-note rotation and its timer, listened for pause, and sampled the camera for the compass every frame. Its row in Architecture.md section 13 had become a paragraph.
+
+**Why it mattered:** Hard rule 1 gives every class one job. A presentation class that collects every HUD concern becomes the place every HUD change lands, and every test has to build it.
 
 **Recommended change:** Move target resolution, tile formatting and idle rotation into a small target-card presenter the HUD owns (a plain struct or `UObject`), and test it without a HUD. Update the ownership table in the same commit.
-
-**Partly resolved (2026-12-18):** the card's content from the focused actor, option and tile, with the tile formatting, moved into `FVestigeTargetCardPresenter` (`UI/VestigeTargetCardPresenter.h`), a plain struct the HUD owns. The idle rotation (the pool, its world timer and the pause and screen holds) stays in the HUD; it is a Roadmap item.
 
 ### H-09 — The compass relays out canvas slots every frame
 
@@ -180,7 +180,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 1. [x] Verify the play-test-fix round and commit it in small commits (H-01).
 2. [x] Delete the layout-value tests (H-02).
 3. [x] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
-4. [ ] Choose the zone from the map (H-07) and extract the target-card presenter (H-08). H-07 is done, and so is the presenter; what is left of H-08 is the idle rotation.
+4. [x] Choose the zone from the map (H-07) and extract the target-card presenter and the idle rotation (H-08).
 5. [ ] Move the static layout into `WBP_Hud` (H-03, done 2026-12-18) and the compass to render translation with a UV-offset panorama (H-09).
 6. [ ] Improve the target-card content and make interactable names data (H-06).
 7. [ ] Collapse the duplicated HUD numbers in the docs (H-10) and fix the remaining small items (H-11, H-12).

@@ -4,11 +4,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/TimerHandle.h"
 #include "GameFramework/HUD.h"
 #include "Player/VestigeKeyHints.h"
-#include "TimerManager.h"
 #include "UI/VestigeHudMessages.h"
-#include "UI/VestigeHudIdle.h"
+#include "UI/VestigeIdleRotation.h"
 #include "UI/VestigeTargetCardPresenter.h"
 #include "VestigeHUD.generated.h"
 
@@ -48,7 +48,9 @@ struct FVestigeFeedbackReport;
  * has changed, and pushes it to the widget; the messages are the one thing it keeps, and only until they fade. When a talk starts
  * it pushes DialogueWidgetClass (WBP_Dialogue) onto the menu layer and has the HUD widget hide the prompt and hotbar until the
  * talk ends; the box runs itself. When the farmer asks for the bag it pushes BagWidgetClass (WBP_Bag) the same way. The hotbar row
- * and the item in hand are a widget of their own that finds its data. New HUD parts find their own data rather than growing this class (Systems.md, section 6).
+ * and the item in hand are a widget of their own that finds its data. The note on the target card while nothing is targeted is
+ * FVestigeIdleRotation's; the HUD tells it when a target, a talk, a screen or pause starts and ends. New HUD parts find their
+ * own data rather than growing this class (Systems.md, section 6).
  */
 UCLASS()
 class AVestigeHUD : public AHUD
@@ -94,16 +96,25 @@ public:
 	static FText FormatDate(const FVestigeDate& Date, const FText& SeasonName);
 
 #if WITH_DEV_AUTOMATION_TESTS
-	bool IsIdleTimerActiveForTests() const { return GetWorldTimerManager().IsTimerActive(IdleTimer); }
-	const FVestigeHudIdle& GetIdleForTests() const { return Idle; }
-	void InitializeIdleForTests(const TArray<FText>& Tips, const TArray<FText>& Lore)
+	const FVestigeIdleRotation& GetIdleRotationForTests() const { return IdleRotation; }
+
+	/** For tests only. Starts the idle notes over with these and shows the first, unless something is targeted. Needs the widget. */
+	void StartIdleForTests(const TArray<FText>& Tips, const TArray<FText>& Lore)
 	{
-		Idle.Initialize(Tips, Lore);
-		UpdateIdleRotation();
+		StartIdleRotation(Tips, Lore);
+		RefreshTargetCard();
 	}
 	void SetIdlePauseForTests(bool bPaused) { HandlePauseChanged(bPaused); }
-	/** For tests only. BeginPlay makes the widget only with a local player and a viewport, which a test world lacks. */
-	void SetHudWidgetForTests(UVestigeHudWidget* InHudWidget) { HudWidget = InHudWidget; }
+
+	/**
+	 * For tests only. BeginPlay makes the widget only with a local player and a viewport, which a test world lacks. Starts the idle
+	 * rotation without notes, as BeginPlay does on a map without a zone.
+	 */
+	void SetHudWidgetForTests(UVestigeHudWidget* InHudWidget)
+	{
+		HudWidget = InHudWidget;
+		StartIdleRotation({}, {});
+	}
 
 	/** For tests only. Finds the world's clock as BeginPlay does, so Tick can push the date and the clock. */
 	void FollowClockForTests();
@@ -206,8 +217,10 @@ private:
 	/** Rebuilds the target card from the focused actor and the target tile, and pushes it. Also bound to the followed field's OnTilesChanged. */
 	void RefreshTargetCard();
 
-	void UpdateIdleRotation();
-	void AdvanceIdle();
+	/** Starts the idle notes, sending their text to the HUD widget, which must exist. The next RefreshTargetCard shows the first. */
+	void StartIdleRotation(const TArray<FText>& Tips, const TArray<FText>& Lore);
+
+	/** Bound to the player controller's pause state event. */
 	void HandlePauseChanged(bool bPaused);
 
 	/** Binds the bag instance's activation events, once per instance, before the stack activates it. */
@@ -310,15 +323,10 @@ private:
 
 	FVestigeHudMessages Messages;
 	FTimerHandle ExpireTimer;
-	FTimerHandle IdleTimer;
-	FVestigeHudIdle Idle;
+
+	/** The note on the target card while nothing is targeted. */
+	FVestigeIdleRotation IdleRotation;
 
 	/** Builds what the target card shows from the focused actor, option and tile. */
 	FVestigeTargetCardPresenter TargetCardPresenter;
-	bool bHasTarget = false;
-	bool bShowingIdle = false;
-	bool bDialogueOpen = false;
-	bool bBagOpen = false;
-	bool bSettingsOpen = false;
-	bool bIdlePaused = false;
 };

@@ -115,26 +115,29 @@ namespace VestigeHudTargetTests
 			AVestigeHUD& Hud = Spawner.SpawnActor<AVestigeHUD>();
 			Hud.DispatchBeginPlay();
 			Hud.SetHudWidgetForTests(Widget);
-			Hud.InitializeIdleForTests({}, {});
+			Hud.StartIdleForTests({}, {});
 			const UTextBlock* IdleDetails = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetDetailsText")));
 			ASSERT_THAT(IsNotNull(IdleDetails));
 			ASSERT_THAT(AreEqual(IdleDetails->GetText().ToString(), FString(TEXT("Face an object or farm tile to see details."))));
-			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
-			Hud.InitializeIdleForTests({FText::FromString(TEXT("Tip"))}, {FText::FromString(TEXT("Lore"))});
-			ASSERT_THAT(IsTrue(Hud.IsIdleTimerActiveForTests()));
+			ASSERT_THAT(IsFalse(Hud.GetIdleRotationForTests().IsTimerRunning()));
+			Hud.StartIdleForTests({FText::FromString(TEXT("Tip"))}, {FText::FromString(TEXT("Lore"))});
+			ASSERT_THAT(IsTrue(Hud.GetIdleRotationForTests().IsTimerRunning()));
 			TickTimers(30.f);
 			Hud.SetIdlePauseForTests(true);
-			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
+			ASSERT_THAT(IsFalse(Hud.GetIdleRotationForTests().IsTimerRunning()));
 			TickTimers(100.f);
-			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Tip"))));
+			ASSERT_THAT(AreEqual(IdleDetails->GetText().ToString(), FString(TEXT("Tip"))));
 			Hud.SetIdlePauseForTests(false);
-			ASSERT_THAT(IsTrue(Hud.IsIdleTimerActiveForTests()));
+			ASSERT_THAT(IsTrue(Hud.GetIdleRotationForTests().IsTimerRunning()));
 			TickTimers(44.f);
-			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Tip"))));
+			ASSERT_THAT(AreEqual(IdleDetails->GetText().ToString(), FString(TEXT("Tip"))));
 			TickTimers(2.f);
-			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Lore"))));
+			ASSERT_THAT(AreEqual(IdleDetails->GetText().ToString(), FString(TEXT("Lore"))));
+			// IsTimerRunning answers through the weak owner, so only the timer manager can show the timer is gone.
+			const FTimerHandle IdleTimer = Hud.GetIdleRotationForTests().GetTimerForTests();
+			ASSERT_THAT(IsTrue(Spawner.GetWorld().GetTimerManager().TimerExists(IdleTimer)));
 			Hud.Destroy();
-			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
+			ASSERT_THAT(IsFalse(Spawner.GetWorld().GetTimerManager().TimerExists(IdleTimer)));
 		}
 
 		TEST_METHOD(FocusedInteractionReplacesTheTileAndClearingFocusRestoresIt)
@@ -160,10 +163,10 @@ namespace VestigeHudTargetTests
 			AVestigeHUD& Hud = Spawner.SpawnActor<AVestigeHUD>();
 			Hud.DispatchBeginPlay();
 			Hud.SetHudWidgetForTests(Widget);
-			Hud.InitializeIdleForTests({FText::FromString(TEXT("Tip"))}, {FText::FromString(TEXT("Lore"))});
+			Hud.StartIdleForTests({FText::FromString(TEXT("Tip"))}, {FText::FromString(TEXT("Lore"))});
 			TickTimers(30.f);
 			Hud.FollowPawnForTests(&Farmer);
-			ASSERT_THAT(IsFalse(Hud.IsIdleTimerActiveForTests()));
+			ASSERT_THAT(IsFalse(Hud.GetIdleRotationForTests().IsTimerRunning()));
 			UTextBlock* Name = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetNameText")));
 			UTextBlock* Details = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetDetailsText")));
 			ASSERT_THAT(IsNotNull(Name));
@@ -216,12 +219,12 @@ namespace VestigeHudTargetTests
 			ASSERT_THAT(IsTrue(Name->GetText().EqualTo(TileName)));
 			ASSERT_THAT(IsTrue(Details->GetText().EqualTo(TileDetails)));
 			Farmer.SetActorLocation(FVector(-500.f, -500.f, 0.f));
-			ASSERT_THAT(IsTrue(Hud.IsIdleTimerActiveForTests()));
-			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Tip"))));
+			ASSERT_THAT(IsTrue(Hud.GetIdleRotationForTests().IsTimerRunning()));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Tip"))));
 			TickTimers(44.f);
-			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Tip"))));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Tip"))));
 			TickTimers(2.f);
-			ASSERT_THAT(AreEqual(Hud.GetIdleForTests().GetCurrentText().ToString(), FString(TEXT("Lore"))));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Lore"))));
 			Hud.FollowPawnForTests(nullptr);
 			ASSERT_THAT(IsFalse(Interaction->OnFocusChanged.IsBoundToObject(&Hud)));
 			ASSERT_THAT(IsFalse(Targeting->OnTargetTileChanged.IsBoundToObject(&Hud)));
@@ -254,7 +257,8 @@ namespace VestigeHudTargetTests
 			Hud.DispatchBeginPlay();
 			Hud.SetHudWidgetForTests(Widget);
 			Hud.FollowPawnForTests(&Farmer);
-			UVestigeGrowthMeterWidget* Meter = Cast<UVestigeGrowthMeterWidget>(VestigeTestTargetCard::FindPart(Widget, TEXT("GrowthMeter")));
+			UVestigeGrowthMeterWidget* Meter =
+				Cast<UVestigeGrowthMeterWidget>(VestigeTestTargetCard::FindPart(Widget, TEXT("GrowthMeter")));
 			ASSERT_THAT(IsNotNull(Meter));
 			const auto IsMeterShown = [Meter]()
 			{

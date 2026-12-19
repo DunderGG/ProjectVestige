@@ -203,7 +203,6 @@ Polish, after the slice's features unless cheap alongside them:
 - [ ] Holding F to harvest along a row of ripe crops, as holding E repeats a tool (found with harvesting with F, 2026-11-07)
 
 - [ ] Tests for the HUD's other bindings (the prompt, the money and the stamina lines: binding on a new pawn, unbinding when the pawn changes and when the HUD ends), which have none; they can use the test hooks `AVestigeHUD::SetHudWidgetForTests` and `FollowPawnForTests` added for the tile line (code review, 2026-11-22)
-- [ ] Move the idle-note rotation out of `AVestigeHUD`, HUDAudit H-08 rest: the idle pool, its world timer and the pause and screen holds that suspend it, into a class of their own the HUD owns, with tests that need no HUD (the target resolution and tile formatting moved to `FVestigeTargetCardPresenter` on 2026-12-18; [HUDAudit.md](Reviews/HUDAudit.md))
 - [ ] Test the dialogue box's typing over time: move the characters-shown count out of `UVestigeDialogueWidget::NativeTick` into a function a test can call with a time step (code review of Hob's dialogue, 2026-11-26)
 - [ ] A marker on what F would use (an outline on the bed, a highlight on the ripe tile), if the prompt and the tile frame aren't enough in play
 - [ ] A held mesh for items that aren't tools (a turnip in the hand), with the meshes for the new crops

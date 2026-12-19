@@ -175,14 +175,19 @@ void AVestigeHUD::BeginPlay()
 	Clock = UVestigeClockSubsystem::Get(World);
 	HudWidget->SetCompassZone(ZoneData);
 	HudWidget->SetStatusZone(ZoneData);
-	if (ZoneData)
-	{
-		Idle.Initialize(ZoneData->GetTips(), ZoneData->GetLoreNotes());
-	}
+	// Before the idle rotation starts, so the first note waits for FollowPawn, which knows whether something is targeted.
 	if (IVestigePauseStateSource* PauseSource = Cast<IVestigePauseStateSource>(PlayerOwner))
 	{
-		bIdlePaused = PlayerOwner->IsPaused();
+		IdleRotation.SetHold(EVestigeIdleHold::Pause, PlayerOwner->IsPaused());
 		PauseSource->GetPauseStateChanged().AddUObject(this, &AVestigeHUD::HandlePauseChanged);
+	}
+	if (ZoneData)
+	{
+		StartIdleRotation(ZoneData->GetTips(), ZoneData->GetLoreNotes());
+	}
+	else
+	{
+		StartIdleRotation({}, {});
 	}
 	SetActorTickEnabled(Clock.IsValid() || ZoneData != nullptr);
 	if (ZoneData)
@@ -206,7 +211,7 @@ void AVestigeHUD::BeginPlay()
 
 void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	GetWorldTimerManager().ClearTimer(IdleTimer);
+	IdleRotation.Stop();
 	if (IVestigePauseStateSource* PauseSource = Cast<IVestigePauseStateSource>(PlayerOwner))
 	{
 		PauseSource->GetPauseStateChanged().RemoveAll(this);
@@ -536,7 +541,6 @@ void AVestigeHUD::RefreshTargetCard()
 	const UVestigeInteractionComponent* CurrentInteraction = Interaction.Get();
 	AActor* Focus = CurrentInteraction ? CurrentInteraction->GetFocusedActor() : nullptr;
 	const bool bFocusedGrid = Focus && Focus == (CurrentTargeting ? CurrentTargeting->GetGrid() : nullptr);
-	bHasTarget = Focus != nullptr || Tile != nullptr;
 	FVestigeTargetCardTarget CardTarget;
 	CardTarget.Focus = Focus;
 	CardTarget.Interactor = CurrentInteraction ? CurrentInteraction->GetOwner() : nullptr;
@@ -548,45 +552,18 @@ void AVestigeHUD::RefreshTargetCard()
 	{
 		HudWidget->SetTargetCard(View.GetValue());
 	}
-	UpdateIdleRotation();
+	IdleRotation.SetTargetShown(Focus != nullptr || Tile != nullptr);
 }
 
-void AVestigeHUD::UpdateIdleRotation()
+void AVestigeHUD::StartIdleRotation(const TArray<FText>& Tips, const TArray<FText>& Lore)
 {
-	if (!HudWidget || bHasTarget)
-	{
-		GetWorldTimerManager().ClearTimer(IdleTimer);
-		bShowingIdle = false;
-		return;
-	}
-	if (!bShowingIdle)
-	{
-		HudWidget->SetIdleCardText(
-			Idle.IsEmpty() ? LOCTEXT("FaceTarget", "Face an object or farm tile to see details.") : Idle.GetCurrentText());
-		bShowingIdle = true;
-	}
-	if (Idle.IsEmpty() || bDialogueOpen || bBagOpen || bSettingsOpen || bIdlePaused)
-	{
-		GetWorldTimerManager().ClearTimer(IdleTimer);
-	}
-	else if (!GetWorldTimerManager().IsTimerActive(IdleTimer))
-	{
-		GetWorldTimerManager().SetTimer(IdleTimer, this, &AVestigeHUD::AdvanceIdle, UVestigeHudSettings::Get().GetIdleSeconds(), false);
-	}
-}
-
-void AVestigeHUD::AdvanceIdle()
-{
-	GetWorldTimerManager().ClearTimer(IdleTimer);
-	Idle.Advance();
-	bShowingIdle = false;
-	UpdateIdleRotation();
+	IdleRotation.Start(*this, Tips, Lore, UVestigeHudSettings::Get().GetIdleSeconds(),
+		FOnVestigeIdleTextChanged::CreateUObject(HudWidget.Get(), &UVestigeHudWidget::SetIdleCardText));
 }
 
 void AVestigeHUD::HandlePauseChanged(bool bPaused)
 {
-	bIdlePaused = bPaused;
-	UpdateIdleRotation();
+	IdleRotation.SetHold(EVestigeIdleHold::Pause, bPaused);
 }
 
 void AVestigeHUD::RefreshPromptText()
@@ -624,8 +601,7 @@ void AVestigeHUD::FollowConversation()
 
 void AVestigeHUD::ShowDialogue()
 {
-	bDialogueOpen = true;
-	UpdateIdleRotation();
+	IdleRotation.SetHold(EVestigeIdleHold::Talk, true);
 	if (HudWidget)
 	{
 		HudWidget->SetTalking(true);
@@ -642,8 +618,7 @@ void AVestigeHUD::ShowDialogue()
 
 void AVestigeHUD::HideDialogue()
 {
-	bDialogueOpen = false;
-	UpdateIdleRotation();
+	IdleRotation.SetHold(EVestigeIdleHold::Talk, false);
 	if (HudWidget)
 	{
 		HudWidget->SetTalking(false);
@@ -684,8 +659,7 @@ void AVestigeHUD::BindBag(UVestigeBagWidget& Instance)
 
 void AVestigeHUD::ShowBagOpen()
 {
-	bBagOpen = true;
-	UpdateIdleRotation();
+	IdleRotation.SetHold(EVestigeIdleHold::Bag, true);
 	if (HudWidget)
 	{
 		HudWidget->SetBagOpen(true);
@@ -694,8 +668,7 @@ void AVestigeHUD::ShowBagOpen()
 
 void AVestigeHUD::ShowBagClosed()
 {
-	bBagOpen = false;
-	UpdateIdleRotation();
+	IdleRotation.SetHold(EVestigeIdleHold::Bag, false);
 	if (HudWidget)
 	{
 		HudWidget->SetBagOpen(false);
@@ -736,8 +709,7 @@ void AVestigeHUD::BindSettings(UVestigeSettingsWidget& Instance)
 
 void AVestigeHUD::ShowSettingsOpen()
 {
-	bSettingsOpen = true;
-	UpdateIdleRotation();
+	IdleRotation.SetHold(EVestigeIdleHold::Settings, true);
 	if (HudWidget)
 	{
 		HudWidget->SetSettingsOpen(true);
@@ -746,8 +718,7 @@ void AVestigeHUD::ShowSettingsOpen()
 
 void AVestigeHUD::ShowSettingsClosed()
 {
-	bSettingsOpen = false;
-	UpdateIdleRotation();
+	IdleRotation.SetHold(EVestigeIdleHold::Settings, false);
 	if (HudWidget)
 	{
 		HudWidget->SetSettingsOpen(false);
