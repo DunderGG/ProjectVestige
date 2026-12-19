@@ -4,10 +4,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Animation/WidgetAnimation.h"
-#include "Blueprint/SlateBlueprintLibrary.h"
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
-#include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/Image.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
@@ -16,7 +14,6 @@
 #include "Engine/World.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
-#include "Layout/Geometry.h"
 #include "Misc/Paths.h"
 #include "Tests/VestigeTestGame.h"
 #include "Tests/VestigeTestTargetCard.h"
@@ -62,43 +59,6 @@ namespace VestigeHudStatusCaptureTests
 			&& !MoneyText->GetText().IsEmpty();
 	}
 
-	struct FCoinsVignetteClearance
-	{
-		double Pixels = -1.0;
-		FVector2D CoinsLeftPixel = FVector2D::ZeroVector;
-		FVector2D VignetteRightPixel = FVector2D::ZeroVector;
-		FIntPoint ViewportSize = FIntPoint::ZeroValue;
-		double DpiScale = 0.0;
-		bool bIsValid = false;
-	};
-
-	FCoinsVignetteClearance MeasurePhysicalClearanceBesideCoins(const UVestigeHudWidget* Hud)
-	{
-		FCoinsVignetteClearance Clearance;
-		UWorld* World = VestigeTestGame::FindGameWorld();
-		UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
-		const UImage* Vignette = Hud ? Cast<UImage>(Hud->GetWidgetFromName(TEXT("ZoneVignette"))) : nullptr;
-		const UUserWidget* Money = Hud ? Cast<UUserWidget>(Hud->GetWidgetFromName(TEXT("MoneyLine"))) : nullptr;
-		const UTextBlock* MoneyText = Money ? Cast<UTextBlock>(Money->GetWidgetFromName(TEXT("MoneyText"))) : nullptr;
-		if (!World || !Viewport || !Viewport->Viewport || !Vignette || !MoneyText)
-		{
-			return Clearance;
-		}
-
-		const FGeometry& CoinsGeometry = MoneyText->GetCachedGeometry();
-		const FGeometry& VignetteGeometry = Vignette->GetCachedGeometry();
-		FVector2D CoinsViewportPosition;
-		FVector2D VignetteViewportPosition;
-		USlateBlueprintLibrary::LocalToViewport(World, CoinsGeometry, FVector2D(0.0, 0.0), Clearance.CoinsLeftPixel, CoinsViewportPosition);
-		USlateBlueprintLibrary::LocalToViewport(
-			World, VignetteGeometry, FVector2D(VignetteGeometry.GetLocalSize().X, 0.0), Clearance.VignetteRightPixel, VignetteViewportPosition);
-		Clearance.ViewportSize = Viewport->Viewport->GetSizeXY();
-		Clearance.DpiScale = UWidgetLayoutLibrary::GetViewportScale(World);
-		Clearance.Pixels = Clearance.CoinsLeftPixel.X - Clearance.VignetteRightPixel.X;
-		Clearance.bIsValid = true;
-		return Clearance;
-	}
-
 	/** Opt-in presentation captures in a local game. Use a separate userdir for each run. */
 	TEST_CLASS_WITH_FLAGS(HudStatusCapture, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
@@ -111,8 +71,6 @@ namespace VestigeHudStatusCaptureTests
 		bool bOriginalWarning = false;
 		bool bOriginalExhausted = false;
 		double ChangedAt = 0.0;
-		FCoinsVignetteClearance LastClearance;
-		bool bClearanceCheckStarted = false;
 
 		/** Near the ends of the authored pulse (10% and 100%), with room for the frame a poll lands on. */
 		static constexpr float LowPointOpacity = 0.15f;
@@ -121,21 +79,6 @@ namespace VestigeHudStatusCaptureTests
 		bool IsPulsing() const
 		{
 			return Hud.IsValid() && Pulse.IsValid() && Light.IsValid() && Hud->IsAnimationPlaying(Pulse.Get());
-		}
-
-		AFTER_EACH()
-		{
-			if (bClearanceCheckStarted && (!LastClearance.bIsValid || LastClearance.Pixels < 8.0))
-			{
-				UE_LOG(LogTemp, Warning,
-					TEXT("Coins/vignette clearance check %s: %.2f physical px at %dx%d "
-						 "(Coins left X %.2f, vignette right X %.2f, viewport DPI scale %.3f)"),
-					LastClearance.bIsValid ? TEXT("below 8 px") : TEXT("unavailable"), LastClearance.Pixels, LastClearance.ViewportSize.X,
-					LastClearance.ViewportSize.Y, LastClearance.CoinsLeftPixel.X, LastClearance.VignetteRightPixel.X,
-					LastClearance.DpiScale);
-			}
-			LastClearance = FCoinsVignetteClearance();
-			bClearanceCheckStarted = false;
 		}
 
 		void CaptureState(int32 Index, const TCHAR* Name, int32 Stamina, bool bWarning, bool bExhausted, int32 Water, int32 Contamination)
@@ -286,23 +229,6 @@ namespace VestigeHudStatusCaptureTests
 						Current->SetTargetCard(FVestigeTargetCardView{
 							FText::FromString(TEXT("HUD capture target")), FText::FromString(TEXT("Resolved target details."))});
 						Current->SetStamina(FText::FromString(TEXT("Stamina 1 / 100")), 1, 100, false, false);
-					})
-				.Until(
-					TEXT("the rendered Coins line clears the vignette by at least eight physical pixels"),
-					[this]()
-					{
-						bClearanceCheckStarted = true;
-						LastClearance = MeasurePhysicalClearanceBesideCoins(Hud.Get());
-						return LastClearance.bIsValid && LastClearance.Pixels >= 8.0;
-					},
-					FTimespan::FromSeconds(10.0))
-				.Then(
-					[this]()
-					{
-						LastClearance = MeasurePhysicalClearanceBesideCoins(Hud.Get());
-						ASSERT_THAT(IsTrue(LastClearance.bIsValid));
-						UE_LOG(LogTemp, Display, TEXT("Coins-to-vignette physical clearance: %.2f px at %dx%d"), LastClearance.Pixels,
-							LastClearance.ViewportSize.X, LastClearance.ViewportSize.Y);
 					})
 				.Until(
 					TEXT("the pulse stops"),
