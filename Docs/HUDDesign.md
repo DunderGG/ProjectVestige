@@ -116,7 +116,7 @@ The HUD uses these three frames. The compass and hotbar tubes are painted lit in
 
 The orange tubes in the frames glow steadily as part of the art, as in the concept: two on the compass, two on the hotbar, and one on the outer edge of each card. They carry no meaning.
 
-One is live: the status card's tube. While stamina is zero, it swells slowly between almost dark and amber, about once every 2 seconds, and returns to its normal glow when stamina does. "No stamina", the `0` and the empty meter show at the same time, so neither colour nor motion is the only sign. If a reduced-motion setting is added later, the tube stays almost dark instead.
+One is live: the status card's tube. It glows steadily like the others while there is stamina. While stamina is zero, it swells slowly between almost dark (10% opacity) and its full glow, once every 2 seconds, and returns to the steady glow when stamina does. Only its opacity changes, not its hue. "No stamina", the `0` and the empty meter show at the same time, so neither colour nor motion is the only sign. If a reduced-motion setting is added later, the tube stays almost dark instead.
 
 The rules below are for warnings that carry meaning. Never flash a light rapidly.
 

@@ -114,6 +114,15 @@ namespace VestigeHudStatusCaptureTests
 		FCoinsVignetteClearance LastClearance;
 		bool bClearanceCheckStarted = false;
 
+		/** Near the ends of the authored pulse (10% and 100%), with room for the frame a poll lands on. */
+		static constexpr float LowPointOpacity = 0.15f;
+		static constexpr float HighPointOpacity = 0.95f;
+
+		bool IsPulsing() const
+		{
+			return Hud.IsValid() && Pulse.IsValid() && Light.IsValid() && Hud->IsAnimationPlaying(Pulse.Get());
+		}
+
 		AFTER_EACH()
 		{
 			if (bClearanceCheckStarted && (!LastClearance.bIsValid || LastClearance.Pixels < 8.0))
@@ -228,7 +237,8 @@ namespace VestigeHudStatusCaptureTests
 			}
 			CaptureDirectory = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir());
 			IFileManager::Get().MakeDirectory(*CaptureDirectory, true);
-			const FString PulseCapturePath = CaptureDirectory / TEXT("HudStatus_StaminaPulse.png");
+			const FString LowCapturePath = CaptureDirectory / TEXT("HudStatus_StaminaPulseLow.png");
+			const FString HighCapturePath = CaptureDirectory / TEXT("HudStatus_StaminaPulseHigh.png");
 			TestCommandBuilder
 				.Until(
 					TEXT("the local HUD, vignette and Coins line are active"),
@@ -305,6 +315,7 @@ namespace VestigeHudStatusCaptureTests
 					[this]()
 					{
 						Hud->SetStamina(FText::FromString(TEXT("Stamina 0 / 100")), 0, 100, true, false);
+						ChangedAt = FPlatformTime::Seconds();
 					})
 				.Until(
 					TEXT("the pulse plays"),
@@ -314,56 +325,84 @@ namespace VestigeHudStatusCaptureTests
 					},
 					FTimespan::FromSeconds(10.0))
 				.Until(
-					TEXT("the authored pulse dims the stamina light"),
+					TEXT("the pulse reaches its low point"),
 					[this]()
 					{
-						return Hud.IsValid() && Pulse.IsValid() && Light.IsValid() && Hud->IsAnimationPlaying(Pulse.Get())
-							&& Light->GetRenderOpacity() < 0.9f;
+						return IsPulsing() && Light->GetRenderOpacity() < LowPointOpacity;
 					},
 					FTimespan::FromSeconds(10.0))
 				.Then(
-					[PulseCapturePath]()
+					[LowCapturePath]()
 					{
-						FScreenshotRequest::RequestScreenshot(PulseCapturePath, true, false);
+						FScreenshotRequest::RequestScreenshot(LowCapturePath, true, false);
 					})
 				.Until(
-					TEXT("the active pulse screenshot is written"),
-					[PulseCapturePath]()
+					TEXT("the low point screenshot is written"),
+					[LowCapturePath]()
 					{
-						return IFileManager::Get().FileExists(*PulseCapturePath);
+						return IFileManager::Get().FileExists(*LowCapturePath);
 					},
 					FTimespan::FromSeconds(15.0))
+				.Until(
+					TEXT("the pulse is back at its high point"),
+					[this]()
+					{
+						return IsPulsing() && Light->GetRenderOpacity() > HighPointOpacity;
+					},
+					FTimespan::FromSeconds(10.0))
+				.Then(
+					[HighCapturePath]()
+					{
+						FScreenshotRequest::RequestScreenshot(HighCapturePath, true, false);
+					})
+				.Until(
+					TEXT("the high point screenshot is written"),
+					[HighCapturePath]()
+					{
+						return IFileManager::Get().FileExists(*HighCapturePath);
+					},
+					FTimespan::FromSeconds(15.0))
+				.Until(
+					TEXT("more than two whole cycles have passed"),
+					[this]()
+					{
+						return Pulse.IsValid() && FPlatformTime::Seconds() - ChangedAt > 2.5 * Pulse->GetEndTime();
+					},
+					FTimespan::FromSeconds(20.0))
+				.Until(
+					TEXT("the pulse still loops and is dim again"),
+					[this]()
+					{
+						return IsPulsing() && Light->GetRenderOpacity() < LowPointOpacity;
+					},
+					FTimespan::FromSeconds(10.0))
 				.Then(
 					[this]()
 					{
 						Hud->SetStamina(FText::GetEmpty(), 1, 100, false, false);
+						ChangedAt = FPlatformTime::Seconds();
 					})
 				.Until(
-					TEXT("the pulse stops after playing"),
+					TEXT("the pulse has stopped for half a second"),
 					[this]()
 					{
-						return Hud.IsValid() && Pulse.IsValid() && Light.IsValid() && !Hud->IsAnimationPlaying(Pulse.Get())
-							&& FMath::IsNearlyEqual(Light->GetRenderOpacity(), 1.f, 0.02f);
+						return FPlatformTime::Seconds() - ChangedAt > 0.5;
 					},
 					FTimespan::FromSeconds(10.0))
 				.Then(
 					[this]()
 					{
+						ASSERT_THAT(IsTrue(Hud.IsValid() && Pulse.IsValid() && Light.IsValid()));
+						ASSERT_THAT(IsFalse(Hud->IsAnimationPlaying(Pulse.Get())));
+						ASSERT_THAT(IsTrue(Light->IsVisible()));
+						ASSERT_THAT(IsNear(Light->GetRenderOpacity(), 1.f, 0.001f));
 						Hud->SetStamina(FText::GetEmpty(), 0, 100, true, false);
 					})
 				.Until(
 					TEXT("the pulse replays"),
 					[this]()
 					{
-						return Hud.IsValid() && Pulse.IsValid() && Hud->IsAnimationPlaying(Pulse.Get());
-					},
-					FTimespan::FromSeconds(10.0))
-				.Until(
-					TEXT("the replay finishes at full opacity"),
-					[this]()
-					{
-						return Hud.IsValid() && Pulse.IsValid() && Light.IsValid() && !Hud->IsAnimationPlaying(Pulse.Get())
-							&& FMath::IsNearlyEqual(Light->GetRenderOpacity(), 1.f, 0.02f);
+						return IsPulsing() && Light->GetRenderOpacity() < LowPointOpacity;
 					},
 					FTimespan::FromSeconds(10.0))
 				.Then(

@@ -59,7 +59,7 @@ public:
 
 	/**
 	 * "Stamina 85 / 100", with the numbers it shows. The line takes StaminaWarningColor while the player is out of
-	 * stamina. Fires OnStaminaChanged.
+	 * stamina, and the lamp pulses instead of glowing steadily. Fires OnStaminaChanged.
 	 */
 	void SetStamina(const FText& Text, int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted);
 
@@ -77,6 +77,7 @@ public:
 
 #if WITH_DEV_AUTOMATION_TESTS
 	int32 GetStaminaPulseStartsForTests() const { return StaminaPulseStarts; }
+	bool IsStaminaPulsingForTests() const { return bStaminaPulsing; }
 	FSoftObjectPath GetVignettePathForTests() const { return VignettePath; }
 	void UpdateCardLayoutForTests(FVector2D ViewportSizeInLayoutUnits) { UpdateCardLayout(ViewportSizeInLayoutUnits); }
 #endif
@@ -149,6 +150,8 @@ private:
 	void ReleaseVignette();
 	void LoadVignette();
 	void OnVignetteLoaded(FSoftObjectPath LoadedPath);
+	/** Loops the lamp's pulse while the widget is constructed and stamina is zero, and otherwise leaves the lamp fully lit. */
+	void UpdateStaminaPulse();
 	/** Stacks the cards above the hotbar, or puts them beside it, when the viewport or UI scale changes. */
 	void OnViewportResized(FViewport* Viewport, uint32);
 	void OnUIScaleChanged(int32 Percent);
@@ -217,19 +220,23 @@ private:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UImage> StaminaLens;
 
+	/** The lamp's glow over StaminaLens, always shown: steady above zero stamina, pulsing at zero. */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UImage> StaminaLight;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UImage> ZoneVignette;
 
+	/** One cycle of the lamp's pulse, on StaminaLight's opacity only, starting and ending fully lit (SetUpHudCards.py). */
 	UPROPERTY(Transient, meta = (BindWidgetAnimOptional))
 	TObjectPtr<UWidgetAnimation> StaminaPulse;
 
 	FSoftObjectPath VignettePath;
 	TSharedPtr<FStreamableHandle> VignetteHandle;
 	bool bStatusConstructed = false;
-	bool bWasOutOfStamina = false;
+	/** The last state SetStamina was given. It outlives NativeDestruct, so a rebuilt widget pulses again. */
+	bool bIsOutOfStamina = false;
+	bool bStaminaPulsing = false;
 #if WITH_DEV_AUTOMATION_TESTS
 	int32 StaminaPulseStarts = 0;
 #endif

@@ -52,6 +52,15 @@ UVestigeHudWidget::UVestigeHudWidget(const FObjectInitializer& ObjectInitializer
 void UVestigeHudWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+	if (StaminaWarningText)
+	{
+		StaminaWarningText->SetText(LOCTEXT("NoStamina", "No stamina"));
+		StaminaWarningText->SetColorAndOpacity(StaminaWarningColor);
+	}
+	if (ExhaustedText)
+	{
+		ExhaustedText->SetText(LOCTEXT("Exhausted", "Exhausted"));
+	}
 	// Read once: NativeConstruct runs again whenever the Slate widget is rebuilt, by when stacking may have moved the slots.
 	if (!StatusCardSize)
 	{
@@ -67,6 +76,7 @@ void UVestigeHudWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 	bStatusConstructed = true;
+	UpdateStaminaPulse();
 	LoadVignette();
 	if (UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get())
 	{
@@ -106,16 +116,12 @@ void UVestigeHudWidget::NativeConstruct()
 void UVestigeHudWidget::NativeDestruct()
 {
 	bStatusConstructed = false;
+	UpdateStaminaPulse();
 	if (StaminaPulse)
 	{
-		QueueStopAnimation(StaminaPulse);
+		// The queued stop waits for an animation tick that a destroyed widget may not get.
 		StopAnimation(StaminaPulse);
 	}
-	if (StaminaLight)
-	{
-		StaminaLight->SetRenderOpacity(1.f);
-	}
-	bWasOutOfStamina = false;
 	ReleaseVignette();
 	if (UVestigeSettingsLocal* Settings = ScaleSettings.Get())
 	{
@@ -237,46 +243,41 @@ void UVestigeHudWidget::SetStamina(const FText& Text, int32 Stamina, int32 MaxSt
 	}
 	if (StaminaWarningText)
 	{
-		StaminaWarningText->SetText(LOCTEXT("NoStamina", "No stamina"));
-		StaminaWarningText->SetColorAndOpacity(StaminaWarningColor);
 		StaminaWarningText->SetVisibility(bOutOfStamina ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 	if (ExhaustedText)
 	{
-		ExhaustedText->SetText(LOCTEXT("Exhausted", "Exhausted"));
 		ExhaustedText->SetVisibility(bExhausted ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
+	bIsOutOfStamina = bOutOfStamina;
+	UpdateStaminaPulse();
+	OnStaminaChanged(Stamina, MaxStamina, bOutOfStamina, bExhausted);
+}
+
+void UVestigeHudWidget::UpdateStaminaPulse()
+{
+	const bool bShouldPulse = bStatusConstructed && bIsOutOfStamina;
+	if (bShouldPulse == bStaminaPulsing)
+	{
+		return;
+	}
+	bStaminaPulsing = bShouldPulse;
+
+	// Queued, so a stop and a start in the same frame leave only the last one for the animation tick.
+	if (bShouldPulse)
+	{
+#if WITH_DEV_AUTOMATION_TESTS
+		++StaminaPulseStarts;
+#endif
+		constexpr int32 LoopUntilStopped = 0;
+		QueuePlayAnimation(StaminaPulse, 0.f, LoopUntilStopped);
+		return;
+	}
+	QueueStopAnimation(StaminaPulse);
 	if (StaminaLight)
 	{
-		StaminaLight->SetVisibility(bOutOfStamina ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		StaminaLight->SetRenderOpacity(1.f);
 	}
-	if (bOutOfStamina != bWasOutOfStamina)
-	{
-		bWasOutOfStamina = bOutOfStamina;
-		if (bOutOfStamina)
-		{
-#if WITH_DEV_AUTOMATION_TESTS
-			++StaminaPulseStarts;
-#endif
-			if (StaminaPulse)
-			{
-				// Coalesce a stop and re-entry in the same frame before the animation tick.
-				QueuePlayAnimation(StaminaPulse);
-			}
-		}
-		else
-		{
-			if (StaminaPulse)
-			{
-				QueueStopAnimation(StaminaPulse);
-			}
-			if (StaminaLight)
-			{
-				StaminaLight->SetRenderOpacity(1.f);
-			}
-		}
-	}
-	OnStaminaChanged(Stamina, MaxStamina, bOutOfStamina, bExhausted);
 }
 
 void UVestigeHudWidget::SetPrompt(const FVestigeKeyHint& Hint)

@@ -53,7 +53,7 @@ namespace VestigeHudStatusTests
 			ASSERT_THAT(IsTrue(Warning->GetVisibility() == ESlateVisibility::Collapsed));
 			ASSERT_THAT(IsTrue(Exhausted->GetVisibility() == ESlateVisibility::Collapsed));
 			ASSERT_THAT(IsTrue(Lens->GetVisibility() == ESlateVisibility::HitTestInvisible));
-			ASSERT_THAT(IsTrue(Light->GetVisibility() == ESlateVisibility::Collapsed));
+			ASSERT_THAT(IsTrue(Light->GetVisibility() == ESlateVisibility::HitTestInvisible));
 
 			Hud->SetStamina(FText::FromString(TEXT("Stamina 50 / 100")), 50, 100, false, true);
 			ASSERT_THAT(IsTrue(Warning->GetVisibility() == ESlateVisibility::Collapsed));
@@ -94,21 +94,60 @@ namespace VestigeHudStatusTests
 			ASSERT_THAT(IsNear(Meter->GetPercent(), 0.f, 0.001f));
 		}
 
-		TEST_METHOD(ZeroStaminaPulsesOnlyOnEntry)
+		TEST_METHOD(TheLampPulsesOnlyWhileStaminaIsZero)
 		{
 			const FObjectProperty* PulseProperty = FindFProperty<FObjectProperty>(UVestigeHudWidget::StaticClass(), TEXT("StaminaPulse"));
 			ASSERT_THAT(IsNotNull(PulseProperty));
 			UWidgetAnimation* Pulse = Cast<UWidgetAnimation>(PulseProperty->GetObjectPropertyValue_InContainer(Hud));
 			ASSERT_THAT(IsNotNull(Pulse));
+			UImage* Light = Cast<UImage>(Hud->GetWidgetFromName(TEXT("StaminaLight")));
+			ASSERT_THAT(IsNotNull(Light));
+			Hud->SetStamina(FText::GetEmpty(), 1, 100, false, false);
+			ASSERT_THAT(IsFalse(Hud->IsStaminaPulsingForTests()));
+			ASSERT_THAT(IsTrue(Light->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			ASSERT_THAT(IsNear(Light->GetRenderOpacity(), 1.f, 0.001f));
+
 			const int32 Start = Hud->GetStaminaPulseStartsForTests();
 			Hud->SetStamina(FText::GetEmpty(), 0, 100, true, false);
 			ASSERT_THAT(AreEqual(Hud->GetStaminaPulseStartsForTests(), Start + 1));
+			ASSERT_THAT(IsTrue(Hud->IsStaminaPulsingForTests()));
+			// Another update at zero doesn't restart the loop.
 			Hud->SetStamina(FText::GetEmpty(), 0, 100, true, true);
 			ASSERT_THAT(AreEqual(Hud->GetStaminaPulseStartsForTests(), Start + 1));
+			ASSERT_THAT(IsTrue(Hud->IsStaminaPulsingForTests()));
+
+			// Stamina returns while the lamp is dim: it stops pulsing and is fully lit at once.
+			Light->SetRenderOpacity(0.1f);
 			Hud->SetStamina(FText::GetEmpty(), 1, 100, false, true);
 			ASSERT_THAT(AreEqual(Hud->GetStaminaPulseStartsForTests(), Start + 1));
+			ASSERT_THAT(IsFalse(Hud->IsStaminaPulsingForTests()));
+			ASSERT_THAT(IsTrue(Light->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			ASSERT_THAT(IsNear(Light->GetRenderOpacity(), 1.f, 0.001f));
+
 			Hud->SetStamina(FText::GetEmpty(), 0, 100, true, false);
 			ASSERT_THAT(AreEqual(Hud->GetStaminaPulseStartsForTests(), Start + 2));
+		}
+
+		TEST_METHOD(AHudBuiltAtZeroStaminaPulses)
+		{
+			UVestigeHudWidget* Fresh = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), Hud->GetClass());
+			ASSERT_THAT(IsNotNull(Fresh));
+			const UImage* Light = Cast<UImage>(Fresh->GetWidgetFromName(TEXT("StaminaLight")));
+			ASSERT_THAT(IsNotNull(Light));
+			ASSERT_THAT(IsTrue(Light->GetVisibility() == ESlateVisibility::HitTestInvisible));
+
+			// The HUD can be given its stamina before its Slate widget exists.
+			Fresh->SetStamina(FText::GetEmpty(), 0, 100, true, false);
+			ASSERT_THAT(IsFalse(Fresh->IsStaminaPulsingForTests()));
+			TSharedPtr<SWidget> FreshSlate = Fresh->TakeWidget();
+			ASSERT_THAT(IsTrue(Fresh->IsStaminaPulsingForTests()));
+
+			// Rebuilding the Slate widget stops the pulse and starts it again, though no stamina update follows.
+			FreshSlate.Reset();
+			ASSERT_THAT(IsFalse(Fresh->IsStaminaPulsingForTests()));
+			ASSERT_THAT(IsNear(Light->GetRenderOpacity(), 1.f, 0.001f));
+			FreshSlate = Fresh->TakeWidget();
+			ASSERT_THAT(IsTrue(Fresh->IsStaminaPulsingForTests()));
 		}
 
 		TEST_METHOD(VignetteReplacementAndDestructionDiscardOldLoads)

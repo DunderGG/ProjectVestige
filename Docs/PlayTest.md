@@ -57,7 +57,7 @@ For the milestone 2 play-test. Commits "Refine HUD illustrations" and "Improve H
 
 - [ ] **Readability on the intended screens** (why a person: reading comfort on the actual display): at 1280x800, 1920x1080 and on handheld hardware, glance between the compass and farm while walking and turning. Check the refreshed horizon and farm pictures remain recognizable and the direction labels and marker stay legible.
 - [ ] **Visual balance** (why a person: the weight of the frames and cues in motion): walk and turn the camera, switch between the watering can and seeds, and check that the compass, hotbar and corner cards leave enough of the farm visible. The corner cards are 416 wide and about 16% of the screen's height since "Author the HUD card layout in WBP_Hud" (they were a quarter): look at them on the handheld in particular.
-- [ ] **Cue and reading pace** (why a person: the pulse's feel): reach zero stamina and check that the amber pulse is plainly visible once, draws attention gently, then holds steadily beside the readable `No stamina`, `0` and empty meter.
+- [ ] **Cue and reading pace** (why a person: the pulse's feel; since "Pulse the stamina lamp while stamina is zero"): use up all stamina and keep farming for half a minute. The slow swell of the lamp on the status card's left edge, about once every 2 seconds, is noticeable without nagging.
 
 ### The farm's ground is a Landscape, 2026-12-11
 

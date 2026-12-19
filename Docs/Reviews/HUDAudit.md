@@ -155,7 +155,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 
 **Severity: Low**
 
-- `SetStamina` sets the "No stamina" and "Exhausted" texts on every call (`UI/VestigeHudWidget.cpp:333,339`). Set them once in `NativeConstruct` or the WBP.
+- `SetStamina` sets the "No stamina" and "Exhausted" texts on every call (`UI/VestigeHudWidget.cpp:333,339`). Set them once in `NativeConstruct` or the WBP. *(Done 2026-12-19: set once in `NativeOnInitialized`.)*
 - `AVestigeHUD::RefreshTileText` now builds the whole target card and idle note, and `RefreshPromptText` calls it. Rename it to `RefreshTargetCard` so the coupling is visible. *(Done 2026-12-18.)*
 - `VestigeCompass::SetDirectionSlot` hard-codes the label height `20.f` (`UI/VestigeCompassWidget.cpp:46`). Use a named constant or the WBP slot's own value.
 - The dark key-hints box doesn't match the enamel frames in the 1280x800 capture. *(Done 2026-12-18: the box is removed; the hotbar's use key, the bag tab and the target card's prompt show its keys.)*

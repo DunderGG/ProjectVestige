@@ -74,8 +74,9 @@ METER_EMPTY_TINT = (0.12, 0.09, 0.05, 0.55)
 # The lamp: 36 wide and 92 high, centred on the card's outer edge, 12 units in.
 LAMP_SIZE = (36, 92)
 LAMP_EDGE_PADDING = 12
-PULSE_SECONDS = 1.2
-PULSE_LOWEST_OPACITY = 0.55
+# One cycle of the pulse, which the C++ loops while stamina is zero.
+PULSE_SECONDS = 2.0
+PULSE_LOWEST_OPACITY = 0.1
 # The clock's pill: T_HUD_ClockPill (152 x 64) at its 2x size. The padding around the 62-wide clock keeps it unstretched.
 PILL_SIZE = (76, 32)
 PILL_PADDING = (7, 2, 7, 2)
@@ -293,7 +294,7 @@ def build_status_card(blueprint, canvas, parts):
     lamp(parts["StaminaLens"], bezel_texture, unreal.HorizontalAlignment.H_ALIGN_LEFT)
     card.add_child_to_overlay(parts["StaminaLight"])
     lamp(parts["StaminaLight"], glow_texture, unreal.HorizontalAlignment.H_ALIGN_LEFT)
-    parts["StaminaLight"].set_visibility(unreal.SlateVisibility.COLLAPSED)
+    parts["StaminaLight"].set_visibility(unreal.SlateVisibility.HIT_TEST_INVISIBLE)
 
 
 def build_target_and_hotbar(blueprint, canvas, parts):
