@@ -8,6 +8,7 @@
 #include "VestigeZoneData.generated.h"
 
 class UTexture2D;
+class UVestigeContentCatalog;
 class UWorld;
 
 /** Static compass artwork for a destination. Discovery and reachability belong to a future travel owner. */
@@ -48,6 +49,12 @@ class UVestigeZoneData : public UVestigeContentData
 public:
 	static const FPrimaryAssetType AssetType;
 	static const FName UIBundle;
+
+	/**
+	 * The catalogued zone that names the world's map (its package name, possibly a PIE copy), or nullptr when none does, as for
+	 * a menu. When several name it, warns and returns the first in primary asset ID order. Never loads.
+	 */
+	static const UVestigeZoneData* FindForMap(const UVestigeContentCatalog& Catalog, const FString& WorldPackageName);
 
 	const TSoftObjectPtr<UWorld>& GetMap() const { return Map; }
 	const TSoftObjectPtr<UTexture2D>& GetLevelVignette() const { return LevelVignette; }

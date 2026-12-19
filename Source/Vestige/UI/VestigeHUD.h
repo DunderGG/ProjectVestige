@@ -84,7 +84,7 @@ public:
 	/** Pushes the settings screen onto the menu layer, unless the one it pushed is still open. Called by the player controller's menu key. */
 	void ShowSettings();
 
-	/** The current map's resolved static presentation data, or null when the HUD is unconfigured. */
+	/** The current map's static presentation data, or null when no zone names the map. */
 	const UVestigeZoneData* GetZoneData() const { return ZoneData; }
 
 	/**
@@ -117,11 +117,7 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	/** The zone definition for the map whose game mode selects this HUD. */
-	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
-	FPrimaryAssetId ZoneId;
-
-	/** Resolved from the content catalogue on start. */
+	/** The zone that names this map, found on start. */
 	UPROPERTY(Transient)
 	TObjectPtr<const UVestigeZoneData> ZoneData;
 

@@ -12,10 +12,6 @@
 #include "Engine/World.h"
 #include "Engine/Texture2D.h"
 #include "UObject/UnrealType.h"
-#include "GameFramework/GameModeBase.h"
-#include "GameFramework/WorldSettings.h"
-#include "GameMapsSettings.h"
-#include "UI/VestigeHUD.h"
 
 #if WITH_EDITOR
 #include "Misc/DataValidation.h"
@@ -33,6 +29,18 @@ namespace VestigeZoneTests
 			Spawner.InitializeGameSubsystems();
 			Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
 			ASSERT_THAT(IsNotNull(Catalog));
+		}
+
+		// A transient copy of Source under ContentId, added to the catalogue unless bRegister is false.
+		UVestigeZoneData& AddFarmCopy(const UVestigeZoneData& Source, FName ContentId, bool bRegister = true)
+		{
+			UVestigeZoneData* Copy = DuplicateObject<UVestigeZoneData>(&Source, GetTransientPackage());
+			Copy->SetContentIdForTests(ContentId);
+			if (bRegister)
+			{
+				Catalog->AddForTests(*Copy);
+			}
+			return *Copy;
 		}
 
 		TEST_METHOD(ZoneTypeIsCooked)
@@ -123,31 +131,55 @@ namespace VestigeZoneTests
 			}
 		}
 
-#if WITH_EDITOR
-		TEST_METHOD(TheFarmGameModeHudSelectsItsZone)
+		TEST_METHOD(TheFarmMapFindsItsZone)
 		{
-			UWorld* Map = LoadObject<UWorld>(nullptr, TEXT("/Game/Maps/L_Farm.L_Farm"));
-			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
-			const AWorldSettings* Settings = Map->GetWorldSettings();
-			ASSERT_THAT(IsNotNull(Settings));
-
-			// A map's World Settings override takes precedence over the project default.
-			const UClass* GameModeClass = Settings->DefaultGameMode.Get();
-			if (!GameModeClass)
-			{
-				GameModeClass = LoadClass<AGameModeBase>(nullptr, *UGameMapsSettings::GetGlobalDefaultGameMode());
-			}
-			ASSERT_THAT(IsNotNull(GameModeClass));
-			const UClass* HudClass = GameModeClass->GetDefaultObject<AGameModeBase>()->HUDClass.Get();
-			ASSERT_THAT(IsTrue(HudClass && HudClass->IsChildOf<AVestigeHUD>()));
-			const AVestigeHUD* HudDefaults = HudClass->GetDefaultObject<AVestigeHUD>();
-			const FStructProperty* ZoneProperty = FindFProperty<FStructProperty>(AVestigeHUD::StaticClass(), TEXT("ZoneId"));
-			ASSERT_THAT(IsNotNull(ZoneProperty));
-			const FPrimaryAssetId& ZoneId = *ZoneProperty->ContainerPtrToValuePtr<FPrimaryAssetId>(HudDefaults);
-			const UVestigeZoneData* Zone = Catalog->Find<UVestigeZoneData>(ZoneId);
+			const FString FarmZoneId(TEXT("VestigeZone:Base.Farm"));
+			const UVestigeZoneData* Zone = UVestigeZoneData::FindForMap(*Catalog, TEXT("/Game/Maps/L_Farm"));
 			ASSERT_THAT(IsNotNull(Zone));
-			ASSERT_THAT(IsTrue(Zone->MatchesMapPackage(Map->GetOutermost()->GetName())));
+			ASSERT_THAT(AreEqual(Zone->GetPrimaryAssetId().ToString(), FarmZoneId));
+			const UVestigeZoneData* PieZone = UVestigeZoneData::FindForMap(*Catalog, TEXT("/Game/Maps/UEDPIE_0_L_Farm"));
+			ASSERT_THAT(IsTrue(PieZone == Zone));
 		}
+
+		TEST_METHOD(AMapWithoutAZoneFindsNone)
+		{
+			ASSERT_THAT(IsNull(UVestigeZoneData::FindForMap(*Catalog, TEXT("/Game/Maps/L_Other"))));
+			ASSERT_THAT(IsNull(UVestigeZoneData::FindForMap(*Catalog, FString())));
+		}
+
+		TEST_METHOD(TwoZonesForOneMapUseTheFirstById)
+		{
+			const UVestigeZoneData* Farm = UVestigeZoneData::FindForMap(*Catalog, TEXT("/Game/Maps/L_Farm"));
+			ASSERT_THAT(IsNotNull(Farm));
+			AddFarmCopy(*Farm, TEXT("Test.Farm"));
+			AddFarmCopy(*Farm, TEXT("Alpha.Farm"));
+			// Three zones name the farm, so each later one warns once.
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("both name the map"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+
+			const UVestigeZoneData* Found = UVestigeZoneData::FindForMap(*Catalog, TEXT("/Game/Maps/L_Farm"));
+
+			ASSERT_THAT(IsNotNull(Found));
+			ASSERT_THAT(AreEqual(Found->GetPrimaryAssetId().ToString(), FString(TEXT("VestigeZone:Alpha.Farm"))));
+		}
+
+#if WITH_EDITOR
+		TEST_METHOD(ASecondZoneForAMapFailsValidation)
+		{
+			const UVestigeZoneData* Farm = UVestigeZoneData::FindForMap(*Catalog, TEXT("/Game/Maps/L_Farm"));
+			ASSERT_THAT(IsNotNull(Farm));
+			UVestigeZoneData& Second = AddFarmCopy(*Farm, TEXT("Test.Farm"), false);
+			FDataValidationContext Duplicate;
+			ASSERT_THAT(IsTrue(Second.IsDataValid(Duplicate) == EDataValidationResult::Invalid));
+			ASSERT_THAT(AreEqual(Duplicate.GetNumErrors(), 1));
+
+			// The shipped zone's own ID is skipped, so a copy of it isn't refused for the original.
+			UVestigeZoneData& SameId = AddFarmCopy(*Farm, Farm->GetPrimaryAssetId().PrimaryAssetName, false);
+			FDataValidationContext Same;
+			SameId.IsDataValid(Same);
+			ASSERT_THAT(AreEqual(Same.GetNumErrors(), 0));
+		}
+
 		TEST_METHOD(StaleAndWrongClassImagesFailValidation)
 		{
 			TArray<const UVestigeContentData*> Definitions;

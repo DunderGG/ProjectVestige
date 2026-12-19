@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
 #include "Content/VestigeZoneData.h"
+
+#include "Content/VestigeContentCatalog.h"
+#include "Content/VestigeContentLog.h"
 #include "Engine/World.h"
 
 #if WITH_EDITOR
@@ -17,6 +20,30 @@
 
 const FPrimaryAssetType UVestigeZoneData::AssetType(TEXT("VestigeZone"));
 const FName UVestigeZoneData::UIBundle(TEXT("UI"));
+
+const UVestigeZoneData* UVestigeZoneData::FindForMap(const UVestigeContentCatalog& Catalog, const FString& WorldPackageName)
+{
+	TArray<const UVestigeContentData*> Definitions;
+	Catalog.FindAll(AssetType, Definitions);
+
+	const UVestigeZoneData* FirstZone = nullptr;
+	for (const UVestigeContentData* Definition : Definitions)
+	{
+		const UVestigeZoneData* Zone = Cast<UVestigeZoneData>(Definition);
+		if (!Zone || !Zone->MatchesMapPackage(WorldPackageName))
+		{
+			continue;
+		}
+		if (!FirstZone)
+		{
+			FirstZone = Zone;
+			continue;
+		}
+		VESTIGE_LOG(&Catalog, LogVestigeContent, Warning, "Zones {First} and {Second} both name the map {Map}; using the first.",
+			FirstZone->GetPrimaryAssetId().ToString(), Zone->GetPrimaryAssetId().ToString(), WorldPackageName);
+	}
+	return FirstZone;
+}
 
 bool UVestigeZoneData::MatchesMapPackage(const FString& WorldPackageName) const
 {
@@ -37,6 +64,32 @@ namespace VestigeZoneValidation
 		const FAssetData Asset = Registry.GetAssetByObjectPath(Path);
 		return Asset.IsValid() && Asset.IsInstanceOf(ExpectedClass);
 	}
+
+	/** The other saved zone asset that names Map, or invalid data. Reads the registry, loads nothing. */
+	FAssetData FindOtherZoneNaming(const FSoftObjectPath& Map, const UVestigeZoneData& Zone)
+	{
+		const IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+		TArray<FName> Packages;
+		Registry.GetReferencers(Map.GetLongPackageFName(), Packages);
+
+		const FSoftObjectPath ZonePath(&Zone);
+		const FPrimaryAssetId ZoneId = Zone.GetPrimaryAssetId();
+		for (const FName Package : Packages)
+		{
+			TArray<FAssetData> Assets;
+			Registry.GetAssetsByPackageName(Package, Assets);
+			for (const FAssetData& Asset : Assets)
+			{
+				// The path covers a zone whose ID was just changed, the ID a transient copy of a saved zone.
+				const bool bIsSameZone = Asset.GetSoftObjectPath() == ZonePath || Asset.GetPrimaryAssetId() == ZoneId;
+				if (!bIsSameZone && Asset.IsInstanceOf(UVestigeZoneData::StaticClass()))
+				{
+					return Asset;
+				}
+			}
+		}
+		return FAssetData();
+	}
 }
 
 EDataValidationResult UVestigeZoneData::IsDataValid(FDataValidationContext& Context) const
@@ -45,6 +98,12 @@ EDataValidationResult UVestigeZoneData::IsDataValid(FDataValidationContext& Cont
 	if (!VestigeZoneValidation::IsAssetOfType(Map.ToSoftObjectPath(), UWorld::StaticClass()))
 	{
 		Context.AddError(LOCTEXT("MissingMap", "Set the zone's map to an existing world asset."));
+		Result = EDataValidationResult::Invalid;
+	}
+	else if (const FAssetData OtherZone = VestigeZoneValidation::FindOtherZoneNaming(Map.ToSoftObjectPath(), *this); OtherZone.IsValid())
+	{
+		Context.AddError(FText::Format(
+			LOCTEXT("MapTaken", "The zone {0} already names this map. A map has one zone."), FText::FromName(OtherZone.PackageName)));
 		Result = EDataValidationResult::Invalid;
 	}
 	if (!VestigeZoneValidation::IsAssetOfType(LevelVignette.ToSoftObjectPath(), UTexture2D::StaticClass())

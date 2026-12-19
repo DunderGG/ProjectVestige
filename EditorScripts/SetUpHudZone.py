@@ -1,11 +1,11 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Create the farm's HUD zone and assign it to BP_HUD after building VestigeEditor.
+"""Create the farm's HUD zone after building VestigeEditor.
 
 Run with UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash.
-The map uses the global game mode and its HUD. Other maps can override the mode.
+The HUD finds the zone by the map it names.
 """
 
 import os
@@ -23,7 +23,6 @@ TEXTURE_FOLDER = "/Game/Vestige/UI/HUD"
 ZONE_FOLDER = "/Game/Vestige/Zones"
 ZONE_NAME = "DA_Zone_Farm"
 MAP_PATH = "/Game/Maps/L_Farm"
-HUD_PATH = "/Game/Vestige/Blueprints/BP_HUD"
 # The level plan puts east at +X and south at +Y, so north is -Y (Docs/Levels/HomeFarm/README.md).
 NORTH_YAW = -90.0
 
@@ -91,15 +90,6 @@ def main():
     zone.set_editor_property("north_yaw", NORTH_YAW)
     zone.set_editor_property("text_pools", text_pools())
     save(zone)
-    hud = unreal.load_asset(HUD_PATH)
-    if not hud:
-        fail("Missing " + HUD_PATH)
-    defaults = unreal.get_default_object(hud.generated_class())
-    zone_id = unreal.PrimaryAssetId(unreal.PrimaryAssetType("VestigeZone"), "Base.Farm")
-    defaults.modify()
-    defaults.set_editor_property("zone_id", zone_id)
-    unreal.BlueprintEditorLibrary.compile_blueprint(hud)
-    save(hud)
 
 
 main()

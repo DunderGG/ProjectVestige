@@ -101,9 +101,11 @@ The target-card texts added to the interactables mostly restate the prompt. The 
 
 **Severity: Medium**
 
-`AVestigeHUD` has an `EditDefaultsOnly` `ZoneId` (`UI/VestigeHUD.h`), set on `BP_HUD`. `BeginPlay` resolves it and logs an error if the zone doesn't name the current map. `UVestigeZoneData` already stores its map and has `MatchesMapPackage`.
+**Status: Resolved (2026-12-19).** `ZoneId` is gone from `AVestigeHUD`. `BeginPlay` asks `UVestigeZoneData::FindForMap` for the catalogued zone that names the current map; a map without one gets a HUD with no compass, vignette or idle texts, and one Log line. Two zones naming one map fail data validation, and in play the first by ID is used, with a warning. `Tools/Verify-Vestige.ps1 -GameTarget` passed all 1,494 tests, and an off-screen run of `L_Farm` showed the farm's compass, vignette and idle tip with no warning from `BP_HUD`, which therefore wasn't resaved.
 
-**Why it matters:** One HUD class can serve only one map. The first second map, such as an interior or a town, logs an error and loses its compass and vignette unless someone makes a second HUD Blueprint per map. Changing this now is cheap; once more maps exist it isn't.
+`AVestigeHUD` had an `EditDefaultsOnly` `ZoneId` (`UI/VestigeHUD.h`), set on `BP_HUD`. `BeginPlay` resolved it and logged an error if the zone didn't name the current map. `UVestigeZoneData` already stored its map and had `MatchesMapPackage`.
+
+**Why it mattered:** One HUD class could serve only one map. The first second map, such as an interior or a town, would have logged an error and lost its compass and vignette unless someone made a second HUD Blueprint per map. Changing it was cheap with one map; with more it wouldn't have been.
 
 **Recommended change:** Find the zone whose `Map` matches the current world through the content catalogue (or the Asset Manager's registry), and remove `ZoneId` from the HUD. Record the change in the decision log.
 
@@ -178,7 +180,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 1. [x] Verify the play-test-fix round and commit it in small commits (H-01).
 2. [x] Delete the layout-value tests (H-02).
 3. [x] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
-4. [ ] Choose the zone from the map (H-07) and extract the target-card presenter (H-08).
+4. [ ] Choose the zone from the map (H-07) and extract the target-card presenter (H-08). H-07 is done, and so is the presenter; what is left of H-08 is the idle rotation.
 5. [ ] Move the static layout into `WBP_Hud` (H-03, done 2026-12-18) and the compass to render translation with a UV-offset panorama (H-09).
 6. [ ] Improve the target-card content and make interactable names data (H-06).
 7. [ ] Collapse the duplicated HUD numbers in the docs (H-10) and fix the remaining small items (H-11, H-12).

@@ -115,19 +115,12 @@ void AVestigeHUD::BeginPlay()
 		SetActorTickEnabled(false);
 		return;
 	}
+	const FString MapPackage = World->GetOutermost()->GetName();
 	const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(World);
-	const UVestigeZoneData* ResolvedZone = Catalog ? Catalog->Find<UVestigeZoneData>(ZoneId) : nullptr;
-	if (!ResolvedZone)
+	ZoneData = Catalog ? UVestigeZoneData::FindForMap(*Catalog, MapPackage) : nullptr;
+	if (!ZoneData)
 	{
-		VESTIGE_LOG(this, LogVestige, Error, "HUD zone {ZoneId} is missing from the content catalogue.", ZoneId.ToString());
-	}
-	else if (!ResolvedZone->MatchesMapPackage(World->GetOutermost()->GetName()))
-	{
-		VESTIGE_LOG(this, LogVestige, Error, "HUD zone {ZoneId} does not name this map.", ZoneId.ToString());
-	}
-	else
-	{
-		ZoneData = ResolvedZone;
+		VESTIGE_LOG(this, LogVestige, Log, "No zone names the map {Map}, so the HUD shows no compass, vignette or idle texts.", MapPackage);
 	}
 	if (!DialogueWidgetClass)
 	{
