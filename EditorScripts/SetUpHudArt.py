@@ -29,7 +29,7 @@ LAYERS = (
     "T_HUD_Horizon", "T_HUD_CompassTicks", "T_HUD_CompassFadeLeft", "T_HUD_CompassFadeRight", "T_HUD_Heading",
     "T_HUD_FarmVignette", "T_HUD_SlotWell", "T_HUD_SlotSelection", "T_HUD_Tab",
     "T_HUD_ClockPill", "T_HUD_KeyCap", "T_HUD_MeterTrack", "T_HUD_MeterFill",
-    "T_HUD_IconMound", "T_HUD_Rule",
+    "T_HUD_IconMound", "T_HUD_Rule", "T_HUD_CornerPlate",
 )
 
 

@@ -10,7 +10,8 @@ is T_HUD_CardFrame nine-sliced, with the picture (the mound and an icon image) a
 the state, the growth meter, the note, the contamination line and the prompt (a key cap and a verb) at the bottom. It also sets
 the card's class defaults: the three Style colours. The contamination level names are LOCTEXT defaults in C++, so the asset keeps none of its own.
 The card is an overlay (CardRoot) with the frame as a border around the content, so its height is its content's and the card grows
-upward in its SizeBox when a translation needs more lines; the lamp images sit over the frame's right edge.
+upward in its SizeBox when a translation needs more lines; the lamp images sit over the frame's right edge. The green corner plate
+(decoration) lies on the frame's lower left corner, under the content.
 WBP_Hud keeps its card slot: the old canvas TargetCard (frame, lines, lamps) and the prompt box in the key hints column are
 removed and one WBP_TargetCard instance named TargetCard takes the old canvas's slot. Run this before the HUD is compiled
 against the C++ that binds TargetCard (the class needs the instance), and with the editor closed:
@@ -41,9 +42,13 @@ CONTAMINATED_COLOR = (0.28, 0.035, 0.16, 1)
 FRAME_TEXTURE_SIZE = (448, 192)
 FRAME_MARGIN = (0.10, 0.20, 0.10, 0.20)
 # The frame's corner screws are centred about 40 units in from the left edge and 28 from the top and bottom, about 6 in radius.
-# The content starts 10 units right of them, also on a card with no picture, so the top and bottom keep the small rim the tallest
-# card needs. Padding: left, top, right (clear of the lamp) and bottom.
-CONTENT_PADDING = (56, 22, 56, 22)
+# The corner plate reaches 54 in from the left edge. The content starts 8 units right of it, also on a card with no picture, so the
+# top and bottom keep the small rim the tallest card needs. Padding: left, top, right (clear of the lamp, 48 in) and bottom.
+CONTENT_PADDING = (62, 22, 50, 22)
+# T_HUD_CornerPlate, drawn for this corner. The frame's rim ends 16 units in from its edges, and at that place the plate covers the
+# frame's own corner screw.
+PLATE_SIZE = (38, 44)
+PLATE_INSET = 16
 PICTURE_SIZE = (76, 76)
 MOUND_SIZE = (76, 38)
 ICON_SIZE = (56, 56)
@@ -140,6 +145,16 @@ def lamp_image(blueprint, name, parent, texture, visibility):
     return widget
 
 
+def corner_plate(blueprint, parent, texture):
+    """The enamel plate over the frame's lower left corner. It is bottom aligned, so it stays in the corner when the card grows."""
+    widget = make(blueprint, unreal.Image, "TargetCornerPlate", parent)
+    widget.set_brush(image_brush(texture, PLATE_SIZE))
+    widget.set_visibility(unreal.SlateVisibility.HIT_TEST_INVISIBLE)
+    widget.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_LEFT)
+    widget.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_BOTTOM)
+    widget.slot.set_padding(unreal.Margin(PLATE_INSET, 0, 0, PLATE_INSET))
+
+
 def create_or_load_card():
     if unreal.EditorAssetLibrary.does_asset_exist(CARD):
         return unreal.load_asset(CARD)
@@ -199,10 +214,18 @@ def build_card():
     frame = make(blueprint, unreal.Border, "TargetFrame", root)
     frame.set_brush(image_brush(frame_texture, FRAME_TEXTURE_SIZE, unreal.SlateBrushDrawType.BOX, FRAME_MARGIN))
     frame.set_brush_color(unreal.LinearColor(1, 1, 1, 1))
-    frame.set_padding(unreal.Margin(*CONTENT_PADDING))
+    frame.set_padding(unreal.Margin(0, 0, 0, 0))
     frame.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
     frame.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_FILL)
-    content = make(blueprint, unreal.HorizontalBox, "TargetContent", frame)
+    # The plate is under the content, so a text is never hidden by it; the content has the padding, the plate its own inset.
+    card_layers = make(blueprint, unreal.Overlay, "TargetLayers", frame)
+    card_layers.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
+    card_layers.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_FILL)
+    corner_plate(blueprint, card_layers, load_texture("T_HUD_CornerPlate"))
+    content = make(blueprint, unreal.HorizontalBox, "TargetContent", card_layers)
+    content.slot.set_padding(unreal.Margin(*CONTENT_PADDING))
+    content.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
+    content.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_FILL)
 
     # The picture: a mound with the icon standing on it. Hidden while the icon loads, collapsed without one (C++ decides).
     picture = make(blueprint, unreal.SizeBox, "PictureBox", content)

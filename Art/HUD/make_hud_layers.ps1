@@ -34,3 +34,4 @@ $landmarks = Find-Source "Art/Icons/CompassLocations/Source"
 Invoke-Part "hud_part_shaded.ps1" @("-Out", $out)
 Invoke-Part "hud_part_drawn.ps1" @("-Out", $out)
 Invoke-Part "hud_part_ai.ps1" @("-Out", $out, "-FrameDir", $frames, "-LandmarkDir", $landmarks)
+Invoke-Part "hud_part_plate.ps1" @("-Out", $out)

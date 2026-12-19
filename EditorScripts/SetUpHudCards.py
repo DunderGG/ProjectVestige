@@ -10,12 +10,13 @@ second run gives the same tree (the log lists it). The tree under HudComposition
 
 - StatusCardSize, a SizeBox 416 wide with a minimum height of 176 on a point anchor at the lower left, 24 units in from both
   edges and growing upward. Inside it StatusCard (an overlay: T_HUD_CardFrame nine-sliced as a border, the lamp images over it)
-  and, inside the border, the picture column in about the left third (30% of the content: the clock's pill, ClockPill with
-  ClockText, on top, and the zone vignette under it, its ScaleBox keeping its proportions) and the status lines in the rest: the
-  date (it wraps, so a long translation takes two lines), a rule, stamina and its meter, one wrapping row for the "No stamina"
-  and "Exhausted" lines (no space when neither shows), a rule, the money line. This script is the one that places the vignette
-  and the pill; the C++ only loads the picture and sets the date and clock texts. ClockText is made here on each run (it isn't
-  in PARTS), so run this script before the build that adds its binding.
+  and, inside the border, the green corner plate at the lower right (decoration, under the text), the picture column in about
+  the left third (30% of the content: the clock's pill, ClockPill with ClockText, on top, and the zone vignette under it, its
+  ScaleBox keeping its proportions) and the status lines in the rest: the date (it wraps, so a long translation takes two
+  lines), a rule, stamina and its meter, one wrapping row for the "No stamina" and "Exhausted" lines (no space when neither
+  shows), a rule, the money line. This script is the one that places the vignette and the pill; the C++ only loads the picture
+  and sets the date and clock texts. ClockText is made here on each run (it isn't in PARTS), so run this script before the
+  build that adds its binding.
 - TargetCardSize, the same SizeBox at the lower right, holding the TargetCard widget (WBP_TargetCard).
 - HotbarSize, a SizeBox of the tray's size (828 wide and 190 high, which holds the tab with two lines) at the bottom centre, 24
   units up, holding the Hotbar widget. The C++ reads the tray's height from it.
@@ -54,6 +55,10 @@ HOTBAR_BOTTOM_MARGIN = 24
 FRAME_TEXTURE_SIZE = (448, 192)
 FRAME_MARGIN = (0.10, 0.20, 0.10, 0.20)
 CONTENT_PADDING = (46, 22, 32, 22)
+# T_HUD_CornerPlate is drawn for the lower left corner, so the status card mirrors it. The frame's rim ends 16 units in from its edges,
+# and at that place the plate covers the frame's own corner screw.
+PLATE_SIZE = (38, 44)
+PLATE_INSET = 16
 VIGNETTE_WEIGHT = 0.30
 LINES_WEIGHT = 0.70
 # The clearance beside the coins: at least 8 physical pixels at 1280x800 (a UI scale of about 0.72), so 12 units.
@@ -63,6 +68,8 @@ WARNING_GAP = 8
 VIGNETTE_PROPORTIONS = (38, 36)
 RULE_TEXTURE_SIZE = (256, 4)
 RULE_PADDING = (0, 2, 0, 4)
+# The rule over the coins is level with the corner plate's top, so it ends this much earlier than the other one.
+MONEY_RULE_RIGHT_PADDING = 12
 # The meter's textures are 32 x 12 nine-slice layers painted at 1 texel per unit; the caps are 6 texels wide.
 METER_HEIGHT = 12
 METER_TEXTURE_WIDTH = 32
@@ -190,6 +197,18 @@ def lamp(widget, texture, edge_alignment):
     slot.set_padding(unreal.Margin(LAMP_EDGE_PADDING, 0, 0, 0))
 
 
+def corner_plate(blueprint, parent, texture):
+    """The enamel plate over the frame's lower right corner. It is bottom aligned, so it stays in the corner when the card grows."""
+    widget = make(blueprint, unreal.Image, "StatusCornerPlate", parent)
+    plate_brush = brush(texture, PLATE_SIZE)
+    plate_brush.set_editor_property("mirroring", unreal.SlateBrushMirrorType.HORIZONTAL)
+    widget.set_brush(plate_brush)
+    widget.set_visibility(unreal.SlateVisibility.HIT_TEST_INVISIBLE)
+    widget.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_RIGHT)
+    widget.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_BOTTOM)
+    widget.slot.set_padding(unreal.Margin(0, 0, PLATE_INSET, PLATE_INSET))
+
+
 def rule(blueprint, name, parent, texture):
     widget = make(blueprint, unreal.Image, name, parent)
     widget.set_brush(brush(texture, RULE_TEXTURE_SIZE))
@@ -242,9 +261,15 @@ def build_status_card(blueprint, canvas, parts):
     frame = make(blueprint, unreal.Border, "StatusFrame", card)
     frame.set_brush(brush(frame_texture, FRAME_TEXTURE_SIZE, unreal.SlateBrushDrawType.BOX, FRAME_MARGIN))
     frame.set_brush_color(unreal.LinearColor(1, 1, 1, 1))
-    frame.set_padding(unreal.Margin(*CONTENT_PADDING))
+    frame.set_padding(unreal.Margin(0, 0, 0, 0))
     fill_slot(frame.slot)
-    content = make(blueprint, unreal.HorizontalBox, "StatusContent", frame)
+    # The plate is under the content, so a text is never hidden by it; the content has the padding, the plate its own inset.
+    layers = make(blueprint, unreal.Overlay, "StatusLayers", frame)
+    fill_slot(layers.slot)
+    corner_plate(blueprint, layers, load_texture("T_HUD_CornerPlate"))
+    content = make(blueprint, unreal.HorizontalBox, "StatusContent", layers)
+    content.slot.set_padding(unreal.Margin(*CONTENT_PADDING))
+    fill_slot(content.slot)
 
     # The picture column, 30% of the inner width: the clock's pill on top, the vignette under it keeping its proportions.
     column = make(blueprint, unreal.VerticalBox, "PictureColumn", content)
@@ -286,7 +311,8 @@ def build_status_card(blueprint, canvas, parts):
     warnings.set_inner_slot_padding(unreal.Vector2D(WARNING_GAP, 0))
     warnings.add_child_to_wrap_box(parts["StaminaWarningText"])
     warnings.add_child_to_wrap_box(parts["ExhaustedText"])
-    rule(blueprint, "MoneyRule", lines, rule_texture)
+    money_rule = rule(blueprint, "MoneyRule", lines, rule_texture)
+    money_rule.slot.set_padding(unreal.Margin(RULE_PADDING[0], RULE_PADDING[1], MONEY_RULE_RIGHT_PADDING, RULE_PADDING[3]))
     lines.add_child_to_vertical_box(parts["MoneyLine"])
 
     # The bezel, then the glow over it, on the card's left edge.
