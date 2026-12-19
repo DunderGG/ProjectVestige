@@ -2,6 +2,34 @@
 
 A strict review of the voice acting work described in [VoiceActing.md](../VoiceActing.md), done on 2026-12-02 for @DunderGG. It covers the document, the two tools (`Tools/voice_audition.py`, `Tools/voice_word_check.py`), their tests, the setup notes in `Tools/README.md`, and the licensing and project rules around them. Nothing in the system was changed. This file is spoiler-free.
 
+## Finding status
+
+✅ Done · ⚠️ Partial · 🔴 Open · ⏸️ Deferred
+
+Update this table when a finding changes status. The review below preserves the original findings and dated updates.
+
+| Finding | Status | Follow-up |
+| --- | --- | --- |
+| [L4 · The "never downloads anything" setting can be switched off from outside](#low) | 🔴 Open | Force offline mode even when the environment already sets it. |
+| [L5 · Number and abbreviation spellings cause false flags](#low) | 🔴 Open | Reduce false word-check flags for number and abbreviation variants. |
+| [L8 · The first audition is kept in agent scratch space](#low) | 🔴 Open | Locate the original audition or a backup, move it out of agent scratch, and update the guide. The documented folder was absent when checked. |
+| [N4 · Word-check imports in tests](#nits) | 🔴 Open | Use the same word-check import in both test files. |
+| [L6 · Test gaps](#low) | ⚠️ Partial | The main run and report writing have model-free tests. Direct length-cap coverage remains. |
+| [S3 · AI voice release considerations](#scope-and-cost-risks-managers-view) | ⏸️ Deferred | Store disclosure and review of AI audio are [release work](../../LICENSING.md#still-to-check). |
+| [S1 · Listening cost and amount of voicing](#scope-and-cost-risks-managers-view) | ✅ Done | The maintainer limited the current scope to a few voiced lines. Full voicing waits for locked dialogue. |
+| [S2 · Fit with the sound direction](#scope-and-cost-risks-managers-view) | ✅ Done | The [game design](../GameDesign.md#12-presentation) records the decision to keep talks text-led with limited voiced lines. |
+| [H1 · The word check misses single wrong, skipped or extra words](#h1-the-word-check-misses-single-wrong-skipped-or-extra-words) | ✅ Done | Every word difference is flagged for listening. |
+| [M1 · A run that crashes halfway leaves a misleading report](#m1-a-run-that-crashes-halfway-leaves-a-misleading-report) | ✅ Done | Interrupted runs leave an incomplete report that downstream tools refuse. |
+| [M2 · No decision log entry](#m2-no-decision-log-entry) | ✅ Done | The audition tools have a 2026-12-02 [decision log entry](../DecisionLog.md). |
+| [M3 · The plan for voices in the game leaves out rules that are already set](#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set) | ✅ Done | The [voice guide](../VoiceActing.md#15-voices-in-the-game) records the rules, and the [system guide](../Systems/28-Voice.md) documents the in-game implementation. |
+| [L1 · Two characters whose names differ only in capitals overwrite each other](#low) | ✅ Done | — |
+| [L2 · The language isn't checked before the slow part](#low) | ✅ Done | — |
+| [L3 · The model check only sees that the folder exists](#low) | ✅ Done | — |
+| [L7 · The licensing records don't mention AI voices yet](#low) | ✅ Done | — |
+| [N1 · Graphics memory units](#nits) | ✅ Done | — |
+| [N2 · Rerun and overwrite advice](#nits) | ✅ Done | — |
+| [N3 · Same-seed repeatability wording](#nits) | ✅ Done | — |
+
 ## Summary
 
 **Verdict: good foundation, changes needed before you rely on it.** There is no critical problem: nothing unsafe is in the game or the repository, the licences of the tools are fine, and the 18 unit tests pass.

@@ -5,6 +5,45 @@
 
 Every fix is a roadmap item in [Roadmap.md, section 4.0](../Roadmap.md#40-structure-from-the-code-review) (finished ones in [RoadmapArchive.md](../RoadmapArchive.md#40-structure-from-the-code-review)), and the changes to project rules are in [section 3](../Roadmap.md#3-housekeeping). When a finding is fixed, add a "**Status: Resolved (date).**" line under it and tick its roadmap item.
 
+## Finding status
+
+✅ Done · ⚠️ Partial · 🔴 Open · ⏸️ Deferred
+
+Update this table when a finding changes status. The review below preserves the original findings and dated updates.
+
+| Finding | Status | Follow-up |
+| --- | --- | --- |
+| [M3 · The strict linear layer order is the wrong shape](#m3--the-strict-linear-layer-order-is-the-wrong-shape) | 🔴 Open | Decide whether to replace the strict linear layer order. |
+| [L1 · Two class prefixes](#low) | 🔴 Open | Decide whether new classes should use one prefix. |
+| [Rule 1 · Performance budgets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the profiling cadence and scope of the performance rules. |
+| [Rule 3 · Prototyping before a guide](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide whether prototypes can precede system guides. |
+| [Rule 6 · Editor assets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the project rule for authoring needed editor assets. |
+| [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | 🔴 Open | The same two decisions as M3 and L1. |
+| [H1 · The Gameplay Ability System gates tools but doesn't run them](#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) | ⚠️ Partial | Tool abilities and effects were migrated. Blueprint tool abilities wait for [mod support](../Roadmap.md#40-structure-from-the-code-review). |
+| [H6 · Input is built in C++ with hard-coded keys](#h6--input-is-built-in-c-with-hard-coded-keys) | ⚠️ Partial | Farming input assets are in place. The template’s movement and look inputs still need migration with M6. |
+| [H8 · Rendering is Unreal's maximum feature set, unmeasured on the target](#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target) | ⚠️ Partial | The baseline and rendering changes landed on the development PC. A packaged benchmark on [target-class hardware](../Roadmap.md#6-before-a-public-release) remains. |
+| [M6 · The template code is load-bearing](#m6--the-template-code-is-load-bearing) | ⚠️ Partial | The game mode and controller are replaced. Reparenting the character and removing template input and touch assets remain. |
+| [L4 · Synchronous save on the game thread](#low) | ⏸️ Deferred | Measure large saves and revisit asynchronous writes [when saves grow](../Roadmap.md#40-structure-from-the-code-review). |
+| [C1 · All game state lives in the level, but the game needs several maps](#c1--all-game-state-lives-in-the-level-but-the-game-needs-several-maps) | ✅ Done | — |
+| [C2 · One actor per tile, each with two meshes and two dynamic materials](#c2--one-actor-per-tile-each-with-two-meshes-and-two-dynamic-materials) | ✅ Done | — |
+| [H2 · `UFarmingComponent` does seven jobs and can plant only one seed](#h2--ufarmingcomponent-does-seven-jobs-and-can-plant-only-one-seed) | ✅ Done | — |
+| [H3 · The save subsystem knows every system by name](#h3--the-save-subsystem-knows-every-system-by-name) | ✅ Done | — |
+| [H4 · Save upgrade code for a game nobody else has played](#h4--save-upgrade-code-for-a-game-nobody-else-has-played) | ✅ Done | — |
+| [H5 · F9 deletes both saves with one key in a shipped build](#h5--f9-deletes-both-saves-with-one-key-in-a-shipped-build) | ✅ Done | — |
+| [H7 · The HUD is raw Slate written in C++](#h7--the-hud-is-raw-slate-written-in-c) | ✅ Done | The HUD uses UMG. [Common UI](../Systems/06-UserInterface.md) landed with the dialogue box. |
+| [M1 · The day cycle is both the clock and the lighting](#m1--the-day-cycle-is-both-the-clock-and-the-lighting) | ✅ Done | — |
+| [M2 · A pawn component ends the world's day](#m2--a-pawn-component-ends-the-worlds-day) | ✅ Done | — |
+| [M4 · Gameplay code writes the player's text](#m4--gameplay-code-writes-the-players-text) | ✅ Done | — |
+| [M5 · Every inventory loads and keeps every item definition](#m5--every-inventory-loads-and-keeps-every-item-definition) | ✅ Done | — |
+| [M7 · Game-time events run on real time](#m7--game-time-events-run-on-real-time) | ✅ Done | — |
+| [M8 · The documents outweigh the code](#m8--the-documents-outweigh-the-code) | ✅ Done | Ownership documentation was consolidated. The maintainer kept the existing decision-log scope. |
+| [L2 · Fields nobody reads](#low) | ✅ Done | — |
+| [L3 · Home-made ability idioms](#low) | ✅ Done | — |
+| [L5 · No CI](#low) | ✅ Done | — |
+| [Rule 2 · Structural profiling rule](#project-rules-that-are-themselves-wrong) | ✅ Done | Known structural costs can inform upfront choices. |
+| [Rule 4 · Save compatibility timing](#project-rules-that-are-themselves-wrong) | ✅ Done | The pre-release migration code was removed under H4. |
+| [Rule 5 · Ownership and decision records](#project-rules-that-are-themselves-wrong) | ✅ Done | Decided and handled under M8. |
+
 ## Summary
 
 The line-level code is good, better than most indie Unreal code: small classes, rules in plain structs, 181 behaviour-named tests, content as data assets with validated IDs, and events instead of ticking. The problems are structural, and two of them get more expensive with every feature built on top. The game's whole state lives inside one level while the design needs several maps (C1), and the farm is one actor per tile while roadmap 4.2 is about to add water and radiation to every tile (C2). Both should be settled before more farming features go in.

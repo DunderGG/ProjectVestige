@@ -3,6 +3,73 @@
 **Reviewed:** 2026-10-26  
 **Scope:** A critical review of [Lore.md](Lore.md) as a narrative source of truth and a guide for writing characters, dialogue and world content. It assesses coherence, causal logic, character depth, tone, usability and fit with [GameDesign.md](../GameDesign.md). It does not assess the quality of prose that has not yet been written or replace player testing.
 
+## Finding status
+
+✅ Done · ⚠️ Partial · 🔴 Open · ⏸️ Deferred
+
+Update this table when a finding changes status. The review below preserves the original findings and dated updates.
+
+| Finding | Status | Follow-up |
+| --- | --- | --- |
+| [L-10 · The sleeper's own identity and agency are less developed than the world's history](#l-10--the-sleepers-own-identity-and-agency-are-less-developed-than-the-worlds-history) | 🔴 Open | Define the sleeper’s personal stake and agency. See L-48 and L-50. |
+| [L-33 · Romance eligibility and player-character compatibility are undefined](#l-33--romance-eligibility-and-player-character-compatibility-are-undefined) | 🔴 Open | — |
+| [L-34 · The dating stage lacks a character-specific player experience](#l-34--the-dating-stage-lacks-a-character-specific-player-experience) | 🔴 Open | — |
+| [L-35 · Relationship status and event pacing are not legible to players](#l-35--relationship-status-and-event-pacing-are-not-legible-to-players) | 🔴 Open | — |
+| [L-36 · Romance scope has no player-facing acceptance criteria](#l-36--romance-scope-has-no-player-facing-acceptance-criteria) | 🔴 Open | — |
+| [L-37 · The war has no motive, and its surviving architects make "first strike unknown" untenable](#l-37--the-war-has-no-motive-and-its-surviving-architects-make-first-strike-unknown-untenable) | 🔴 Open | — |
+| [L-38 · The Authority's human program has no practical purpose and no explained way to reach its subjects](#l-38--the-authoritys-human-program-has-no-practical-purpose-and-no-explained-way-to-reach-its-subjects) | 🔴 Open | — |
+| [L-39 · The human population the story needs is larger than the world the lore describes](#l-39--the-human-population-the-story-needs-is-larger-than-the-world-the-lore-describes) | 🔴 Open | — |
+| [L-40 · The sibling would be seventy years older, and the lore lets them overlap two romance candidates](#l-40--the-sibling-would-be-seventy-years-older-and-the-lore-lets-them-overlap-two-romance-candidates) | 🔴 Open | — |
+| [L-41 · The parents' message leaves open the two questions the player will ask first](#l-41--the-parents-message-leaves-open-the-two-questions-the-player-will-ask-first) | 🔴 Open | — |
+| [L-42 · Hob spends the whole game under a second standing order the player never learns about](#l-42--hob-spends-the-whole-game-under-a-second-standing-order-the-player-never-learns-about) | 🔴 Open | — |
+| [L-43 · The evidence of the trials is placed in three different locations](#l-43--the-evidence-of-the-trials-is-placed-in-three-different-locations) | 🔴 Open | — |
+| [L-44 · The institute scene contradicts "separate programs" and "secret"](#l-44--the-institute-scene-contradicts-separate-programs-and-secret) | 🔴 Open | — |
+| [L-45 · The late response is lopsided: the Creed gets an accountability path, the Index gets none](#l-45--the-late-response-is-lopsided-the-creed-gets-an-accountability-path-the-index-gets-none) | 🔴 Open | — |
+| [L-46 · The premise's central conflict never appears in the drafted scenes, and the Quiet is unused](#l-46--the-premises-central-conflict-never-appears-in-the-drafted-scenes-and-the-quiet-is-unused) | 🔴 Open | — |
+| [L-48 · Choices converge, and the third option is always the right one](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) | 🔴 Open | — |
+| [L-50 · The sleeper has no stake in the main story](#l-50--the-sleeper-has-no-stake-in-the-main-story) | 🔴 Open | — |
+| [L-52 · Consent is scripted as procedure, which is expensive to build and cheap to decline](#l-52--consent-is-scripted-as-procedure-which-is-expensive-to-build-and-cheap-to-decline) | 🔴 Open | — |
+| [L-53 · Cleo's refusal path still scans the pod, and stale text contradicts the L-12 and L-29 fixes](#l-53--cleos-refusal-path-still-scans-the-pod-and-stale-text-contradicts-the-l-12-and-l-29-fixes) | 🔴 Open | — |
+| [L-54 · Heart levels are back in the scripts and are defined nowhere](#l-54--heart-levels-are-back-in-the-scripts-and-are-defined-nowhere) | 🔴 Open | — |
+| [L-55 · Morrow's body has no consistent rules](#l-55--morrows-body-has-no-consistent-rules) | 🔴 Open | Decide the body and identity rules together. |
+| [L-56 · The third romance and three of the planned humans are placeholders, and the second-sleeper scene contradicts her sheet](#l-56--the-third-romance-and-three-of-the-planned-humans-are-placeholders-and-the-second-sleeper-scene-contradicts-her-sheet) | 🔴 Open | — |
+| [L-57 · The story is far larger than the first release](#l-57--the-story-is-far-larger-than-the-first-release) | 🔴 Open | — |
+| [L-07 · Most character entries are hooks, not playable character arcs](#l-07--most-character-entries-are-hooks-not-playable-character-arcs) | ⚠️ Partial | Hob’s early arc is playable and more character sheets exist. The remaining cast still needs playable arcs. |
+| [L-11 · Names and concepts are still provisional where downstream use is implied](#l-11--names-and-concepts-are-still-provisional-where-downstream-use-is-implied) | ⚠️ Partial | The content ID convention is settled under L-24. Final names remain open. |
+| [L-12 · Cleo's first consent choice is not fully informed](#l-12--cleos-first-consent-choice-is-not-fully-informed) | ⚠️ Partial | Disclosure was rewritten. The refusal branch and stale wording still need the L-53 fix. |
+| [L-17 · The darker story lacks a paced reveal timeline](#l-17--the-darker-story-lacks-a-paced-reveal-timeline) | ⚠️ Partial | The reveal phases are outlined. The optional evidence trail and exact conditions still need work. |
+| [L-18 · Faction hub unlocking mechanics directly violate GameDesign.md core pillars](#l-18--faction-hub-unlocking-mechanics-directly-violate-gamedesignmd-core-pillars) | ⚠️ Partial | The hub requirements were rewritten. L-54 tracks the remaining heart gates in scene drafts. |
+| [L-29 · Cleo's pod-telemetry deduction asserts a measurement the lore has not established](#l-29--cleos-pod-telemetry-deduction-asserts-a-measurement-the-lore-has-not-established) | ⚠️ Partial | The dialogue qualifies the telemetry claim. L-53 tracks the stale version elsewhere. |
+| [L-30 · The human-romance candidate and first-release roster remain unresolved](#l-30--the-human-romance-candidate-and-first-release-roster-remain-unresolved) | ⚠️ Partial | A candidate has been identified. The final roster and full character arc remain open. |
+| [L-31 · Romance, commitment and intimacy are not defined beyond the relationship outline](#l-31--romance-commitment-and-intimacy-are-not-defined-beyond-the-relationship-outline) | ⚠️ Partial | The broad stages are outlined. Commitment, exclusivity, and intimacy rules need decisions. |
+| [L-47 · Farming, the first pillar, earns the player nothing in the story](#l-47--farming-the-first-pillar-earns-the-player-nothing-in-the-story) | ⚠️ Partial | Farm milestones feed into [Hob’s trust arc](Dialogue/Hob-Trust.md). The wider story links remain open. |
+| [L-49 · Gage and Cleo are one arc told twice; the Keepers are faceless and always right; the Administrator has three personalities](#l-49--gage-and-cleo-are-one-arc-told-twice-the-keepers-are-faceless-and-always-right-the-administrator-has-three-personalities) | ⚠️ Partial | One Keeper now has a sheet and a first scene. The remaining character and arc work is open. |
+| [L-51 · Tone: almost no comedy, solemn procedure everywhere, and aphorisms in Hob's mouth](#l-51--tone-almost-no-comedy-solemn-procedure-everywhere-and-aphorisms-in-hobs-mouth) | ⚠️ Partial | The tone guide and one example scene exist. The broader comedy and dialogue pass remains. |
+| [L-58 · Residual continuity slips](#l-58--residual-continuity-slips) | ⚠️ Partial | A missing character and first scene were added. The remaining continuity slips and clinic payoff are open. |
+| [L-01 · Objective history and robot belief are not clearly separated](#l-01--objective-history-and-robot-belief-are-not-clearly-separated) | ✅ Done | — |
+| [L-02 · The environmental science is evocative but causally underspecified](#l-02--the-environmental-science-is-evocative-but-causally-underspecified) | ✅ Done | — |
+| [L-03 · The post-war world's survival infrastructure needs a clearer maintenance model](#l-03--the-post-war-worlds-survival-infrastructure-needs-a-clearer-maintenance-model) | ✅ Done | — |
+| [L-04 · The caretaker's order and the town's crisis are not reconciled](#l-04--the-caretakers-order-and-the-towns-crisis-are-not-reconciled) | ✅ Done | — |
+| [L-05 · The human population and human rarity need a consistent scale](#l-05--the-human-population-and-human-rarity-need-a-consistent-scale) | ✅ Done | — |
+| [L-06 · Factions need more than ideological labels to explain society](#l-06--factions-need-more-than-ideological-labels-to-explain-society) | ✅ Done | — |
+| [L-08 · The family mystery's main payoff is still an unspecified, potentially over-gated message](#l-08--the-family-mysterys-main-payoff-is-still-an-unspecified-potentially-over-gated-message) | ✅ Done | — |
+| [L-09 · The tone has no guidance for handling its darkest material](#l-09--the-tone-has-no-guidance-for-handling-its-darkest-material) | ✅ Done | The shared tone guidance is approved. The scene rewrite is tracked under L-51. |
+| [L-13 · Gage's pressure-test summary contradicts its choice-specific outcomes](#l-13--gages-pressure-test-summary-contradicts-its-choice-specific-outcomes) | ✅ Done | The draft preserves the three outcomes after L-19. |
+| [L-14 · Gage's formative accident is dated before the documented Iron Creed era](#l-14--gages-formative-accident-is-dated-before-the-documented-iron-creed-era) | ✅ Done | — |
+| [L-15 · The frame-conversion hook does not preserve the trials' stated motive and victim-led response](#l-15--the-frame-conversion-hook-does-not-preserve-the-trials-stated-motive-and-victim-led-response) | ✅ Done | — |
+| [L-16 · Crop contamination rules stop before food safety](#l-16--crop-contamination-rules-stop-before-food-safety) | ✅ Done | — |
+| [L-19 · Dialogue draft E-05 invalidates choice branching and reintroduces L-13](#l-19--dialogue-draft-e-05-invalidates-choice-branching-and-reintroduces-l-13) | ✅ Done | — |
+| [L-20 · Dialogue drafts flatten distinct character voices into procedural ethics disclaimers](#l-20--dialogue-drafts-flatten-distinct-character-voices-into-procedural-ethics-disclaimers) | ✅ Done | The first dialogue rewrite landed. L-49 and L-51 track the later findings. |
+| [L-21 · Contradictory event design and sequencing between character sheets and dialogue drafts](#l-21--contradictory-event-design-and-sequencing-between-character-sheets-and-dialogue-drafts) | ✅ Done | — |
+| [L-22 · Unresolved parents' fate and empty message delivery undermines the game's emotional climax](#l-22--unresolved-parents-fate-and-empty-message-delivery-undermines-the-games-emotional-climax) | ✅ Done | The readable message and delivery condition are drafted. L-41 and L-42 track new questions. |
+| [L-23 · Internal contradictions in Lore.md Section 14 (Open Questions)](#l-23--internal-contradictions-in-loremd-section-14-open-questions) | ✅ Done | — |
+| [L-24 · Asset ID and naming scheme inconsistencies across character and lore files](#l-24--asset-id-and-naming-scheme-inconsistencies-across-character-and-lore-files) | ✅ Done | — |
+| [L-25 · The farm-stop scene treats a provisional discussion as everyone's consent](#l-25--the-farm-stop-scene-treats-a-provisional-discussion-as-everyones-consent) | ✅ Done | — |
+| [L-26 · The survivor's “stop” and “no record” choices continue into lines that assume a transcript](#l-26--the-survivors-stop-and-no-record-choices-continue-into-lines-that-assume-a-transcript) | ✅ Done | — |
+| [L-27 · Story-flow diagrams and the dialogue index assign conflicting scene IDs](#l-27--story-flow-diagrams-and-the-dialogue-index-assign-conflicting-scene-ids) | ✅ Done | — |
+| [L-28 · Character-partner rewards exceed the stated relationship progression boundary](#l-28--character-partner-rewards-exceed-the-stated-relationship-progression-boundary) | ✅ Done | — |
+| [L-32 · Partner upgrade trees would reintroduce relationship-based farm bonuses](#l-32--partner-upgrade-trees-would-reintroduce-relationship-based-farm-bonuses) | ✅ Done | The [relationship rules](../GameDesign.md#relationships) exclude farm and player performance upgrades. |
+
 ## Executive assessment
 
 **Overall: 5/10.** The lore has a coherent high-level identity: a machine-run society inherits a world damaged by human decisions, while a returning human restores land through practical care. The automation theme connects the war, robot culture, the sleeper's learning curve and the farm's ecological systems. The comic advertising details also give the setting a recognizable voice.

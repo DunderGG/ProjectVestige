@@ -3,6 +3,34 @@
 **Reviewed:** 2026-10-26 (the document), 2026-10-29 (the code against the document, then again after the clean-up)  
 **Scope:** A critical review of [Architecture.md](../Architecture.md) as guidance for a C++ / Unreal Engine 5.7 game project. The first review (A-01 to A-09) assesses the document's accuracy, completeness, internal consistency and usefulness as an implementation guide, and does not check the code. The second review (A-10 onward, [Code review findings](#code-review-findings-2026-10-29)) checks the code in `Source/Vestige/`, `Config/` and the project's Blueprints against the document's design and Unreal practice. Code-style findings from the same review are in [CodingGuidelinesAudit.md](CodingGuidelinesAudit.md) (C-09 onward).
 
+## Finding status
+
+✅ Done · ⚠️ Partial · 🔴 Open · ⏸️ Deferred
+
+Update this table when a finding changes status. The review below preserves the original findings and dated updates.
+
+| Finding | Status | Follow-up |
+| --- | --- | --- |
+| [Target hardware baseline](#still-open) | ⚠️ Partial | The development-PC baseline exists. This is the same hardware check as [CodeReview H8](CodeReview.md#finding-status). |
+| [Content ID redirects](#decisions-taken-instead-of-a-change) | ⏸️ Deferred | Add support and a test when a persisted ID first needs to change. |
+| [Blueprint extension points](#decisions-taken-instead-of-a-change) | ⏸️ Deferred | Add the remaining hooks when a mod or content Blueprint needs them. |
+| [A-01 · Unreal world lifetime is described as level lifetime](#a-01--unreal-world-lifetime-is-described-as-level-lifetime) | ✅ Done | — |
+| [A-02 · World-scoped save coordination has no stated travel boundary](#a-02--world-scoped-save-coordination-has-no-stated-travel-boundary) | ✅ Done | — |
+| [A-03 · Save recovery rules risk hiding or overwriting user data](#a-03--save-recovery-rules-risk-hiding-or-overwriting-user-data) | ✅ Done | — |
+| [A-04 · “Stable ID” has no rename or collision policy](#a-04--stable-id-has-no-rename-or-collision-policy) | ✅ Done | — |
+| [A-05 · Mod-friendly architecture is described too close to guaranteed mod support](#a-05--mod-friendly-architecture-is-described-too-close-to-guaranteed-mod-support) | ✅ Done | — |
+| [A-06 · The day-finished event is not a general completion barrier](#a-06--the-day-finished-event-is-not-a-general-completion-barrier) | ✅ Done | — |
+| [A-07 · The auto-spawn recommendation needs world and uniqueness constraints](#a-07--the-auto-spawn-recommendation-needs-world-and-uniqueness-constraints) | ✅ Done | — |
+| [A-08 · The CQTest decision is ahead of the project setup](#a-08--the-cqtest-decision-is-ahead-of-the-project-setup) | ✅ Done | — |
+| [A-09 · The scale example prescribes a structural rewrite by actor count](#a-09--the-scale-example-prescribes-a-structural-rewrite-by-actor-count) | ✅ Done | — |
+| [A-10 · The tile highlight is debug drawing in the farming component](#a-10--the-tile-highlight-is-debug-drawing-in-the-farming-component) | ✅ Done | The project highlight material landed on 2026-10-31. |
+| [A-11 · Bedtime is polled every frame, and passing out depends on the grid](#a-11--bedtime-is-polled-every-frame-and-passing-out-depends-on-the-grid) | ✅ Done | — |
+| [A-12 · The save data layer depends on the tile actor](#a-12--the-save-data-layer-depends-on-the-tile-actor) | ✅ Done | — |
+| [A-13 · `UFarmingComponent` is collecting jobs](#a-13--ufarmingcomponent-is-collecting-jobs) | ✅ Done | — |
+| [A-14 · Key hints repeat the key bindings](#a-14--key-hints-repeat-the-key-bindings) | ✅ Done | — |
+| [A-15 · Part B, the roadmap and the gap list lag the code in places](#a-15--part-b-the-roadmap-and-the-gap-list-lag-the-code-in-places) | ✅ Done | — |
+| [Editor cleanup and source folders](#still-open) | ✅ Done | The cleanup was archived and the source folders were split. |
+
 ## Executive assessment
 
 **Overall: 6/10.** The document has a strong foundation for a small single-player prototype: ownership is explicit, lifecycle hazards are called out, presentation is meant to stay separate from game rules, and known gaps are not hidden. Those are meaningful strengths.

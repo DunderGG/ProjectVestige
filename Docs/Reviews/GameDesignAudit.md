@@ -3,6 +3,28 @@
 **Reviewed:** 2026-10-26  
 **Scope:** A critical review of [GameDesign.md](../GameDesign.md) as a player-experience and production guide for FarmSim. It assesses clarity, internal consistency, player incentives, risk, scope and testability. It does not evaluate the game's actual fun through playtesting.
 
+## Finding status
+
+✅ Done · ⚠️ Partial · 🔴 Open · ⏸️ Deferred
+
+Update this table when a finding changes status. The review below preserves the original findings and dated updates.
+
+| Finding | Status | Follow-up |
+| --- | --- | --- |
+| [G-02 · The environmental feedback loop has no bounds or anti-runaway rules](#g-02--the-environmental-feedback-loop-has-no-bounds-or-anti-runaway-rules) | ⚠️ Partial | The limits are defined. The best- and worst-case season simulation is [pending](../Roadmap.md#energy-and-the-land). |
+| [G-12 · Season transition rules can produce avoidable loss and unclear continuity](#g-12--season-transition-rules-can-produce-avoidable-loss-and-unclear-continuity) | ⚠️ Partial | Withering and planting warnings are in place. The morning message gives the countdown. Hob’s [reminder](../Roadmap.md#42-farming-depth) is pending. |
+| [G-13 · Several terms and mechanics need a shared rules vocabulary](#g-13--several-terms-and-mechanics-need-a-shared-rules-vocabulary) | ⚠️ Partial | The glossary exists. Pollution storage and exposure from contaminated tiles remain [open questions](../GameDesign.md#15-open-questions). |
+| [G-01 · The vertical slice does not demonstrate every pillar as claimed](#g-01--the-vertical-slice-does-not-demonstrate-every-pillar-as-claimed) | ✅ Done | — |
+| [G-03 · “Your pace” conflicts with punitive late-night and seasonal consequences](#g-03--your-pace-conflicts-with-punitive-late-night-and-seasonal-consequences) | ✅ Done | — |
+| [G-04 · Stamina at zero has no stated stopping condition](#g-04--stamina-at-zero-has-no-stated-stopping-condition) | ✅ Done | — |
+| [G-05 · The optional survival setting is not defined across dependent systems](#g-05--the-optional-survival-setting-is-not-defined-across-dependent-systems) | ✅ Done | — |
+| [G-06 · Progression tracks overlap without an explicit hierarchy](#g-06--progression-tracks-overlap-without-an-explicit-hierarchy) | ✅ Done | — |
+| [G-07 · The economy has no early-game guarantee or meaningful trade-off specification](#g-07--the-economy-has-no-early-game-guarantee-or-meaningful-trade-off-specification) | ✅ Done | The ordinary- and poor-season budgets are in the [economy design](../GameDesign.md#economy). |
+| [G-08 · The scope is not credible without an explicit content and production limit](#g-08--the-scope-is-not-credible-without-an-explicit-content-and-production-limit) | ✅ Done | — |
+| [G-09 · “Design every system so a mod can add its content” is an unbounded requirement](#g-09--design-every-system-so-a-mod-can-add-its-content-is-an-unbounded-requirement) | ✅ Done | — |
+| [G-10 · “Multiplayer later” is an aspiration that can quietly drive costly design](#g-10--multiplayer-later-is-an-aspiration-that-can-quietly-drive-costly-design) | ✅ Done | — |
+| [G-11 · Relationship progression is feature-rich but emotionally and mechanically underspecified](#g-11--relationship-progression-is-feature-rich-but-emotionally-and-mechanically-underspecified) | ✅ Done | — |
+
 ## Executive assessment
 
 **Overall: 5/10.** The document has a distinctive premise and a good high-level identity: restorative farming in a robot-run post-apocalyptic world, with automation, relationships and a deliberately light touch. It usefully separates game design from lore, architecture and implementation planning.

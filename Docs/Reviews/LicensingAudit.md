@@ -3,6 +3,25 @@
 **Reviewed:** 2026-10-26  
 **Scope:** A critical review of the project's licensing documents and stated goals: accept code and creative contributions, allow the maintainer to sell ready-built copies, and prevent a closed-source fork from redistributing the covered game code. This is a document and policy audit, not legal advice or a legal opinion on enforceability.
 
+## Finding status
+
+✅ Done · ⚠️ Partial · 🔴 Open · ⏸️ Deferred
+
+Update this table when a finding changes status. The review below preserves the original findings and dated updates.
+
+| Finding | Status | Follow-up |
+| --- | --- | --- |
+| [LIC-09 · The Unreal/platform permission's scope and source obligations need specialist validation](#lic-09--the-unrealplatform-permissions-scope-and-source-obligations-need-specialist-validation) | 🔴 Open | Specialist review of the Unreal/GPL setup and each target platform’s terms is [pending](../../LICENSING.md#still-to-check). |
+| [LIC-03 · The additional GPL section 7 permission is not included in the GPL license file](#lic-03--the-additional-gpl-section-7-permission-is-not-included-in-the-gpl-license-file) | ⚠️ Partial | The separate permission file is in place. Specialist review of its scope remains. |
+| [LIC-10 · GPL versioning and the “GPL-3.0-or-later” claim need consistency checks](#lic-10--gpl-versioning-and-the-gpl-30-or-later-claim-need-consistency-checks) | ⚠️ Partial | The repository wording is consistent. Specialist review of the permission across GPL versions remains. |
+| [LIC-01 · CC BY-NC-SA directly restricts public commercial use of the game assets](#lic-01--cc-by-nc-sa-directly-restricts-public-commercial-use-of-the-game-assets) | ✅ Done | — |
+| [LIC-02 · Contributor terms may authorize the maintainer to relicense work under proprietary terms](#lic-02--contributor-terms-may-authorize-the-maintainer-to-relicense-work-under-proprietary-terms) | ✅ Done | — |
+| [LIC-04 · “By submitting, you agree” is not a robustly specified consent process](#lic-04--by-submitting-you-agree-is-not-a-robustly-specified-consent-process) | ✅ Done | — |
+| [LIC-05 · The contributor's public license and private grant are not clearly reconciled](#lic-05--the-contributors-public-license-and-private-grant-are-not-clearly-reconciled) | ✅ Done | — |
+| [LIC-06 · “Open,” “open source,” “official build” and commercial redistribution are ambiguous](#lic-06--open-open-source-official-build-and-commercial-redistribution-are-ambiguous) | ✅ Done | — |
+| [LIC-07 · Code/asset boundaries and included third-party material need a maintained inventory](#lic-07--codeasset-boundaries-and-included-third-party-material-need-a-maintained-inventory) | ✅ Done | The path inventory now includes the [AI-generated concept images](../../LICENSING.md#which-license-applies-where). |
+| [LIC-08 · “Compatible license” is not defined for incoming art and code](#lic-08--compatible-license-is-not-defined-for-incoming-art-and-code) | ✅ Done | — |
+
 ## Executive assessment
 
 **Overall: 3/10.** The project has made a serious effort to identify separate code, asset and Epic-material licenses, and it recognizes that Unreal Engine needs a special GPL permission. However, the current terms do not cleanly express the stated goals. The code is GPL-licensed, which permits commercial redistribution when GPL obligations are met; the assets are CC BY-NC-SA, which restricts commercial use by the public; and the contributor terms separately give the maintainer broad rights to sublicense contributions under other terms.
