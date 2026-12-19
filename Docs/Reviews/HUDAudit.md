@@ -15,7 +15,7 @@ Scores use a 1–10 scale: 1 means wrong or risky; 5 means it works but needs ma
 | Area | Score | Assessment |
 |---|---:|---|
 | Player-facing design | 5/10 | Clear target precedence, a careful growth readout and a good zero-stamina cue; oversized cards, decorative lamps and a target card that mostly repeats the prompt. |
-| Event-driven performance | 8/10 | No widget tick or bindings; the per-frame compass sampling is justified and recorded, though it relays out canvas slots each frame. |
+| Event-driven performance | 8/10 | No widget tick or bindings; the per-frame compass sampling is justified and recorded, and its slot moves cost no more than render translation would (H-09, closed). |
 | UMG and Unreal practice | 5/10 | Common UI layers, async loads and `BindWidgetOptional` parts are right; layout is found by name and rebuilt in C++, and scaling is applied twice. |
 | Ownership and architecture | 6/10 | Good use of existing owners for lamps and the growth rule; `AVestigeHUD` keeps growing, and the zone is tied to the HUD class instead of the map. |
 | Translation and handheld readiness | 8/10 | `FText` throughout, a wrap budget for longer translations, and 1280x800 captures; card sizes cost too much screen on handheld. |
@@ -125,6 +125,8 @@ The target-card texts added to the interactables mostly restate the prompt. The 
 
 **Severity: Low**
 
+**Status: Closed without a code change (2026-12-19).** The recommendation rests on a wrong premise. In UE 5.8 `SWidget::PrivateRegisterAttributes` registers the render transform as `Layout | RenderTransform`, and `FWidgetProxy::ProcessLayoutInvalidation` then invalidates the parent's layout as well, so `SetRenderTranslation` doesn't skip layout. The HUD is under no invalidation panel and global invalidation is off, so Slate lays the HUD out every frame either way. The render-translation version was built, then dropped because it saves nothing. The UV-offset material isn't worth its parts: since 2026-12-17 each strip also holds the tick marks. This was read from the engine source, not measured; the [decision log](../DecisionLog.md) has the entry.
+
 The per-frame sampling is justified and recorded in the decision log (the camera can turn while the pawn stands still). But `UVestigeCompassWidget::UpdateLayout` (`UI/VestigeCompassWidget.cpp:198-221`) calls `SetOffsets` or `SetPosition` on 11 canvas slots each time the view changes, and each call invalidates the canvas layout. The panorama is drawn as two images, A and B, to cover the seam.
 
 **Why it matters:** The cost is small but recurs every frame the camera turns. Epic's way to move widgets each frame is the render transform, which skips layout.
@@ -181,7 +183,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 2. [x] Delete the layout-value tests (H-02).
 3. [x] Shrink the corner cards (H-04) and make the compass and hotbar tubes static frame art (H-05).
 4. [x] Choose the zone from the map (H-07) and extract the target-card presenter and the idle rotation (H-08).
-5. [ ] Move the static layout into `WBP_Hud` (H-03, done 2026-12-18) and the compass to render translation with a UV-offset panorama (H-09).
+5. [x] Move the static layout into `WBP_Hud` (H-03). The compass keeps its slots (H-09, closed 2026-12-19 without a code change).
 6. [ ] Improve the target-card content and make interactable names data (H-06).
 7. [ ] Collapse the duplicated HUD numbers in the docs (H-10) and fix the remaining small items (H-11, H-12).
 
