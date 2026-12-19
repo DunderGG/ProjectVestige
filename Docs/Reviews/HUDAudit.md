@@ -20,7 +20,7 @@ Scores use a 1–10 scale: 1 means wrong or risky; 5 means it works but needs ma
 | Ownership and architecture | 6/10 | Good use of existing owners for lamps and the growth rule; `AVestigeHUD` keeps growing, and the zone is tied to the HUD class instead of the map. |
 | Translation and handheld readiness | 8/10 | `FText` throughout, a wrap budget for longer translations, and 1280x800 captures; card sizes cost too much screen on handheld. |
 | Tests | 4/10 | Good behaviour tests for growth text, idle rotation, pause and lamps; many tests copied layout values, against TestStrategy section 6 (resolved since, H-02). |
-| Documentation | 4/10 | Thorough and well linked, but over-specified, duplicated across five documents, and already inconsistent. |
+| Documentation | 4/10 | Thorough and well linked, but over-specified, duplicated across five documents, and already inconsistent (duplicates resolved since, H-10). |
 | Process and verification | 5/10 | The lane flow, reviewer and art reviewer were used; the play-test-fix round had failed verification when it was reviewed (resolved since, H-01). |
 
 ## Findings
@@ -137,6 +137,8 @@ The per-frame sampling is justified and recorded in the decision log (the camera
 
 **Severity: Low**
 
+**Status: Resolved (2026-12-19).** The [UI guide](../Systems/06-UserInterface.md) is the only document with the HUD's current sizes, next to the scripts, C++ defaults and Widget Blueprints that set them. The other documents, the editor scripts' README included, say what each part is for; HUDDesign.md, GameDesign.md section 12 and the settings guide link to the UI guide for the sizes. The design documents keep the rules about reading, such as the 12 px minimum text height. Both decision logs keep the numbers of their day: their introductions say so, and the GameDesign.md entries that were still unmarked, the 9 px vignette inset among them, now say what replaced them. The 12 px inset in DecisionLog.md was already marked replaced. One copy is left in a code comment, in `UI/VestigeHudWidget.h`, for the next change that builds that file.
+
 HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and percentages. The same numbers are repeated in GameDesign.md sections 12 and 14, DecisionLog.md, Architecture.md Part B and the UI guide. They already drift: the 2026-12-16 entry at the top of DecisionLog.md says the vignette is "anchored 12 px from the lower-right card edges", while GameDesign.md and HUDDesign.md say 9 px from the bottom.
 
 **Why it matters:** Every tweak has to touch five files, and a reader can't tell which value is current.
@@ -185,7 +187,8 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 4. [x] Choose the zone from the map (H-07) and extract the target-card presenter and the idle rotation (H-08).
 5. [x] Move the static layout into `WBP_Hud` (H-03). The compass keeps its slots (H-09, closed 2026-12-19 without a code change).
 6. [x] Improve the target-card content and make interactable names data (H-06).
-7. [ ] Collapse the duplicated HUD numbers in the docs (H-10) and fix the remaining small items (H-11, H-12).
+7. [x] Collapse the duplicated HUD numbers in the docs (H-10).
+8. [ ] Fix the remaining small items (H-11, H-12).
 
 ## Review limits
 
