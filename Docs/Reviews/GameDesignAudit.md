@@ -21,9 +21,9 @@ Update this table when a finding changes status. The review below preserves the 
 | [G-06 · Progression tracks overlap without an explicit hierarchy](#g-06--progression-tracks-overlap-without-an-explicit-hierarchy) | ✅ Done | — |
 | [G-07 · The economy has no early-game guarantee or meaningful trade-off specification](#g-07--the-economy-has-no-early-game-guarantee-or-meaningful-trade-off-specification) | ✅ Done | The ordinary- and poor-season budgets are in the [economy design](../GameDesign.md#economy). |
 | [G-08 · The scope is not credible without an explicit content and production limit](#g-08--the-scope-is-not-credible-without-an-explicit-content-and-production-limit) | ✅ Done | — |
-| [G-09 · “Design every system so a mod can add its content” is an unbounded requirement](#g-09--design-every-system-so-a-mod-can-add-its-content-is-an-unbounded-requirement) | ✅ Done | — |
+| [G-09 · “Design every system so a mod can add its content” is an unbounded requirement](#g-09--design-every-system-so-a-mod-can-add-its-content-is-an-unbounded-requirement) | ✅ Done | [Architecture Audit A-05](ArchitectureAudit.md#a-05--mod-friendly-architecture-is-described-too-close-to-guaranteed-mod-support) records the matching technical boundary for mod support. |
 | [G-10 · “Multiplayer later” is an aspiration that can quietly drive costly design](#g-10--multiplayer-later-is-an-aspiration-that-can-quietly-drive-costly-design) | ✅ Done | — |
-| [G-11 · Relationship progression is feature-rich but emotionally and mechanically underspecified](#g-11--relationship-progression-is-feature-rich-but-emotionally-and-mechanically-underspecified) | ✅ Done | — |
+| [G-11 · Relationship progression is feature-rich but emotionally and mechanically underspecified](#g-11--relationship-progression-is-feature-rich-but-emotionally-and-mechanically-underspecified) | ✅ Done | The caretaker arc is also tracked as part of [Lore Audit L-07 (spoilers)](../Spoilers/LoreAudit.md#l-07--most-character-entries-are-hooks-not-playable-character-arcs). |
 
 ## Executive assessment
 

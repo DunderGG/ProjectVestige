@@ -13,13 +13,13 @@ Update this table when a finding changes status. The review below preserves the 
 | --- | --- | --- |
 | [C-01 · The bool naming rule conflicts with the `Till()` API](#c-01--the-bool-naming-rule-conflicts-with-the-till-api) | ✅ Done | — |
 | [C-02 · “Every UObject member is TObjectPtr” blurs strong, weak and soft references](#c-02--every-uobject-member-is-tobjectptr-blurs-strong-weak-and-soft-references) | ✅ Done | — |
-| [C-03 · CQTest is prescribed, but the project setup is still marked pending](#c-03--cqtest-is-prescribed-but-the-project-setup-is-still-marked-pending) | ✅ Done | — |
+| [C-03 · CQTest is prescribed, but the project setup is still marked pending](#c-03--cqtest-is-prescribed-but-the-project-setup-is-still-marked-pending) | ✅ Done | The CQTest setup was also tracked under [Architecture Audit A-08](ArchitectureAudit.md#a-08--the-cqtest-decision-is-ahead-of-the-project-setup). |
 | [C-04 · Error feedback guidance can be read as coupling gameplay to the HUD](#c-04--error-feedback-guidance-can-be-read-as-coupling-gameplay-to-the-hud) | ✅ Done | — |
 | [C-05 · The source-folder migration prescribes `PublicIncludePaths` too broadly](#c-05--the-source-folder-migration-prescribes-publicincludepaths-too-broadly) | ✅ Done | — |
 | [C-06 · “Use UE types, not the standard library” is broader than the stated reasons justify](#c-06--use-ue-types-not-the-standard-library-is-broader-than-the-stated-reasons-justify) | ✅ Done | — |
 | [C-07 · The synchronous asset-load prohibition is too absolute](#c-07--the-synchronous-asset-load-prohibition-is-too-absolute) | ✅ Done | — |
 | [C-08 · Several numeric rules are presented as universal thresholds](#c-08--several-numeric-rules-are-presented-as-universal-thresholds) | ✅ Done | — |
-| [C-09 · The HUD searches the level every frame](#c-09--the-hud-searches-the-level-every-frame) | ✅ Done | — |
+| [C-09 · The HUD searches the level every frame](#c-09--the-hud-searches-the-level-every-frame) | ✅ Done | The fix is also listed in the [Architecture Audit’s cleanup](ArchitectureAudit.md#status-of-the-known-gaps). |
 | [C-10 · Player-facing text is `FString`, not `FText`](#c-10--player-facing-text-is-fstring-not-ftext) | ✅ Done | — |
 | [C-11 · The code isn't clean under the repo's `.clang-format`, and the formatter disagrees with the written rules](#c-11--the-code-isnt-clean-under-the-repos-clang-format-and-the-formatter-disagrees-with-the-written-rules) | ✅ Done | — |
 | [C-12 · Magic numbers remain, and some values are defined twice](#c-12--magic-numbers-remain-and-some-values-are-defined-twice) | ✅ Done | — |
@@ -28,7 +28,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [C-15 · Includes, module dependencies and small hygiene](#c-15--includes-module-dependencies-and-small-hygiene) | ✅ Done | — |
 | [C-16 · The template classes don't follow the guide, and the guide doesn't say whether they should](#c-16--the-template-classes-dont-follow-the-guide-and-the-guide-doesnt-say-whether-they-should) | ✅ Done | — |
 | [C-17 · Tests cover the tile and toolbar, not the rest of the rules](#c-17--tests-cover-the-tile-and-toolbar-not-the-rest-of-the-rules) | ✅ Done | — |
-| [C-18 · Config and content leftovers from the template](#c-18--config-and-content-leftovers-from-the-template) | ✅ Done | The remaining editor cleanup is [archived](../RoadmapArchive.md#3-housekeeping). |
+| [C-18 · Config and content leftovers from the template](#c-18--config-and-content-leftovers-from-the-template) | ✅ Done | The [archived editor cleanup](../RoadmapArchive.md#3-housekeeping) also appears in the [Architecture Audit](ArchitectureAudit.md#finding-status). |
 
 ## Executive assessment
 

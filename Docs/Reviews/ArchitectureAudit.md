@@ -11,25 +11,25 @@ Update this table when a finding changes status. The review below preserves the 
 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
-| [Target hardware baseline](#still-open) | ⚠️ Partial | The development-PC baseline exists. This is the same hardware check as [CodeReview H8](CodeReview.md#finding-status). |
+| [Target hardware baseline](#still-open) | ⚠️ Partial | The development-PC baseline exists. Track the target-hardware run under [Code Review H8](CodeReview.md#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target). |
 | [Content ID redirects](#decisions-taken-instead-of-a-change) | ⏸️ Deferred | Add support and a test when a persisted ID first needs to change. |
-| [Blueprint extension points](#decisions-taken-instead-of-a-change) | ⏸️ Deferred | Add the remaining hooks when a mod or content Blueprint needs them. |
+| [Blueprint extension points](#decisions-taken-instead-of-a-change) | ⏸️ Deferred | Add the remaining hooks when a mod or content Blueprint needs them. [Code Review H1](CodeReview.md#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) tracks the tool ability portion. |
 | [A-01 · Unreal world lifetime is described as level lifetime](#a-01--unreal-world-lifetime-is-described-as-level-lifetime) | ✅ Done | — |
-| [A-02 · World-scoped save coordination has no stated travel boundary](#a-02--world-scoped-save-coordination-has-no-stated-travel-boundary) | ✅ Done | — |
+| [A-02 · World-scoped save coordination has no stated travel boundary](#a-02--world-scoped-save-coordination-has-no-stated-travel-boundary) | ✅ Done | [Code Review H3](CodeReview.md#h3--the-save-subsystem-knows-every-system-by-name) records the later save changes for map travel. |
 | [A-03 · Save recovery rules risk hiding or overwriting user data](#a-03--save-recovery-rules-risk-hiding-or-overwriting-user-data) | ✅ Done | — |
 | [A-04 · “Stable ID” has no rename or collision policy](#a-04--stable-id-has-no-rename-or-collision-policy) | ✅ Done | — |
-| [A-05 · Mod-friendly architecture is described too close to guaranteed mod support](#a-05--mod-friendly-architecture-is-described-too-close-to-guaranteed-mod-support) | ✅ Done | — |
+| [A-05 · Mod-friendly architecture is described too close to guaranteed mod support](#a-05--mod-friendly-architecture-is-described-too-close-to-guaranteed-mod-support) | ✅ Done | [Game Design G-09](GameDesignAudit.md#g-09--design-every-system-so-a-mod-can-add-its-content-is-an-unbounded-requirement) records the matching design scope for mods. |
 | [A-06 · The day-finished event is not a general completion barrier](#a-06--the-day-finished-event-is-not-a-general-completion-barrier) | ✅ Done | — |
 | [A-07 · The auto-spawn recommendation needs world and uniqueness constraints](#a-07--the-auto-spawn-recommendation-needs-world-and-uniqueness-constraints) | ✅ Done | — |
-| [A-08 · The CQTest decision is ahead of the project setup](#a-08--the-cqtest-decision-is-ahead-of-the-project-setup) | ✅ Done | — |
-| [A-09 · The scale example prescribes a structural rewrite by actor count](#a-09--the-scale-example-prescribes-a-structural-rewrite-by-actor-count) | ✅ Done | — |
+| [A-08 · The CQTest decision is ahead of the project setup](#a-08--the-cqtest-decision-is-ahead-of-the-project-setup) | ✅ Done | The CQTest setup was also tracked under [Coding Guidelines C-03](CodingGuidelinesAudit.md#c-03--cqtest-is-prescribed-but-the-project-setup-is-still-marked-pending). |
+| [A-09 · The scale example prescribes a structural rewrite by actor count](#a-09--the-scale-example-prescribes-a-structural-rewrite-by-actor-count) | ✅ Done | [Code Review C2](CodeReview.md#c2--one-actor-per-tile-each-with-two-meshes-and-two-dynamic-materials) records the later measurement and tile redesign. |
 | [A-10 · The tile highlight is debug drawing in the farming component](#a-10--the-tile-highlight-is-debug-drawing-in-the-farming-component) | ✅ Done | The project highlight material landed on 2026-10-31. |
 | [A-11 · Bedtime is polled every frame, and passing out depends on the grid](#a-11--bedtime-is-polled-every-frame-and-passing-out-depends-on-the-grid) | ✅ Done | — |
 | [A-12 · The save data layer depends on the tile actor](#a-12--the-save-data-layer-depends-on-the-tile-actor) | ✅ Done | — |
-| [A-13 · `UFarmingComponent` is collecting jobs](#a-13--ufarmingcomponent-is-collecting-jobs) | ✅ Done | — |
+| [A-13 · `UFarmingComponent` is collecting jobs](#a-13--ufarmingcomponent-is-collecting-jobs) | ✅ Done | [Code Review H2](CodeReview.md#h2--ufarmingcomponent-does-seven-jobs-and-can-plant-only-one-seed) records the later targeting and inventory split. |
 | [A-14 · Key hints repeat the key bindings](#a-14--key-hints-repeat-the-key-bindings) | ✅ Done | — |
 | [A-15 · Part B, the roadmap and the gap list lag the code in places](#a-15--part-b-the-roadmap-and-the-gap-list-lag-the-code-in-places) | ✅ Done | — |
-| [Editor cleanup and source folders](#still-open) | ✅ Done | The cleanup was archived and the source folders were split. |
+| [Editor cleanup and source folders](#still-open) | ✅ Done | The source folders were split. The archived editor cleanup is also tracked under [Coding Guidelines C-18](CodingGuidelinesAudit.md#c-18--config-and-content-leftovers-from-the-template). |
 
 ## Executive assessment
 
@@ -345,7 +345,7 @@ Every finding from the code review (A-10 to A-15, and C-09 to C-18 in [CodingGui
 | The grid is found with `TActorIterator` in several places | **Closed**, 7105c61: `AFarmGrid::Find` on `FarmActorLookup` |
 | Tile rules and visuals live in the same class | **Closed**, 7500292: `FFarmTileState` |
 | The farming component ticks every frame (added with A-10, A-11) | **Closed**, 758f81c and 51819b4 |
-| The HUD searches the world every frame (C-09) | **Closed**, 7105c61 and 812ea57 |
+| The HUD searches the world every frame ([Coding Guidelines C-09](CodingGuidelinesAudit.md#c-09--the-hud-searches-the-level-every-frame)) | **Closed**, 7105c61 and 812ea57 |
 | No trace scopes on new-day, load and save code | **Closed**, 9cdf0ac and e12cd18 |
 | Rendering settings aren't set for a target | **Closed**, 42f3a44 |
 

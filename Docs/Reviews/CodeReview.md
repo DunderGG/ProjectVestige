@@ -18,16 +18,16 @@ Update this table when a finding changes status. The review below preserves the 
 | [Rule 1 · Performance budgets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the profiling cadence and scope of the performance rules. |
 | [Rule 3 · Prototyping before a guide](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide whether prototypes can precede system guides. |
 | [Rule 6 · Editor assets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the project rule for authoring needed editor assets. |
-| [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | 🔴 Open | The same two decisions as M3 and L1. |
-| [H1 · The Gameplay Ability System gates tools but doesn't run them](#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) | ⚠️ Partial | Tool abilities and effects were migrated. Blueprint tool abilities wait for [mod support](../Roadmap.md#40-structure-from-the-code-review). |
-| [H6 · Input is built in C++ with hard-coded keys](#h6--input-is-built-in-c-with-hard-coded-keys) | ⚠️ Partial | Farming input assets are in place. The template’s movement and look inputs still need migration with M6. |
-| [H8 · Rendering is Unreal's maximum feature set, unmeasured on the target](#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target) | ⚠️ Partial | The baseline and rendering changes landed on the development PC. A packaged benchmark on [target-class hardware](../Roadmap.md#6-before-a-public-release) remains. |
-| [M6 · The template code is load-bearing](#m6--the-template-code-is-load-bearing) | ⚠️ Partial | The game mode and controller are replaced. Reparenting the character and removing template input and touch assets remain. |
+| [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | 🔴 Open | The same two decisions as [M3](#m3--the-strict-linear-layer-order-is-the-wrong-shape) and [L1](#low). |
+| [H1 · The Gameplay Ability System gates tools but doesn't run them](#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) | ⚠️ Partial | Tool abilities and effects were migrated. The Blueprint tools also appear under [Architecture Audit’s extension points](ArchitectureAudit.md#decisions-taken-instead-of-a-change) and wait for [mod support](../Roadmap.md#40-structure-from-the-code-review). |
+| [H6 · Input is built in C++ with hard-coded keys](#h6--input-is-built-in-c-with-hard-coded-keys) | ⚠️ Partial | Farming input assets are in place. The template’s movement and look inputs still need migration with [M6](#m6--the-template-code-is-load-bearing). |
+| [H8 · Rendering is Unreal's maximum feature set, unmeasured on the target](#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target) | ⚠️ Partial | The baseline and rendering changes landed on the development PC. The [target-hardware run](../Roadmap.md#6-before-a-public-release) is also listed in the [Architecture Audit](ArchitectureAudit.md#finding-status). |
+| [M6 · The template code is load-bearing](#m6--the-template-code-is-load-bearing) | ⚠️ Partial | The game mode and controller are replaced. Reparenting the character and removing template input and touch assets remain. [H6](#h6--input-is-built-in-c-with-hard-coded-keys) tracks the input migration. |
 | [L4 · Synchronous save on the game thread](#low) | ⏸️ Deferred | Measure large saves and revisit asynchronous writes [when saves grow](../Roadmap.md#40-structure-from-the-code-review). |
 | [C1 · All game state lives in the level, but the game needs several maps](#c1--all-game-state-lives-in-the-level-but-the-game-needs-several-maps) | ✅ Done | — |
-| [C2 · One actor per tile, each with two meshes and two dynamic materials](#c2--one-actor-per-tile-each-with-two-meshes-and-two-dynamic-materials) | ✅ Done | — |
-| [H2 · `UFarmingComponent` does seven jobs and can plant only one seed](#h2--ufarmingcomponent-does-seven-jobs-and-can-plant-only-one-seed) | ✅ Done | — |
-| [H3 · The save subsystem knows every system by name](#h3--the-save-subsystem-knows-every-system-by-name) | ✅ Done | — |
+| [C2 · One actor per tile, each with two meshes and two dynamic materials](#c2--one-actor-per-tile-each-with-two-meshes-and-two-dynamic-materials) | ✅ Done | The earlier tile-scaling guidance is in [Architecture Audit A-09](ArchitectureAudit.md#a-09--the-scale-example-prescribes-a-structural-rewrite-by-actor-count). |
+| [H2 · `UFarmingComponent` does seven jobs and can plant only one seed](#h2--ufarmingcomponent-does-seven-jobs-and-can-plant-only-one-seed) | ✅ Done | This continued the ownership split in [Architecture Audit A-13](ArchitectureAudit.md#a-13--ufarmingcomponent-is-collecting-jobs). |
+| [H3 · The save subsystem knows every system by name](#h3--the-save-subsystem-knows-every-system-by-name) | ✅ Done | The earlier save and travel boundary is documented under [Architecture Audit A-02](ArchitectureAudit.md#a-02--world-scoped-save-coordination-has-no-stated-travel-boundary). |
 | [H4 · Save upgrade code for a game nobody else has played](#h4--save-upgrade-code-for-a-game-nobody-else-has-played) | ✅ Done | — |
 | [H5 · F9 deletes both saves with one key in a shipped build](#h5--f9-deletes-both-saves-with-one-key-in-a-shipped-build) | ✅ Done | — |
 | [H7 · The HUD is raw Slate written in C++](#h7--the-hud-is-raw-slate-written-in-c) | ✅ Done | The HUD uses UMG. [Common UI](../Systems/06-UserInterface.md) landed with the dialogue box. |
@@ -41,8 +41,8 @@ Update this table when a finding changes status. The review below preserves the 
 | [L3 · Home-made ability idioms](#low) | ✅ Done | — |
 | [L5 · No CI](#low) | ✅ Done | — |
 | [Rule 2 · Structural profiling rule](#project-rules-that-are-themselves-wrong) | ✅ Done | Known structural costs can inform upfront choices. |
-| [Rule 4 · Save compatibility timing](#project-rules-that-are-themselves-wrong) | ✅ Done | The pre-release migration code was removed under H4. |
-| [Rule 5 · Ownership and decision records](#project-rules-that-are-themselves-wrong) | ✅ Done | Decided and handled under M8. |
+| [Rule 4 · Save compatibility timing](#project-rules-that-are-themselves-wrong) | ✅ Done | The pre-release migration code was removed under [H4](#h4--save-upgrade-code-for-a-game-nobody-else-has-played). |
+| [Rule 5 · Ownership and decision records](#project-rules-that-are-themselves-wrong) | ✅ Done | Decided and handled under [M8](#m8--the-documents-outweigh-the-code). |
 
 ## Summary
 
