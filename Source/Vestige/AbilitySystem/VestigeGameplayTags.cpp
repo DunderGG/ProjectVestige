@@ -151,6 +151,11 @@ namespace VestigeGameplayTags
 		Season, "Vestige.Season", "The parent of every season tag; the calendar in DA_GameData lists the seasons.");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input, "Vestige.Input", "The parent of every input tag, which an input config binds actions to.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Move, "Vestige.Input.Move", "Input: move and aim.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_MouseLook, "Vestige.Input.MouseLook", "Input: look with the mouse.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Look, "Vestige.Input.Look", "Input: look with the stick.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Jump, "Vestige.Input.Jump", "Input: jump.");
+
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_UseTool, "Vestige.Input.UseTool", "Input: use the item in hand while held.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Interact, "Vestige.Input.Interact", "Input: use the focused interactable.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_DialogueNext, "Vestige.Input.DialogueNext", "Input: advance the dialogue box.");

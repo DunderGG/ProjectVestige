@@ -101,8 +101,8 @@ void AVestigePlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void AVestigePlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
-	// The template binds moving, looking and jumping through its own properties until it is replaced (CodeReview.md, M6).
-	Super::SetupPlayerInputComponent(PlayerInputComponent);
+	// Skip the template's unconditional bindings until M6 removes that base class.
+	ACharacter::SetupPlayerInputComponent(PlayerInputComponent);
 
 	if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
@@ -111,13 +111,37 @@ void AVestigePlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerI
 	AddMappingContexts();
 }
 
+void AVestigePlayerCharacter::BindMovementActions(UEnhancedInputComponent& EnhancedInput)
+{
+	if (const UInputAction* JumpInput = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_Jump, true))
+	{
+		EnhancedInput.BindAction(JumpInput, ETriggerEvent::Started, this, &ACharacter::Jump);
+		EnhancedInput.BindAction(JumpInput, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+	}
+	BoundMoveAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_Move, true);
+	if (BoundMoveAction)
+	{
+		EnhancedInput.BindAction(BoundMoveAction, ETriggerEvent::Triggered, this, &AVestigePlayerCharacter::Move);
+	}
+	if (const UInputAction* MouseLookInput = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_MouseLook, true))
+	{
+		EnhancedInput.BindAction(MouseLookInput, ETriggerEvent::Triggered, this, &AVestigePlayerCharacter::Look);
+	}
+	if (const UInputAction* LookInput = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_Look, true))
+	{
+		EnhancedInput.BindAction(LookInput, ETriggerEvent::Triggered, this, &AVestigePlayerCharacter::Look);
+	}
+}
+
 void AVestigePlayerCharacter::BindNativeActions(UEnhancedInputComponent& EnhancedInput)
 {
 	if (!InputConfig)
 	{
-		VESTIGE_LOG(this, LogVestigeInput, Error, "No Input Config is set, so the farming keys are not bound.");
+		VESTIGE_LOG(this, LogVestigeInput, Error, "No Input Config is set, so no player actions are bound.");
 		return;
 	}
+
+	BindMovementActions(EnhancedInput);
 
 	// A placeable uses one press; farm tools can keep working along a row while the key is held.
 	if (const UInputAction* UseToolAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_UseTool, true))
@@ -284,11 +308,12 @@ float AVestigePlayerCharacter::GetMoveInputScale(float HeldSeconds, float RampSe
 float AVestigePlayerCharacter::GetMoveHeldSeconds() const
 {
 	// Enhanced Input times every action from the moment it starts, and starts again on each press, so the ramp is read here
-	// instead of from a modifier on the template's IA_Move. That keeps the move action and the template as they are, and
+	// instead of from a modifier on IA_Move. This keeps the ramp independent of the mapping and
 	// works the same for keys and the gamepad stick.
 	const UEnhancedInputLocalPlayerSubsystem* Subsystem = GetInputSubsystem();
 	const UEnhancedPlayerInput* PlayerInput = Subsystem ? Subsystem->GetPlayerInput() : nullptr;
-	const FInputActionInstance* MoveInstance = PlayerInput && MoveAction ? PlayerInput->FindActionInstanceData(MoveAction) : nullptr;
+	const FInputActionInstance* MoveInstance =
+		PlayerInput && BoundMoveAction ? PlayerInput->FindActionInstanceData(BoundMoveAction) : nullptr;
 
 	// Without an action instance, DoMove came from on-screen controls, which walk at full strength.
 	return MoveInstance ? MoveInstance->GetElapsedTime() : TNumericLimits<float>::Max();

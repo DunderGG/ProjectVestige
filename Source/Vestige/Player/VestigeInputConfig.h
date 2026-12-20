@@ -47,7 +47,7 @@ public:
 #if WITH_EDITOR
 	/**
 	 * Reports an entry without an action, a tag that isn't under Vestige.Input, a tag or an action listed twice, an action
-	 * whose value isn't Boolean, and an action with player-mappable settings but no mapping name.
+	 * with the wrong value type for its tag, and an action with player-mappable settings but no mapping name.
 	 */
 	virtual EDataValidationResult IsDataValid(FDataValidationContext& Context) const override;
 #endif

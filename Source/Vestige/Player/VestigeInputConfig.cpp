@@ -70,8 +70,14 @@ EDataValidationResult UVestigeInputConfig::IsDataValid(FDataValidationContext& C
 		}
 		Actions.Add(Action);
 
-		// Every bound call is a press or a release, which only a digital action means.
-		if (Action->ValueType != EInputActionValueType::Boolean)
+		const bool bAxis = Entry.InputTag == VestigeGameplayTags::Input_Move || Entry.InputTag == VestigeGameplayTags::Input_MouseLook
+			|| Entry.InputTag == VestigeGameplayTags::Input_Look;
+		if (bAxis && Action->ValueType != EInputActionValueType::Axis2D)
+		{
+			AddError(FText::Format(
+				LOCTEXT("NotAxis2D", "The input action {0} must have an Axis2D value type."), FText::FromString(Action->GetName())));
+		}
+		else if (!bAxis && Action->ValueType != EInputActionValueType::Boolean)
 		{
 			AddError(FText::Format(
 				LOCTEXT("NotBoolean", "The input action {0} must have a Boolean value type."), FText::FromString(Action->GetName())));

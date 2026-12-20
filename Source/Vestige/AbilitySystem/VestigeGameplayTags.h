@@ -271,6 +271,11 @@ namespace VestigeGameplayTags
 	/** The parent of every input tag. An input config accepts only tags under it. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input);
 
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_Move);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_MouseLook);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_Look);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_Jump);
+
 	/** Uses the item in hand while held (E). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_UseTool);
 

@@ -28,6 +28,12 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 <a id="hotbar-tiles-2026-12-18"></a>
 
+### Movement and camera input, 2026-12-20
+
+For the milestone 2 play-test. Commit "Migrate character input to tagged player actions".
+
+- [ ] **Control feel** (why a person: real hardware). Walk and turn with WASD and the mouse, then with both sticks. Try a light tilt, release the sticks and jump with Space or gamepad A. Check that walking still eases in, the camera feels familiar and neither stick drifts at rest.
+
 ### The hotbar as concept slot tiles, 2026-12-18
 
 For the milestone 2 play-test. Commit "Rebuild the hotbar as concept slot tiles". The hotbar is one tray with a glowing ring on the selected slot (the row stays level), a tab above the frame naming the item in hand with its use key (shown only for a tool, seeds or a placeable), and a bag tab ("Tab Bag", "Y Bag"). The use rule, the keys per device, the long-label wrapping (at most two lines, never reaching the bag tab) and the tab layout are automated (`Vestige.Hotbar.*`, `Vestige.ItemSlot.*`, `Vestige.PlayerCharacter.*`); off-screen captures cover keyboard, gamepad, a long label and the bag open at 1280x800 and 1920x1080.

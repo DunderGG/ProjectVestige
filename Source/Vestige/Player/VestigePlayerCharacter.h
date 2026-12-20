@@ -129,7 +129,7 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
-	/** Binds the template's movement and the input config's actions, then adds MappingContexts to the player. */
+	/** Binds the input config's actions, then adds MappingContexts to the player. */
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -155,6 +155,7 @@ private:
 
 	/** Binds each action of the input config, found by its tag, to the call that owns it. Logs an error without a config. */
 	void BindNativeActions(UEnhancedInputComponent& EnhancedInput);
+	void BindMovementActions(UEnhancedInputComponent& EnhancedInput);
 
 	/** Sends the use press to placement or farming according to the current item. */
 	void BeginUsingItem();
@@ -219,6 +220,10 @@ private:
 	/** Attached to the right hand. Move and rotate it in the Blueprint to line up each tool's grip. */
 	UPROPERTY(VisibleAnywhere, Category = "Tool")
 	TObjectPtr<UStaticMeshComponent> HeldTool;
+
+	/** Walk easing reads elapsed time from the action bound to Move. */
+	UPROPERTY(Transient)
+	TObjectPtr<const UInputAction> BoundMoveAction = nullptr;
 
 	/**
 	 * Which input action each of the farmer's input tags means (DA_InputConfig_Player). Hard-referenced: it is tiny and

@@ -14,6 +14,7 @@
 #include "InputCoreTypes.h"
 #include "Game/VestigePlayerController.h"
 #include "InputMappingContext.h"
+#include "InputModifiers.h"
 #include "Player/VestigeInputConfig.h"
 #include "Player/VestigeKeyHints.h"
 #include "Player/VestigePlayerCharacter.h"
@@ -82,8 +83,10 @@ namespace VestigeInputTests
 		/** The input tags the character binds. */
 		static TArray<FGameplayTag> GetBoundTags()
 		{
-			TArray<FGameplayTag> Tags = {VestigeGameplayTags::Input_UseTool, VestigeGameplayTags::Input_Interact,
-				VestigeGameplayTags::Input_HotbarNext, VestigeGameplayTags::Input_HotbarPrevious, VestigeGameplayTags::Input_Bag};
+			TArray<FGameplayTag> Tags = {VestigeGameplayTags::Input_Move, VestigeGameplayTags::Input_Look,
+				VestigeGameplayTags::Input_MouseLook, VestigeGameplayTags::Input_Jump, VestigeGameplayTags::Input_UseTool,
+				VestigeGameplayTags::Input_Interact, VestigeGameplayTags::Input_HotbarNext, VestigeGameplayTags::Input_HotbarPrevious,
+				VestigeGameplayTags::Input_Bag};
 			for (const FNativeGameplayTag* SlotTag : VestigeGameplayTags::Input_HotbarSlots)
 			{
 				Tags.Add(SlotTag->GetTag());
@@ -91,28 +94,17 @@ namespace VestigeInputTests
 			return Tags;
 		}
 
-		static bool HasBinding(const UEnhancedInputComponent& Input, const UInputAction* Action, ETriggerEvent Event)
+		static int32 CountBindings(const UEnhancedInputComponent& Input, const UInputAction* Action, ETriggerEvent Event)
 		{
+			int32 Count = 0;
 			for (const TUniquePtr<FEnhancedInputActionEventBinding>& Binding : Input.GetActionEventBindings())
 			{
 				if (Binding->GetAction() == Action && Binding->GetTriggerEvent() == Event)
 				{
-					return true;
+					++Count;
 				}
 			}
-			return false;
-		}
-
-		static bool HasBindingForActionNamed(const UEnhancedInputComponent& Input, const TCHAR* ActionName)
-		{
-			for (const TUniquePtr<FEnhancedInputActionEventBinding>& Binding : Input.GetActionEventBindings())
-			{
-				if (Binding->GetAction() && Binding->GetAction()->GetName() == ActionName)
-				{
-					return true;
-				}
-			}
-			return false;
+			return Count;
 		}
 
 		TEST_METHOD(ThePlayerBindsEveryConfigEntry)
@@ -132,16 +124,18 @@ namespace VestigeInputTests
 
 			for (const FVestigeInputAction& Entry : Config->GetNativeInputActions())
 			{
-				ASSERT_THAT(IsTrue(HasBinding(*EnhancedInput, Entry.InputAction, ETriggerEvent::Started)));
+				const bool bAxis = Entry.InputTag == VestigeGameplayTags::Input_Move || Entry.InputTag == VestigeGameplayTags::Input_Look
+					|| Entry.InputTag == VestigeGameplayTags::Input_MouseLook;
+				ASSERT_THAT(AreEqual(
+					CountBindings(*EnhancedInput, Entry.InputAction, bAxis ? ETriggerEvent::Triggered : ETriggerEvent::Started), 1));
 			}
-			const UInputAction* UseTool = Config->FindNativeInputActionForTag(VestigeGameplayTags::Input_UseTool, true);
-			ASSERT_THAT(IsTrue(HasBinding(*EnhancedInput, UseTool, ETriggerEvent::Completed)));
-
-			// The template still binds moving, looking and jumping through its own properties.
-			ASSERT_THAT(IsTrue(HasBindingForActionNamed(*EnhancedInput, TEXT("IA_Move"))));
-			ASSERT_THAT(IsTrue(HasBindingForActionNamed(*EnhancedInput, TEXT("IA_Look"))));
-			ASSERT_THAT(IsTrue(HasBindingForActionNamed(*EnhancedInput, TEXT("IA_MouseLook"))));
-			ASSERT_THAT(IsTrue(HasBindingForActionNamed(*EnhancedInput, TEXT("IA_Jump"))));
+			for (const FGameplayTag& Tag : {VestigeGameplayTags::Input_Jump.GetTag(), VestigeGameplayTags::Input_UseTool.GetTag()})
+			{
+				ASSERT_THAT(
+					AreEqual(CountBindings(*EnhancedInput, Config->FindNativeInputActionForTag(Tag, true), ETriggerEvent::Completed), 1));
+			}
+			// Only jump and tool use also bind release. Any inherited bindings would run twice.
+			ASSERT_THAT(AreEqual(EnhancedInput->GetActionEventBindings().Num(), Config->GetNativeInputActions().Num() + 2));
 		}
 
 		TEST_METHOD(EveryFunctionHasAKeyboardAndAGamepadKey)
@@ -171,7 +165,18 @@ namespace VestigeInputTests
 						FirstGamepad = Index;
 					}
 				}
+				// Mouse and stick use separate actions because only the mouse inverts Y here.
+				if (Entry.InputTag == VestigeGameplayTags::Input_Look)
+				{
+					ASSERT_THAT(IsTrue(FirstKeyboard == INDEX_NONE && FirstGamepad != INDEX_NONE));
+					continue;
+				}
 				ASSERT_THAT(IsTrue(FirstKeyboard != INDEX_NONE));
+				if (Entry.InputTag == VestigeGameplayTags::Input_MouseLook)
+				{
+					ASSERT_THAT(IsTrue(FirstGamepad == INDEX_NONE));
+					continue;
+				}
 
 				// The slot keys are keyboard conveniences: the gamepad reaches the same slots by stepping.
 				if (IsHotbarSlotTag(Entry.InputTag))
@@ -183,6 +188,91 @@ namespace VestigeInputTests
 				// Keyboard first: Enhanced Input's user settings fill an action's key slots in mapping order.
 				ASSERT_THAT(IsTrue(FirstKeyboard < FirstGamepad));
 			}
+		}
+
+		TEST_METHOD(CharacterMappingsKeepTheirKeysAndDirections)
+		{
+			const AVestigePlayerCharacter* Defaults = GetFarmerDefaults();
+			ASSERT_THAT(IsNotNull(Defaults));
+			const UVestigeInputConfig* Config = Defaults->GetInputConfigForTests();
+			ASSERT_THAT(IsNotNull(Config));
+			const auto& Contexts = Defaults->GetMappingContextsForTests();
+			ASSERT_THAT(AreEqual(Contexts.Num(), 3));
+			for (const FVestigeMappingContextAndPriority& Entry : Contexts)
+			{
+				ASSERT_THAT(IsNotNull(Entry.MappingContext.Get()));
+				ASSERT_THAT(IsTrue(Entry.MappingContext->GetPathName().StartsWith(TEXT("/Game/Vestige/Input/"))));
+				ASSERT_THAT(AreEqual(Entry.Priority, Entry.MappingContext->GetName() == TEXT("IMC_Farming") ? 1 : 0));
+			}
+			const auto Mappings = GetFarmerMappings(*Defaults);
+			auto MapsTo = [&](const FKey& Key, const FGameplayTag& Tag, FVector2D Raw, FVector2D Expected)
+			{
+				const UInputAction* Action = Config->FindNativeInputActionForTag(Tag, true);
+				const auto* Mapping = Mappings.FindByPredicate(
+					[&](const FEnhancedActionKeyMapping& Candidate)
+					{
+						return Candidate.Key == Key && Candidate.Action == Action;
+					});
+				if (!Mapping || !Action)
+				{
+					return false;
+				}
+				FInputActionValue Value(Raw);
+				for (const UInputModifier* Modifier : Mapping->Modifiers)
+				{
+					if (!Modifier)
+					{
+						return false;
+					}
+					Value = Modifier->ModifyRaw(nullptr, Value, 0.0f);
+				}
+				return Value.Get<FVector2D>().Equals(Expected, UE_KINDA_SMALL_NUMBER);
+			};
+
+			const FVector2D Press(1, 0);
+			const FGameplayTag Move = VestigeGameplayTags::Input_Move;
+			for (const FKey& Key : {EKeys::SpaceBar, EKeys::Gamepad_FaceButton_Bottom})
+			{
+				ASSERT_THAT(IsTrue(MapsTo(Key, VestigeGameplayTags::Input_Jump, Press, Press)));
+			}
+			for (const FKey& Key : {EKeys::W, EKeys::Up})
+			{
+				ASSERT_THAT(IsTrue(MapsTo(Key, Move, Press, FVector2D(0, 1))));
+			}
+			for (const FKey& Key : {EKeys::S, EKeys::Down})
+			{
+				ASSERT_THAT(IsTrue(MapsTo(Key, Move, Press, FVector2D(0, -1))));
+			}
+			for (const FKey& Key : {EKeys::A, EKeys::Left})
+			{
+				ASSERT_THAT(IsTrue(MapsTo(Key, Move, Press, FVector2D(-1, 0))));
+			}
+			for (const FKey& Key : {EKeys::D, EKeys::Right})
+			{
+				ASSERT_THAT(IsTrue(MapsTo(Key, Move, Press, Press)));
+			}
+			ASSERT_THAT(IsTrue(MapsTo(EKeys::Mouse2D, VestigeGameplayTags::Input_MouseLook, FVector2D(1, 2), FVector2D(1, -2))));
+			ASSERT_THAT(IsTrue(MapsTo(EKeys::Gamepad_Right2D, VestigeGameplayTags::Input_Look, Press, Press)));
+			ASSERT_THAT(IsTrue(MapsTo(EKeys::Gamepad_Left2D, Move, Press, Press)));
+
+			// A diagonal of length 0.6 maps halfway from the radial dead zone (0.2) to full tilt.
+			const FVector2D Tilt(0.36, 0.48);
+			const FVector2D HalfSpeed(0.3, 0.4);
+			ASSERT_THAT(IsTrue(MapsTo(EKeys::Gamepad_Left2D, Move, Tilt, HalfSpeed)));
+			ASSERT_THAT(IsTrue(MapsTo(EKeys::Gamepad_Right2D, VestigeGameplayTags::Input_Look, Tilt, HalfSpeed)));
+		}
+
+		TEST_METHOD(JumpTriggersOnPressAndRelease)
+		{
+			const AVestigePlayerCharacter* Defaults = GetFarmerDefaults();
+			ASSERT_THAT(IsNotNull(Defaults));
+			const UVestigeInputConfig* Config = Defaults->GetInputConfigForTests();
+			ASSERT_THAT(IsNotNull(Config));
+			const UInputAction* Jump = Config->FindNativeInputActionForTag(VestigeGameplayTags::Input_Jump, true);
+			ASSERT_THAT(IsNotNull(Jump));
+			ASSERT_THAT(AreEqual(Jump->Triggers.Num(), 2));
+			ASSERT_THAT(IsNotNull(Cast<UInputTriggerPressed>(Jump->Triggers[0].Get())));
+			ASSERT_THAT(IsNotNull(Cast<UInputTriggerReleased>(Jump->Triggers[1].Get())));
 		}
 
 		TEST_METHOD(NoKeyDoesTwoThings)
@@ -220,7 +310,7 @@ namespace VestigeInputTests
 			ASSERT_THAT(IsTrue(Settings->GetDefaultInputType() == ECommonInputType::MouseAndKeyboard));
 		}
 
-		TEST_METHOD(EveryFarmingActionHasAUniqueMappableName)
+		TEST_METHOD(EveryPawnActionHasAUniqueMappableName)
 		{
 			const AVestigePlayerCharacter* Defaults = GetFarmerDefaults();
 			ASSERT_THAT(IsNotNull(Defaults));
@@ -253,6 +343,18 @@ namespace VestigeInputTests
 			FDataValidationContext Context;
 			ASSERT_THAT(IsTrue(Config->IsDataValid(Context) != EDataValidationResult::Invalid));
 			ASSERT_THAT(AreEqual(Context.GetNumErrors(), 0u));
+		}
+
+		TEST_METHOD(ButtonsAndAxesCannotSwapValueTypes)
+		{
+			UVestigeInputConfig* Config = NewObject<UVestigeInputConfig>();
+			UInputAction* Axis = NewObject<UInputAction>();
+			Axis->ValueType = EInputActionValueType::Axis2D;
+			Config->SetNativeInputActionsForTests(
+				{{Axis, VestigeGameplayTags::Input_Jump}, {NewObject<UInputAction>(), VestigeGameplayTags::Input_Move}});
+			FDataValidationContext Context;
+			ASSERT_THAT(IsTrue(Config->IsDataValid(Context) == EDataValidationResult::Invalid));
+			ASSERT_THAT(AreEqual(Context.GetNumErrors(), 2u));
 		}
 
 		TEST_METHOD(AConfigWithADuplicateTagIsInvalid)
