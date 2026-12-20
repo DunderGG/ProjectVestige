@@ -102,6 +102,17 @@ Work outside the milestones' features: the tools, the tests and the rules.
    - Other rules repeated in the field and farming tests (water steps, a soaked tile refusing water, full bag, refusal order; about 60 tests): as for withering, file by file
    - Contract tests (about 10): merge those that check the same thing on one asset kind into one sweep over every asset of that kind; delete none
 
+### Under the hood (devlog)
+
+The [technical page](https://dunder.gg/vestige/technical/) lives in the sibling `vestige-devlog` repository. Its interactive folder graph and single-folder explorer cover the software architecture. Refresh the snapshot with `node tools/architecture.mjs` there when dependencies change. Keep the examples spoiler-free and link each diagram to the relevant source.
+
+- [ ] **Game systems.** Trace a new morning from the clock to field updates and lighting. Distinguish events from data reads so readers can compare the flow with the include graph.
+- [ ] **Gameplay Ability System.** Follow a tool use from input through activation, stamina checks and cost to the result. Show where a failed attempt stops.
+- [ ] **Persistence.** Diagram registration, writing a save, loading it and restoring each owner's state. Show what happens to an unknown content ID.
+- [ ] **Testing.** Chart suite growth by area and show which rules the tests cover. Distinguish test counts from measured code coverage and separate editor and game runs.
+- [ ] **Performance.** Compare frame budgets with captured timings for ordinary play and the start of a day. Label the hardware, build, scene and revision for each measurement.
+- [ ] **Development history.** Build a timeline of architecture decisions with before-and-after diagrams. Start with the save registry and the move from linear layers to declared dependencies.
+
 ### Voice acting review
 
 Every finding of the [voice acting review](Reviews/VoiceActingReview.md) (2026-12-02), one item each, worked through one at a time. L7, the AI voice licensing records, was done the same day with @DunderGG's yes. The review recommends deciding the first item before any fix beyond H1 and M1.
