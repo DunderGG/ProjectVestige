@@ -121,7 +121,7 @@ The fixes from the [code review](Reviews/CodeReview.md) of 2026-11-04, in the or
 
 When working nearby:
 
-- [ ] Blueprint tool abilities, H1's modding half: make `CanUseOn` and `UseOn` Blueprint-implementable, make the field's rules callable from Blueprints, and turn the tool's `Ability` into a soft class reference in its bundle, when mod support is designed ([Systems.md, section 9](Systems.md#9-abilities-attributes-and-effects-gameplay-ability-system), tools as abilities)
+- [ ] Blueprint tool abilities ([H1](Reviews/CodeReview.md#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them)). When the mod support design settles which field rules Blueprints may call, expose those rules and make `CanUseOn` and `UseOn` Blueprint-implementable. Verify that a tool can report refusal on press and that a tile that becomes invalid before impact stays unchanged. With Blueprint abilities, move `UVestigeToolData::Ability` to a soft class reference in the tool's bundle ([ability guide](Systems/09-AbilitySystem.md)).
 - [ ] A cost effect per tool (`CostEffect` on the tool data asset, falling back to the game data's `GE_StaminaCost`), when a tool costs something other than stamina (found with the `GE_` assets, 2026-11-07)
 - [ ] Load only the crops of the seeds the player carries, if crops ever number in the dozens: the content catalogue loads every crop with its meshes once per game today (since 2026-11-08). Measure first (found with H2, 2026-11-07)
 - [ ] A held tool use resumes after a jump only when the farmer walks again: landing in water or in navigation walking doesn't resume it (releasing E still ends it). Revisit when the farmer can swim or robots use tools
