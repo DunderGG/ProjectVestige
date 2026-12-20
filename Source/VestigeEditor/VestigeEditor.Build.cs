@@ -10,7 +10,8 @@ public class VestigeEditor : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		// No other module uses our headers, so everything is private. The module includes no Vestige header until a tool needs one.
+		// No other module uses our headers, so everything is private. Vestige is here for
+		// the settings the module applies in Play in Editor.
 		PrivateDependencyModuleNames.AddRange(new string[] {
 			"AssetRegistry",
 			"Core",
@@ -26,7 +27,8 @@ public class VestigeEditor : ModuleRules
 			"NiagaraEditor",
 			"UMG",
 			"UMGEditor",
-			"UnrealEd"
+			"UnrealEd",
+			"Vestige"
 		});
 
 		PrivateIncludePaths.AddRange(new string[] {

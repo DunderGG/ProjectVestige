@@ -84,7 +84,7 @@ public:
 	UVestigeSettingsLocal(const FObjectInitializer& ObjectInitializer);
 
 	/** The engine's user settings as ours, or nullptr without an engine or when the configured class isn't ours (the caller logs). */
-	static UVestigeSettingsLocal* Get();
+	static VESTIGE_API UVestigeSettingsLocal* Get();
 
 	/** The volume of Category, 0 to 100. */
 	int32 GetVolumePercent(EVestigeVolumeCategory Category) const;
@@ -99,7 +99,10 @@ public:
 	static int32 ClampUIScalePercent(int32 Percent);
 	void SetUIScalePercent(int32 Percent);
 	void ResetUIScale();
-	void ApplyUIScale();
+
+	/** Sets the engine's UI scale from the setting. In the editor, the VestigeEditor module calls it when play begins. */
+	VESTIGE_API void ApplyUIScale();
+
 	FOnVestigeUIScaleChanged& OnUIScaleChanged() { return UIScaleChanged; }
 	virtual void ApplyNonResolutionSettings() override;
 

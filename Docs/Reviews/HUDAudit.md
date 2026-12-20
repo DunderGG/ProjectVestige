@@ -149,11 +149,11 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 
 **Severity: Low**
 
+**Status: Resolved (2026-12-20).** The `VestigeEditor` module applies the UI scale when Play in Editor begins, right after it saves the editor's own scale, and `UVestigeHudWidget` no longer does ("Apply the UI scale in Play in Editor from the editor module"). `Vestige.PlayInEditor` tests it in a real Play in Editor session. The water and contamination colours, with the text colour, have been `EditDefaultsOnly` Style properties of `UVestigeTargetCardWidget` (`TextColor`, `WateredColor`, `ContaminatedColor`) since 2026-12-18; `TextColor` colours every card text but the contamination line.
+
 `UVestigeHudWidget::SetTileStatus` (`UI/VestigeHudWidget.cpp:488,494`) uses literal `FLinearColor`s for the water and contamination text, while the stamina colours are Style properties. `UVestigeHudWidget::NativeConstruct` (lines 79-84) applies the UI scale setting in PIE.
 
 **Why it matters:** Hard rule 8 asks for named constants, and look settings belong in the WBP. Applying a user setting isn't the HUD's job: if the HUD class changes, the setting stops applying in PIE.
-
-**Partly resolved (2026-12-18):** the water and contamination colours, with the text colour, are `EditDefaultsOnly` Style properties of `UVestigeTargetCardWidget` (`TextColor`, `WateredColor`, `ContaminatedColor`); `TextColor` colours every card text but the contamination line. The UI scale in PIE is not moved yet.
 
 **Recommended change:** Make the two colours `EditDefaultsOnly` Style properties. Apply the UI scale when PIE starts from the editor module or the settings object, not from a widget.
 
@@ -188,7 +188,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 5. [x] Move the static layout into `WBP_Hud` (H-03). The compass keeps its slots (H-09, closed 2026-12-19 without a code change).
 6. [x] Improve the target-card content and make interactable names data (H-06).
 7. [x] Collapse the duplicated HUD numbers in the docs (H-10).
-8. [ ] Fix the remaining small items (H-11, H-12).
+8. [ ] Fix the remaining small items (H-12; H-11 is done).
 
 ## Review limits
 

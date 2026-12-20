@@ -76,8 +76,8 @@ void UVestigeSettingsLocal::ApplyUIScaleNow()
 void UVestigeSettingsLocal::ApplyNonResolutionSettings()
 {
 	Super::ApplyNonResolutionSettings();
-	// The editor also applies game settings during startup. Leave its UI scale alone until a PIE HUD starts,
-	// after the editor module has captured the original value.
+	// The editor also applies game settings during startup. Leave its UI scale alone: the VestigeEditor module
+	// applies ours on BeginPIE, after it has captured the original value.
 	if (!GIsEditor)
 	{
 		ApplyUIScale();

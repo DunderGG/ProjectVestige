@@ -9,7 +9,7 @@ This folder contains the Unreal Build Tool target definitions and the C++ source
 | `Vestige.Target.cs` | Defines the game build target. |
 | `VestigeEditor.Target.cs` | Defines the Unreal Editor build target used to work on the project. |
 | `Vestige/` | The game's module: its module rules, gameplay code, and tests. |
-| `VestigeEditor/` | The editor-only module (type `Editor`, never in a game build): `UVestigeBurstEffectsLibrary` in `Effects/` makes the farm action Niagara bursts for `EditorScripts/SetUpFarmActionFeedback.py`. Includes no `Vestige` header. |
+| `VestigeEditor/` | The editor-only module (type `Editor`, never in a game build): `UVestigeBurstEffectsLibrary` in `Effects/` makes the farm action Niagara bursts for `EditorScripts/SetUpFarmActionFeedback.py`. Applies the player's UI scale in Play in Editor through `UVestigeSettingsLocal`, its only `Vestige` header. |
 
 ### `Vestige/`
 

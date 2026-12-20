@@ -17,7 +17,6 @@
 #include "Core/VestigeSettingsLocal.h"
 #include "Content/VestigeZoneData.h"
 #include "Engine/AssetManager.h"
-#include "Engine/EngineBaseTypes.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Engine/StreamableManager.h"
@@ -80,12 +79,6 @@ void UVestigeHudWidget::NativeConstruct()
 	LoadVignette();
 	if (UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get())
 	{
-#if WITH_EDITOR
-		if (const UWorld* World = GetWorld(); World && World->WorldType == EWorldType::PIE)
-		{
-			Settings->ApplyUIScale();
-		}
-#endif
 		ScaleSettings = Settings;
 		Settings->OnUIScaleChanged().AddUObject(this, &UVestigeHudWidget::OnUIScaleChanged);
 	}

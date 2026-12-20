@@ -17,7 +17,7 @@ public class Vestige : ModuleRules
 			"GameplayTags"
 		});
 
-		// Private: no other module uses our headers, so they don't need to expose these modules' types.
+		// Private: the one module that uses our headers, VestigeEditor, needs none of these modules' types, so they aren't exposed.
 		PrivateDependencyModuleNames.AddRange(new string[] {
 			"AIModule",
 			"AssetRegistry",
