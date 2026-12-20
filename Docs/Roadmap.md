@@ -104,14 +104,7 @@ Work outside the milestones' features: the tools, the tests and the rules.
 
 ### Under the hood (devlog)
 
-The [technical page](https://dunder.gg/vestige/technical/) lives in the sibling `vestige-devlog` repository. Its interactive folder graph and single-folder explorer cover the software architecture. Refresh the snapshot with `node tools/architecture.mjs` there when dependencies change. Keep the examples spoiler-free and link each diagram to the relevant source.
-
-- [ ] **Game systems.** Trace a new morning from the clock to field updates and lighting. Distinguish events from data reads so readers can compare the flow with the include graph.
-- [ ] **Gameplay Ability System.** Follow a tool use from input through activation, stamina checks and cost to the result. Show where a failed attempt stops.
-- [ ] **Persistence.** Diagram registration, writing a save, loading it and restoring each owner's state. Show what happens to an unknown content ID.
-- [ ] **Testing.** Chart suite growth by area and show which rules the tests cover. Distinguish test counts from measured code coverage and separate editor and game runs.
-- [ ] **Performance.** Compare frame budgets with captured timings for ordinary play and the start of a day. Label the hardware, build, scene and revision for each measurement.
-- [ ] **Development history.** Build a timeline of architecture decisions with before-and-after diagrams. Start with the save registry and the move from linear layers to declared dependencies.
+The [technical page](https://dunder.gg/vestige/technical/) lives in the sibling `vestige-devlog` repository. It covers architecture, game systems, abilities, persistence, testing, performance and development history. Refresh the snapshot with `node tools/architecture.mjs` there when dependencies change. Keep the examples spoiler-free and link each diagram to the relevant source.
 
 ### Voice acting review
 

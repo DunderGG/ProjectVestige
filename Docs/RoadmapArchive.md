@@ -142,6 +142,15 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] Record the `-claude` concept reel banner in [LICENSING.md](../LICENSING.md) (found in codebase review, 2026-12-05): a row for the looping WebP banner in `Images/` and other `-claude` files, as AI-generated art under the asset license, noting the full MP4 hosted on GitHub and linked from `Images/README.md`
 - [x] Replace the linear include order with explicit acyclic folder dependencies ([M3](Reviews/CodeReview.md#m3--the-strict-linear-layer-order-is-the-wrong-shape), approved by @DunderGG on 2026-12-20)
 
+### Under the hood (devlog)
+
+- [x] **Game systems.** Trace a new morning from the clock to field updates and lighting. Distinguish events from data reads so readers can compare the flow with the include graph.
+- [x] **Gameplay Ability System.** Follow a tool use from input through activation, stamina checks and cost to the result. Show where a failed attempt stops.
+- [x] **Persistence.** Diagram registration, writing a save, loading it and restoring each owner's state. Show what happens to an unknown content ID.
+- [x] **Testing.** Chart suite growth by area and show which rules the tests cover. Distinguish test counts from measured code coverage and separate editor and game runs.
+- [x] **Performance.** Compare frame budgets with captured timings for ordinary play and the start of a day. Label the hardware, build, scene and revision for each measurement.
+- [x] **Development history.** Build a timeline of architecture decisions with before-and-after diagrams. Start with the save registry and the move from linear layers to declared dependencies.
+
 ### Voice acting review
 
 - [x] Flag any word difference in the word check: today a clip is flagged only over 15% of its words wrong, so a single skipped or invented word in a normal-length line passes ([H1](Reviews/VoiceActingReview.md#h1-the-word-check-misses-single-wrong-skipped-or-extra-words))
