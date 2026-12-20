@@ -66,7 +66,6 @@ namespace VestigeScreenTests
 	 */
 	bool IsHudPart(const UClass& WidgetClass)
 	{
-		// The template's touch-control widgets (/Game/Input/Touch) take the mouse on purpose and are not ours.
 		return WidgetClass.GetPackage()->GetName().StartsWith(TEXT("/Game/Vestige/")) && !IsScreen(WidgetClass)
 			&& !WidgetClass.IsChildOf<UCommonButtonBase>() && !WidgetClass.IsChildOf<UVestigeLayoutWidget>()
 			&& !WidgetClass.IsChildOf<UVestigeHudMessageWidget>();

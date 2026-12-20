@@ -15,6 +15,7 @@
 #include "Game/VestigePlayerController.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "InputTriggers.h"
 #include "Player/VestigeInputConfig.h"
 #include "Player/VestigeKeyHints.h"
 #include "Player/VestigePlayerCharacter.h"
@@ -105,6 +106,59 @@ namespace VestigeInputTests
 				}
 			}
 			return Count;
+		}
+
+		TEST_METHOD(TheFarmerWalksRelativeToTheCameraAndLooksWithBothDevices)
+		{
+			struct FVestigeAxisSample : FInputActionInstance
+			{
+				explicit FVestigeAxisSample(FVector2D Axis)
+				{
+					TriggerEvent = ETriggerEvent::Triggered;
+					Value = FInputActionValue(Axis);
+				}
+			};
+
+			UClass* FarmerClass = LoadFarmerClass();
+			ASSERT_THAT(IsNotNull(FarmerClass));
+			AVestigePlayerCharacter& Farmer = Spawner.SpawnActor<AVestigePlayerCharacter>(FActorSpawnParameters(), FarmerClass);
+			APlayerController& Controller = Spawner.SpawnActor<APlayerController>();
+			// Pawn look input only reaches a local controller. The test world has no game mode to designate one.
+			Controller.SetAsLocalPlayerController();
+			Controller.Possess(&Farmer);
+			Controller.SetControlRotation(FRotator(30, 90, 0));
+			UEnhancedInputComponent* Input = NewObject<UEnhancedInputComponent>(&Farmer);
+			Farmer.SetupPlayerInputComponentForTests(*Input);
+			const UVestigeInputConfig* Config = Farmer.GetInputConfigForTests();
+			ASSERT_THAT(IsNotNull(Config));
+			const FVector2D Axis(0.25, 0.5);
+			auto Trigger = [&](const FGameplayTag& Tag)
+			{
+				const UInputAction* Action = Config->FindNativeInputActionForTag(Tag, true);
+				for (const TUniquePtr<FEnhancedInputActionEventBinding>& Binding : Input->GetActionEventBindings())
+				{
+					if (Binding->GetAction() == Action && Binding->GetTriggerEvent() == ETriggerEvent::Triggered)
+					{
+						Binding->Execute(FVestigeAxisSample(Axis));
+					}
+				}
+			};
+
+			Trigger(VestigeGameplayTags::Input_Move);
+			ASSERT_THAT(IsTrue(Farmer.GetPendingMovementInputVector().Equals(FVector(-Axis.X, Axis.Y, 0))));
+
+			// Use the controller's enabled input scales, including any pitch inversion.
+			Controller.RotationInput = FRotator::ZeroRotator;
+			Controller.AddYawInput(Axis.X);
+			Controller.AddPitchInput(Axis.Y);
+			const FRotator Expected = Controller.RotationInput;
+			ASSERT_THAT(IsFalse(Expected.IsNearlyZero()));
+			for (const FGameplayTag& Tag : {VestigeGameplayTags::Input_Look.GetTag(), VestigeGameplayTags::Input_MouseLook.GetTag()})
+			{
+				Controller.RotationInput = FRotator::ZeroRotator;
+				Trigger(Tag);
+				ASSERT_THAT(AreEqual(Controller.RotationInput, Expected));
+			}
 		}
 
 		TEST_METHOD(ThePlayerBindsEveryConfigEntry)

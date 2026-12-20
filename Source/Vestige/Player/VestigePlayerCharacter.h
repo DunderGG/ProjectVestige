@@ -5,12 +5,14 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
+#include "GameFramework/Character.h"
 #include "GameplayTagContainer.h"
 #include "Player/VestigeKeyHints.h"
-#include "Template/VestigeCharacter.h"
 #include "VestigePlayerCharacter.generated.h"
 
 class UAbilitySystemComponent;
+class UCameraComponent;
+class USpringArmComponent;
 class UEnhancedInputComponent;
 class UEnhancedInputLocalPlayerSubsystem;
 class UFarmingComponent;
@@ -26,6 +28,7 @@ class UStaticMesh;
 class UStaticMeshComponent;
 class UVestigeConversationComponent;
 struct FGameplayTag;
+struct FInputActionValue;
 
 DECLARE_MULTICAST_DELEGATE(FOnVestigeBagRequested);
 
@@ -44,16 +47,14 @@ struct FVestigeMappingContextAndPriority
 };
 
 /**
- * The template's third person character plus farming.
- * BP_PlayerCharacter (Content/Vestige/Blueprints) is the player in the game: the template's character Blueprint, reparented to this
- * class so it keeps its mesh, animation and movement input.
+ * The playable farmer and its camera rig. BP_PlayerCharacter supplies the mesh and animations.
  * Owns its input setup: binds the actions of its input config by tag to the components that own them, adds its mapping
  * contexts to its player while possessed, and describes the keys for the HUD's hotbar and prompt (Systems.md, section 5). Its
  * abilities live on the player state, which outlives it; it only hands out that ability system, so code that has the pawn
  * finds it the engine's usual way.
  */
 UCLASS()
-class AVestigePlayerCharacter : public AVestigeCharacter, public IAbilitySystemInterface
+class AVestigePlayerCharacter : public ACharacter, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 
@@ -104,12 +105,6 @@ public:
 	FOnVestigeBagRequested OnBagRequested;
 
 	/**
-	 * Walks as the template does, and aims the targeting component at the neighbouring tile in the movement direction. The
-	 * walk ramps in over MoveRampSeconds from a press, so a tap turns the farmer toward the tile with barely a step.
-	 */
-	virtual void DoMove(float Right, float Forward) override;
-
-	/**
 	 * How much of a movement input held for HeldSeconds reaches the movement component: rising evenly from 0 at the press
 	 * to 1 after RampSeconds.
 	 */
@@ -141,9 +136,13 @@ protected:
 	virtual void PossessedBy(AController* NewController) override;
 
 private:
+	/** Aim before easing the walk so a tap can turn the farmer with barely a step. */
+	void Move(const FInputActionValue& Value);
+	void Look(const FInputActionValue& Value);
+
 	/**
 	 * Aims the targeting component along WorldDirection and makes the movement component turn the farmer to the aim when there is
-	 * no movement input. DoMove and the start of a talk both turn the farmer this way.
+	 * no movement input. Move and the start of a talk both turn the farmer this way.
 	 */
 	void FaceDirection(const FVector& WorldDirection);
 
@@ -175,7 +174,7 @@ private:
 
 	UEnhancedInputLocalPlayerSubsystem* GetInputSubsystem() const;
 
-	/** How long the move input has been held, in seconds, or the largest float when DoMove comes from on-screen controls. */
+	/** How long the move input has been held, in seconds, or the largest float when elapsed time is unavailable. */
 	float GetMoveHeldSeconds() const;
 
 	/** Selects the hotbar slot Slot of the inventory on the player state. Does nothing without one. Bound to keys 1 to 9. */
@@ -216,6 +215,12 @@ private:
 
 	/** The conversation component of the player state while possessed, which the farmer listens to for the start of a talk. */
 	TWeakObjectPtr<UVestigeConversationComponent> FollowedConversation;
+
+	UPROPERTY(VisibleAnywhere, Category = "Camera")
+	TObjectPtr<USpringArmComponent> CameraBoom;
+
+	UPROPERTY(VisibleAnywhere, Category = "Camera")
+	TObjectPtr<UCameraComponent> FollowCamera;
 
 	/** Attached to the right hand. Move and rotate it in the Blueprint to line up each tool's grip. */
 	UPROPERTY(VisibleAnywhere, Category = "Tool")

@@ -29,7 +29,6 @@ This folder contains the Unreal Build Tool target definitions and the C++ source
 | `Audio/` | Ambience and voice playback. |
 | `UI/` | HUD, its widget, and HUD settings and messages. |
 | `Game/` | Game mode and player controller. |
-| `Template/` | Epic's base character for the player. |
 | `Tests/` | CQTest automation tests and test-only helpers. |
 
 Each runtime folder can include its own headers, `Core/` and its declared direct dependencies. Keep the graph acyclic. Include project headers by their path from the module root, for example `#include "Farming/FarmGrid.h"`.

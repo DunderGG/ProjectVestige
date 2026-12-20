@@ -250,6 +250,7 @@ When working nearby:
 
 - [x] A script that builds and runs the tests before each commit ([L5](Reviews/CodeReview.md#low))
    - Done by `Tools/Verify-Vestige.ps1`, which every commit with a source or test change already needs. A Git pre-commit hook was rejected (2026-11-26): a build and the suite take minutes, so a hook would hold up every docs commit and would soon be skipped
+- [x] Reparent the player to `ACharacter` and remove the unused template character, touch controls and input assets ([M6](Reviews/CodeReview.md#m6--the-template-code-is-load-bearing), 2026-12-20). Jump remains on Space and gamepad A, interact on gamepad B.
 
 ### 4.1 Foundations
 

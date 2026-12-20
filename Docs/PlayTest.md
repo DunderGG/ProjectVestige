@@ -30,7 +30,7 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 ### Movement and camera input, 2026-12-20
 
-For the milestone 2 play-test. Commit "Migrate character input to tagged player actions".
+For the milestone 2 play-test. Commits "Migrate character input to tagged player actions" and "Decouple the player character from the template". The player now owns the camera arm and movement controls.
 
 - [ ] **Control feel** (why a person: real hardware). Walk and turn with WASD and the mouse, then with both sticks. Try a light tilt, release the sticks and jump with Space or gamepad A. Check that walking still eases in, the camera feels familiar and neither stick drifts at rest.
 

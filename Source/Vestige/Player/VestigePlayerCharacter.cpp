@@ -4,7 +4,9 @@
 #include "Player/VestigePlayerCharacter.h"
 
 #include "AbilitySystem/VestigeGameplayTags.h"
+#include "Camera/CameraComponent.h"
 #include "Characters/VestigeConversationComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Content/VestigeItemData.h"
@@ -20,6 +22,8 @@
 #include "Farming/FarmTargetHighlightComponent.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "GameFramework/Controller.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "InputActionValue.h"
 #include "GameFramework/PlayerController.h"
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Inventory/VestigeInventoryComponent.h"
@@ -39,6 +43,13 @@ namespace FarmerInput
 	constexpr int32 PreviousSlot = -1;
 }
 
+namespace FarmerDefaults
+{
+	constexpr float CapsuleRadius = 42.f;
+	constexpr float CapsuleHalfHeight = 96.f;
+	constexpr float CameraDistance = 400.f;
+}
+
 namespace FarmerMesh
 {
 	/** The right hand bone on the UE5 mannequin skeleton. */
@@ -48,8 +59,29 @@ namespace FarmerMesh
 AVestigePlayerCharacter::AVestigePlayerCharacter(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass<UVestigeCharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
-	// Set here because the template's constructor sets its own rate after the movement component is created.
-	GetCharacterMovement()->RotationRate = FRotator(0.f, VestigeMovement::TurnDegreesPerSecond, 0.f);
+	GetCapsuleComponent()->InitCapsuleSize(FarmerDefaults::CapsuleRadius, FarmerDefaults::CapsuleHalfHeight);
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationPitch = false;
+	bUseControllerRotationRoll = false;
+
+	UCharacterMovementComponent& Walk = *GetCharacterMovement();
+	Walk.bOrientRotationToMovement = true;
+	Walk.RotationRate = FRotator(0.f, VestigeMovement::TurnDegreesPerSecond, 0.f);
+	Walk.MaxWalkSpeed = 500.f;
+	Walk.MinAnalogWalkSpeed = 20.f;
+	Walk.BrakingDecelerationWalking = 2000.f;
+	Walk.AirControl = 0.35f;
+	Walk.JumpZVelocity = 500.f;
+	Walk.BrakingDecelerationFalling = 1500.f;
+
+	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+	CameraBoom->SetupAttachment(GetRootComponent());
+	CameraBoom->bUsePawnControlRotation = true;
+	CameraBoom->TargetArmLength = FarmerDefaults::CameraDistance;
+
+	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	FollowCamera->bUsePawnControlRotation = false;
 
 	Farming = CreateDefaultSubobject<UFarmingComponent>(TEXT("Farming"));
 	Targeting = CreateDefaultSubobject<UFarmTargetingComponent>(TEXT("Targeting"));
@@ -101,8 +133,7 @@ void AVestigePlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void AVestigePlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
-	// Skip the template's unconditional bindings until M6 removes that base class.
-	ACharacter::SetupPlayerInputComponent(PlayerInputComponent);
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
 	if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
@@ -269,7 +300,14 @@ void AVestigePlayerCharacter::FaceSpeaker()
 	FaceDirection((Speaker->GetActorLocation() - GetActorLocation()) * FVector(1.0, 1.0, 0.0));
 }
 
-void AVestigePlayerCharacter::DoMove(float Right, float Forward)
+void AVestigePlayerCharacter::Look(const FInputActionValue& Value)
+{
+	const FVector2D Axis = Value.Get<FVector2D>();
+	AddControllerYawInput(Axis.X);
+	AddControllerPitchInput(Axis.Y);
+}
+
+void AVestigePlayerCharacter::Move(const FInputActionValue& Value)
 {
 	const AController* CurrentController = GetController();
 	if (!CurrentController)
@@ -277,13 +315,13 @@ void AVestigePlayerCharacter::DoMove(float Right, float Forward)
 		return;
 	}
 
-	// The same camera-relative direction the template's DoMove walks in.
+	const FVector2D Axis = Value.Get<FVector2D>();
 	const FRotationMatrix YawRotation(FRotator(0.f, CurrentController->GetControlRotation().Yaw, 0.f));
-	const FVector MoveDirection = YawRotation.GetUnitAxis(EAxis::X) * Forward + YawRotation.GetUnitAxis(EAxis::Y) * Right;
+	const FVector MoveDirection = YawRotation.GetUnitAxis(EAxis::X) * Axis.Y + YawRotation.GetUnitAxis(EAxis::Y) * Axis.X;
 	FaceDirection(MoveDirection);
 
 	const float InputScale = GetMoveInputScale(GetMoveHeldSeconds(), MoveRampSeconds);
-	Super::DoMove(Right * InputScale, Forward * InputScale);
+	AddMovementInput(MoveDirection, InputScale);
 }
 
 void AVestigePlayerCharacter::FaceDirection(const FVector& WorldDirection)
@@ -315,7 +353,7 @@ float AVestigePlayerCharacter::GetMoveHeldSeconds() const
 	const FInputActionInstance* MoveInstance =
 		PlayerInput && BoundMoveAction ? PlayerInput->FindActionInstanceData(BoundMoveAction) : nullptr;
 
-	// Without an action instance, DoMove came from on-screen controls, which walk at full strength.
+	// Use full strength if the action has no timing data.
 	return MoveInstance ? MoveInstance->GetElapsedTime() : TNumericLimits<float>::Max();
 }
 

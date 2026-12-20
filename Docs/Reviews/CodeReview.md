@@ -22,7 +22,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [H1 · The Gameplay Ability System gates tools but doesn't run them](#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) | ⚠️ Partial | Tool abilities and effects were migrated. The Blueprint tools also appear under [Architecture Audit’s extension points](ArchitectureAudit.md#decisions-taken-instead-of-a-change) and wait for [mod support](../Roadmap.md#40-structure-from-the-code-review). |
 | [H6 · Input is built in C++ with hard-coded keys](#h6--input-is-built-in-c-with-hard-coded-keys) | ✅ Done | Farming, movement, camera and jump use project input assets bound by tag. |
 | [H8 · Rendering is Unreal's maximum feature set, unmeasured on the target](#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target) | ⚠️ Partial | The baseline and rendering changes landed on the development PC. The [target-hardware run](../Roadmap.md#6-before-a-public-release) is also listed in the [Architecture Audit](ArchitectureAudit.md#finding-status). |
-| [M6 · The template code is load-bearing](#m6--the-template-code-is-load-bearing) | ⚠️ Partial | The game mode and controller are replaced. Reparenting the character and removing template input and touch assets remain. |
+| [M6 · The template code is load-bearing](#m6--the-template-code-is-load-bearing) | ✅ Done | The player derives directly from `ACharacter`. The template input and touch assets are gone. |
 | [L4 · Synchronous save on the game thread](#low) | ⏸️ Deferred | Measure large saves and revisit asynchronous writes [when saves grow](../Roadmap.md#40-structure-from-the-code-review). |
 | [C1 · All game state lives in the level, but the game needs several maps](#c1--all-game-state-lives-in-the-level-but-the-game-needs-several-maps) | ✅ Done | — |
 | [C2 · One actor per tile, each with two meshes and two dynamic materials](#c2--one-actor-per-tile-each-with-two-meshes-and-two-dynamic-materials) | ✅ Done | The earlier tile-scaling guidance is in [Architecture Audit A-09](ArchitectureAudit.md#a-09--the-scale-example-prescribes-a-structural-rewrite-by-actor-count). |
@@ -143,7 +143,7 @@ F9 (new game: delete both slots and reopen the map) and N (skip the day) are in 
 
 **Fix.** `IA_` and `IMC_` assets, with a small input config data asset that maps each action to a gameplay tag (the pattern of Epic's Lyra sample), so code binds by tag. Roadmap 4.6 says "decide when": decide now, before more keys arrive.
 
-**Status: Resolved (2026-12-20).** Farming moved to assets on 2026-11-07. Movement, both look actions and jump now use player-mappable actions in `Content/Vestige/Input` through `DA_InputConfig_Player`. `AVestigePlayerCharacter` binds them once by tag and uses the same move action for walk easing. Jump shares the movement context and keeps Space and gamepad A. [M6](#m6--the-template-code-is-load-bearing) still owns reparenting and removal of the old assets. See the [input guide](../Systems/05-Input.md).
+**Status: Resolved (2026-12-20).** Farming moved to assets on 2026-11-07. Movement, both look actions and jump now use player-mappable actions in `Content/Vestige/Input` through `DA_InputConfig_Player`. `AVestigePlayerCharacter` binds them once by tag and uses the same move action for walk easing. Jump shares the movement context and keeps Space and gamepad A. [M6](#m6--the-template-code-is-load-bearing) completed reparenting and removal of the old assets. See the [input guide](../Systems/05-Input.md).
 
 ### H7 — The HUD is raw Slate written in C++
 
@@ -249,6 +249,8 @@ The farming component posts "Tilled the soil." and "Watered." on every successfu
 **Fix.** Our own game mode and player controller in a `Game/` folder now; reparent the character to `ACharacter` when the template animations are replaced.
 
 **Status: Game mode and player controller done (2026-11-06).** `AVestigeGameMode` and `AVestigePlayerController` are ours, in `Game/`, with new Blueprints `BP_GameMode` and `BP_PlayerController`; the template's game mode and controller code, their Blueprints and `Content/ThirdPerson/` are deleted, and the touch controls are gone. `AVestigeCharacter` stays in `Template/` until the template animations are replaced.
+
+**Status: Resolved (2026-12-20).** `AVestigePlayerCharacter` now owns the camera rig and movement and look handlers. The Blueprint keeps its mesh and animation class independently of the native base. Removing its touch events and interface released the last external reference to the old input assets. See the [camera guide](../Systems/12-Camera.md).
 
 ### M7 — Game-time events run on real time
 

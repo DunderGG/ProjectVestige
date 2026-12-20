@@ -4,6 +4,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "AbilitySystem/VestigeGameplayTags.h"
+#include "Camera/CameraComponent.h"
 #include "Characters/VestigeConversationComponent.h"
 #include "Components/ActorTestSpawner.h"
 #include "Content/VestigeCharacterData.h"
@@ -15,6 +16,7 @@
 #include "Farming/FarmGrid.h"
 #include "Farming/FarmingComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "InputCoreTypes.h"
 #include "Inventory/VestigeInventoryComponent.h"
 #include "Inventory/VestigeInventorySaveData.h"
@@ -84,10 +86,25 @@ namespace VestigePlayerCharacterTests
 		{
 			const AVestigePlayerCharacter& Farmer = Spawner.SpawnActor<AVestigePlayerCharacter>();
 
-			// The template's constructor sets its own rate, so this catches the farmer's rate being overwritten.
 			const UVestigeCharacterMovementComponent* Movement = Farmer.GetCharacterMovement<UVestigeCharacterMovementComponent>();
 			ASSERT_THAT(IsNotNull(Movement));
 			ASSERT_THAT(IsTrue(Movement->RotationRate.Yaw == VestigeMovement::TurnDegreesPerSecond));
+		}
+
+		TEST_METHOD(TheCameraOrbitsTheFarmerIndependentlyOfFacing)
+		{
+			const AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
+			const USpringArmComponent* Arm = Farmer.FindComponentByClass<USpringArmComponent>();
+			const UCameraComponent* Camera = Farmer.FindComponentByClass<UCameraComponent>();
+			ASSERT_THAT(IsNotNull(Arm));
+			ASSERT_THAT(IsNotNull(Camera));
+			ASSERT_THAT(IsTrue(Arm->GetAttachParent() == Farmer.GetRootComponent()));
+			ASSERT_THAT(IsTrue(Arm->bUsePawnControlRotation && Arm->TargetArmLength > 0.f));
+			ASSERT_THAT(IsTrue(Camera->GetAttachParent() == Arm && Camera->GetAttachSocketName() == USpringArmComponent::SocketName));
+			ASSERT_THAT(IsFalse(Camera->bUsePawnControlRotation));
+			ASSERT_THAT(
+				IsFalse(Farmer.bUseControllerRotationYaw || Farmer.bUseControllerRotationPitch || Farmer.bUseControllerRotationRoll));
+			ASSERT_THAT(IsTrue(Farmer.GetCharacterMovement()->bOrientRotationToMovement));
 		}
 
 		TEST_METHOD(HoldingTheUseKeyHalvesTheWalkingSpeed)
@@ -313,16 +330,16 @@ namespace VestigePlayerCharacterTests
 
 			ASSERT_THAT(AreEqual(Farmer.GetActionKey(VestigeGameplayTags::Input_UseTool, EVestigeHintDevice::KeyboardAndMouse).ToString(),
 				FString(TEXT("E"))));
-			ASSERT_THAT(AreEqual(Farmer.GetActionKey(VestigeGameplayTags::Input_UseTool, EVestigeHintDevice::Gamepad).ToString(),
-				FString(TEXT("X"))));
+			ASSERT_THAT(AreEqual(
+				Farmer.GetActionKey(VestigeGameplayTags::Input_UseTool, EVestigeHintDevice::Gamepad).ToString(), FString(TEXT("X"))));
 			ASSERT_THAT(AreEqual(Farmer.GetActionKey(VestigeGameplayTags::Input_Bag, EVestigeHintDevice::KeyboardAndMouse).ToString(),
 				FString(TEXT("Tab"))));
-			ASSERT_THAT(AreEqual(Farmer.GetActionKey(VestigeGameplayTags::Input_Bag, EVestigeHintDevice::Gamepad).ToString(),
-				FString(TEXT("Y"))));
+			ASSERT_THAT(
+				AreEqual(Farmer.GetActionKey(VestigeGameplayTags::Input_Bag, EVestigeHintDevice::Gamepad).ToString(), FString(TEXT("Y"))));
 
 			// The interact key is the same lookup.
-			ASSERT_THAT(IsTrue(Farmer.GetActionKey(VestigeGameplayTags::Input_Interact, EVestigeHintDevice::Gamepad).EqualTo(
-				Farmer.GetInteractKey(EVestigeHintDevice::Gamepad))));
+			ASSERT_THAT(IsTrue(Farmer.GetActionKey(VestigeGameplayTags::Input_Interact, EVestigeHintDevice::Gamepad)
+					.EqualTo(Farmer.GetInteractKey(EVestigeHintDevice::Gamepad))));
 		}
 
 		TEST_METHOD(AnActionKeyWithoutABindingIsEmpty)
