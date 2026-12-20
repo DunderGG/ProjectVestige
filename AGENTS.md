@@ -103,25 +103,7 @@ A bug fix still starts with its failing test. When the change touches a rule, th
 
 - C++ can only be compiled on a Windows PC with Unreal Engine 5.8 installed. Cloud containers have no engine.
 - If you can build (for example in a session on the user's PC), build the `VestigeEditor` target (Development Editor, Win64) before committing and fix every error and warning you introduced. `Tools/Verify-Vestige.ps1` builds it, runs the `Vestige` suite and prints a short summary in one call (`-BuildOnly` skips the tests, `-Filter Vestige.<Area>` runs one area). `-Game -Filter Vestige.<Area>` runs a ClientContext-only area in an off-screen game instead, for tests that need a game viewport (`Docs/CodingGuidelines.md` section 13); a UI input change runs every such area as well (today `-Game -Filter Vestige.BagInput` and `-Game -Filter Vestige.SettingsInput`). `-GameTarget` also builds the `Vestige` game target a package is built from, which has no `WITH_EDITOR`: every commit that changes C++ runs with it. Before each milestone play-test, the main session also runs `-GameTarget -GameConfiguration Shipping` and packages the game (Platforms > Windows > Package Project in the editor, or `RunUAT BuildCookRun`) and checks the package's log for errors.
-- **Unreal `Build.bat` lock wait in the Windows sandbox:** If verification repeats `Build.bat is already running, waiting for existing script to terminate...` before UnrealBuildTool starts, check `$env:TMP` in the same PowerShell process. The sandbox temp path can contain `#!sandbox.{GUID}`; UE 5.8 `Build.bat` enables delayed expansion while it forms its lock-file path from `%tmp%`, which can corrupt that path and make the batch file wait without starting a target. Do not delete the lock file or start another Unreal build. In the same PowerShell process that will run verification, use a temporary path without `!`:
-
-  ```powershell
-  $vestigeBuildTemp = Join-Path (Get-Location) 'Saved\AgentWork\BuildTemp'
-  New-Item -ItemType Directory -Force -Path $vestigeBuildTemp | Out-Null
-  $env:TMP = $vestigeBuildTemp
-  $env:TEMP = $vestigeBuildTemp
-  ```
-
-  Then rerun the verification command. Confirm its manifest advances past `BuildTargetsRun: 0` and its build log contains UnrealBuildTool output. If the wait remains after using a safe path, treat it as a real serialization lock and do not remove it or run a second build.
-  - **Unreal Build Accelerator cannot write its session folder:** If UnrealBuildTool starts but reports `Access is denied` creating `C:\ProgramData\Epic\UnrealBuildAccelerator\sessions`, keep using the task-local temp path above and set UBA's supported `UBA_ROOT` environment variable to a writable folder in `Saved\AgentWork`. UE 5.8 reads this variable for the UBA storage/session root when `-UBARootDir` is not supplied. In the same PowerShell process, run:
-
-    ```powershell
-    $vestigeUbaRoot = Join-Path $vestigeBuildTemp 'UBA'
-    New-Item -ItemType Directory -Force -Path $vestigeUbaRoot | Out-Null
-    $env:UBA_ROOT = $vestigeUbaRoot
-    ```
-
-    Then retry the normal verification command and confirm the build log reaches a `Result:` line. `-NoUBA` is not a workaround for this permission error in UE 5.8: its executor still creates UBA storage and session servers. Keep both overrides in the same shell as the verifier, do not change machine-wide settings, and do not delete a lock file.
+- **A build stuck in an agent's Windows sandbox:** if `Build.bat` keeps waiting for an existing script before UnrealBuildTool starts, or Unreal Build Accelerator gets `Access is denied` on its session folder, follow [Docs/Setup.md, "A build waits or is denied in an agent's sandbox"](Docs/Setup.md#a-build-waits-or-is-denied-in-an-agents-sandbox). Don't delete the lock file or start a second build.
 - Run the `Vestige` automation tests when you can build.
 - If you can't build, say clearly that the change is uncompiled.
 - **A change that needs a manual check** adds it to `Docs/PlayTest.md`, section "Pending checks", in the same commit: a dated heading, the commit, the milestone whose play-test it is for and what to look for. The rule (@DunderGG, 2026-11-27): anything an automated test or an agent's off-screen check (the log, screenshots) can check is checked that way, never by a manual check; a manual check covers only feel and looks (how it plays, reads, sounds or looks, input on real hardware), at most three per feature; and @DunderGG plays them together in one batched play-test at the end of each milestone, not after every feature. Game rules are always tested automatically.

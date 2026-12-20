@@ -315,6 +315,7 @@ git push origin main
 | A warning about a variable that "hides class member" stops the build | That warning is an error in this project. Rename your local variable ([CodingGuidelines.md, section 2.4](CodingGuidelines.md#24-never-shadow)) |
 | The game looks wrong or grey right after the first start | Shaders are still compiling (the counter at the bottom right of the editor). Wait for it to finish |
 | Visual Studio's *Error List* shows red errors, but the build succeeds | IntelliSense doesn't fully understand Unreal's macros. Trust the *Output* window. Generating the project files again often clears them |
+| An AI agent's build repeats *Build.bat is already running, waiting for existing script to terminate...*, or reports *Access is denied* in `UnrealBuildAccelerator\sessions` | The agent's sandbox gives the build a temp path or folder it can't use. See [A build waits or is denied in an agent's sandbox](#a-build-waits-or-is-denied-in-an-agents-sandbox) below |
 | Something else | Check the log in `Saved/Logs/Vestige.log` (the editor's *Window > Output Log* shows the same). If you're stuck, open an issue with the log attached, as [CONTRIBUTING.md, section 8](../CONTRIBUTING.md#8-ideas-bugs-and-feedback) describes |
 
 ### The project asks which engine to use
@@ -360,3 +361,28 @@ Open `Vestige.slnx` again and check that *Solution Explorer* has no `ChaosTestHa
 
 - Build only the project: check that the toolbar says **Development Editor** and **Win64**, then in *Solution Explorer* right-click **Vestige** (under *Games*) and choose **Build**, or **Rebuild** to build from scratch.
 - Or open *Build > Configuration Manager*, keep *Development Editor* and *Win64* selected at the top, and untick the *Build* column for every project except **Vestige**. Visual Studio saves this in the solution file, so generating the project files again throws it away.
+
+### A build waits or is denied in an agent's sandbox
+
+Only for AI agents whose host runs commands in a Windows sandbox. A normal PowerShell window doesn't need this.
+
+**`Build.bat` waits for a lock.** If verification repeats `Build.bat is already running, waiting for existing script to terminate...` before UnrealBuildTool starts, check `$env:TMP` in the same PowerShell process. The sandbox temp path can contain `#!sandbox.{GUID}`; UE 5.8 `Build.bat` enables delayed expansion while it forms its lock-file path from `%tmp%`, which can corrupt that path and make the batch file wait without starting a target. Do not delete the lock file or start another Unreal build. In the same PowerShell process that will run verification, use a temporary path without `!`:
+
+```powershell
+$vestigeBuildTemp = Join-Path (Get-Location) 'Saved\AgentWork\BuildTemp'
+New-Item -ItemType Directory -Force -Path $vestigeBuildTemp | Out-Null
+$env:TMP = $vestigeBuildTemp
+$env:TEMP = $vestigeBuildTemp
+```
+
+Then rerun the verification command. Confirm its manifest advances past `BuildTargetsRun: 0` and its build log contains UnrealBuildTool output. If the wait remains after using a safe path, treat it as a real serialization lock and do not remove it or run a second build.
+
+**Unreal Build Accelerator can't write its session folder.** If UnrealBuildTool starts but reports `Access is denied` creating `C:\ProgramData\Epic\UnrealBuildAccelerator\sessions`, keep using the task-local temp path above and set UBA's supported `UBA_ROOT` environment variable to a writable folder in `Saved\AgentWork`. UE 5.8 reads this variable for the UBA storage/session root when `-UBARootDir` is not supplied. In the same PowerShell process, run:
+
+```powershell
+$vestigeUbaRoot = Join-Path $vestigeBuildTemp 'UBA'
+New-Item -ItemType Directory -Force -Path $vestigeUbaRoot | Out-Null
+$env:UBA_ROOT = $vestigeUbaRoot
+```
+
+Then retry the normal verification command and confirm the build log reaches a `Result:` line. `-NoUBA` is not a workaround for this permission error in UE 5.8: its executor still creates UBA storage and session servers. Keep both overrides in the same shell as the verifier, do not change machine-wide settings, and do not delete a lock file.

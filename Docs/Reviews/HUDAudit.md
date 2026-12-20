@@ -161,11 +161,13 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 
 **Severity: Low**
 
+**Status: Resolved (2026-12-20).** Every item below is done, each with its date.
+
 - `SetStamina` sets the "No stamina" and "Exhausted" texts on every call (`UI/VestigeHudWidget.cpp:333,339`). Set them once in `NativeConstruct` or the WBP. *(Done 2026-12-19: set once in `NativeOnInitialized`.)*
 - `AVestigeHUD::RefreshTileText` now builds the whole target card and idle note, and `RefreshPromptText` calls it. Rename it to `RefreshTargetCard` so the coupling is visible. *(Done 2026-12-18.)*
-- `VestigeCompass::SetDirectionSlot` hard-codes the label height `20.f` (`UI/VestigeCompassWidget.cpp:46`). Use a named constant or the WBP slot's own value.
+- `VestigeCompass::SetDirectionSlot` hard-codes the label height `20.f` (`UI/VestigeCompassWidget.cpp:46`). Use a named constant or the WBP slot's own value. *(Done 2026-12-17: the compass rebuild keeps the WBP slot's own vertical position and size.)*
 - The dark key-hints box doesn't match the enamel frames in the 1280x800 capture. *(Done 2026-12-18: the box is removed; the hotbar's use key, the bag tab and the target card's prompt show its keys.)*
-- AGENTS.md gained about 19 lines of sandbox build workarounds. Every agent reads AGENTS.md on every task, so move them to [Setup.md](../Setup.md) or the `Tools/VerifyVestige` README and leave a one-line pointer.
+- AGENTS.md gained about 19 lines of sandbox build workarounds. Every agent reads AGENTS.md on every task, so move them to [Setup.md](../Setup.md) or the `Tools/VerifyVestige` README and leave a one-line pointer. *(Done 2026-12-20: they are in Setup.md, section 13.)*
 
 **Recommended change:** Fix each when the code or doc is next touched.
 
@@ -188,7 +190,7 @@ HUDDesign.md (about 3,800 words) specifies pixel sizes, insets, ZOrders and perc
 5. [x] Move the static layout into `WBP_Hud` (H-03). The compass keeps its slots (H-09, closed 2026-12-19 without a code change).
 6. [x] Improve the target-card content and make interactable names data (H-06).
 7. [x] Collapse the duplicated HUD numbers in the docs (H-10).
-8. [ ] Fix the remaining small items (H-12; H-11 is done).
+8. [x] Fix the remaining small items (H-11, H-12).
 
 ## Review limits
 
