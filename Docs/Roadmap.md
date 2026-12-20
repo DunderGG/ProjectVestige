@@ -75,11 +75,11 @@ Work outside the milestones' features: the tools, the tests and the rules.
    - Watch the largest system guides (Inventory and the Gameplay Ability System are about 6,000 to 7,500 tokens) and split a guide that keeps growing
 - [ ] Review moving rest code and its log category out of `Farming/` separately ([M3](Reviews/CodeReview.md#m3--the-strict-linear-layer-order-is-the-wrong-shape))
 - [ ] Revisit extracting `VestigeCore` when a stable boundary has a concrete use such as a mod API, reuse or a measured build bottleneck
-- [ ] Rules from the [code review](Reviews/CodeReview.md#project-rules-that-are-themselves-wrong) (2026-11-04), each *(decide)* by @DunderGG, then changed in its document. Two are still open: decide them in one sitting, listed in [section 7](#7-open-decisions) until then (roadmap review, 2026-11-24):
+- [ ] Rules from the [code review](Reviews/CodeReview.md#project-rules-that-are-themselves-wrong) (2026-11-04), each *(decide)* by @DunderGG, then changed in its document. Only rule 6 remains open ([section 7](#7-open-decisions)).
    - Cut `Architecture.md` to principles and a one-page system map, keep ownership in the class comments, and log only hard-to-undo decisions ([M8](Reviews/CodeReview.md#m8--the-documents-outweigh-the-code), rule 5). Done 2026-11-11 and 2026-11-12, as @DunderGG chose it ("yes to all" to the recommended options): one ownership list, section 13 as a one-page map with what each class doesn't own (the detail lives in the class comments and the guides), and the same decision log scope with new entries of about 100 words. Logging only hard-to-undo decisions was rejected because it would take away the maintainer's way to overrule an agent's choice ([Architecture.md, decision log](Architecture.md#16-decision-log), 2026-11-11)
    - Rule 1. Done 2026-12-20 with approval from @DunderGG. [Budget by system and profile a packaged build each milestone](Architecture.md#budget). Focus micro-optimisations on hot paths and keep existing safeguards.
    - Drop "change structure only when a profile says so" for structural choices whose cost is known up front (rule 2). Done 2026-11-05 with C2: [Architecture.md, section 10](Architecture.md#design-rules) now says to decide structure up front when its cost is known
-   - Let a system be prototyped and played before its `Systems.md` guide; keep guide approval for adopting engine frameworks (rule 3)
+   - Rule 3. Done 2026-12-20 with approval from @DunderGG. [Isolated, disposable prototypes](Systems.md) may precede the guide. Production code, integration and framework adoption require guide approval and design review.
    - Build what is right for the game even when it needs an editor asset; @DunderGG makes the asset or the agent writes the steps (rule 6)
    - One class prefix, `Vestige`, for new types, and no more renames of existing `Farm` classes ([L1](Reviews/CodeReview.md#low)). Done 2026-12-20 with @DunderGG’s approval.
 - [ ] Replace raw `TActorIterator` searches in `AVestigeSkyLighting` (`Source/Vestige/Time/VestigeSkyLighting.cpp`: `FindLights` for `ADirectionalLight` and `ASkyLight`, and `CheckSunSetsInAtmosphere` for `ASkyAtmosphere`) with `VestigeActorLookup::FindSingle` so level lookups live in one place and duplicate lights or atmospheres log an error ([Architecture.md, section 4](Architecture.md#4-how-systems-talk-to-each-other); found in codebase review, 2026-12-05)
@@ -424,7 +424,7 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 
 Collected from the other documents. Each one is settled in its own document and decision log.
 
-- **Project rules from the code review:** the two open *(decide)* rules in [section 3](#3-housekeeping) (prototyping before a guide and building with editor assets), to decide in one sitting. ([CodeReview.md](Reviews/CodeReview.md#project-rules-that-are-themselves-wrong))
+- **Project rules from the code review:** decide [rule 6 on editor assets](#3-housekeeping).
 - **Land health:** one value per map or varying across it, how fast it changes, and whether damage spreads. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Energy balance:** how much charge panels give and machines use. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Mutated crops:** which effects are good and which are risky, and how often normal crops mutate. ([GameDesign.md](GameDesign.md#15-open-questions))
