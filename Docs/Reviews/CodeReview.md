@@ -17,7 +17,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L1 · Two class prefixes](#low) | ✅ Done | All new types use `Vestige`. Existing names stay. |
 | [Rule 1 · Performance budgets](#project-rules-that-are-themselves-wrong) | ✅ Done | Packaged milestone profiles, system budgets and hot-path optimisation. |
 | [Rule 3 · Prototyping before a guide](#project-rules-that-are-themselves-wrong) | ✅ Done | Only isolated, disposable prototypes may precede the guide. |
-| [Rule 6 · Editor assets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the project rule for authoring needed editor assets. |
+| [Rule 6 · Editor assets](#project-rules-that-are-themselves-wrong) | ✅ Done | Agents create required assets where possible and document remaining editor steps. |
 | [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | ⚠️ Partial | M3 is resolved. [L1](#low) remains open. |
 | [H1 · The Gameplay Ability System gates tools but doesn't run them](#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) | ⚠️ Partial | Tool abilities and effects were migrated. The Blueprint tools also appear under [Architecture Audit’s extension points](ArchitectureAudit.md#decisions-taken-instead-of-a-change) and wait for [mod support](../Roadmap.md#40-structure-from-the-code-review). |
 | [H6 · Input is built in C++ with hard-coded keys](#h6--input-is-built-in-c-with-hard-coded-keys) | ⚠️ Partial | Farming input assets are in place. The template’s movement and look inputs still need migration with [M6](#m6--the-template-code-is-load-bearing). |
@@ -285,6 +285,8 @@ These are project rules this review would change. Each is a recommendation with 
 4. **Save compatibility from the first commit** (H4). Turn it on at the first public build.
 5. **Every change updates Architecture.md in the same commit, and every choice gets a decision log entry** (M8). Keep `Architecture.md` to principles and a one-page system map, keep ownership in the class comments (already thorough), and log only decisions that are hard to undo.
 6. **Avoiding editor assets because the agent can't make them.** Input in code "so no input assets are needed", a Slate HUD "so it needs no widget assets", C++ gameplay effects because scripting can't author modifiers, `BlueprintType` on fragments so Python can create them. Each made sense for an AI working through scripts, and each goes against normal Unreal practice. Better rule: build what is right for the game; when an asset is needed, the maintainer makes it in the editor or the agent writes exact steps for it.
+
+   **Status: Resolved (2026-12-20).** @DunderGG approved the [editor assets rule](../../AGENTS.md#how-work-is-done). Choose the design the game needs. The responsible agent creates the assets where possible and gives exact instructions for any remaining manual work. Existing implementations are unchanged.
 7. **Strict linear layers** (M3) and **two class prefixes** (L1).
 
 ## Positive foundations to keep
