@@ -18,7 +18,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [Rule 1 · Performance budgets](#project-rules-that-are-themselves-wrong) | ✅ Done | Packaged milestone profiles, system budgets and hot-path optimisation. |
 | [Rule 3 · Prototyping before a guide](#project-rules-that-are-themselves-wrong) | ✅ Done | Only isolated, disposable prototypes may precede the guide. |
 | [Rule 6 · Editor assets](#project-rules-that-are-themselves-wrong) | ✅ Done | Agents create required assets where possible and document remaining editor steps. |
-| [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | ⚠️ Partial | M3 is resolved. [L1](#low) remains open. |
+| [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | ✅ Done | M3 and [L1](#low) are resolved. |
 | [H1 · The Gameplay Ability System gates tools but doesn't run them](#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) | ⚠️ Partial | Tool abilities and effects were migrated. The Blueprint tools also appear under [Architecture Audit’s extension points](ArchitectureAudit.md#decisions-taken-instead-of-a-change) and wait for [mod support](../Roadmap.md#40-structure-from-the-code-review). |
 | [H6 · Input is built in C++ with hard-coded keys](#h6--input-is-built-in-c-with-hard-coded-keys) | ⚠️ Partial | Farming input assets are in place. The template’s movement and look inputs still need migration with [M6](#m6--the-template-code-is-load-bearing). |
 | [H8 · Rendering is Unreal's maximum feature set, unmeasured on the target](#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target) | ⚠️ Partial | The baseline and rendering changes landed on the development PC. The [target-hardware run](../Roadmap.md#6-before-a-public-release) is also listed in the [Architecture Audit](ArchitectureAudit.md#finding-status). |
@@ -288,6 +288,8 @@ These are project rules this review would change. Each is a recommendation with 
 
    **Status: Resolved (2026-12-20).** @DunderGG approved the [editor assets rule](../../AGENTS.md#how-work-is-done). Choose the design the game needs. The responsible agent creates the assets where possible and gives exact instructions for any remaining manual work. Existing implementations are unchanged.
 7. **Strict linear layers** (M3) and **two class prefixes** (L1).
+
+   **Resolved (2026-12-20).** Runtime folders declare [direct dependencies](../Architecture.md#14-dependencies). The include test rejects cycles and undeclared dependencies. All new C++ types use the [`Vestige` project prefix](../CodingGuidelines.md#22-the-vestige-project-prefix). Existing `Farm` names stay.
 
 ## Positive foundations to keep
 

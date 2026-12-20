@@ -147,7 +147,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
    - Drop "change structure only when a profile says so" for structural choices whose cost is known up front (rule 2). Done 2026-11-05 with C2: [Architecture.md, section 10](Architecture.md#design-rules) now says to decide structure up front when its cost is known
    - Rule 3. Done 2026-12-20 with approval from @DunderGG. [Isolated, disposable prototypes](Systems.md) may precede the guide. Production code, integration and framework adoption require guide approval and design review.
    - Rule 6. Done 2026-12-20 with approval from @DunderGG. [Agents create the editor assets the game needs](../AGENTS.md#how-work-is-done) whenever possible and document exact remaining steps.
-   - One class prefix, `Vestige`, for new types, and no more renames of existing `Farm` classes ([L1](Reviews/CodeReview.md#low)). Done 2026-12-20 with @DunderGG’s approval.
+   - Rule 7. Done 2026-12-20 with approval from @DunderGG. Runtime folders declare direct dependencies ([M3](Reviews/CodeReview.md#m3--the-strict-linear-layer-order-is-the-wrong-shape)). New types use `Vestige` and existing `Farm` names stay ([L1](Reviews/CodeReview.md#low)).
 
 ### Under the hood (devlog)
 
