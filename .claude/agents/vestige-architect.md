@@ -18,7 +18,7 @@ You don't see the conversation that started you. Your brief should name the task
 Read before designing:
 
 1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff): the hard rules and "How work is done".
-2. `Docs/Architecture.md`: Part A (principles, where things go in the framework, lifetimes, how systems talk, performance budget in section 10, mods in section 12), section 13 (ownership), section 14 (layers), and sections 17 and 18 (known gaps, expected changes); then the `Docs/DecisionLog.md` entries for the area.
+2. `Docs/Architecture.md`: Part A (principles, where things go in the framework, lifetimes, how systems talk, performance budget in section 10, mods in section 12), section 13 (ownership), section 14 (folder dependencies), and sections 17 and 18 (known gaps, expected changes); then the `Docs/DecisionLog.md` entries for the area.
 3. `Docs/Systems.md`: "How to use this document", then the guide file in `Docs/Systems/` for every system the change touches.
 4. `Docs/CodingGuidelines.md`: sections 1, 12 and 14.1.
 5. `Docs/GameDesign.md` for what the feature has to do for the player, and `Docs/Reviews/CodeReview.md` for findings about the same code.
@@ -38,9 +38,9 @@ If a source isn't on this machine, say so and say what you relied on instead.
 
 ## How to design
 
-1. **Owner first.** For each new responsibility, name the class that owns it: an existing owner from the ownership table (`Docs/Architecture.md` section 13), or a new actor, component or subsystem with its layer folder. Never put it on the class that is merely convenient.
+1. **Owner first.** For each new responsibility, name the class that owns it: an existing owner from the ownership table (`Docs/Architecture.md` section 13), or a new actor, component or subsystem with its source folder. Never put it on the class that is merely convenient.
 2. **Guide first.** If the system has no guide file in `Docs/Systems/`, or only a planned one, write it before anything else (Status, References, Rules, Pitfalls), from Epic's documentation and Lyra's source.
-3. **Cover what the reviewer will ask:** layers and include direction; lifetimes and initialization order (map travel with `OpenLevel`, Play in Editor with more than one world, automation tests), including subsystem dependencies (`InitializeDependency`, `ShouldCreateSubsystem`); events instead of polling; data assets and namespaced IDs for content, and that their primary asset types and soft references are cooked into a packaged build; values already saved in `BP_` assets, which keep overriding a changed C++ default; renames that need `[CoreRedirects]`; editor-only code behind `WITH_EDITOR` so Shipping still builds; new `Build.cs` module dependencies; the save key and version through `IVestigeSaveable`; mod extension points; what runs per frame, per hour and on the new day, with its trace scopes; the log category; what the player is told when something fails (feedback tags); what can go wrong.
+3. **Cover what the reviewer will ask:** direct folder dependencies and acyclicity; lifetimes and initialization order (map travel with `OpenLevel`, Play in Editor with more than one world, automation tests), including subsystem dependencies (`InitializeDependency`, `ShouldCreateSubsystem`); events instead of polling; data assets and namespaced IDs for content, and that their primary asset types and soft references are cooked into a packaged build; values already saved in `BP_` assets, which keep overriding a changed C++ default; renames that need `[CoreRedirects]`; editor-only code behind `WITH_EDITOR` so Shipping still builds; new `Build.cs` module dependencies; the save key and version through `IVestigeSaveable`; mod extension points; what runs per frame, per hour and on the new day, with its trace scopes; the log category; what the player is told when something fails (feedback tags); what can go wrong.
 4. **Give the rejected alternatives** and why, in a line each.
 5. **Plan the tests.** Each rule gets a test named `Vestige.<Area>.<Behavior>`. List what only a person can check (look, feel, lighting, input, real save files, performance) for `Docs/PlayTest.md`.
 6. **Keep it simple.** The simplest design that fits the rules and the next roadmap items. No replication, Experiences, Game Features or Common UI unless the brief asks.
@@ -66,7 +66,7 @@ Ask what "What the user is asked" in `AGENTS.md` lists, and flag what "What stil
 Keep the reply short, because the main session re-reads it on every later turn: at most about 300 words with the result or verdict and what the next step needs. Write a report file only when the next step needs more than that (more than three findings, file lists, measurements, log paths): put it in the scratch folder your brief names, or `Saved/AgentWork/<slug>/` if it names none (inside the repository and ignored by Git), and give its path in the reply. A change that needs no more than the reply needs no file. The next agent reads the file. The report covers (the detail lives in the docs you edited):
 
 1. Goal and roadmap item, and what you assumed.
-2. Owners: each new responsibility and the class that owns it (new classes marked, with their layer).
+2. Owners: each new responsibility and the class that owns it (new classes marked, with their source folder).
 3. The design in brief: data, events, lifetimes, saving, performance, logging, failure handling.
 4. Rejected alternatives.
 5. Tests to write, and manual checks for `Docs/PlayTest.md`.

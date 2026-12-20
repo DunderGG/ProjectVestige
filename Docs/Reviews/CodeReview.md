@@ -13,12 +13,12 @@ Update this table when a finding changes status. The review below preserves the 
 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
-| [M3 · The strict linear layer order is the wrong shape](#m3--the-strict-linear-layer-order-is-the-wrong-shape) | 🔴 Open | Decide whether to replace the strict linear layer order. |
+| [M3 · The strict linear layer order is the wrong shape](#m3--the-strict-linear-layer-order-is-the-wrong-shape) | ✅ Done | Direct folder dependencies are enforced. Rest cleanup and module extraction remain separate. |
 | [L1 · Two class prefixes](#low) | 🔴 Open | Decide whether new classes should use one prefix. |
 | [Rule 1 · Performance budgets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the profiling cadence and scope of the performance rules. |
 | [Rule 3 · Prototyping before a guide](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide whether prototypes can precede system guides. |
 | [Rule 6 · Editor assets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the project rule for authoring needed editor assets. |
-| [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | 🔴 Open | The same two decisions as [M3](#m3--the-strict-linear-layer-order-is-the-wrong-shape) and [L1](#low). |
+| [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | ⚠️ Partial | M3 is resolved. [L1](#low) remains open. |
 | [H1 · The Gameplay Ability System gates tools but doesn't run them](#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) | ⚠️ Partial | Tool abilities and effects were migrated. The Blueprint tools also appear under [Architecture Audit’s extension points](ArchitectureAudit.md#decisions-taken-instead-of-a-change) and wait for [mod support](../Roadmap.md#40-structure-from-the-code-review). |
 | [H6 · Input is built in C++ with hard-coded keys](#h6--input-is-built-in-c-with-hard-coded-keys) | ⚠️ Partial | Farming input assets are in place. The template’s movement and look inputs still need migration with [M6](#m6--the-template-code-is-load-bearing). |
 | [H8 · Rendering is Unreal's maximum feature set, unmeasured on the target](#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target) | ⚠️ Partial | The baseline and rendering changes landed on the development PC. The [target-hardware run](../Roadmap.md#6-before-a-public-release) is also listed in the [Architecture Audit](ArchitectureAudit.md#finding-status). |
@@ -191,9 +191,11 @@ Ten folders in one fixed order ([Architecture.md, section 14](../Architecture.md
 
 **Fix.** Let each feature folder depend on `Core/` plus the features it declares, and when a boundary has settled, make it a real module (a `VestigeCore` runtime module is the obvious first one).
 
-#### M3 follow-up (2026-12-20, open)
+**Status: Resolved (2026-12-20).** @DunderGG approved the [direct dependency rules](../Architecture.md#14-dependencies). `Vestige.Architecture.IncludeDirection` checks declarations for cycles and source files for undeclared includes. The modules and gameplay classes stay in place.
 
-**Recommendation.** Keep one runtime module. Replace the ordering rule with a list of direct dependencies for each folder. We can do that without moving any gameplay classes. The decision still belongs to @DunderGG.
+#### M3 follow-up (2026-12-20)
+
+**Recommendation.** Keep one runtime module. Replace the ordering rule with a list of direct dependencies for each folder. We can do that without moving any gameplay classes.
 
 **What the source shows.** At `f7f18c8`, the [include test](../../Source/Vestige/Tests/VestigeArchitectureTests.cpp) orders 13 runtime folders. That permits 78 directed pairs of folders (13 × 12 ÷ 2). Counting each distinct pair once across direct quoted includes in `.h` and `.cpp` files, excluding `Tests/` and `Template/`, gives 56. The other 22 are permissions the code doesn't use. For example, the test would accept an inventory rule that reached into the clock or a save routine that included farming code.
 

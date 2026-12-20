@@ -483,7 +483,7 @@ Game rules get automated tests. They run in seconds without playing the game, an
 
 ### 14.1 Source
 
-The game is one module, `Vestige`, split into folders. **The folders are the architecture's layers** ([Architecture.md, section 14](Architecture.md#14-dependencies)), lowest first:
+The game has one runtime module, `Vestige`. Each folder groups related responsibilities. [Architecture section 14](Architecture.md#14-dependencies) lists its direct dependencies.
 
 ```
 Source/Vestige/
@@ -500,15 +500,17 @@ Source/Vestige/
     Player/         The player character, its input config, its movement component, the player state and the cheat manager
     Audio/          Map ambience and voice presentation
     UI/             The HUD and its widgets
-    Game/           The game mode and the player controller: the game's wiring, at the top
+    Game/           The game mode and the player controller: the game's wiring
     Template/       Epic's template character; not maintained to this guide
     Tests/          CQTest tests, and test-only helpers such as UVestigeTestEventRecorder (WITH_TESTS only)
 ```
 
-- **A folder includes only from its own layer and the layers below it.** `Farming/` may include `Time/`, `Content/` and `Core/`, never `Save/`, `Player/` or `UI/`. When a lower layer needs to tell a higher one something, it broadcasts an event and the higher one listens ([Architecture.md, section 4](Architecture.md#4-how-systems-talk-to-each-other)). `Tests/` may include anything, and nothing includes `Tests/`. `Template/` isn't maintained to this guide, but its includes are checked: it sits outside the layers and may include any of them, so only `Player/` (where the farmer derives from the template character) and the layers above may include it. `Game/`, the top layer, holds the game's wiring (the game mode names the HUD and the player state), so nothing includes it.
-- **The test `Vestige.Architecture.IncludeDirection` enforces this.** It fails on a wrong-way include, on one of our headers included without its folder, and on a file in a folder that isn't a layer yet.
-- **A new file goes in the folder of its layer.** Decide the owner first ([section 1](#1-ownership-and-separation-of-concerns)), then the layer. If a class doesn't fit any folder, or would have to include upward, that's a design question: raise it rather than bending the rule. A new folder is added to the layer table in the test and in Architecture.md section 14 in the same commit.
-- **A save struct lives with its owner** (`FVestigeClockSaveData` in `Time/`), and the owner registers with the save registry in `Core/`, so saving never pulls a lower layer upward and `Save/` names no owner.
+- **Use only direct dependencies.** Each runtime folder may include its own headers and `Core/`. Every other runtime dependency needs an explicit entry. `Time/` and `Inventory/` both use `Content/`, so neither needs access to the other. Even though `Farming/` uses `Inventory/`, it needs its own entry to use `Content/`. Keep the graph acyclic.
+- **Keep gameplay independent of presentation.** Broadcast events for listeners such as the HUD ([Architecture section 4](Architecture.md#4-how-systems-talk-to-each-other)). Review forward declarations and calls separately because the include scan cannot catch them.
+- **Exceptions.** Tests can include any runtime folder. Only tests can include tests. See [Architecture section 14](Architecture.md#14-dependencies) for the explicit template exception. The game module cannot include editor module headers.
+- **`Vestige.Architecture.IncludeDirection`** checks the declarations for cycles, even unused ones. It rejects unknown folders, undeclared direct includes and project headers included without their folder.
+- **Choose the owner first** ([section 1](#1-ownership-and-separation-of-concerns)). Put new files in that owner's folder. A new folder or dependency requires design review. Update the test declarations and Architecture section 14 together.
+- **A save struct lives with its owner** (`FVestigeClockSaveData` in `Time/`). Owners register with the save registry in `Core/` so `Save/` can persist their data without depending on each owner.
 - **Include our headers by their path from the module root**, own header included: `#include "Farming/FarmGrid.h"`. The `"Vestige"` entry in `PublicIncludePaths` is what puts that root on the include path (a build without it fails), so keep it. Don't add the feature folders to the include path: bare includes like `"FarmTile.h"` hide where a file lives.
 - **Folders, not modules.** Splitting the game into several modules is a separate decision ([Architecture.md, section 9](Architecture.md#9-modules-and-plugins) and the decision log). If another module ever needs our headers, give the module a `Public/` and `Private/` split and move only the headers meant for it into `Public/`.
 - Move files between folders in a commit of its own, with no other change. Unreal names classes by module and name, not by folder, so moving a file never affects Blueprints, levels or saves. Regenerate the Visual Studio project files afterwards (right-click `Vestige.uproject` > Generate Visual Studio project files).
@@ -575,7 +577,7 @@ Before committing, check:
 - [ ] Changed files are formatted with clang-format.
 - [ ] New source files start with the copyright and SPDX license header.
 - [ ] Headers forward declare; `.cpp` files include what they use, own header first.
-- [ ] New files are in the folder of their layer, and includes only go to the same layer or lower ones (`Vestige.Architecture.IncludeDirection` passes).
+- [ ] New files live with their owners. Includes, forward declarations and calls respect direct folder dependencies (`Vestige.Architecture.IncludeDirection` passes).
 - [ ] Strong `UObject` references are `UPROPERTY() TObjectPtr<>`; non-owning ones are weak, deferred assets are soft. Pointers that can be null are checked.
 - [ ] Runtime state is private. Nothing new is exposed to Blueprints without a reason.
 - [ ] No magic numbers, no duplicated logic, no commented-out code, no stray debug messages.

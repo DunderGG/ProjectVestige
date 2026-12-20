@@ -84,7 +84,7 @@ The `PrimaryAssetTypesToScan` line in `Config/DefaultGame.ini` is the implemente
 
 **Saving.** Nothing new: a purchase changes the purse (`Base.Wallet`) and the bag (`Base.Inventory`), both saved already. The shop and the dispensers have no state. A save from before the shop loads unchanged.
 
-**Layers.** `UVestigeShopData` is in `Content/` (a definition). `VestigeShop::Buy` is in `Inventory/`, beside the two components it joins, and may include `Content/`. The dispenser is in `Farming/` with the bin and the well, and includes `Inventory/`, `Content/`, `Interaction/` and `Core/`. No new folder, so `Vestige.Architecture.IncludeDirection`'s table doesn't change.
+**Layers.** `UVestigeShopData` is in `Content/` (a definition). `VestigeShop::Buy` is in `Inventory/`, beside the two components it joins, and may include `Content/`. The dispenser is in `Farming/` with the bin and the well, and includes `Inventory/`, `Content/`, `Interaction/` and `Core/`.
 
 **Performance.** No tick or timer. Resolving is three catalogue finds and one `FText::Format` per dispenser at `BeginPlay`. The options cost two component lookups five times a second while the farmer is near a dispenser, and no text. A purchase is two checks, an integer and an add, on a press; the HUD rebuilds the money and bag lines on their events.
 

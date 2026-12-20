@@ -1,6 +1,6 @@
 # Source
 
-This folder contains the Unreal Build Tool target definitions and the C++ source for Project Vestige. The game is one module, `Vestige`, under `Vestige/`; the folders inside that module are architectural layers, not separate Unreal modules. `VestigeEditor/` is a second, editor-only module for tools editor Python can't reach.
+This folder contains the Unreal Build Tool target definitions and the C++ source for Project Vestige. The game is one module, `Vestige`, under `Vestige/`. Its folders group code by responsibility. `VestigeEditor/` is a second, editor-only module for tools editor Python can't reach.
 
 ## Files and folders
 
@@ -23,14 +23,17 @@ This folder contains the Unreal Build Tool target definitions and the C++ source
 | `Time/` | The clock, its settings and save data, and the sky lighting that follows it. |
 | `Inventory/` | Inventory slots, stack rules, component, and save data. |
 | `Farming/` | Farm tiles and grid, farming and rest behavior, tools, toolbar, bed, and related save data. |
+| `Characters/` | Characters, conversations and relationships. |
 | `Save/` | Save-game data gathering and the save subsystem. |
 | `Player/` | Player character, movement component, and player state. |
+| `Audio/` | Ambience and voice playback. |
 | `UI/` | HUD, its widget, and HUD settings and messages. |
-| `Template/` | Unreal Third Person template classes retained for game-mode and player-controller setup. |
+| `Game/` | Game mode and player controller. |
+| `Template/` | Epic's base character for the player. |
 | `Tests/` | CQTest automation tests and test-only helpers. |
 
-The layers are ordered from lower-level shared code toward player-facing systems. Keep dependencies pointing down the architecture: a lower layer must not include a higher one. Include project headers by their path from the module root, for example `#include "Farming/FarmGrid.h"`.
+Each runtime folder can include its own headers, `Core/` and its declared direct dependencies. Keep the graph acyclic. Include project headers by their path from the module root, for example `#include "Farming/FarmGrid.h"`.
 
-For ownership, dependency rules, and the layer table, see [`Architecture.md`](../Docs/Architecture.md). 
+See [Architecture section 14](../Docs/Architecture.md#14-dependencies) for the dependency table and template exception.
 
 C++ style, build, and test guidance is in [`CodingGuidelines.md`](../Docs/CodingGuidelines.md).

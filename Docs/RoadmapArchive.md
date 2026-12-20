@@ -140,6 +140,7 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
    - Update [EditorScripts/README.md](../EditorScripts/README.md) at the same time: its table is missing rows for `SetUpDaytimeAmbience.py`, `SetUpFarmMusic.py`, `SetUpFarmPlacement.py`, `SetUpVoices.py` and `Tests/test_build_home_farm_blockout.py`
 - [x] Track GIFs in Git LFS (found in codebase review, 2026-12-05): `*.gif` is an LFS pattern in [.gitattributes](../.gitattributes), and the 78 MB `project-vestige-art-reel-claude.gif` was purged from history rather than migrated (an LFS copy would cost storage and bandwidth on every clone); `Images/README.md` shows a poster frame linking to the `.mp4` reel
 - [x] Record the `-claude` concept reel banner in [LICENSING.md](../LICENSING.md) (found in codebase review, 2026-12-05): a row for the looping WebP banner in `Images/` and other `-claude` files, as AI-generated art under the asset license, noting the full MP4 hosted on GitHub and linked from `Images/README.md`
+- [x] Replace the linear include order with explicit acyclic folder dependencies ([M3](Reviews/CodeReview.md#m3--the-strict-linear-layer-order-is-the-wrong-shape), approved by @DunderGG on 2026-12-20)
 
 ### Voice acting review
 

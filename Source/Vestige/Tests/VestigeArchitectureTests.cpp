@@ -11,65 +11,112 @@
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeArchitectureTests
 {
-	/**
-	 * The source folders as architecture layers, lowest first, matching Architecture.md section 14. A file may include
-	 * headers from its own folder and from folders earlier in this list, never from a later one. A new folder must be
-	 * added here, in its layer, before files go in it.
-	 */
-	const TCHAR* const LayerOrder[] = {TEXT("Core"), TEXT("AbilitySystem"), TEXT("Interaction"), TEXT("Content"), TEXT("Time"),
-		TEXT("Inventory"), TEXT("Farming"), TEXT("Characters"), TEXT("Save"), TEXT("Player"), TEXT("Audio"), TEXT("UI"), TEXT("Game")};
+	using FVestigeDependencies = TMap<FString, TArray<FString>>;
 
-	/** The editor-only module beside the game module (Source/VestigeEditor/), outside the layers: no game code may include it. */
+	/** Direct runtime dependencies from Architecture.md section 14. Own headers and Core are implicit. */
+	const FVestigeDependencies Dependencies = {
+		{TEXT("Core"), {}},
+		{TEXT("AbilitySystem"), {}},
+		{TEXT("Interaction"), {TEXT("AbilitySystem")}},
+		{TEXT("Content"), {TEXT("AbilitySystem")}},
+		{TEXT("Time"), {TEXT("Content")}},
+		{TEXT("Inventory"), {TEXT("AbilitySystem"), TEXT("Content")}},
+		{TEXT("Farming"), {TEXT("AbilitySystem"), TEXT("Content"), TEXT("Interaction"), TEXT("Inventory"), TEXT("Time")}},
+		{TEXT("Characters"), {TEXT("AbilitySystem"), TEXT("Content"), TEXT("Farming"), TEXT("Interaction"), TEXT("Time")}},
+		{TEXT("Save"), {TEXT("AbilitySystem"), TEXT("Content"), TEXT("Time")}},
+		{TEXT("Player"),
+			{TEXT("AbilitySystem"), TEXT("Characters"), TEXT("Content"), TEXT("Farming"), TEXT("Interaction"), TEXT("Inventory"),
+				TEXT("Save"), TEXT("Time")}},
+		{TEXT("Audio"), {TEXT("Characters"), TEXT("Content"), TEXT("Time")}},
+		{TEXT("UI"),
+			{TEXT("AbilitySystem"), TEXT("Audio"), TEXT("Characters"), TEXT("Content"), TEXT("Farming"), TEXT("Interaction"),
+				TEXT("Inventory"), TEXT("Player"), TEXT("Time")}},
+		{TEXT("Game"),
+			{TEXT("AbilitySystem"), TEXT("Content"), TEXT("Farming"), TEXT("Inventory"), TEXT("Player"), TEXT("Time"), TEXT("UI")}},
+	};
+
 	const TCHAR* const EditorModuleName = TEXT("VestigeEditor");
-
-	/** Tests may include anything, and nothing may include a test. Their files aren't checked. */
 	const TCHAR* const TestsFolder = TEXT("Tests");
-
-	/**
-	 * Epic's template code, which isn't maintained to the guide (CodingGuidelines.md, section 2.2): the character the
-	 * player's body derives from. It sits outside the layers, so its files may include any layer, and only the layer that
-	 * derives from it and the layers above may include it.
-	 */
 	const TCHAR* const TemplateFolder = TEXT("Template");
-	const TCHAR* const LowestLayerThatMayIncludeTemplate = TEXT("Player");
+	const TCHAR* const CoreFolder = TEXT("Core");
 
-	/** The layer index of Folder, or INDEX_NONE if it isn't a layer. */
-	int32 GetLayer(const FString& Folder)
+	/** A shared dependency is fine unless it is still on the current path. */
+	FString CheckFolder(const FVestigeDependencies& Graph, const FString& Folder, TArray<FString>& Path, TSet<FString>& Checked)
 	{
-		for (int32 Layer = 0; Layer < UE_ARRAY_COUNT(LayerOrder); ++Layer)
+		if (Checked.Contains(Folder))
 		{
-			if (Folder == LayerOrder[Layer])
+			return FString();
+		}
+		if (Path.Contains(Folder))
+		{
+			return FString::Printf(TEXT("Dependency cycle: %s -> %s"), *FString::Join(Path, TEXT(" -> ")), *Folder);
+		}
+		Path.Add(Folder);
+		for (const FString& Target : Graph.FindChecked(Folder))
+		{
+			if (!Graph.Contains(Target))
 			{
-				return Layer;
+				return FString::Printf(TEXT("%s/ declares unknown dependency %s/."), *Folder, *Target);
+			}
+			const FString Problem = CheckFolder(Graph, Target, Path, Checked);
+			if (!Problem.IsEmpty())
+			{
+				return Problem;
 			}
 		}
-		return INDEX_NONE;
+		Path.Pop();
+		Checked.Add(Folder);
+		return FString();
+	}
+
+	FString GetDependencyProblem(const FVestigeDependencies& Graph)
+	{
+		if (!Graph.Contains(CoreFolder) || !Graph.FindChecked(CoreFolder).IsEmpty())
+		{
+			return TEXT("Core/ must exist and declare no dependencies because every folder can include it.");
+		}
+		TArray<FString> Path;
+		TSet<FString> Checked;
+		for (const auto& Entry : Graph)
+		{
+			const FString Problem = CheckFolder(Graph, Entry.Key, Path, Checked);
+			if (!Problem.IsEmpty())
+			{
+				return Problem;
+			}
+		}
+		return FString();
 	}
 
 	/** Why a file in Folder may not include one of our headers from IncludedFolder, or an empty string if it may. */
-	FString GetIncludeProblem(const FString& Folder, const FString& IncludedFolder)
+	FString GetIncludeProblem(const FVestigeDependencies& Graph, const FString& Folder, const FString& IncludedFolder)
 	{
 		if (IncludedFolder == TestsFolder)
 		{
 			return TEXT("Only tests may include test files.");
 		}
-		if (Folder == TemplateFolder)
+		if ((Folder != TemplateFolder && !Graph.Contains(Folder)) || (IncludedFolder != TemplateFolder && !Graph.Contains(IncludedFolder)))
+		{
+			return FString::Printf(TEXT("Unknown folder in %s/ -> %s/."), *Folder, *IncludedFolder);
+		}
+		if (Folder == TemplateFolder || Folder == IncludedFolder || IncludedFolder == CoreFolder)
 		{
 			return FString();
 		}
-		if (IncludedFolder == TemplateFolder && GetLayer(Folder) < GetLayer(LowestLayerThatMayIncludeTemplate))
+		if (IncludedFolder == TemplateFolder)
 		{
-			return FString::Printf(
-				TEXT("Only %s/ and the layers above it may include the template code."), LowestLayerThatMayIncludeTemplate);
+			if (Folder == TEXT("Player") || Folder == TEXT("Audio") || Folder == TEXT("UI") || Folder == TEXT("Game"))
+			{
+				return FString();
+			}
+			return TEXT("Only Player/, Audio/, UI/ and Game/ may include the template code.");
 		}
-		// The template folder isn't a layer, so it never counts as higher.
-		if (GetLayer(IncludedFolder) > GetLayer(Folder))
+		if (!Graph.FindChecked(Folder).Contains(IncludedFolder))
 		{
-			return FString::Printf(TEXT("%s/ may only include %s/ and the layers below it."), *Folder, *Folder);
+			return FString::Printf(TEXT("%s/ has no direct dependency on %s/."), *Folder, *IncludedFolder);
 		}
 		return FString();
 	}
-
 	/** The path inside the quotes of an #include "..." line, or an empty string for any other line. */
 	FString GetQuotedInclude(const FString& Line)
 	{
@@ -154,8 +201,52 @@ namespace VestigeArchitectureTests
 			ASSERT_THAT(IsTrue(FilesChecked > 0));
 		}
 
+		TEST_METHOD(SharedDependenciesGrantOnlyDirectAccess)
+		{
+			const FVestigeDependencies Graph = {{CoreFolder, {}}, {TEXT("Shared"), {}}, {TEXT("Left"), {TEXT("Shared")}},
+				{TEXT("Right"), {TEXT("Shared")}}, {TEXT("Root"), {TEXT("Left"), TEXT("Right")}}};
+			ASSERT_THAT(IsTrue(GetDependencyProblem(Graph).IsEmpty()));
+			ASSERT_THAT(IsTrue(GetIncludeProblem(Graph, TEXT("Left"), TEXT("Shared")).IsEmpty()));
+			ASSERT_THAT(IsTrue(GetIncludeProblem(Graph, TEXT("Right"), TEXT("Shared")).IsEmpty()));
+			ASSERT_THAT(IsFalse(GetIncludeProblem(Graph, TEXT("Right"), TEXT("Left")).IsEmpty()));
+			ASSERT_THAT(IsFalse(GetIncludeProblem(Graph, TEXT("Root"), TEXT("Shared")).IsEmpty()));
+			ASSERT_THAT(IsTrue(GetIncludeProblem(Graph, TEXT("Left"), TEXT("Left")).IsEmpty()));
+			ASSERT_THAT(IsTrue(GetIncludeProblem(Graph, TEXT("Left"), CoreFolder).IsEmpty()));
+		}
+
+		TEST_METHOD(UnusedDeclarationsCannotFormCycles)
+		{
+			const FVestigeDependencies Cycle = {
+				{CoreFolder, {}}, {TEXT("A"), {TEXT("B")}}, {TEXT("B"), {TEXT("C")}}, {TEXT("C"), {TEXT("A")}}};
+			ASSERT_THAT(IsFalse(GetDependencyProblem(Cycle).IsEmpty()));
+			const FVestigeDependencies ImplicitCycle = {{CoreFolder, {TEXT("A")}}, {TEXT("A"), {}}};
+			ASSERT_THAT(IsFalse(GetDependencyProblem(ImplicitCycle).IsEmpty()));
+		}
+
+		TEST_METHOD(UnknownFoldersAreRejected)
+		{
+			const FVestigeDependencies Graph = {{CoreFolder, {}}, {TEXT("A"), {TEXT("Missing")}}};
+			ASSERT_THAT(IsFalse(GetDependencyProblem(Graph).IsEmpty()));
+			ASSERT_THAT(IsFalse(GetIncludeProblem(Graph, TEXT("Missing"), CoreFolder).IsEmpty()));
+			ASSERT_THAT(IsFalse(GetIncludeProblem(Graph, TEXT("A"), TEXT("Missing")).IsEmpty()));
+		}
+
+		TEST_METHOD(TemplateAccessIsExplicit)
+		{
+			ASSERT_THAT(IsTrue(GetIncludeProblem(Dependencies, TEXT("Player"), TemplateFolder).IsEmpty()));
+			ASSERT_THAT(IsFalse(GetIncludeProblem(Dependencies, TEXT("Farming"), TemplateFolder).IsEmpty()));
+			ASSERT_THAT(IsTrue(GetIncludeProblem(Dependencies, TemplateFolder, CoreFolder).IsEmpty()));
+			ASSERT_THAT(IsFalse(GetIncludeProblem(Dependencies, TemplateFolder, TestsFolder).IsEmpty()));
+		}
+
 		TEST_METHOD(IncludeDirection)
 		{
+			const FString ProblemWithDeclarations = GetDependencyProblem(Dependencies);
+			if (!ProblemWithDeclarations.IsEmpty())
+			{
+				AddError(ProblemWithDeclarations);
+				return;
+			}
 			const FString SourceDir = GetSourceDir();
 			if (!FPaths::DirectoryExists(SourceDir))
 			{
@@ -190,9 +281,9 @@ namespace VestigeArchitectureTests
 					continue;
 				}
 
-				if (Folder != TemplateFolder && GetLayer(Folder) == INDEX_NONE)
+				if (Folder != TemplateFolder && !Dependencies.Contains(Folder))
 				{
-					AddError(FString::Printf(TEXT("%s is in %s/, which isn't a layer. Add the folder to LayerOrder in this test and "
+					AddError(FString::Printf(TEXT("%s is in %s/, which isn't declared. Add the folder to Dependencies in this test and "
 												  "to Architecture.md section 14."),
 						*RelativePath, *Folder));
 					continue;
@@ -224,7 +315,7 @@ namespace VestigeArchitectureTests
 
 					// Engine headers have folders too ("Engine/World.h"); only paths that exist in our source are ours.
 					const bool bOurs = FPaths::FileExists(FPaths::Combine(SourceDir, Include));
-					const FString Problem = bOurs ? GetIncludeProblem(Folder, IncludedFolder) : FString();
+					const FString Problem = bOurs ? GetIncludeProblem(Dependencies, Folder, IncludedFolder) : FString();
 					if (!Problem.IsEmpty())
 					{
 						AddError(FString::Printf(

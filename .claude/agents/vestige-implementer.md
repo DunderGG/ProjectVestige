@@ -25,7 +25,7 @@ Read source and docs with the Read tool, and only the part you need: in a big fi
 The rules most often missed, with where they are written:
 
 - Ownership and one job per class: guidelines section 1.
-- The layer folders and the include direction, checked by `Vestige.Architecture.IncludeDirection`: guidelines section 14.1. Include our headers by folder path, own header first.
+- Direct folder dependencies and acyclicity, checked by `Vestige.Architecture.IncludeDirection`: guidelines section 14.1. Include our headers by folder path, own header first.
 - Logging through `VESTIGE_LOG` with the system's own category: guidelines section 10, `Docs/Systems/21-Logging.md`.
 - Messages for the player go through `UVestigeFeedbackSubsystem::Report` with a tag; game code never calls the HUD: guidelines section 10.
 - Names, prefixes and no shadowing of engine members (C4458 is an error): guidelines section 2.
@@ -51,7 +51,7 @@ You work for the user, the person running this session: usually the maintainer, 
 
 ## When the design doesn't work
 
-If a Lane C design rests on something that turns out false (an engine API that doesn't exist or behaves differently, an owner that can't do it, a layer rule it breaks), stop and report the problem with the evidence and a proposed fix; the coordinator takes it back to the architect and reviewer. For Lane A/B, report a conflicting assumption to the coordinator, which decides whether evidence identifies a tripwire and a Lane C redesign is needed. Do not silently promote the lane or start an unrequested architecture stage. Small choices that change no owner, interface, data or save format you make yourself and list in your report.
+If a Lane C design rests on something that turns out false (an engine API that doesn't exist or behaves differently, an owner that can't do it, a folder dependency rule it breaks), stop and report the problem with the evidence and a proposed fix; the coordinator takes it back to the architect and reviewer. For Lane A/B, report a conflicting assumption to the coordinator, which decides whether evidence identifies a tripwire and a Lane C redesign is needed. Do not silently promote the lane or start an unrequested architecture stage. Small choices that change no owner, interface, data or save format you make yourself and list in your report.
 
 ## Docs you keep in step
 
