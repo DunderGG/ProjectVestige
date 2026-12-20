@@ -28,7 +28,6 @@ This folder contains project documentation for setting up, designing, building, 
 | [`Reviews/ArchitectureAudit.md`](Reviews/ArchitectureAudit.md) | Record findings from an architecture review. |
 | [`Reviews/CodingGuidelinesAudit.md`](Reviews/CodingGuidelinesAudit.md) | Record findings from a coding-guidelines review. |
 | [`Reviews/GameDesignAudit.md`](Reviews/GameDesignAudit.md) | Record findings from a game-design review. |
-| [`Reviews/HUDAudit.md`](Reviews/HUDAudit.md) | Record findings from a review of the HUD design and implementation. |
 | [`Reviews/LicensingAudit.md`](Reviews/LicensingAudit.md) | Record findings from a licensing review. |
 
 [`Spoilers/`](Spoilers/README.md) contains the world's lore, characters, factions, story timeline, flow diagrams, and dialogue drafts. Its contents reveal planned story details.

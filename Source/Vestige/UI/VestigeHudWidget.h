@@ -37,8 +37,8 @@ struct FVestigeTargetCardView;
  * Each feedback message shows in a box of its own (UVestigeHudMessageWidget), made once and reused. The money line is a widget of its
  * own (UVestigeMoneyWidget, WBP_Money) that finds its wallet itself, so this one holds none of it. The target card is a widget
  * of its own too (UVestigeTargetCardWidget, WBP_TargetCard): this one forwards the card's view and prompt.
- * WBP_Hud authors the layout: the cards and the hotbar sit in SizeBoxes on point anchors, the cards 416 wide and at least 176 high
- * (a longer text grows them upward), level with the hotbar. The one thing this widget does is stack the cards above the hotbar when
+ * WBP_Hud places the cards and hotbar in SizeBoxes on point anchors. The cards sit level with the hotbar and grow upward
+ * as text wraps. This widget stacks the cards above the hotbar when
  * the viewport is too narrow to put them beside it, reading every size and margin from those authored widgets.
  * It is the game layer's activatable widget (Systems.md, section 6, Common UI): while it is the active screen, input goes to the
  * game, so closing the last screen on the menu layer hands the input back. It never takes the mouse or the focus.
