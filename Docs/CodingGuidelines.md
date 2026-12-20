@@ -347,7 +347,7 @@ VESTIGE_LOG(this, LogFarm, Warning, "No Tile Class is set, so the field is empty
 
 ## 12. Performance
 
-Performance is a requirement, not a polish step. Unreal Engine 5 makes it easy to ship a game that stutters, and stutter is far cheaper to prevent than to find later. The frame budget, the target hardware and how we measure are in [Architecture.md, section 10](Architecture.md#10-performance-by-design). This section is the code side.
+Performance is a requirement, not a polish step. Unreal Engine 5 makes it easy to ship a game that stutters, and stutter is far cheaper to prevent than to find later. The frame budget, the target hardware and how we measure are in [Architecture.md, section 10](Architecture.md#10-performance-by-design). Focus micro-optimisations on per-frame and per-tile work and other hot paths identified by profiling. Prefer clear code elsewhere. All safeguards below still apply wherever specified.
 
 There are two kinds of performance rule:
 
@@ -415,7 +415,7 @@ Not in `Tick`, not in a timer that runs every frame, and not in a Slate or UMG b
 - Quick checks: `stat unit` (game thread, render thread, GPU and frame time), `stat unitgraph`, `stat game`, `stat gpu`. `ProfileGPU` breaks down one frame on the GPU.
 - Detailed profiling: start the game with `-trace=default`, then open the trace in Unreal Insights (`Engine\Binaries\Win64\UnrealInsights.exe`).
 - First-time stutter (shader and PSO compilation, asset streaming) only shows in a packaged build run for the first time. Test that before every milestone build.
-- Each roadmap milestone ends with a **performance pass**: the numbers in the [baseline table](Architecture.md#10-performance-by-design) are measured again on the target hardware and recorded. A change that breaks the budget is a bug, fixed before more features go in.
+- At every roadmap milestone, profile a **packaged Development build** and record system costs against their budgets following [section 10](Architecture.md#measuring), including its scaled checks when target hardware is unavailable. A change that breaks the budget is a bug, fixed before more features go in.
 
 ## 13. Testing
 

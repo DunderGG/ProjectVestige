@@ -15,7 +15,7 @@ Update this table when a finding changes status. The review below preserves the 
 | --- | --- | --- |
 | [M3 · The strict linear layer order is the wrong shape](#m3--the-strict-linear-layer-order-is-the-wrong-shape) | ✅ Done | Direct folder dependencies are enforced. Rest cleanup and module extraction remain separate. |
 | [L1 · Two class prefixes](#low) | ✅ Done | All new types use `Vestige`. Existing names stay. |
-| [Rule 1 · Performance budgets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the profiling cadence and scope of the performance rules. |
+| [Rule 1 · Performance budgets](#project-rules-that-are-themselves-wrong) | ✅ Done | Packaged milestone profiles, system budgets and hot-path optimisation. |
 | [Rule 3 · Prototyping before a guide](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide whether prototypes can precede system guides. |
 | [Rule 6 · Editor assets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the project rule for authoring needed editor assets. |
 | [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | ⚠️ Partial | M3 is resolved. [L1](#low) remains open. |
@@ -277,6 +277,7 @@ The farming component posts "Tilled the soil." and "Watered." on every successfu
 These are project rules this review would change. Each is a recommendation with its reason; the maintainer decides, and the roadmap items are marked *(decide)*.
 
 1. **Strict performance is aimed at the wrong level.** The rule has produced careful micro work (every tick justified, cached HUD strings, a 5 Hz scan treated as a cost to defend) while the big costs are deferred: an actor per tile, the rendering feature set, a sun that invalidates shadows every frame. A game's performance is mostly decided by structure and content budgets, and found by profiling regularly. Better rule: a frame budget per system, a packaged-build profile at every milestone, and micro rules only for code that runs per tile or per frame.
+   **Status: Resolved (2026-12-20).** @DunderGG approved [system budgets and packaged profiling at each milestone](../Architecture.md#budget). [Section 12](../CodingGuidelines.md#12-performance) focuses micro-optimisations on hot paths and retains the safeguards.
 2. **"Change structure only when a profile says so"** ([Architecture.md, section 10](../Architecture.md#design-rules)) is right for small optimisations and wrong for structural choices whose cost is known up front, like C2.
 3. **"No system code without an approved guide"** ([Systems.md](../Systems.md#how-to-use-this-document)) is waterfall. Games find their design by playing, so a guide written before anything runs guesses at answers a one-day prototype would give. Better: prototype on a branch, play it, then write the guide and the clean version. Keep the approval step for adopting an engine framework (the Gameplay Ability System, Common UI, StateTree, Mass), where a wrong choice is expensive.
 4. **Save compatibility from the first commit** (H4). Turn it on at the first public build.

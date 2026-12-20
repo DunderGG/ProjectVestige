@@ -225,6 +225,8 @@ Two things stay true at the same time: designs and code follow the always-on rul
 | Video memory | 4 GB | At 1920x1080 High, of the target GPU's 6 GB; the rest is for Windows and other programs. 2.6 GB on the benchmark field (2026-11-05). In the CSV capture as `GPUMem/LocalUsedMB` |
 | Memory | 8 GB in use (working set) | Of the target's 16 GB. 1.5 GB on the benchmark field, with 4.0 GB committed (2026-11-05). In the CSV capture as `PhysicalUsedMB` |
 
+**Budget gameplay by system.** Before each milestone profile, assign each active gameplay system a share of the 2 ms normal-play allowance using its workload and any previous comparable profile. Keep the sum within that allowance and scale shares with the CPU limit below. Record each share alongside its measured cost from Unreal Insights in [PerformanceBaseline.md](PerformanceBaseline.md). Count nested work once, show unattributed time separately and mark missing measurements as unknown. Check the total too. Rendering keeps its [GPU pass budgets](Systems/29-Lighting.md#the-performance-budget-for-lighting).
+
 A change that breaks the budget is a bug and is fixed before more features go in. If the budget itself turns out wrong, change it here and log the decision.
 
 ### Checking the budget without the target hardware
@@ -274,7 +276,7 @@ What content does to performance is decided when it is made, so these apply to a
 ### Measuring
 
 - Use `stat unit`, `stat game`, `stat gpu` and Unreal Insights to find real costs, in a packaged Development build or a Standalone Game launch rather than Play in Editor ([CodingGuidelines.md, section 12.9](CodingGuidelines.md#129-measuring)).
-- At the end of each roadmap milestone, measure on the measuring PC and the laptop against the scaled limits above, in a fixed scene (the farm at midday and at night, the sleep transition, loading in) and add a row to the baseline in [PerformanceBaseline.md](PerformanceBaseline.md). Compare with the previous row; a regression gets fixed or explained.
+- At the end of each roadmap milestone, profile the same packaged Development build on the measuring PC and the laptop against the scaled limits above, in a fixed scene (the farm at midday and at night, the sleep transition, loading in) and add a row to the baseline in [PerformanceBaseline.md](PerformanceBaseline.md). Compare with the previous row; a regression gets fixed or explained.
 - Keep the farm Landscape free of material displacement. The [paired ground measurements](PerformanceBaseline.md#2026-12-12-landscape-displacement) found that tessellation alone exceeded the entire ground allowance.
 - Keep both ground normals. `M_Landscape` uses coarser gravel mips only where the gravel weight is zero. Compare materials on the [same terrain](PerformanceBaseline.md#2026-12-12-matched-landscape-materials) because the blockout floor ends inside the farm.
 
