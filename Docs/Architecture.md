@@ -288,7 +288,7 @@ Lyra is Epic's reference for a well-structured UE5 game. It is built for a large
 |---|---|
 | Thin actors, behavior in components (`ULyraHealthComponent`, `ULyraHeroComponent`) | **Adopted.** `AVestigePlayerCharacter` is a template character plus `UFarmingComponent`. New behaviors (fishing, resting) become new components; stamina is an attribute on the ability system ([Systems.md, section 9](Systems.md#9-abilities-attributes-and-effects-gameplay-ability-system)). |
 | Subsystems instead of singletons and managers | **Adopted.** `UVestigeSaveSubsystem`, `UVestigeSaveRegistry`, `UVestigeClockSubsystem`, `UFarmFieldSubsystem`. |
-| A project prefix on every class (`Lyra...`) | **Adopted.** `Vestige...`, and `Farm...` for types about the farm itself ([CodingGuidelines.md, section 2.2](CodingGuidelines.md#22-the-vestige-and-farm-project-prefixes)). |
+| A project prefix on every class (`Lyra...`) | **Adopted.** `Vestige` for every new type, including farming types. Existing names stay ([CodingGuidelines.md, section 2.2](CodingGuidelines.md#22-the-vestige-project-prefix)). |
 | Data assets describing content (`ULyraPawnData`) | **Adopted** for crops (`UFarmCropData`), tools (`UVestigeToolData`) and items (`UVestigeItemData`). |
 | Item definitions built from fragments (`ULyraInventoryItemDefinition`, `ULyraInventoryItemFragment`) | **Adopted** for items, as data assets rather than Lyra's Blueprint classes ([Systems.md, section 8](Systems.md#8-inventory-and-items)). Lyra's inventory component comes with our inventory. |
 | Gameplay tags for identifiers | **Later**, for open-ended categories. Closed sets stay enums. |

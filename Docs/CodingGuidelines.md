@@ -67,12 +67,12 @@ Follow Epic's naming rules. The `.editorconfig` in the repo enforces the prefixe
 | `T` | Templates | `TVestigePool` |
 | `b` | Booleans (variables, members, parameters) | `bWatered`, `bHasCrop` |
 
-### 2.2 The `Vestige` and `Farm` project prefixes
+### 2.2 The `Vestige` project prefix
 
-Like Lyra prefixes its classes with `Lyra` (`ALyraCharacter`, `ULyraHealthComponent`), every class, struct, enum, delegate and log category we add starts with a project prefix after the type prefix. This keeps our types apart from engine and plugin types in autocomplete and in the editor's class pickers. A bare name often isn't even possible: `APlayerState` is the engine's own class.
+Like Lyra prefixes its classes with `Lyra` (`ALyraCharacter`, `ULyraHealthComponent`), every class, struct, enum, and delegate we add starts with a project prefix after the type prefix. This keeps our types apart from engine and plugin types in autocomplete and in the editor's class pickers. A bare name often isn't even possible: `APlayerState` is the engine's own class.
 
 - **`Vestige`** is the project prefix: `AVestigePlayerState`, `UVestigeInventoryComponent`, `FOnVestigeInventoryChanged`. It matches the module, `LogVestige` and the template classes.
-- **`Farm`** is for types about the farm itself: its tiles, grid, crops and the farming actions (`AFarmGrid`, `UFarmField`, `UFarmCropData`, `UFarmingComponent`, `EFarmTileState`). The game is more than farming, so player, inventory, time, saving, UI and other general types never use it.
+- Use `Vestige` for new farming types too. Keep existing names such as `AFarmGrid` and `EFarmTileState`. Log categories follow the [logging guide](Systems/21-Logging.md).
 - Types made before 2026-10-31 used `Farm` for everything. The general ones were renamed to `Vestige` on 2026-11-01 (`AFarmHUD` became `AVestigeHUD`, `AFarmerCharacter` became `AVestigePlayerCharacter`), with `[CoreRedirects]` in `Config/DefaultEngine.ini` so assets and saves that name the old types keep loading.
 - **Renaming a reflected type** that an asset, a level, a config file or a save names needs a redirect in `[CoreRedirects]` (`ClassRedirects`, `StructRedirects`, `EnumRedirects`) and a test that loads the old name. Redirects work for asset references and saved struct and enum names, but not for a save file's own class: loading a save finds its class by the name in the file's header without applying redirects, so once saves must stay compatible (from the first public build), a renamed save game class keeps its old name as an empty subclass.
 
@@ -88,7 +88,7 @@ The template's class, `AVestigeCharacter`, keeps the template's naming: the modu
 - Functions that only **query state** and return a `bool` ask a **question**: `IsRipe()`, `AreTilesReady()`, `HasMessages()`.
 - Functions that **do something that can fail** keep their verb name and return `bool` for success: `FFarmTileState::Till()` returns `false` when the tile isn't grass. Say in the `/** */` comment what `false` means. Don't rename them as questions (`DidTillSucceed()`) or add a `Try` prefix.
 - Getters use `Get`: `GetCurrentDay()`. `Find` returns `nullptr` when nothing exists; `Get` may create it, or returns a subsystem that always exists in a game (`AFarmGrid::Find`, `UVestigeClockSubsystem::Get`).
-- Delegates: the type is `FOn<Prefix><Event>` with the type's project prefix, the member is `On<Event>`: `FOnVestigeNewDay OnNewDay`. A Blueprint twin of a native delegate ([Architecture.md, section 4](Architecture.md#4-how-systems-talk-to-each-other)) adds `Blueprint` to both: `FOnVestigeNewDayBlueprint OnNewDayBlueprint`, shown to Blueprints with `DisplayName = "On New Day"`.
+- Delegates: the type is `FOnVestige<Event>` for new delegates, even on an existing `Farm` type. The member is `On<Event>`: `FOnVestigeNewDay OnNewDay`. A Blueprint twin of a native delegate ([Architecture.md, section 4](Architecture.md#4-how-systems-talk-to-each-other)) adds `Blueprint` to both: `FOnVestigeNewDayBlueprint OnNewDayBlueprint`, shown to Blueprints with `DisplayName = "On New Day"`.
 - Event handlers are named for what they do, not when they run: `AdvanceTiles(int32 NewDay)`, `SaveFarm(int32 NewDay)`, not `HandleOnNewDay`.
 - Units go in the name or the comment when not obvious: `RealSecondsPerGameHour`, `TileSize` with `/** ...in cm */`.
 - Out parameters start with `Out`: `void GetBounds(FVector& OutOrigin, FVector& OutExtent)`.
@@ -114,7 +114,7 @@ The repo has a **`.clang-format`** file that encodes these rules, so formatting 
 
 - In Visual Studio, check *Tools > Options > Text Editor > C/C++ > Code Style > Formatting > Enable ClangFormat support*. VS then uses the repo's file. Format a document with *Ctrl+K, Ctrl+D*.
 - **The reference formatter is the clang-format that ships with Visual Studio** (version 22.1 in Visual Studio 2026, at `VC\Tools\Llvm\x64\bin\clang-format.exe`). Other versions can differ in small details; when they disagree, this one wins.
-- All of our files (everything outside `Template/`) are clean under it. Format the files you change, so a diff only shows your own lines. The Epic template files keep Epic's formatting ([section 2.2](#22-the-vestige-and-farm-project-prefixes)).
+- All of our files (everything outside `Template/`) are clean under it. Format the files you change, so a diff only shows your own lines. The Epic template files keep Epic's formatting ([section 2.2](#22-the-vestige-project-prefix)).
 - clang-format can't lay out Slate's declarative syntax. Wrap `SLATE_BEGIN_ARGS` ... `SLATE_END_ARGS()` and each `ChildSlot [ ... ]` layout in `// clang-format off` and `// clang-format on`.
 - The rules below still apply where the formatter has no opinion (blank lines between groups, where to break long expressions).
 
@@ -245,7 +245,7 @@ TObjectPtr<AFarmGrid> Grid;
 | `VisibleInstanceOnly` | Runtime state you want to inspect while debugging in the editor |
 | no edit specifier | Internal references the editor shouldn't show |
 
-- Always give edited properties a `Category` named for what the settings are about, in plain words without a project prefix: `"Time"`, `"Lighting"`, `"Rest"`, `"Inventory"`, `"Visuals"`. The `Farm` types ([section 2.2](#22-the-vestige-and-farm-project-prefixes)) put theirs under `"Farming"`, with subcategories after `|`: `"Farming|Growth"`, `"Farming|Visuals"`. Where our setting belongs with the engine's, use the engine's category, as our input settings join the template's in `"Input"`. The same names place Blueprint functions and events in the Blueprint menus (Get Day Cycle under Time), and a component's `ClassGroup`, which groups it in the Add Component list, follows the same rule.
+- Always give edited properties a `Category` named for what the settings are about, in plain words without a project prefix: `"Time"`, `"Lighting"`, `"Rest"`, `"Inventory"`, `"Visuals"`. Types about the farm itself put theirs under `"Farming"`, with subcategories after `|`: `"Farming|Growth"`, `"Farming|Visuals"`. Where our setting belongs with the engine's, use the engine's category, as our input settings join the template's in `"Input"`. The same names place Blueprint functions and events in the Blueprint menus (Get Day Cycle under Time), and a component's `ClassGroup`, which groups it in the Add Component list, follows the same rule.
 - Add `ClampMin` / `ClampMax` meta where a value has a sensible range.
 - Expose to Blueprints (`BlueprintReadOnly`, `BlueprintCallable`, `BlueprintPure`) **only when a Blueprint actually needs it, or as a deliberate modding extension point** marked `/** Extension point: ... */` (see [Architecture.md, Designing for mods](Architecture.md#12-designing-for-mods)). Everything exposed becomes an API we have to keep stable. Prefer `BlueprintReadOnly` to `BlueprintReadWrite`.
 - Core rules live in C++. Blueprints are for content: picking meshes, tuning values, laying out levels, small visual-only behavior.
@@ -572,7 +572,7 @@ Before committing, check:
 - [ ] Each change lives on the class that owns that responsibility ([section 1](#1-ownership-and-separation-of-concerns)).
 - [ ] Design changes are reflected in [Architecture.md](Architecture.md) (ownership table) and [DecisionLog.md](DecisionLog.md).
 - [ ] The change follows the guide in [Systems.md](Systems.md) for each system it touches, and the guide is updated if the system changed.
-- [ ] Names follow the prefixes, the `Vestige` or `Farm` project prefix and PascalCase, and nothing shadows a base class member.
+- [ ] Names follow the prefixes, `Vestige` for new types and PascalCase, and nothing shadows a base class member.
 - [ ] Function names follow [section 2.3](#23-case-and-wording): verbs for actions, questions for `bool` queries, no `Try` prefix on functions that can fail.
 - [ ] Changed files are formatted with clang-format.
 - [ ] New source files start with the copyright and SPDX license header.

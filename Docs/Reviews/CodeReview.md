@@ -14,7 +14,7 @@ Update this table when a finding changes status. The review below preserves the 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
 | [M3 · The strict linear layer order is the wrong shape](#m3--the-strict-linear-layer-order-is-the-wrong-shape) | ✅ Done | Direct folder dependencies are enforced. Rest cleanup and module extraction remain separate. |
-| [L1 · Two class prefixes](#low) | 🔴 Open | Decide whether new classes should use one prefix. |
+| [L1 · Two class prefixes](#low) | ✅ Done | All new types use `Vestige`. Existing names stay. |
 | [Rule 1 · Performance budgets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the profiling cadence and scope of the performance rules. |
 | [Rule 3 · Prototyping before a guide](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide whether prototypes can precede system guides. |
 | [Rule 6 · Editor assets](#project-rules-that-are-themselves-wrong) | 🔴 Open | Decide the project rule for authoring needed editor assets. |
@@ -264,7 +264,7 @@ The farming component posts "Tilled the soil." and "Watered." on every successfu
 
 ## Low
 
-- **L1 — Two class prefixes.** `Vestige` and `Farm` in one module make every new class a judgement call, and have already cost two renames. Use `Vestige` for everything new, and stop renaming existing `Farm` classes.
+- **L1 — Two class prefixes.** `Vestige` and `Farm` in one module make every new class a judgement call, and have already cost two renames. Use `Vestige` for everything new, and stop renaming existing `Farm` classes. **Resolved (2026-12-20).** @DunderGG approved this for all new C++ types ([section 2.2](../CodingGuidelines.md#22-the-vestige-project-prefix)).
 - **L2 — Fields nobody reads.** `UFarmCropData` has `Seasons`, `WaterNeed` and `ContaminationTolerance`, and items have `SellPrice`, all marked "not used yet". Design them with 4.2 and 4.5 instead of guessing their shape now.
   **Status: Resolved (2026-11-22).** `ContaminationTolerance` is removed: a single 0-to-1 value couldn't say "half speed on light soil", so each crop now states how it grows on each contamination level ([Systems/27-Contamination.md](../Systems/27-Contamination.md)). `Seasons` and `SellPrice` are read, and `WaterNeed` went with tile water (2026-11-20).
 - **L3 — Home-made ability idioms.** The use-tool ability waits on an `FTimerManager` timer instead of a wait-delay or montage task, to avoid one small task object per use. The saving is negligible, and standard ability tasks are what other Unreal developers and contributors expect to read. **Status: Resolved (2026-11-07)** with H1: the tool abilities wait with `WaitDelay` and `WaitMovementModeChange`, an exception recorded in [CodingGuidelines.md, section 12.3](../CodingGuidelines.md#123-memory-and-allocation).
