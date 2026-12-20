@@ -191,6 +191,37 @@ Ten folders in one fixed order ([Architecture.md, section 14](../Architecture.md
 
 **Fix.** Let each feature folder depend on `Core/` plus the features it declares, and when a boundary has settled, make it a real module (a `VestigeCore` runtime module is the obvious first one).
 
+#### M3 follow-up (2026-12-20, open)
+
+**Recommendation.** Keep one runtime module. Replace the ordering rule with a list of direct dependencies for each folder. We can do that without moving any gameplay classes. The decision still belongs to @DunderGG.
+
+**What the source shows.** At `f7f18c8`, the [include test](../../Source/Vestige/Tests/VestigeArchitectureTests.cpp) orders 13 runtime folders. That permits 78 directed pairs of folders (13 × 12 ÷ 2). Counting each distinct pair once across direct quoted includes in `.h` and `.cpp` files, excluding `Tests/` and `Template/`, gives 56. The other 22 are permissions the code doesn't use. For example, the test would accept an inventory rule that reached into the clock or a save routine that included farming code.
+
+| Folder | Direct includes from other runtime folders, omitting `Core/` |
+|---|---|
+| Interaction | AbilitySystem |
+| Content | AbilitySystem |
+| Time | Content |
+| Inventory | AbilitySystem, Content |
+| Farming | AbilitySystem, Content, Interaction, Inventory, Time |
+| Save | AbilitySystem, Content, Time |
+| Audio | Characters, Content, Time |
+
+Time and Inventory both use Content. Neither needs the other. Farming uses both. That makes a **directed acyclic graph** a better fit than a tree. The line prevents cycles, but whichever sibling comes later gets permission to use the other.
+
+Two examples from the original finding deserve a second look.
+
+- **Saving.** The registry in `Core/` already addressed H3. Owners register their own data. [The save subsystem](../../Source/Vestige/Save/VestigeSaveSubsystem.cpp) includes gameplay tags, the calendar and the clock alongside Core services. Leave that design in place.
+- **Resting.** The current order could already accommodate a separate `Rest/` folder. The bed, rest component and rest save data depend on no other farming header except `FarmLog.h`. Consider moving them together and sorting out the log category in a separate cleanup.
+
+**Proposed implementation, in order**
+
+1. Review the observed pairs as a starting list. Allow a folder to use itself and `Core/` by default. Require an explicit entry for each other direct dependency. For example, Farming using Inventory and Inventory using Content would give Farming no automatic permission to include Content.
+2. Update `Vestige.Architecture.IncludeDirection` to reject undeclared includes, unknown folders and cycles in the declarations, even before an include uses the cycle. Test a shared dependency, a forbidden sibling include and an indirect cycle. Keep the header path, test and editor checks. Spell out the template exception instead of computing it from position. Keep gameplay independent of presentation. An include scan still misses forward declarations and runtime calls, so review those separately.
+3. With approval, update [Architecture §14](../Architecture.md#14-dependencies), [Coding Guidelines §14.1](../CodingGuidelines.md#141-source), the agent rules and the decision log alongside the test. Leave other folder moves for cases where ownership is unclear.
+
+**When to reconsider modules.** Follow the [2026-10-30 decision](../DecisionLog.md). Revisit `VestigeCore` when a stable boundary has a concrete use, such as a mod API, reuse or a measured build bottleneck. A module gives build-time enforcement but needs public and private headers, exports and build dependencies. Moving reflected types changes their `/Script/` paths and can require redirects and asset and save compatibility tests. Review which services belong in that API before moving the whole folder.
+
 ### M4 — Gameplay code writes the player's text
 
 The farming component posts "Tilled the soil." and "Watered." on every successful use, the stamina attribute set posts the out-of-stamina message, and saving posts "Game saved." every morning. Holding E fills the five message boxes in a few seconds.
