@@ -11,7 +11,7 @@ Update this table when a finding changes status. The review below preserves the 
 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
-| [L-10 · The sleeper's own identity and agency are less developed than the world's history](#l-10--the-sleepers-own-identity-and-agency-are-less-developed-than-the-worlds-history) | 🔴 Open | [L-50](#l-50--the-sleeper-has-no-stake-in-the-main-story) develops the sleeper’s stake. [L-48](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) covers consequences for player choices. |
+| [L-10 · The sleeper's own identity and agency are less developed than the world's history](#l-10--the-sleepers-own-identity-and-agency-are-less-developed-than-the-worlds-history) | ✅ Done | [L-50](#l-50--the-sleeper-has-no-stake-in-the-main-story) develops the sleeper’s stake. [L-48](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) covers consequences for player choices. |
 | [L-33 · Romance eligibility and player-character compatibility are undefined](#l-33--romance-eligibility-and-player-character-compatibility-are-undefined) | 🔴 Open | — |
 | [L-34 · The dating stage lacks a character-specific player experience](#l-34--the-dating-stage-lacks-a-character-specific-player-experience) | 🔴 Open | — |
 | [L-35 · Relationship status and event pacing are not legible to players](#l-35--relationship-status-and-event-pacing-are-not-legible-to-players) | 🔴 Open | — |
@@ -203,6 +203,8 @@ The setting includes mass death, radiation sickness, a failing cryo pod, a famil
 
 **Severity: Medium**
 
+**Status: Resolved (2026-12-21).** [Lore.md section 9](Lore.md#identity-and-agency) now defines the sleeper's Automation Age starting assumptions, separates fixed beats from player-chosen reactions/wants/decisions, outlines how decisions demonstrate growth from deference to judgment under uncertainty, and clarifies (with aligned edits in sections 3 and 6 and [Dialogue/README.md](Dialogue/README.md)) that robot respect does not depend solely on proving usefulness. The drafted-scene follow-ups remain tracked in [L-48](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) and [L-50](#l-50--the-sleeper-has-no-stake-in-the-main-story).
+
 The sleeper is customizable, gender-neutral and initially dependent on the caretaker. Their pre-war life is described as an ordinary person accustomed to machine advice; learning by hand and earning robot respect is the stated arc. No personal desire, skill, uncertainty about the sleeper's choices, or reaction to the new world is defined.
 
 **Why it matters:** The story has extensive opinions about what robots think of humans, but the player character risks becoming a vessel for those opinions rather than an active person. The premise's “learning to decide” theme needs player-facing choices, not only a backstory assertion.
@@ -233,7 +235,7 @@ The file correctly marks many names as working names, but also uses them through
 1. [x] Separate established fact from faction belief and propaganda (L-01; resolved 2026-10-27).
 2. [x] Define the fictional rules of Cinderium dust, radiation and land recovery (L-02; resolved 2026-10-27).
 3. [x] Explain infrastructure failure and Hob's maintenance limits (L-03; resolved 2026-10-27). Reconcile Hob's order and the town's crisis (L-04; resolved 2026-10-27).
-4. [ ] **L-07 partially addressed:** Character sheets outline the engineer's and archivist's arcs; implement and validate a complete arc once a playable story slice exists, and develop other characters as they become planned content. Clarify the sleeper's agency (L-10).
+4. [ ] **L-07 partially addressed:** Character sheets outline the engineer's and archivist's arcs; implement and validate a complete arc once a playable story slice exists, and develop other characters as they become planned content. [x] Clarify the sleeper's agency (L-10; resolved 2026-12-21).
 5. [x] Set the human cast target and define why encounters are rare while global numbers remain unknown (L-05; resolved 2026-10-27). Define faction institutions and membership (L-06; resolved 2026-10-27). [x] Add shared tone guidance before expanding the cast (L-09; resolved 2026-11-15: [Lore.md section 15](Lore.md#15-tone-and-the-darkest-material) holds the guidance and @DunderGG approved it; the comedy pass that applies it is tracked in L-51).
 6. Establish a working-name and stable-ID policy before terms become content or save data (L-11).
 

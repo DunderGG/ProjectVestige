@@ -11,7 +11,7 @@ The six phase files follow the timeline's story order. Each scene has a stable d
 - Avoid repeated sentence starters, empty filler and generic replies like "It is"/"It's" unless the hesitation itself is the point. Let the line carry shape, pressure or character.
 - Let characters reveal what they know through pressure, not announcement. A person should not explain the scene's whole theme or the story's entire history unless the moment genuinely demands it.
 - Keep each character's knowledge local to the scene. A character only refers to evidence they personally saw or were told about.
-- Choices can differ in tone or boundary without changing facts the scene has established. Mark consequence branches explicitly.
+- Choices can differ in tone, feeling or boundary without changing facts the scene has established. Let the sleeper show agency through personal wants, reactions and imperfect judgment rather than only polite deferral or proving usefulness (see [Lore.md section 9](../Lore.md#identity-and-agency)). Mark consequence branches explicitly.
 - Treat consent to care, an interview, recordkeeping, sharing, or confrontation as separate decisions. Refusal and silence are valid.
 - A choice to stop ends the scene; do not follow it with another question or a request to reconsider. A no-record choice creates no transcript, notes, or recording and must not flow into review, storage, or sharing.
 - Keep each scene ID unique and use the same ID only for that scene in the phase diagram. Outline-only beats do not receive dialogue IDs.
