@@ -21,7 +21,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-39 · The human population the story needs is larger than the world the lore describes](#l-39--the-human-population-the-story-needs-is-larger-than-the-world-the-lore-describes) | 🔴 Open | — |
 | [L-40 · The sibling would be seventy years older, and the lore lets them overlap two romance candidates](#l-40--the-sibling-would-be-seventy-years-older-and-the-lore-lets-them-overlap-two-romance-candidates) | 🔴 Open | — |
 | [L-41 · The parents' message leaves open the two questions the player will ask first](#l-41--the-parents-message-leaves-open-the-two-questions-the-player-will-ask-first) | ✅ Done | — |
-| [L-42 · Hob spends the whole game under a second standing order the player never learns about](#l-42--hob-spends-the-whole-game-under-a-second-standing-order-the-player-never-learns-about) | 🔴 Open | — |
+| [L-42 · Hob spends the whole game under a second standing order the player never learns about](#l-42--hob-spends-the-whole-game-under-a-second-standing-order-the-player-never-learns-about) | ✅ Done | — |
 | [L-43 · The evidence of the trials is placed in three different locations](#l-43--the-evidence-of-the-trials-is-placed-in-three-different-locations) | 🔴 Open | — |
 | [L-44 · The institute scene contradicts "separate programs" and "secret"](#l-44--the-institute-scene-contradicts-separate-programs-and-secret) | 🔴 Open | — |
 | [L-45 · The late response is lopsided: the Creed gets an accountability path, the Index gets none](#l-45--the-late-response-is-lopsided-the-creed-gets-an-accountability-path-the-index-gets-none) | 🔴 Open | — |
@@ -858,7 +858,7 @@ The message in [F-02](Dialogue/Phase-06-Family.md) is the best-written text in t
 
 **Severity: Medium**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21).** In `O-05` ([Phase-01-Opening.md](Dialogue/Phase-01-Opening.md)), Hob now discloses early that something sealed is being held "until the farm is whole again," without revealing what it is. Updated `F-02` ([Phase-06-Family.md](Dialogue/Phase-06-Family.md)), [Hob.md](Characters/Hob.md) and [StoryTimeline.md](StoryTimeline.md) so the delivery condition requires that Hob has freely chosen what comes next (farm, part-time in town, or elsewhere), not specifically staying alongside the sleeper.
 
 [Hob.md](Characters/Hob.md) frames Hob's arc as moving from a fulfilled order to free choice. But Hob also holds the parents' instruction to deliver a sealed message "when the farm is whole again" (F-02: "I kept it safe. I wasn't sure what 'whole' meant"). Hob has known since the sleeper woke that a message exists. In [O-01](Dialogue/Phase-01-Opening.md), O-05, [E-11](Dialogue/Phase-02-Early.md) and [F-01](Dialogue/Phase-06-Family.md) Hob says "I have gaps", "I won't fill the gap with a guess" and "It's all I have", and never mentions it; in F-02 the player's reaction is "There was a message?". Separately, the delivery threshold includes "Hob's freely chosen commitment to a future alongside the sleeper" ([StoryTimeline.md](StoryTimeline.md)), while the same document says Hob may choose differently without failing the family. If Hob freely chooses elsewhere, the message is never delivered.
 

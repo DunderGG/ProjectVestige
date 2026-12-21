@@ -138,6 +138,12 @@
 
 **HOB:** So do I. I won't fill the gap with a guess.
 
+**HOB:** One thing I do know clearly: they asked me to hold something sealed until the farm is whole again. I can't open it or say what's inside. I'm still not sure what "whole" means.
+
+**PLAYER:** You'll tell me when you know?
+
+**HOB:** As soon as I do.
+
 **PLAYER - CHOICES**
 
 - **[Keep the object]** "Let's put it somewhere safe."

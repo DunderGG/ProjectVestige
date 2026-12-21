@@ -37,18 +37,18 @@
 
 ## F-02 - Hob's sealed message
 
-**Placement:** Late in the family thread, after the farmhouse is weather-safe, clean water runs, the garden produces food, and Hob has chosen a future alongside the sleeper.
+**Placement:** Late in the family thread, after the farmhouse is weather-safe, clean water runs, the garden produces food, and Hob has freely chosen what comes next (on the farm, part-time in town, or elsewhere).
 **Knowledge:** The parents stayed to keep the sleeper's shelter running, became fatally ill through repeated Cinderium exposure, and died at the farm. The message gives their own account of that choice; Hob confirms laying them to rest beneath the old pear tree. The sibling's location remains unknown.
 
-**HOB:** Your parents left you a message. They asked me to give it to you when the farm was whole again.
+**HOB:** The thing your parents asked me to hold—it's a message. I think the farm is whole enough now.
 
-**PLAYER:** There was a message?
+**PLAYER:** You're ready to give it to me?
 
-**HOB:** I kept it safe. I wasn't sure what "whole" meant.
+**HOB:** Yes. I wasn't sure what "whole" meant before.
 
 **PLAYER:** What made you decide it was now?
 
-**HOB:** The roof keeps the rain out. Clean water runs at the sink. The garden feeds you. And when I asked what you wanted, you gave me room to answer. I think that is a whole farm.
+**HOB:** The roof keeps the rain out. Clean water runs at the sink. The garden feeds you. And I've made up my own mind about what I want next, not just followed an order. I think that is what they meant.
 
 **PLAYER - CHOICES**
 
