@@ -89,6 +89,14 @@ class TempFolderCase(unittest.TestCase):
         return folder, profile
 
 
+class LengthCapTests(unittest.TestCase):
+    def test_max_tokens_for_includes_six_seconds_and_uses_eight_characters_per_second(self):
+        cases = [("", 75), ("12345678", 87), ("1234567890123456", 100)]
+        for text, expected in cases:
+            with self.subTest(length=len(text)):
+                self.assertEqual(vp.max_tokens_for(text), expected)
+
+
 class ProfileSchemaTests(unittest.TestCase):
     def test_a_valid_profile_has_no_problems(self):
         self.assertEqual(vp.profile_problems(valid_profile()), [])

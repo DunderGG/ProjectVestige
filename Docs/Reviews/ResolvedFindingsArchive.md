@@ -907,6 +907,16 @@ CONTRIBUTING.md gives examples such as CC0 or CC BY for assets and MIT or BSD fo
 - **Fix:** add a short "Rules already set" list above the questions, linking each rule. No design answers are needed yet.
 
 
+### L6. Test gaps
+
+**Fixed 2026-12-21.** Added model-free direct coverage for the voice length cap. Tests check `voice_profile.max_tokens_for` at the six-second allowance, eight characters per second and token conversion boundaries, and check `voice_audition.record` immediately below and at the 95% `hit_cap` threshold. The existing audition tests already cover the main run and report-writing paths without loading a model. The voice profile and audition suites pass 120 tests, with 9 skipped.
+
+- **Where:** `Tools/tests/test_voice_profile.py` and `Tools/tests/test_voice_audition.py`.
+- **What's wrong:** the main audition and report-writing paths had model-free tests, but no direct test pinned the length-cap calculation or the `hit_cap` threshold.
+- **Why it matters:** a bad token budget could cut off a normal line or let generation run too long; a bad threshold could hide clips that reached their cap.
+- **Fix:** test the cap formula at representative boundaries and test the hit-cap marker just below and at its threshold, without loading a voice model.
+
+
 ## Docs/Spoilers/LoreAudit.md
 
 ### L-01 Objective history and robot belief are not clearly separated

@@ -455,5 +455,22 @@ class AuditionReportTests(unittest.TestCase):
         self.assertTrue((self.out / "words.md").is_file())
 
 
+class LengthCapReportTests(unittest.TestCase):
+    def test_record_marks_audio_at_the_95_percent_cap_boundary(self):
+        cap = 100
+        threshold = audition.HIT_CAP_FRACTION * cap / audition.CODEC_HZ
+
+        for seconds, expected in ((threshold - 0.01, False), (threshold, True)):
+            with self.subTest(seconds=seconds):
+                report = {"clips": []}
+                stats = {"seconds": seconds, "peak_dbfs": -3.0}
+                with mock.patch.object(audition, "measure", return_value=stats), \
+                        mock.patch.object(audition.voice_profile, "sha256_file", return_value="hash"), \
+                        mock.patch("builtins.print"):
+                    audition.record(report, {"voice": "Grower"}, Path("clip.wav"), None, 24000, 1.0, cap)
+
+                self.assertIs(report["clips"][0]["hit_cap"], expected)
+
+
 if __name__ == "__main__":
     unittest.main()
