@@ -296,7 +296,7 @@ The message explains the parents' informed choice to keep the sleeper's shelter 
 
 ### The sibling remains a separate question
 
-The sibling is definite in the sleeper's story, but their survival path and role are undecided. Possible outcomes include a later meeting, reliable evidence that they survived, an unresolved absence, or an overlap with another planned survivor. Do not choose among these possibilities implicitly in an early clue.
+The sibling is definite in the sleeper's story, but their age, survival path and role are undecided (they must never overlap romance candidates Alice or Reed, the nomad, or Morrow). Possible outcomes include an elderly survivor of the shelter path, a sibling from a separate pod, reliable evidence that they survived, or an unresolved absence. Do not choose among these possibilities implicitly in an early clue.
 
 If the sibling is encountered, they are a person with their own history, boundaries and response to the sleeper. Kinship does not grant automatic trust, access to their memories or authority over their choices. Their story must fit the limited human cast and should not turn the nomad's private contact circuit into a convenient directory.
 

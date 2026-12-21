@@ -109,7 +109,11 @@
 
 **PLAYER:** I came because you're my family, and I spent seventy years under ice while the world broke. I had to know if you made it. But you don't owe me anything, and you don't have to pack your bags for the farm.
 
-**SIBLING:** Seventy years... To you, breakfast at the farmhouse was yesterday morning. To me, it's a faded story about people I can barely picture. Give me some time to look at your face and figure out who's standing in front of me.
+**SIBLING:** Seventy years... Wait. Before anything else—what happened to Mom and Dad?
+
+**PLAYER:** *(Answers honestly from what the player has learned so far—if `F-02` has been read: they stayed to keep my pod going, got sick from the dust, and Hob buried them under the pear tree. If `F-02` has not been read: I only know they stayed above ground and are gone.)*
+
+**SIBLING:** *(Long pause. If `F-02` was shared: "Under the pear tree. Right." Otherwise: "Gone. Right.")* To you, breakfast at the farmhouse was yesterday morning. To me, it's a faded story about people I can barely picture. Give me some time to look at your face and figure out who's standing in front of me.
 
 **PLAYER:** Take all the time you need.
 
