@@ -6,6 +6,7 @@ The documents in this folder reveal the story, its secrets and the characters' b
 - [StoryTimeline.md](StoryTimeline.md): the provisional story phases, reveal pacing and character knowledge guardrails.
 - [StoryFlow/](StoryFlow/README.md): the story-flow overview and phase diagrams.
 - [LoreAudit.md](LoreAudit.md): a critical review of lore coherence, characters, tone and writer-facing gaps.
+- [RomanceRules.md](RomanceRules.md): romance eligibility, character-specific dating structure, legibility rules, provisional commitment direction and acceptance criteria.
 - [Region.md](Region.md): a rough sketch of the land around the farm (directions, distances, what the farm can see), with a spoiler-free table for the backdrop.
 - [HUD/IdleCardPool.md](HUD/IdleCardPool.md): 20 draft spoiler-free level notes and 20 settled-mechanics tips for the HUD idle card; not yet cleared for game use.
 - [Brands.md](Brands.md): the pre-war companies and brands already in use, with their printed voice and guardrails; a new brand gets its entry here first.

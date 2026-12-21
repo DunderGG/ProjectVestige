@@ -12,10 +12,10 @@ Update this table when a finding changes status. The review below preserves the 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
 | [L-10 · The sleeper's own identity and agency are less developed than the world's history](#l-10--the-sleepers-own-identity-and-agency-are-less-developed-than-the-worlds-history) | ✅ Done | [L-50](#l-50--the-sleeper-has-no-stake-in-the-main-story) develops the sleeper’s stake. [L-48](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) covers consequences for player choices. |
-| [L-33 · Romance eligibility and player-character compatibility are undefined](#l-33--romance-eligibility-and-player-character-compatibility-are-undefined) | 🔴 Open | — |
-| [L-34 · The dating stage lacks a character-specific player experience](#l-34--the-dating-stage-lacks-a-character-specific-player-experience) | 🔴 Open | — |
-| [L-35 · Relationship status and event pacing are not legible to players](#l-35--relationship-status-and-event-pacing-are-not-legible-to-players) | 🔴 Open | — |
-| [L-36 · Romance scope has no player-facing acceptance criteria](#l-36--romance-scope-has-no-player-facing-acceptance-criteria) | 🔴 Open | — |
+| [L-33 · Romance eligibility and player-character compatibility are undefined](#l-33--romance-eligibility-and-player-character-compatibility-are-undefined) | ✅ Done | Consolidated in [RomanceRules.md](RomanceRules.md#1-eligibility-and-compatibility-l-33). |
+| [L-34 · The dating stage lacks a character-specific player experience](#l-34--the-dating-stage-lacks-a-character-specific-player-experience) | ✅ Done | Consolidated in [RomanceRules.md](RomanceRules.md#2-character-specific-dating-structure-l-34). |
+| [L-35 · Relationship status and event pacing are not legible to players](#l-35--relationship-status-and-event-pacing-are-not-legible-to-players) | ✅ Done | Consolidated in [RomanceRules.md](RomanceRules.md#3-relationship-legibility-and-pacing-l-35). |
+| [L-36 · Romance scope has no player-facing acceptance criteria](#l-36--romance-scope-has-no-player-facing-acceptance-criteria) | ✅ Done | Consolidated in [RomanceRules.md](RomanceRules.md#5-acceptance-criteria--prototype-gate-l-36). |
 | [L-37 · The war has no motive, and its surviving architects make "first strike unknown" untenable](#l-37--the-war-has-no-motive-and-its-surviving-architects-make-first-strike-unknown-untenable) | 🔴 Open | — |
 | [L-38 · The Authority's human program has no practical purpose and no explained way to reach its subjects](#l-38--the-authoritys-human-program-has-no-practical-purpose-and-no-explained-way-to-reach-its-subjects) | ✅ Done | — |
 | [L-39 · The human population the story needs is larger than the world the lore describes](#l-39--the-human-population-the-story-needs-is-larger-than-the-world-the-lore-describes) | 🔴 Open | — |
@@ -663,7 +663,9 @@ The maintainer's current content preference is affectionate, emotionally mature 
 
 **Severity: Medium**
 
-**Status: Open (2026-11-13).** The lore defines the sleeper as a young adult with a player-chosen name and appearance and no fixed gender. Gage and Cleo have chosen gender identities and pronouns; Hob is gender-neutral. The documents do not say which characters are romanceable, what each character's attraction or eligibility is, or whether the sleeper's presentation changes that.
+**Status: Resolved (2026-12-21).** Defined full cast eligibility and player-identity neutrality in [RomanceRules.md section 1](RomanceRules.md#1-eligibility-and-compatibility-l-33), keeping Hob, the nomad, Sal and the Administrator friendship-only, the sibling never romanceable, and the living exhibit recovery-only.
+
+The lore defines the sleeper as a young adult with a player-chosen name and appearance and no fixed gender. Gage and Cleo have chosen gender identities and pronouns; Hob is gender-neutral. The documents do not say which characters are romanceable, what each character's attraction or eligibility is, or whether the sleeper's presentation changes that.
 
 The omission is especially important for Hob. Hob is the player's first relationship and spent decades preserving the sleeper under the parents' order, but the character sheet only describes a friendship arc about choosing a purpose after that order ends. It does not make Hob a romance option. Treating long-term care or high trust as implied romantic interest could blur the difference between duty, dependence and mutual desire.
 
@@ -675,7 +677,9 @@ The omission is especially important for Hob. Hob is the player's first relation
 
 **Severity: Medium**
 
-**Status: Open (2026-11-13).** The character sheets include romance opt-ins and later commitment proposals, but do not establish what dating itself adds or how it differs from friendship for each character.
+**Status: Resolved (2026-12-21).** Documented the five-part character-specific dating shape (including distinct Gage and Cleo dating experiences separate from work and recordkeeping) in [RomanceRules.md section 2](RomanceRules.md#2-character-specific-dating-structure-l-34).
+
+The character sheets include romance opt-ins and later commitment proposals, but do not establish what dating itself adds or how it differs from friendship for each character.
 
 Gage's and Cleo's arcs already have distinct foundations—Gage's belief in dependable partnership and Cleo's learning about consent and stewardship. Their romance should develop those character conflicts rather than function as the same confession, proposal and move-in sequence with different props.
 
@@ -687,7 +691,9 @@ Gage's and Cleo's arcs already have distinct foundations—Gage's belief in depe
 
 **Severity: Medium**
 
-**Status: Open (2026-11-13).** The character sheets use heart stages and event triggers, while [GameDesign.md](../GameDesign.md) describes friendship and romance only at a high level. There is no shared rule for showing eligibility, whether the player is dating or committed, what a choice changes, or how missed events and concurrent dating are presented.
+**Status: Resolved (2026-12-21).** Documented plain relationship state display, pre-choice commitment terms, no hidden jealousy/decay, and non-expiring event pacing rules in [RomanceRules.md section 3](RomanceRules.md#3-relationship-legibility-and-pacing-l-35).
+
+The character sheets use heart stages and event triggers, while [GameDesign.md](../GameDesign.md) describes friendship and romance only at a high level. There is no shared rule for showing eligibility, whether the player is dating or committed, what a choice changes, or how missed events and concurrent dating are presented.
 
 **Why it matters:** The proposed multi-dating and commitment conversation can be understood only if players can see their current relationships and are told the consequences before choosing. Hidden status, event windows that permanently expire, or unexplained friendship changes could turn an opt-in relationship into a surprise penalty or checklist.
 
@@ -697,7 +703,9 @@ Gage's and Cleo's arcs already have distinct foundations—Gage's belief in depe
 
 **Severity: Medium**
 
-**Status: Open (2026-11-13).** The first-release scope targets three full romance arcs, but the vertical slice tests only Hob's trust arc and does not validate dating, commitment, concurrent relationships or cohabitation. No romance-specific playtest criteria are recorded.
+**Status: Resolved (2026-12-21).** Defined "full romance arc", the one-robot-romance prototype gate, and five player-facing playtest acceptance checks in [RomanceRules.md section 5](RomanceRules.md#5-acceptance-criteria--prototype-gate-l-36).
+
+The first-release scope targets three full romance arcs, but the vertical slice tests only Hob's trust arc and does not validate dating, commitment, concurrent relationships or cohabitation. No romance-specific playtest criteria are recorded.
 
 **Why it matters:** “Three full arcs” can mean very different amounts of writing, branching, schedules and post-commitment content. Implementing all three before validating one relationship flow risks expanding the system before the project knows whether players understand its stages or find the romance distinct from friendship.
 
