@@ -329,6 +329,20 @@ Space clues across the story and let evidence accumulate from independent source
 - **Keep the opening's promise.** The darker history should complicate a cozy opening gradually, not retroactively make ordinary farming and relationships a disguise for a grim story.
 - **Treat every phase as relative.** Do not assign absolute in-world years or make the order depend on a specific calendar date.
 
+## Proposed first-release story cut (L-57)
+
+> **Proposed — awaiting maintainer and game designer approval.** This section does **not** delete any character sheet, faction or draft scene. It maps the existing story onto [GameDesign.md section 13](../GameDesign.md#13-scope-and-milestones)'s first-release limits (farm, Wellspring, two wasteland zones, about ten robots, two humans, three romances, one hub beyond Wellspring).
+
+| Layer | Proposed first release | Deferred to post-release |
+|---|---|---|
+| **Locations** | Farm, Wellspring, one wasteland site (**the old research campus**), **at most one faction hub** (the Bastion *or* the Archive) | Second faction hub, Iron Ridge pass zones, separate city maps |
+| **Main story** | Phase 1 (Opening), Phase 2 (Early, Wellspring + farm restoration), Phase 3 (Transition clues), compact Phase 4–5 at the single research campus, Phase 6 through `F-02` | Continuance Authority slow-discovery arc, `F-03` sibling meeting (pending L-40) |
+| **Humans (limit: 2)** | The sleeper + **the nomad** *(or swap for one human romance once L-30/L-39 are decided)* | Alice, Reed, Morrow, shelter survivor, living exhibit as separate cast |
+| **Robots** | Hob, Gage, Cleo, Sal, the Administrator, Brink, Darn, plus background residents | Extra hub Archons/commanders |
+| **Romances** | Prototype **one** robot romance first (L-36 gate), then second robot romance; hold third full arc slot open until L-30/L-56 are decided | Concurrent multi-romance expansion |
+
+Pause adding new character or faction sheets until @DunderGG approves or adjusts this cut.
+
 ## Decisions still open
 
 - Exact quest, friendship and hub prerequisites for the middle reveal and optional investigations.

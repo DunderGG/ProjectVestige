@@ -11,6 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT_PATH = ROOT / "Art" / "Audio" / "prepare_farm_recordings.py"
+LFS_POINTER_HEADER = b"version https://git-lfs.github.com/spec/v1"
 
 
 def load_script():
@@ -59,11 +60,15 @@ class ExportedTakesTests(unittest.TestCase):
         script = load_script()
         names = script.TILL_NAMES + (script.HARVEST_NAME,)
         for name in names:
-            path = ROOT / "Art" / "Export" / name
-            if not path.exists():
-                self.skipTest(name + " is not checked out")
-            _, samples = script.read_mono(str(path))
-            self.assertLessEqual(script.hit_seconds(samples), script.MAX_HIT_SECONDS, name)
+            with self.subTest(take=name):
+                path = ROOT / "Art" / "Export" / name
+                if not path.exists():
+                    self.skipTest(name + " is not checked out")
+                with path.open("rb") as stream:
+                    if stream.readline(len(LFS_POINTER_HEADER) + 2).rstrip(b"\r\n") == LFS_POINTER_HEADER:
+                        self.skipTest(name + " is a Git LFS pointer; run git lfs pull to check the WAV")
+                _, samples = script.read_mono(str(path))
+                self.assertLessEqual(script.hit_seconds(samples), script.MAX_HIT_SECONDS, name)
 
 
 if __name__ == "__main__":
