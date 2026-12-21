@@ -52,9 +52,9 @@ Gage maintains a rigorous schedule based on the 24-hour clock. During hazardous 
 - **06:00 – 08:00 | Torque Checks & Calisthenics:** Outside the Wellspring blacksmith workshop. Performs joint actuator tests, grinds tool bits, and cleans pneumatic fittings.
 - **08:00 – 13:00 | Aquifer Pump Manifold:** Submerged in the lower intake crawlway of the Aquifer Station. Welds seam cracks, monitors hydrostatic pressure, and replaces worn packing gaskets.
 - **13:00 – 17:00 | Machine Shop & Fabrication:** At the town forge. Lathing replacement brass bushings, threading pipe couplings, and consulting with Keeper mechanics.
-- **17:00 – 20:30 | Aqueduct Perimeter Patrol:** Walks the elevated concrete flumes connecting the pump to surrounding fields and the sleeper’s farm, inspecting expansion joints and silt traps.
+- **17:00 – 20:30 | Aqueduct Perimeter Patrol:** Walks the elevated concrete flumes running from the pump toward the surrounding fields and past the sleeper's farm boundary, inspecting expansion joints and silt traps. The farm itself relies on its own deep well, independent of Wellspring's pump.
 - **20:30 – 23:00 | Common House / Forge Hearth:** Resting near the forge fire, sharpening cutting edges, oiling joint seals, and sharing quiet, dry conversation.
-- **23:00 – 06:00 | Workshop Recharge Standby:** Recharging power cells in the workshop cradle before the midnight curfew.
+- **23:00 – 06:00 | Workshop Recharge Standby:** Recharging power cells in the workshop cradle overnight.
 
 ### Radiation Storms & Heavy Dust
 - **06:00 – 23:00 | Underground Shoring:** Retreats into the deep pump vault or the town emergency generator bunker. Tests floodgates under high head pressure, reinforces seismic bracing, and ensures backup battery banks stay sealed from airborne Cinderium dust.
@@ -125,7 +125,7 @@ Trust develops across five distinct narrative stages grounded in shared maintena
 - **Key Event 2 — The Missing Coupling:**
   - *Trigger:* Follows The Assessment; speak with Gage at the forge when his manifold diagnosis is blocked.
   - *Scene:* Gage's diagnosis is blocked: the pump manifold uses a proprietary pre-war Civitas thread pitch that the Bastion’s metric tooling cannot seat without stripping.
-  - *Player Role:* The sleeper recalls an abandoned Hearthwell maintenance shed on the farm perimeter and salvages a vintage brass thread-adapter.
+  - *Player Role:* The sleeper recalls an unsealed crate of pre-war Civitas fittings left in an abandoned outbuilding shed on the farm perimeter—spares for a mains tie-in that was never built, incompatible with Hob's Hearthwell hardware—and salvages a vintage brass thread-adapter.
   - *Outcome:* Gage fits the adapter. It seats perfectly with a crisp click. He stares at the fitting, then at the sleeper, admitting: *"I spent three days trying to force my own specs onto this assembly. Your memory just saved this manifold from being bored out. I was wrong to write off your salvage."*
 
 ### Stage 3: Shared Responsibility — The Teammate
@@ -280,11 +280,11 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 
 ### Event 4 (Romance Branch): Firelight at the Machine Shop (After the Bastion dispatch)
 **Location:** Wellspring blacksmith forge. Night (20:30). Clear skies, quiet forge embers.  
-**Condition:** Follows the delivery of the Bastion transit permit.
+**Condition:** Follows a later courier trip delivering the Bastion transit permit, days after Gage sent the dispatch.
 
 > **GAGE:**  
 > *(Sitting on a heavy anvil block, holding a piece of coarse emery cloth. He slowly polishes a nick out of his steel forearm plating. The forge hearth casts deep orange shadows across his angular chest armor.)*  
-> "The Bastion courier took the dispatch an hour ago. Complete disclosure. I credited the Keeper crew with the bypass fabrication, and I logged what actually happened during the manifold test."
+> "The Bastion courier took my dispatch after the test. Complete disclosure. I credited the Keeper crew with the bypass fabrication, and I logged what actually happened during the manifold test. Their reply cleared the ridge this morning—transit permit included."
 >
 > **OUTCOME-SPECIFIC DIALOGUE:**
 >
@@ -307,7 +307,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 > "A single iron girder is rigid, but under enough seismic load, it snaps. A truss bridge stands because multiple members carry the strain together."
 > 
 > *(He sets the emery cloth down on the anvil with a soft clink).*  
-> "My tour in Wellspring is concluding soon. But... I find my internal priorities have shifted. I don't just want to fortify walls, sleeper. I want to build a perimeter around you."
+> "My tour in Wellspring is concluding soon. But... I find my internal priorities have shifted. I don't just want to fortify walls, sleeper. I catch myself wanting to build a perimeter around you—and I know better than to turn protection into a locked door. I want to stand watch with you, not decide for you."
 > 
 > **PLAYER DIALOGUE CHOICES:**
 > 

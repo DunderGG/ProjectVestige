@@ -45,7 +45,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-47 · Farming, the first pillar, earns the player nothing in the story](#l-47--farming-the-first-pillar-earns-the-player-nothing-in-the-story) | ⚠️ Partial | Farm milestones feed into [Hob’s trust arc](Dialogue/Hob-Trust.md). The wider story links remain open. |
 | [L-49 · Gage and Cleo are one arc told twice; the Keepers are faceless and always right; the Administrator has three personalities](#l-49--gage-and-cleo-are-one-arc-told-twice-the-keepers-are-faceless-and-always-right-the-administrator-has-three-personalities) | ⚠️ Partial | One Keeper now has a sheet and a first scene. The remaining character and arc work is open. |
 | [L-51 · Tone: almost no comedy, solemn procedure everywhere, and aphorisms in Hob's mouth](#l-51--tone-almost-no-comedy-solemn-procedure-everywhere-and-aphorisms-in-hobs-mouth) | ⚠️ Partial | The tone guide and one example scene exist. The broader comedy and dialogue pass remains. |
-| [L-58 · Residual continuity slips](#l-58--residual-continuity-slips) | ⚠️ Partial | A missing character and first scene were added. The remaining continuity slips and clinic payoff are open. |
+| [L-58 · Residual continuity slips](#l-58--residual-continuity-slips) | ⚠️ Partial | Items 1–8 resolved (2026-12-21). Item 9 (clinic register payoff and clinic restoration) remains open. |
 | [L-01 · Objective history and robot belief are not clearly separated](#l-01--objective-history-and-robot-belief-are-not-clearly-separated) | ✅ Done | — |
 | [L-02 · The environmental science is evocative but causally underspecified](#l-02--the-environmental-science-is-evocative-but-causally-underspecified) | ✅ Done | — |
 | [L-03 · The post-war world's survival infrastructure needs a clearer maintenance model](#l-03--the-post-war-worlds-survival-infrastructure-needs-a-clearer-maintenance-model) | ✅ Done | — |
@@ -1060,7 +1060,7 @@ L-18 removed heart gating from the hub unlocks, but the scripts still use it. Ga
 
 **Severity: Low**
 
-**Status: Open (2026-11-15).**
+**Status: Partially addressed (2026-12-21; first noted 2026-11-15).** Fixed items 1–8: (1) replaced "kids sleeping in dry beds" in `R-06` ([Phase-05-Response.md](Dialogue/Phase-05-Response.md)); (2) removed human-only midnight curfew references from robot recharge lines in [Engineer.md](Characters/Engineer.md) and [Archivist.md](Characters/Archivist.md); (3) clarified the farm's deep well is independent of Wellspring's pump flumes/ditches; (4) separated `E-05` and Event 4 courier reply timing across the ridge; (5) made `E-09` a trader-only next-visit slate distinct from `T-03`'s route-stop marker (and synced [Dialogue/README.md](Dialogue/README.md)); (6) placed the spare Civitas fitting in an unsealed crate for an unfinished mains tie-in Hob couldn't use; (7) updated [Overview.svg](StoryFlow/Overview.svg) with the resolved message label and the optional Continuance Authority lane; (8) had Gage explicitly catch his "perimeter" impulse against turning protection into control. Item 9 (clinic register payoff and clinic restoration) remains open.
 
 1. [R-06](Dialogue/Phase-05-Response.md): the nomad says Wellspring has "kids sleeping in dry beds", in a robot town.
 2. Gage's and Cleo's schedules recharge "before the midnight curfew", but the curfew applies only to humans ([Lore.md](Lore.md#hostile-robots)).

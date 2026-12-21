@@ -137,7 +137,7 @@
 	</text>
 	<rect class="card" x="655" y="1130" width="490" height="165" rx="10"/>
 	<text text-anchor="middle" x="900" y="1165">
-		<tspan class="title">E-09 · ROUTE MARKER</tspan>
+		<tspan class="title">E-09 · NEXT-VISIT SLATE</tspan>
 		<tspan class="copy" x="900" dy="25">Observe damage and report only what is known</tspan>
 		<tspan class="copy" x="900" dy="20">Keep the signal quiet and use safe channels</tspan>
 		<tspan class="copy" x="900" dy="20">Do not infer a contact's fate</tspan>

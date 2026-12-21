@@ -51,9 +51,9 @@ Cleo observes a strict schedule based on the 24-hour clock. She stays indoors du
 - **06:30 – 08:30 | Calibration & Telemetry:** At her workbench in the Wellspring Town Hall annex. Cleans optical lenses, charges power cells, and indexes field notes from the previous day.
 - **08:30 – 12:30 | Aquifer Station Survey:** Stationed at the Aquifer Pumping Station. Inspects legacy pipe fittings, measures flow rates, and consults pre-war Civitas blueprints.
 - **12:30 – 16:30 | Municipal Registry Work:** In the Town Hall records room or outside the salvage depot. Transcribes surviving paper logs, interviews town residents, and catalogs local tools.
-- **16:30 – 19:30 | Perimeter Hydrology Walk:** Walks along the irrigation ditches between Wellspring and the player's farm, taking soil moisture core samples and monitoring ground contamination.
+- **16:30 – 19:30 | Perimeter Hydrology Walk:** Walks along the drainage ditches skirting the edge of the player's farm and surrounding fields, taking soil moisture core samples and monitoring runoff contamination. The farm's own well draws deep and stays independent of the town pump.
 - **19:30 – 22:30 | Study & Public Commons:** Resting in the town tavern or common hall, reviewing folios, reading, and engaging in quiet conversation.
-- **22:30 – 06:30 | Low-Power Standby:** Enters resting low-power mode at her Town Hall desk before the midnight curfew.
+- **22:30 – 06:30 | Low-Power Standby:** Enters resting low-power mode at her Town Hall desk overnight.
 
 ### Radiation Storms & Heavy Dust
 - **06:30 – 22:30 | Emergency Conservation:** Retreats to the reinforced basement records vault in Town Hall. Spends the entire day restoring water-damaged documents, transcribing microfiche, and keeping her optical sensors sealed from airborne dust.

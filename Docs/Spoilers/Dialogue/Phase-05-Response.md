@@ -188,7 +188,7 @@
 
 **PLAYER:** Wellspring worries that an open trail brings trouble to their doorstep.
 
-**NOMAD:** Of course they do! They've got cabbage patches and kids sleeping in dry beds; I'd be suspicious of strangers in dust goggles too. That's why we don't force it. The trail will still be there when the dust settles.
+**NOMAD:** Of course they do! They've got cabbage patches and pumps that finally hold steady; I'd be suspicious of strangers in dust goggles too. That's why we don't force it. The trail will still be there when the dust settles.
 
 **PLAYER - CHOICES**
 

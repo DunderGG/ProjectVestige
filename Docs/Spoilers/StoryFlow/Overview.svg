@@ -42,6 +42,7 @@
 	<path class="branch" d="M 1090 345 C 1040 345 1035 475 980 475"/>
 	<path class="branch" d="M 980 370 H 1040 V 560 H 1090"/>
 	<path class="branch" d="M 1090 605 C 1040 605 1035 615 980 615"/>
+	<path class="branch" d="M 980 635 C 1035 635 1040 735 1090 735"/>
 
 	<path class="trunk" d="M 750 780 V 930"/>
 	<path class="path" d="M 750 930 H 205 V 965"/>
@@ -93,7 +94,7 @@
 	<rect class="side" x="30" y="200" width="370" height="90" rx="12"/>
 	<text text-anchor="middle" x="215" y="234">
 		<tspan class="title">HOB'S MESSAGE</tspan>
-		<tspan class="copy" x="215" dy="27">Late personal payoff; details remain open</tspan>
+		<tspan class="copy" x="215" dy="27">Late personal payoff: parents' fate &amp; choice</tspan>
 	</text>
 	<rect class="side" x="30" y="430" width="370" height="100" rx="12"/>
 	<text text-anchor="middle" x="215" y="466">
@@ -110,6 +111,11 @@
 	<text text-anchor="middle" x="1280" y="594">
 		<tspan class="title">POSSIBLE SURVIVOR STORIES</tspan>
 		<tspan class="copy" x="1280" dy="27">Shelter survivor, second sleeper, disguised human</tspan>
+	</text>
+	<rect class="side" x="1090" y="690" width="380" height="90" rx="12"/>
+	<text text-anchor="middle" x="1280" y="724">
+		<tspan class="title">CONTINUANCE AUTHORITY</tspan>
+		<tspan class="copy" x="1280" dy="27">Optional late thread: separate hidden program</tspan>
 	</text>
 
 	<rect class="response" x="30" y="965" width="350" height="105" rx="12"/>

@@ -93,7 +93,7 @@
 
 **GAGE:** I checked twice. It's the closest part we have.
 
-**PLAYER:** There's a fitting in the farm shed with that mark. I can bring it over, if you're willing to inspect it.
+**PLAYER:** There's a crate of Civitas fittings in the old shed by the boundary. Spares for a mains line my parents never finished hooking up—Hob couldn't use them on the Hearthwell system. I can bring one over, if you're willing to inspect it.
 
 **GAGE:** You recognize the maker's mark?
 
@@ -122,8 +122,8 @@
 
 ## E-05 - Gage's report and Bastion dispatch
 
-**Placement:** Workshop after the pressure test. Gage prepares his formal technical report for Bastion High Command.
-**Knowledge:** Bastion doctrine favors unilateral Iron Creed success stories, but Gage files an unvarnished account crediting the whole repair crew.
+**Placement:** Workshop a few days after the pressure test, once the Bastion courier returns across the ridge with the command reply.
+**Knowledge:** Bastion doctrine favors unilateral Iron Creed success stories, but Gage filed an unvarnished account crediting the whole repair crew, and the return dispatch has now arrived.
 
 **GAGE:** I used to think a failed repair was the worst thing I could report.
 
@@ -146,7 +146,7 @@
 **PLAYER - CHOICES**
 
 - **[Ask about the Bastion's reaction]** "Will your command penalize you for an honest report?"
-  - **GAGE:** Let them try. High Command respects numbers that hold under pressure more than pretty excuses. In fact... the return dispatch just cleared. They accepted the assessment and issued an official transit pass for you through Iron Ridge.
+  - **GAGE:** Let them try. High Command respects numbers that hold under pressure more than pretty excuses. Their return dispatch crossed the ridge this morning—they accepted the assessment and issued an official transit pass for you through Iron Ridge.
 - **[Ask whether he trusts the player]** "Why vouch for me?"
   - **GAGE:**
     - *(If emergency abort)* "Because you backed the operator and made me stop before the flange failed. That's not the same as knowing the whole system, but it's enough to start."
@@ -238,12 +238,12 @@
 - **[Ask them to move along]** "I'm not looking for traders tonight."
   - **NOMAD:** No trouble at all! Out on the salt flats, pushing your goods on a tired person is a quick way to get bit. I'll make camp by the dry creek bed outside town. Holler if you need salt come morning.
 
-## E-09 - Route marker (Advance arrival signal)
+## E-09 - Next-visit slate (Advance arrival signal)
 
-**Placement:** The nomad hangs a simple signal marker at the farm gatepost before setting out.
-**Knowledge:** The marker is a practical advance signal for the next trade window, not a location map or a public hub claim.
+**Placement:** Before setting out from their first visit, the nomad offers a temporary slate the player may hang at the fence line to signal the next personal trade visit. This is not the route-stop marker reserved for [T-03](Phase-03-Transition.md#t-03---the-farm-as-a-limited-stop).
+**Knowledge:** The slate is a private next-visit signal for one trader at the fence line, not a location map, route-stop commitment, or public hub claim.
 
-**NOMAD:** I carved a small notch into the gatepost and hung this slate marker. When you see it turned face-out, it means I'll be swinging by on my next circuit in three days with fresh trade goods. If a storm kicks up or you want privacy, turn the slate to the wall, and I'll pass on by.
+**NOMAD:** If you want another trade run, hang this little slate on the fence post. Face-out means you're open to my next swing past in three days. Turned to the wall means pass on by—no hard feelings. It's just for me and my pack, mind. Not a route stop, and nobody else reads it.
 
 **PLAYER:** That's all it signals?
 
