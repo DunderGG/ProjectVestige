@@ -199,7 +199,7 @@
 
 **PLAYER:** That sounds personal.
 
-**CLEO:** It is. That is why I state the scope before touching a dial. I would keep an encrypted copy locally while comparing it with station records, then erase the raw scan after transcription. You would review any excerpt before I submitted it to the Archive Review Council. If you refuse, I will use non-invasive ground radar, and your refusal will not be noted as a gap in testimony.
+**CLEO:** It is. That is why I state the scope before touching a dial. I would keep an encrypted copy locally while comparing it with station records, then erase the raw scan after transcription. You would review any excerpt before I submitted it to the Archive Review Council. If you refuse, I will use ground-penetrating radar on the station's buried pipes only—never aimed at your farm or your pod—and your refusal will not be noted as a gap in testimony.
 
 **PLAYER - CHOICES**
 
@@ -208,7 +208,7 @@
 - **[Technical logs and interview]** "You can check for the pod's technical logs and ask about the rationing cards. But I inspect the exact excerpt before it leaves this valley."
   - **CLEO:** Agreed. Word for word under your own lamp. Lived human memory gives weight to numbers that otherwise remain cold.
 - **[Refusal]** "No. Don't scan my pod, and don't dig into my family's records."
-  - **CLEO:** *(Steps back, her optical visor dimming fractionally as she caps her stylus.)* Understood. I will rely on ground-penetrating radar. Your boundary is recorded without judgment.
+  - **CLEO:** *(Steps back, her optical visor dimming fractionally as she caps her stylus.)* Understood. I will point the ground-penetrating radar at the station's pipes only—not your farm and not your pod. Your boundary is recorded without judgment.
 
 ## E-08 - The nomad's first arrival and trade
 

@@ -221,7 +221,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 > "I have encountered an eighty-four percent discrepancy between the Civitas municipal schematics and this station's actual piping manifold. According to the original municipal charter, this branch was designed to route twenty thousand hectoliters daily to the residential quadrant. Yet the physical flange appears to terminate in a sealed cap."
 > 
 > *(She steps closer, her scanner emitting a low diagnostic chime.)*  
-> "You were alive when this sector was operational. Hearthwell home pods recorded suspension timing and utility telemetry. Before I ask, my field protocol requires me to state the scope. I want to read those technical logs. I would also like to ask about your family's water-rationing cards, but only if you agree to an interview."
+> "You were alive when this sector was operational. Hearthwell home pods sometimes retained logs of their own suspension timing and utility status; if yours did, those timestamps could be compared with station records, though they would not measure municipal pressure directly. Before I ask, my field protocol requires me to state the scope. I want to check whether those technical logs survived. I would also like to ask about your family's water-rationing cards, but only if you agree to an interview."
 >
 > *(She taps the edge of her folio, as if reciting a checklist.)*
 > "I would keep a temporary encrypted copy here while I compare it with the station records, then erase the raw scan after transcription. You would review any excerpt before I sent it to the Archive. Only the Review Council and researchers assigned to the water-system study would see an excerpt you approve; it would remain in the Archive's research collection only while your permission stands. You can stop the scan or withdraw later; I will erase my copy and have the Archive remove its copies. I will not record a refusal as withheld testimony. Which, if any, of those records may I access?"
@@ -235,7 +235,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 >   * **CLEO:** *(Her lens turret gives a subtle twitch.)* "Agreed. I will keep the interview within that subject, show you the excerpt, and send nothing until you approve it. You may correct it, narrow the permission, or withdraw it later; I will have any approved Archive copies removed."
 > 
 > * **[Choice C — Refusal]:** *"No. Don't access my pod or ask me about my family."*
->   * **CLEO:** *(Steps back slightly, her visor dimming by a fraction.)* "Understood. I will use non-invasive ground-penetrating radar and will not record your refusal as a gap in your testimony." *(She closes her folio without making a note.)*
+>   * **CLEO:** *(Steps back slightly, her visor dimming by a fraction.)* "Understood. I will aim the ground-penetrating radar at the station's pipes only—never at your farm or your pod—and I will not record your refusal as a gap in your testimony." *(She closes her folio without making a note.)*
 
 ---
 
