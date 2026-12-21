@@ -25,7 +25,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-43 · The evidence of the trials is placed in three different locations](#l-43--the-evidence-of-the-trials-is-placed-in-three-different-locations) | ✅ Done | — |
 | [L-44 · The institute scene contradicts "separate programs" and "secret"](#l-44--the-institute-scene-contradicts-separate-programs-and-secret) | ✅ Done | — |
 | [L-45 · The late response is lopsided: the Creed gets an accountability path, the Index gets none](#l-45--the-late-response-is-lopsided-the-creed-gets-an-accountability-path-the-index-gets-none) | ✅ Done | — |
-| [L-46 · The premise's central conflict never appears in the drafted scenes, and the Quiet is unused](#l-46--the-premises-central-conflict-never-appears-in-the-drafted-scenes-and-the-quiet-is-unused) | 🔴 Open | — |
+| [L-46 · The premise's central conflict never appears in the drafted scenes, and the Quiet is unused](#l-46--the-premises-central-conflict-never-appears-in-the-drafted-scenes-and-the-quiet-is-unused) | ✅ Done | — |
 | [L-48 · Choices converge, and the third option is always the right one](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) | 🔴 Open | — |
 | [L-50 · The sleeper has no stake in the main story](#l-50--the-sleeper-has-no-stake-in-the-main-story) | 🔴 Open | This is the main-story portion of [L-10](#l-10--the-sleepers-own-identity-and-agency-are-less-developed-than-the-worlds-history). |
 | [L-52 · Consent is scripted as procedure, which is expensive to build and cheap to decline](#l-52--consent-is-scripted-as-procedure-which-is-expensive-to-build-and-cheap-to-decline) | 🔴 Open | — |
@@ -910,7 +910,7 @@ The survivor is the Index's exhibit, yet the only accountability scene ([R-03](D
 
 **Severity: High**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21).** Rewrote `O-03` ([Phase-01-Opening.md](Dialogue/Phase-01-Opening.md)) so the Administrator opens with polite, patient Continuance condescension and Brink guards the intake rail. Added [Engineer.md](Characters/Engineer.md) Four Days/Quiet history and drafted two new early scenes in [Phase-02-Early.md](Dialogue/Phase-02-Early.md) (indexed in [Dialogue/README.md](Dialogue/README.md)): `E-13 After the Quiet` (Brink and Gage recall watching humans die under standing orders) and `E-14 The old Hearthwell` (a town robot mocks Hob and the player/Brink can respond).
 
 Pillar 3 and [Lore.md section 6](Lore.md#6-why-robots-feel-superior) say robots start with a low or negative opinion of the player. In the 37 drafted scenes no robot voices the Continuance belief or condescends to the player beyond one mild moment. Gage concedes in two lines ([E-03](Dialogue/Phase-02-Early.md): "That's on me"); the Administrator is warm and apologetic ([O-03](Dialogue/Phase-01-Opening.md)); operators praise the player for asking before touching a valve (O-04). The harsher Stage 1 lines in the sheets ("Primary Source", "organic chest cavity") are not drafted, the Archons are sheet-only, and town robots mocking Hob ([Hob.md](Characters/Hob.md)) is never shown. The lore's Administrator, a condescending Continuance believer who is secretly afraid, has been replaced in the drafts by a gentle, self-mocking manager.
 

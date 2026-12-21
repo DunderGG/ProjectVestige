@@ -68,13 +68,13 @@
 **Speakers:** PLAYER, TOWN ADMINISTRATOR, KEEPER OPERATOR.
 **Knowledge:** The town is independently governed. The Administrator can explain the assembly's decisions but does not decide for it.
 
-**TOWN ADMINISTRATOR:** Hob told us you were awake. The assembly hasn't decided what that means for the town.
+**TOWN ADMINISTRATOR:** Hob notified my desk that you had woken. Welcome back to municipal limits, sleeper. I have opened a temporary line item under *Unexpected Biological Return*.
 
 **PLAYER:** I wasn't expecting a vote.
 
-**TOWN ADMINISTRATOR:** It wasn't a vote. I meant to welcome you. I am trying not to make everything sound like a meeting.
+**TOWN ADMINISTRATOR:** Oh, no vote yet—the assembly moves at a measured pace, as it should. After seventy years of keeping the streets lit without you, we simply prefer not to rush a human straight into heavy equipment. It is very kind of you to walk all this way on your first week out.
 
-**KEEPER OPERATOR:** Water's the urgent thing. The pump is holding today, but the intake has been catching again.
+**KEEPER OPERATOR (Brink):** Water's the urgent thing. The pump is holding today, but the intake has been catching again. And keep both boots behind the painted rail—I've mended enough broken things without adding a wrist to the log.
 
 **PLAYER:** Can I help?
 

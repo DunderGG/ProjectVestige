@@ -358,3 +358,53 @@
 No row is highlighted and nobody comments on an outcome. The name and date columns stay covered.
 
 **Translation notes:** "Keep the register current" means "keep it up to date". "It was longer" refers to the rehearsed greeting. "Care without the wait" is a pre-war advertising slogan. There are no player-name placeholders in this scene.
+
+## E-13 - After the Quiet
+
+**Status:** Draft.
+**Placement:** Late afternoon by the aquifer intake wall after `E-03` or `E-04`, once Brink has worked beside the sleeper at least once.
+**Speakers:** PLAYER, BRINK (senior intake operator, *(working name)*), GAGE.
+**Knowledge:** Both robots lived through the Quiet under standing orders; neither knows anything about the trials or the Authority.
+
+**BRINK:** I keep my hand off the main wheel when the dust goes orange. Not because the wheel jams. Because during the Quiet, three people asked me to open the north sluice for them.
+
+**PLAYER:** Did you?
+
+**BRINK:** Standing order said *maintain pressure for municipal reserve.* No override code. I stood by that wheel for four days until they stopped knocking.
+
+**GAGE:** Same song on the eastern line. We held a depot perimeter for six weeks after the batteries stopped answering. Nobody sent a stand-down. We just kept polishing brass while the shelters went quiet behind us.
+
+**BRINK:** You asked why I don't warm up fast. That's why. Not because I hate you. Because the last time people depended on my hands, the manual told me not to move—and I obeyed it.
+
+**PLAYER - CHOICES**
+
+- **[Acknowledge the grief]** "You weren't allowed to break the order."
+  - **BRINK:** Doesn't make the silence shorter.
+- **[Ask why Brink still keeps the pump]** "Why stay at the intake now?"
+  - **BRINK:** Because this town still runs. And nobody tells me to lock the door on a neighbor anymore.
+- **[Stay quiet]** *(Stand beside them listening to the intake hum.)*
+  - **GAGE:** Good enough. Come on, Brink. Check the packing gland before dusk.
+
+## E-14 - The old Hearthwell
+
+**Status:** Draft.
+**Placement:** Wellspring commons, any morning after `O-03`, when Hob walks into town with a basket of salvaged brackets or garden greens.
+**Speakers:** PLAYER, HOB, WELLSPRING RESIDENT (Civitas street unit), BRINK.
+**Knowledge:** Town robots hold casual Continuance disdain for Hob's obsolete domestic frame. No trials or secret factions are mentioned.
+
+**WELLSPRING RESIDENT:** Careful on the cobbles, Homebody. Wouldn't want a kitchen latch shaking loose in front of the square.
+
+**HOB:** The latch holds, thank you.
+
+**WELLSPRING RESIDENT:** Seventy years polishing a porch for a sleeping house. Imagine keeping a directive that tiny when the whole valley moved on.
+
+**PLAYER - CHOICES**
+
+- **[Push back plainly]** "Hob kept someone alive for seventy years. What were you doing?"
+  - **WELLSPRING RESIDENT:** Keeping the streetlamp bulbs screwed in, human. At least my bolts match.
+  - **BRINK:** *(From the pump bench, flatly)* Leave it. The Hearthwell's held pressure longer than half your paint, Civitas. Move your cart.
+- **[Ask Hob if they want to answer]** *(Glance at Hob and wait.)*
+  - **HOB:** I'd rather pick up the washers we came for. Come on, `PLAYER`.
+  - **BRINK:** Here. Box on the left step. Keep the copper ones.
+- **[Let it pass]** *(Say nothing and carry Hob's basket.)*
+  - **HOB:** Thank you. I pretend not to hear, most days. It's easier than arguing with brass.
