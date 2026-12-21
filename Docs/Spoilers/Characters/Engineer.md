@@ -213,7 +213,7 @@ Visiting the Bastion through Gage’s storyline opens unique facilities that adh
 
 These scripts provide direct reference for dialogue tables, cinematic cues, and character voice.
 
-### Event 1: The Assessment (3 Hearts)
+### Event 1: The Assessment (After initial introductions)
 **Location:** Aquifer Station exterior catwalk. Clear weather.  
 **Condition:** Sleeper approaches the pump intake while Gage is hanging over the manifold with a heavy torch.
 
@@ -241,7 +241,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 
 ---
 
-### Event 3: The Controlled Pressure Test (6 Hearts)
+### Event 3: The Controlled Pressure Test (After installing the coupling)
 **Location:** Aquifer Station sub-basement. Midday.  
 **Condition:** Pressure gauges climbing past 70 bar during a live test.
 
@@ -278,7 +278,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 
 ---
 
-### Event 4 (Romance Branch): Firelight at the Machine Shop (8 Hearts)
+### Event 4 (Romance Branch): Firelight at the Machine Shop (After the Bastion dispatch)
 **Location:** Wellspring blacksmith forge. Night (20:30). Clear skies, quiet forge embers.  
 **Condition:** Follows the delivery of the Bastion transit permit.
 

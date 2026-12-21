@@ -209,7 +209,7 @@ Visiting the Archive through Cleo’s storyline opens unique facilities that adh
 
 These scripts provide direct reference for dialogue tables, cinematic cues, and character voice.
 
-### Event 1: The Request (3 Hearts)
+### Event 1: The Request (After initial introductions)
 **Location:** Aquifer Pumping Station exterior. Clear weather.  
 **Condition:** Sleeper approaches Cleo while she is scanning an exposed intake pipe.
 
@@ -239,7 +239,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 
 ---
 
-### Event 3: The Privacy Dispute (6 Hearts)
+### Event 3: The Privacy Dispute (After the Keeper pump correction)
 **Location:** Wellspring Town Commons, near the salvage counter.  
 **Condition:** Midday (13:00). A crowd of Keeper service robots surrounds Cleo's field desk.
 
@@ -279,7 +279,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 
 ---
 
-### Event 4 (Romance Branch): Sunset on the Irrigation Levee (8 Hearts)
+### Event 4 (Romance Branch): Sunset on the Irrigation Levee (After the Archive route)
 **Location:** Irrigation levee overlooking the farm. Sunset (19:30). Clear skies, haze glowing dull copper.  
 **Condition:** Follows the delivery of the Archive safe route.
 

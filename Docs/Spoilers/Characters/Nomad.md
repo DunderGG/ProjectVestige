@@ -203,10 +203,10 @@ The nomad opens no human hub. Their rewards make the world feel more connected w
 
 These scripts establish dialogue voice and the player-facing limits of the nomad's relationship. They are writing references, not final localization text.
 
-### Event 1: The First Measure (3 Hearts)
+### Event 1: The First Measure (After several fair trade exchanges)
 
 **Location:** Farm gate trade shelter. Late afternoon (17:20). Clear weather.
-**Condition:** The player approaches the nomad after reaching 3 Hearts during a route window.
+**Condition:** The player approaches the nomad during a route window after completing several fair trade exchanges and demonstrating consistent reliability.
 
 > **NOMAD:**
 > *(They set a thumb-length metal weather tube on the counter, then keep two fingers resting on it.)*
@@ -223,7 +223,7 @@ These scripts establish dialogue voice and the player-facing limits of the nomad
 > * **[Decline honestly]:** *"I am not comfortable holding something I cannot inspect."*
 >   * **NOMAD:** *(They slide the tube back into an inner pocket without offense.)* "Fair answer. Better than saying yes and resenting it halfway through."
 
-### Event 3: The Copied Page (6 Hearts)
+### Event 3: The Copied Page (After recovering the silent marker)
 
 **Location:** Damaged roadside relay shelter. Late morning (10:40). The storm has passed, but copper dust lies in the cracks.
 **Condition:** The player and nomad have recovered the silent marker and return to inspect the site.
@@ -243,7 +243,7 @@ These scripts establish dialogue voice and the player-facing limits of the nomad
 > * **[Ask for the names]:** *"Tell me who is at risk. I could help more."*
 >   * **NOMAD:** *(Their expression firms, not angry but final.)* "You can help without a name. If you need one before the help counts, you are asking for something I cannot give."
 
-### Event 4: The Farm Agreement (8 Hearts)
+### Event 4: The Farm Agreement (After the copied-page crisis)
 
 **Location:** Farm gate. Sunset (20:10). The first safe-stop lantern is unlit beside the shelter.
 **Condition:** The copied-page event is complete and the player speaks with the nomad at the beginning of a route window.
