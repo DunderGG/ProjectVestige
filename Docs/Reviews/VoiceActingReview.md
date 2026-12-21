@@ -90,14 +90,37 @@ Archived as [resolved finding M2](ResolvedFindingsArchive.md#m2-no-decision-log-
 Archived as [resolved finding M3](ResolvedFindingsArchive.md#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set).
 ## Low
 
+### L1. Two characters whose names differ only in capitals overwrite each other
+
 Archived as [resolved finding L1](ResolvedFindingsArchive.md#l1-two-characters-whose-names-differ-only-in-capitals-overwrite-each-other).
+
+### L2. The language isn't checked before the slow part
+
 Archived as [resolved finding L2](ResolvedFindingsArchive.md#l2-the-language-isnt-checked-before-the-slow-part).
+
+### L3. The model check only sees that the folder exists
+
 Archived as [resolved finding L3](ResolvedFindingsArchive.md#l3-the-model-check-only-sees-that-the-folder-exists).
+
+### L4. The "never downloads anything" setting can be switched off from outside
+
 Archived as [resolved finding L4](ResolvedFindingsArchive.md#l4-the-never-downloads-anything-setting-can-be-switched-off-from-outside).
+
+### L5. Number and abbreviation spellings cause false flags
+
 Archived as [resolved finding L5](ResolvedFindingsArchive.md#l5-number-and-abbreviation-spellings-cause-false-flags).
+
+### L6. Test gaps
+
 Archived as [resolved finding L6](ResolvedFindingsArchive.md#l6-test-gaps).
+
+### L7. The licensing records don't mention AI voices yet
+
 Archived as [resolved finding L7](ResolvedFindingsArchive.md#l7-the-licensing-records-dont-mention-ai-voices-yet).
-- **L8. The first audition is kept in agent scratch space** (`VoiceActing.md:80`). `Saved/AgentWork/` gets cleared. Fix: copy it to `Saved/VoiceAudition/` or a backup and point the document there.
+
+### L8. The first audition is kept in agent scratch space
+
+`VoiceActing.md:80` refers to `Saved/AgentWork/`, which gets cleared. Locate the original audition or a backup, move it out of agent scratch, and update the guide.
 
 ## Nits
 
