@@ -35,7 +35,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-56 · The third romance and three of the planned humans are placeholders, and the second-sleeper scene contradicts her sheet](#l-56--the-third-romance-and-three-of-the-planned-humans-are-placeholders-and-the-second-sleeper-scene-contradicts-her-sheet) | 🔴 Open | — |
 | [L-57 · The story is far larger than the first release](#l-57--the-story-is-far-larger-than-the-first-release) | 🔴 Open | — |
 | [L-07 · Most character entries are hooks, not playable character arcs](#l-07--most-character-entries-are-hooks-not-playable-character-arcs) | ⚠️ Partial | Hob’s early arc from [Game Design G-11](../Reviews/GameDesignAudit.md#g-11--relationship-progression-is-feature-rich-but-emotionally-and-mechanically-underspecified) is playable. The remaining cast still needs playable arcs. |
-| [L-11 · Names and concepts are still provisional where downstream use is implied](#l-11--names-and-concepts-are-still-provisional-where-downstream-use-is-implied) | ⚠️ Partial | The content ID convention is settled under L-24. Final names remain open. |
+| [L-11 · Names and concepts are still provisional where downstream use is implied](#l-11--names-and-concepts-are-still-provisional-where-downstream-use-is-implied) | ✅ Done | Policy and registry added in [Lore.md section 12](Lore.md#names-and-stable-ids). Finalizing individual working names remains in [Lore.md section 14](Lore.md#14-open-questions). |
 | [L-12 · Cleo's first consent choice is not fully informed](#l-12--cleos-first-consent-choice-is-not-fully-informed) | ✅ Done | Refusal-branch radar scope fixed under [L-53](#l-53--cleos-refusal-path-still-scans-the-pod-and-stale-text-contradicts-the-l-12-and-l-29-fixes). |
 | [L-17 · The darker story lacks a paced reveal timeline](#l-17--the-darker-story-lacks-a-paced-reveal-timeline) | ⚠️ Partial | The reveal phases are outlined. The optional evidence trail and exact conditions still need work. |
 | [L-18 · Faction hub unlocking mechanics directly violate GameDesign.md core pillars](#l-18--faction-hub-unlocking-mechanics-directly-violate-gamedesignmd-core-pillars) | ✅ Done | Remaining heart labels removed under [L-54](#l-54--heart-levels-are-back-in-the-scripts-and-are-defined-nowhere). |
@@ -215,6 +215,8 @@ The sleeper is customizable, gender-neutral and initially dependent on the caret
 
 **Severity: Low**
 
+**Status: Resolved (2026-12-21).** Added a concise [Names and stable IDs registry](Lore.md#names-and-stable-ids) in [Lore.md section 12](Lore.md#12-lore-and-mods) distinguishing display/lore names, provisional status, stable content IDs and migration rules (role-based IDs for working names, `[CoreRedirects]`/alias requirement for save-facing ID changes). Choosing final names stays open for @DunderGG in [section 14](Lore.md#14-open-questions).
+
 The file correctly marks many names as working names, but also uses them throughout the timeline, faction structure, companies, UI style, currency and story concepts. It directs contributors to search for the marker before content use, while there is no stable naming or ID registry beyond references such as `Base.Hob`.
 
 **Why it matters:** A working name can accidentally enter a Blueprint, dialogue line or save-facing identifier and become expensive to change. Lore names, display names and stable content IDs are different things.
@@ -237,7 +239,7 @@ The file correctly marks many names as working names, but also uses them through
 3. [x] Explain infrastructure failure and Hob's maintenance limits (L-03; resolved 2026-10-27). Reconcile Hob's order and the town's crisis (L-04; resolved 2026-10-27).
 4. [ ] **L-07 partially addressed:** Character sheets outline the engineer's and archivist's arcs; implement and validate a complete arc once a playable story slice exists, and develop other characters as they become planned content. [x] Clarify the sleeper's agency (L-10; resolved 2026-12-21).
 5. [x] Set the human cast target and define why encounters are rare while global numbers remain unknown (L-05; resolved 2026-10-27). Define faction institutions and membership (L-06; resolved 2026-10-27). [x] Add shared tone guidance before expanding the cast (L-09; resolved 2026-11-15: [Lore.md section 15](Lore.md#15-tone-and-the-darkest-material) holds the guidance and @DunderGG approved it; the comedy pass that applies it is tracked in L-51).
-6. Establish a working-name and stable-ID policy before terms become content or save data (L-11).
+6. [x] Establish a working-name and stable-ID policy before terms become content or save data (L-11; resolved 2026-12-21).
 
 ## Review limits
 

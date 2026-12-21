@@ -360,6 +360,41 @@ A post-war-born human who carries salvage and carefully verified news along a sm
 - Write the lore so it leaves room: "three makers made most robots", not "there were only three makers"; "a handful of humans survived", with no fixed number.
 - The core history (the war, Cinderium, the Continuance, the sleeper, the sibling and Hob) is fixed. Mods add to it rather than change it.
 
+### Names and stable IDs
+
+Display names, lore terms and save-facing content IDs are separate things. Changing a display name updates `FText`/localization only; changing a content ID once assets or saves reference it requires `[CoreRedirects]` or a migration alias (coding guidelines section 2.2). New characters and concepts whose names are still provisional should use role-based IDs (for example `Base.ClinicRobot`).
+
+| Term | Kind | Status | Stable ID (or rule) | Notes |
+|---|---|---|---|---|
+| **Project Vestige** | Project codename | Working name | Module `Vestige` | Final public game title open |
+| **Cinderium** | Mineral / fallout | Canon | Display/lore only | Confirmed 2026-10-27 |
+| **The Continuance** | Belief / calendar | Canon | Display/lore only | Year intentionally unspecified |
+| **The Index** / **The Archive** | Faction / hub | Working name | Proposed faction ID pending | Name still listed open in `Index.md` |
+| **The Iron Creed** / **The Bastion** | Faction / hub | Working name | Proposed faction ID pending | `Base.IronCreed` used as example |
+| **The Keepers** | Faction | Working name | Proposed faction ID pending | Voluntary ideological network |
+| **Continuance Authority** | Secret faction | Canon | Display/lore only | Optional late reveal |
+| **Wellspring** | Town / Keeper hub | Working name | Display/lore only | Independently governed |
+| **The Copperbacks** | Mountain range | Working name | Display/lore only | See [Region.md](Region.md) |
+| **Aurelton** | Ruined city | Working name | Display/lore only | See [Region.md](Region.md) |
+| **Pinions** | Currency | Working name | Currency data asset pending | Public pieces say "coins" until final |
+| **The Concord** / **The Meridian Union** | Pre-war blocs | Working name | Display/lore only | — |
+| **Hearthwell Mechanical** / **SnugSleep** | Maker / cryo pod | Working name | Display/lore only | See [Brands.md](Brands.md) |
+| **Civitas Automata** / **Soil Reclamation Schedule** | Maker / rate sheet | Working name | Display/lore only | See [Brands.md](Brands.md) |
+| **Ironside Dynamics** | Maker | Working name | Display/lore only | See [Brands.md](Brands.md) |
+| **Sure-Sprout** | Seed brand | Working name | Display/lore only | Already printed in devlog piece; check before renaming |
+| **Hob** | Character | Working name | `VestigeCharacter:Base.Hob` | Changing name updates display text only; keep ID stable |
+| **Gage** | Character | Canon | `VestigeCharacter:Base.Gage` | Named 2026-10-30 |
+| **Cleo** | Character | Canon | `VestigeCharacter:Base.Cleo` | Named 2026-10-30 |
+| **Sal** | Character | Working name | `VestigeCharacter:Base.ClinicRobot` | Role-based ID protects against rename |
+| **The nomad** | Character | Undecided name | `VestigeCharacter:Base.Nomad` | Role-based ID |
+| **Alice** | Character | Canon | `VestigeCharacter:Base.Alice` (proposed) | Named 2026-11-13 |
+| **Reed** | Character | Canon | `VestigeCharacter:Base.Reed` (proposed) | Named 2026-11-13 |
+| **Morrow** | Character | Canon | `VestigeCharacter:Base.Morrow` (proposed) | Named 2026-11-13 |
+| **Sunny** | Broadcaster | Working name | Role-based ID when added | — |
+| **Sinkwort** / **Bloom Turnip, Potato, Cabbage** | Crops / items | Working name (crop rules canon) | Use item/crop asset IDs | See [Items/Contamination.md](Items/Contamination.md) |
+
+Before shipping a working name in a Blueprint, dialogue table or save-facing identifier, check this table, confirm whether it is final or needs a role-based ID, and note any migration cost. Finalizing names marked *Working name* remains the maintainer's decision.
+
 ## 13. Decision log
 
 Newest first. Add an entry whenever a lore choice is made or reversed. Never delete an entry; add a new one that says so.
