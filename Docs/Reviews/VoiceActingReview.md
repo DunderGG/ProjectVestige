@@ -10,8 +10,8 @@ Update this table when a finding changes status. The review below preserves the 
 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
-| [L4 · The "never downloads anything" setting can be switched off from outside](#low) | ✅ Done | Both tools force offline mode, covered by two tests (2026-12-21). |
-| [L5 · Number and abbreviation spellings cause false flags](#low) | ✅ Done | Added tests and normalization for the named examples; documentation now limits its general number claim to whole numbers (2026-12-21). |
+| [L4 · The "never downloads anything" setting can be switched off from outside](#low) | ✅ Done | Archived: [resolved finding L4](ResolvedFindingsArchive.md#l4-the-never-downloads-anything-setting-can-be-switched-off-from-outside). |
+| [L5 · Number and abbreviation spellings cause false flags](#low) | ✅ Done | Archived: [resolved finding L5](ResolvedFindingsArchive.md#l5-number-and-abbreviation-spellings-cause-false-flags). |
 | [L8 · The first audition is kept in agent scratch space](#low) | 🔴 Open | Locate the original audition or a backup, move it out of agent scratch, and update the guide. The documented folder was absent when checked. |
 | [N4 · Word-check imports in tests](#nits) | 🔴 Open | Use the same word-check import in both test files. |
 | [L6 · Test gaps](#low) | ✅ Done | Added direct model-free tests for token-budget maths and the cap-hit boundary. Archived: [resolved finding L6](ResolvedFindingsArchive.md#l6-test-gaps). |
@@ -22,10 +22,10 @@ Update this table when a finding changes status. The review below preserves the 
 | [M1 · A run that crashes halfway leaves a misleading report](#m1-a-run-that-crashes-halfway-leaves-a-misleading-report) | ✅ Done | Archived: [resolved finding M1](ResolvedFindingsArchive.md) |
 | [M2 · No decision log entry](#m2-no-decision-log-entry) | ✅ Done | Archived: [resolved finding M2](ResolvedFindingsArchive.md) |
 | [M3 · The plan for voices in the game leaves out rules that are already set](#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set) | ✅ Done | Archived: [resolved finding M3](ResolvedFindingsArchive.md) |
-| [L1 · Two characters whose names differ only in capitals overwrite each other](#low) | ✅ Done | — |
-| [L2 · The language isn't checked before the slow part](#low) | ✅ Done | — |
-| [L3 · The model check only sees that the folder exists](#low) | ✅ Done | — |
-| [L7 · The licensing records don't mention AI voices yet](#low) | ✅ Done | — |
+| [L1 · Two characters whose names differ only in capitals overwrite each other](#low) | ✅ Done | Archived: [resolved finding L1](ResolvedFindingsArchive.md#l1-two-characters-whose-names-differ-only-in-capitals-overwrite-each-other). |
+| [L2 · The language isn't checked before the slow part](#low) | ✅ Done | Archived: [resolved finding L2](ResolvedFindingsArchive.md#l2-the-language-isnt-checked-before-the-slow-part). |
+| [L3 · The model check only sees that the folder exists](#low) | ✅ Done | Archived: [resolved finding L3](ResolvedFindingsArchive.md#l3-the-model-check-only-sees-that-the-folder-exists). |
+| [L7 · The licensing records don't mention AI voices yet](#low) | ✅ Done | Archived: [resolved finding L7](ResolvedFindingsArchive.md#l7-the-licensing-records-dont-mention-ai-voices-yet). |
 | [N1 · Graphics memory units](#nits) | ✅ Done | — |
 | [N2 · Rerun and overwrite advice](#nits) | ✅ Done | — |
 | [N3 · Same-seed repeatability wording](#nits) | ✅ Done | — |
@@ -90,13 +90,13 @@ Archived as [resolved finding M2](ResolvedFindingsArchive.md#m2-no-decision-log-
 Archived as [resolved finding M3](ResolvedFindingsArchive.md#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set).
 ## Low
 
-- **L1. Two characters whose names differ only in capitals overwrite each other** (`Tools/voice_audition.py:119-122`). Windows treats `Hob` and `hob` as the same file name. Fix: compare names case-insensitively, with a test.
-- **L2. The language isn't checked before the slow part** (`voice_audition.py:114`, `voice_word_check.py:134`). An unsupported language fails after a model has loaded, and the word check always assumes English. Fix: check the language against the model's list at the start, and refuse a non-English sheet with the word check on.
-- **L3. The model check only sees that the folder exists** (`voice_audition.py:67-73`, `voice_word_check.py:180-182`). A half-finished download passes and fails later. Whisper's version isn't checked at all, though the setup notes pin it. Fix: check the model files themselves, and Whisper's version.
-- **L4. The "never downloads anything" setting can be switched off from outside** (`voice_audition.py:49`, `voice_word_check.py:113`). The tools set offline mode only if it isn't already set. Today every load reads a local folder, so the risk is small. Fix: always force it on.
-- **L5. Number and abbreviation spellings cause false flags** (`voice_word_check.py:94`). "first" against "1st", "2.5", years, "$5" and "OK" against "okay" all count as errors. Harmless today, but noisy once H1 shows every difference. Fix: handle these cases and narrow the document's claim to whole numbers.
+Archived as [resolved finding L1](ResolvedFindingsArchive.md#l1-two-characters-whose-names-differ-only-in-capitals-overwrite-each-other).
+Archived as [resolved finding L2](ResolvedFindingsArchive.md#l2-the-language-isnt-checked-before-the-slow-part).
+Archived as [resolved finding L3](ResolvedFindingsArchive.md#l3-the-model-check-only-sees-that-the-folder-exists).
+Archived as [resolved finding L4](ResolvedFindingsArchive.md#l4-the-never-downloads-anything-setting-can-be-switched-off-from-outside).
+Archived as [resolved finding L5](ResolvedFindingsArchive.md#l5-number-and-abbreviation-spellings-cause-false-flags).
 Archived as [resolved finding L6](ResolvedFindingsArchive.md#l6-test-gaps).
-- **L7. The licensing records don't mention AI voices yet** (`LICENSING.md` "Still to check", `CONTRIBUTING.md` section 11). Nothing is shipped, so nothing is wrong yet. Two risks should be written down: purely AI-made audio may not be protected by copyright (the US Copyright Office's 2025 report), so the CC licence may not stop others reusing it; and a designed voice can still sound like a real person, since the model's training data isn't public. Fix: add both to `VoiceActing.md` section 13 now, and add "doesn't sound like a known person" to the listening checklist in section 11. Changing `LICENSING.md` and `CONTRIBUTING.md` needs your yes.
+Archived as [resolved finding L7](ResolvedFindingsArchive.md#l7-the-licensing-records-dont-mention-ai-voices-yet).
 - **L8. The first audition is kept in agent scratch space** (`VoiceActing.md:80`). `Saved/AgentWork/` gets cleared. Fix: copy it to `Saved/VoiceAudition/` or a backup and point the document there.
 
 ## Nits

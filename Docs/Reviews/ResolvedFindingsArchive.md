@@ -907,6 +907,56 @@ CONTRIBUTING.md gives examples such as CC0 or CC BY for assets and MIT or BSD fo
 - **Fix:** add a short "Rules already set" list above the questions, linking each rule. No design answers are needed yet.
 
 
+### L1. Two characters whose names differ only in capitals overwrite each other
+
+**Fixed 2026-12-06.** Cast-sheet validation compares character IDs case-insensitively before output or model checks. A regression test rejects two IDs that differ only by capitalization.
+
+- **Where:** `Tools/voice_audition.py:119-122` and `Tools/tests/test_voice_audition.py`.
+- **What's wrong:** Windows treats `Hob` and `hob` as the same filename, so two characters could overwrite each other's clips.
+- **Why it matters:** the wrong character's voice could replace another character's files without an obvious error.
+- **Fix:** compare names case-insensitively and test the collision before writing outputs.
+
+
+### L2. The language isn't checked before the slow part
+
+**Fixed 2026-12-08.** Before loading a model, the audition checks the cast sheet's language against the languages supported by every model required for the selected passes. It also refuses to run the English-only word check for a non-English sheet unless the user skips that check. A model-free regression test verifies these failures happen before model checks and loads.
+
+- **Where:** `Tools/voice_audition.py` and `Tools/tests/test_voice_audition.py`.
+- **What's wrong:** an unsupported language could fail only after a model loaded, and the standalone word checker always assumes English.
+- **Why it matters:** an avoidable input error could consume minutes and graphics memory before stopping.
+- **Fix:** validate the language against model support at the start and refuse a non-English sheet when the word check is enabled.
+
+
+### L3. The model check only sees that the folder exists
+
+**Fixed 2026-12-08.** Qwen snapshots and Whisper are checked for their required files before loading. Whisper's local download metadata must also match the pinned revision. Model-free tests reject incomplete or unpinned folders.
+
+- **Where:** `Tools/voice_audition.py`, `Tools/voice_profile.py`, `Tools/voice_word_check.py` and their tests.
+- **What's wrong:** a partially downloaded model could pass a folder-exists check and fail later; Whisper's version was not checked.
+- **Why it matters:** model loading is slow and memory-heavy, so malformed or unintended model files should be rejected first.
+- **Fix:** require the model files and verify Whisper's pinned revision before loading.
+
+
+### L4. The "never downloads anything" setting can be switched off from outside
+
+**Fixed 2026-12-21.** Both voice tools unconditionally set `HF_HUB_OFFLINE` to `1` before loading models. Two isolated tests start with the environment set to `0` and verify the tools force it back on.
+
+- **Where:** `Tools/voice_audition.py`, `Tools/voice_word_check.py` and `Tools/tests/test_voice_offline.py`.
+- **What's wrong:** `os.environ.setdefault` preserved an external value that disabled offline mode.
+- **Why it matters:** an environment setting could allow a model library to attempt network access even though the tools use local model folders.
+- **Fix:** always force offline mode on.
+
+
+### L5. Number and abbreviation spellings cause false flags
+
+**Fixed 2026-12-21.** The word checker now normalizes common ordinal and decimal spellings, years from 1000 through 2099 in common spoken forms, whole-dollar amounts, and `OK`/`okay`. Tests cover those variants, including both `2001` readings and singular `$1`; documentation limits its general number claim to whole numbers.
+
+- **Where:** `Tools/voice_word_check.py`, `Tools/tests/test_voice_word_check.py`, `Docs/VoiceActing.md` and `Tools/README.md`.
+- **What's wrong:** examples such as `first`/`1st`, `2.5`, years, `$5` and `OK`/`okay` could be reported as word errors.
+- **Why it matters:** once every differing word is surfaced, harmless spelling forms would make the listening list noisy.
+- **Fix:** normalize the named common forms and narrow the documentation's general number claim to whole numbers.
+
+
 ### L6. Test gaps
 
 **Fixed 2026-12-21.** Added model-free direct coverage for the voice length cap. Tests check `voice_profile.max_tokens_for` at the six-second allowance, eight characters per second and token conversion boundaries, and check `voice_audition.record` immediately below and at the 95% `hit_cap` threshold. The existing audition tests already cover the main run and report-writing paths without loading a model. The voice profile and audition suites pass 120 tests, with 9 skipped.
@@ -915,6 +965,16 @@ CONTRIBUTING.md gives examples such as CC0 or CC BY for assets and MIT or BSD fo
 - **What's wrong:** the main audition and report-writing paths had model-free tests, but no direct test pinned the length-cap calculation or the `hit_cap` threshold.
 - **Why it matters:** a bad token budget could cut off a normal line or let generation run too long; a bad threshold could hide clips that reached their cap.
 - **Fix:** test the cap formula at representative boundaries and test the hit-cap marker just below and at its threshold, without loading a voice model.
+
+
+### L7. The licensing records don't mention AI voices yet
+
+**Fixed 2026-12-02, with @DunderGG's approval.** `Docs/VoiceActing.md` section 13 records that purely AI-made audio may not be protected by copyright and that a designed voice may resemble a real person despite its description. Section 11 adds "doesn't sound like a known person" to the listening checklist. The approved risk notes were also added to `LICENSING.md` and `CONTRIBUTING.md`.
+
+- **Where:** `Docs/VoiceActing.md` sections 11 and 13, `LICENSING.md` and `CONTRIBUTING.md`.
+- **What's wrong:** the licensing records did not mention the uncertain copyright status of purely AI-made audio or the risk that a designed voice could sound like a real person.
+- **Why it matters:** the CC licence may not prevent reuse of audio if no copyright exists, and a voice imitation could affect a real person's rights and harm the project's reputation.
+- **Fix:** record both risks in the voice guide and licensing records, and add a likeness check before approving a voice.
 
 
 ## Docs/Spoilers/LoreAudit.md
