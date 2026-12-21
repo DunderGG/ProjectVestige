@@ -49,7 +49,7 @@ from voice_word_check import EXIT_FLAGGED, EXIT_PASSED, InputError
 
 # NumPy, soundfile, PyTorch and qwen-tts are imported in the functions that use them, after the inputs
 # are checked: a run with the wrong Python then fails with exit 3, and the checks run with any Python.
-os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ["HF_HUB_OFFLINE"] = "1"
 
 DEFAULT_VOICES = voice_word_check.PROJECT / "Saved" / "VoiceAudition" / "voices.json"
 HUB = voice_profile.HUB

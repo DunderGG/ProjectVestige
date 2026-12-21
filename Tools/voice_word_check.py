@@ -220,7 +220,7 @@ def verdict_for(error_rate, differences):
 
 
 def load_recognizer(model_dir):
-    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    os.environ["HF_HUB_OFFLINE"] = "1"
     import torch
     from transformers import pipeline
 
