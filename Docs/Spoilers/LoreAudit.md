@@ -649,7 +649,7 @@ The maintainer's current content preference is affectionate, emotionally mature 
 
 **Severity: Medium**
 
-**Status: Open (2026-11-13).** The maintainer asked whether partners could have gradually unlocked upgrade trees, such as Gage improving farm productivity or Cleo increasing crop sale value. No such tree or bonus has been approved.
+**Status: Resolved (2026-11-13; synced 2026-12-21).** The maintainer asked whether partners could have gradually unlocked upgrade trees, such as Gage improving farm productivity or Cleo increasing crop sale value. No such tree or bonus has been approved, and the boundary in [GameDesign.md](../GameDesign.md#relationships) preserves L-28 (no relationship-based performance bonuses).
 
 [GameDesign.md](../GameDesign.md), sections 8 and 9, explicitly assigns engineering upgrades to the tech tree and limits relationships to character content, never farm or player performance upgrades. [LoreAudit.md, L-28](#l-28--character-partner-rewards-exceed-the-stated-relationship-progression-boundary) records the removal of earlier Gage and Cleo performance bonuses. Putting the same effects behind gradual relationship milestones would not change their nature: romance would still unlock farm power. Productivity overlaps with automation and machine progression; sale-value bonuses alter the crop economy. If bonuses stack across dating or committed partners, dating becomes a route to accumulate power; if only one partner's upgrades can be active, the player is incentivized to choose the most profitable partner.
 
