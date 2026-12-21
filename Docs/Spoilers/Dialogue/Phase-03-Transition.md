@@ -62,8 +62,8 @@
 
 ## T-03 - The farm as a limited stop
 
-**Placement:** The nomad, Hob, the sleeper and a Wellspring representative discuss a possible rest and trade stop. A later confirmation follows the assembly's own discussion.
-**Knowledge:** No names, locations or contact list are shared. The farm's residents, the assembly and the nomad each decide for themselves. This meeting can produce only a proposal; it cannot activate the stop.
+**Placement:** The nomad, Hob, the sleeper and a Wellspring representative discuss a possible rest and trade stop. A later confirmation follows the assembly's own vote (criteria in [ImplementationNotes.md](ImplementationNotes.md#t-03--the-farm-as-a-limited-stop)). Each party's first answer stands unless the player chooses to negotiate details.
+**Knowledge:** No names, locations or contact list are shared. The farm's residents, the assembly and the nomad each decide for themselves. This meeting produces a proposal, not an active stop.
 
 **NOMAD:** I want to ask whether this farm could be a stop on the route. Rest, water if you have it, and trade. Nothing more unless everyone agrees later.
 

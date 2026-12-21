@@ -28,7 +28,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-46 · The premise's central conflict never appears in the drafted scenes, and the Quiet is unused](#l-46--the-premises-central-conflict-never-appears-in-the-drafted-scenes-and-the-quiet-is-unused) | ✅ Done | — |
 | [L-48 · Choices converge, and the third option is always the right one](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) | ✅ Done | — |
 | [L-50 · The sleeper has no stake in the main story](#l-50--the-sleeper-has-no-stake-in-the-main-story) | ✅ Done | — |
-| [L-52 · Consent is scripted as procedure, which is expensive to build and cheap to decline](#l-52--consent-is-scripted-as-procedure-which-is-expensive-to-build-and-cheap-to-decline) | 🔴 Open | — |
+| [L-52 · Consent is scripted as procedure, which is expensive to build and cheap to decline](#l-52--consent-is-scripted-as-procedure-which-is-expensive-to-build-and-cheap-to-decline) | ✅ Done | — |
 | [L-53 · Cleo's refusal path still scans the pod, and stale text contradicts the L-12 and L-29 fixes](#l-53--cleos-refusal-path-still-scans-the-pod-and-stale-text-contradicts-the-l-12-and-l-29-fixes) | ✅ Done | Closed remaining consent and telemetry follow-ups from [L-12](#l-12--cleos-first-consent-choice-is-not-fully-informed) and [L-29](#l-29--cleos-pod-telemetry-deduction-asserts-a-measurement-the-lore-has-not-established). |
 | [L-54 · Heart levels are back in the scripts and are defined nowhere](#l-54--heart-levels-are-back-in-the-scripts-and-are-defined-nowhere) | ✅ Done | Closed remaining heart-gate follow-up from [L-18](#l-18--faction-hub-unlocking-mechanics-directly-violate-gamedesignmd-core-pillars). |
 | [L-55 · Morrow's body has no consistent rules](#l-55--morrows-body-has-no-consistent-rules) | 🔴 Open | Decide the body and identity rules together. |
@@ -988,7 +988,7 @@ Hob, whose sheet says to avoid "a source of general wisdom", closes scenes with 
 
 **Severity: Medium**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21).** Extracted engine/branching rules from `R-02` and `T-03` into [Dialogue/ImplementationNotes.md](Dialogue/ImplementationNotes.md) (indexed in [Docs/Spoilers/README.md](README.md)) so the scenes read as conversations while preserving every consent guardrail. Defined what drives Wellspring's assembly vote on `T-03` (shared safety routine active + no private destinations/names), let each party's first answer stand unless negotiated, and added a fence-line slate fallback in [Nomad.md](Characters/Nomad.md) so the nomad's friendship arc reaches Stage 5 even if the farm stop is declined.
 
 [T-03](Dialogue/Phase-03-Transition.md) is a four-party agreement with a separate assembly follow-up; [R-02](Dialogue/Phase-05-Response.md) has three nested choice sets with a loop ("Repeat until the survivor approves the exact text") and production notes that specify engine behavior; [E-07](Dialogue/Phase-02-Early.md) has three scopes. Most branches end in "no change" (a declined stop, a stopped interview, a destroyed page). The nomad's Stages 4 and 5, the Route Ledger and [R-06](Dialogue/Phase-05-Response.md) all presuppose a farm stop agreed by four parties, one of which, the Wellspring assembly, has no defined input: nothing says what makes it approve or decline. A "no" silently removes the back half of the nomad's arc.
 

@@ -30,7 +30,7 @@
 
 ## R-02 - Records on the survivor's terms
 
-**Placement:** Only if a survivor chooses to discuss a record or account with Cleo.
+**Placement:** Only if a survivor chooses to discuss a record or account with Cleo. Branch and state rules are kept in [ImplementationNotes.md](ImplementationNotes.md#r-02--records-on-the-survivors-terms).
 **Speakers:** PLAYER, SURVIVOR, CLEO.
 **Knowledge:** Permission to speak is not permission to record, keep, copy, or share. Each requires its own choice.
 
@@ -40,13 +40,10 @@
 
 - **[Speak with Cleo alone]** "I want to speak with Cleo alone."
   - **PLAYER:** I'll wait outside. I won't ask Cleo what you said.
-  - **Production note:** Continue with Cleo and the survivor only.
 - **[Allow the player to stay]** "You can stay. Don't answer for me."
   - **PLAYER:** I won't.
-  - **Production note:** Continue with all three characters.
 - **[Stop before talking]** "I don't want to talk today."
-  - **CLEO:** All right. We can leave it there.
-  - **Production note:** End the scene immediately. Do not ask again, take notes, or arrange another contact unless invited.
+  - **CLEO:** All right. We can leave it there. *(Scene ends.)*
 
 **SURVIVOR:** The researchers used to stand behind the glass with clipboards. Every time I coughed, they made a check mark.
 
@@ -60,14 +57,11 @@
 
 - **[Talk without a record]** "I want to talk, but I don't want it written down."
   - **CLEO:** Understood. The notebook stays shut. I won't take notes or make a copy.
-  - **SURVIVOR:** Then just listen. I don't want to explain it twice.
-  - **Production note:** Continue only as a private conversation. No transcript, notes, recording, or implied record is created. End when the survivor says they are done; do not ask them to approve or store anything.
+  - **SURVIVOR:** Then just listen. I don't want to explain it twice. *(Private conversation only; scene ends with no record.)*
 - **[Allow a transcript]** "Write only what I choose to tell you. Read it back before you keep anything."
   - **CLEO:** I will. Writing it down doesn't give me permission to keep or share it.
-  - **Production note:** Continue to the read-back and separate retention choice below.
 - **[Stop for now]** "No. I don't want to continue."
-  - **CLEO:** All right. We stop here.
-  - **Production note:** End the scene immediately. Do not ask who should stay, ask another question, write anything, or arrange another contact unless invited.
+  - **CLEO:** All right. We stop here. *(Scene ends.)*
 
 **IF TRANSCRIPT CHOSEN**
 
@@ -80,10 +74,8 @@
 - **[Approve the exact wording]** "That's right."
 - **[Correct the wording]** "Change it to: 'They watched from behind the glass and marked my coughs.' Read it back again."
   - **CLEO:** "They watched from behind the glass and marked my coughs." Is that right?
-  - **Production note:** Return to the wording choices. Repeat until the survivor approves the exact text or chooses to destroy it.
 - **[Destroy the draft]** "No. Tear it up. I don't want a copy kept."
-  - **CLEO:** I will.
-  - **Production note:** Show Cleo destroying the only page without copying or recording it. End the scene; do not ask the survivor to reconsider.
+  - **CLEO:** I will. *(Destroys the single page; scene ends.)*
 
 **IF THE SURVIVOR APPROVES THE WORDING**
 
@@ -96,10 +88,7 @@
 - **[Ask Cleo to hold it]** "Keep it sealed in your folio until I ask for it back. Don't copy or show it to anyone."
   - **CLEO:** I will. I won't send it to the Archive unless you make that choice separately.
 - **[Destroy the page]** "Destroy it. I don't want a copy kept."
-  - **CLEO:** I will.
-  - **Production note:** Show Cleo destroying the only page without copying or recording it.
-
-**Production note:** The only record in this scene is the single handwritten page in the transcript branch. It is not testimony for the Archive. Any later decision to share it requires a new, specific request and approval of the exact material and audience. No-record and stop branches never reach transcript review, storage, or sharing.
+  - **CLEO:** I will. *(Destroys the single page.)*
 
 ## R-03 - Specific accountability
 

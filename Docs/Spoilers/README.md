@@ -22,6 +22,7 @@ The documents in this folder reveal the story, its secrets and the characters' b
 - [Items/Farm.md](Items/Farm.md): descriptions for the everyday crops, seeds, tools and the sprinkler, Ready for the game.
 - [Items/Contamination.md](Items/Contamination.md): names and descriptions for the cleaning crop and the mutated crops, and the lore of the farm's contaminated rows.
 - [Dialogue/README.md](Dialogue/README.md): voice-ready draft scenes organized by story phase.
+- [Dialogue/ImplementationNotes.md](Dialogue/ImplementationNotes.md): branching and state-handling notes separated from dialogue drafts.
 - [Dialogue/Hob-Everyday.md](Dialogue/Hob-Everyday.md): Hob's first meeting in the slice, daily greetings and repeat lines, Ready for the game.
 - [Dialogue/Hob-Trust.md](Dialogue/Hob-Trust.md): Hob's trust track in the slice (farm topics, the three step talks, warmer greetings, watered mornings, passing lines on farm events), Ready for the game.
 - [Factions/IronCreed.md](Factions/IronCreed.md): the Iron Creed's beliefs, symbol and story direction.
