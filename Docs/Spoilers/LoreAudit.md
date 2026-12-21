@@ -24,7 +24,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-42 · Hob spends the whole game under a second standing order the player never learns about](#l-42--hob-spends-the-whole-game-under-a-second-standing-order-the-player-never-learns-about) | ✅ Done | — |
 | [L-43 · The evidence of the trials is placed in three different locations](#l-43--the-evidence-of-the-trials-is-placed-in-three-different-locations) | ✅ Done | — |
 | [L-44 · The institute scene contradicts "separate programs" and "secret"](#l-44--the-institute-scene-contradicts-separate-programs-and-secret) | ✅ Done | — |
-| [L-45 · The late response is lopsided: the Creed gets an accountability path, the Index gets none](#l-45--the-late-response-is-lopsided-the-creed-gets-an-accountability-path-the-index-gets-none) | 🔴 Open | — |
+| [L-45 · The late response is lopsided: the Creed gets an accountability path, the Index gets none](#l-45--the-late-response-is-lopsided-the-creed-gets-an-accountability-path-the-index-gets-none) | ✅ Done | — |
 | [L-46 · The premise's central conflict never appears in the drafted scenes, and the Quiet is unused](#l-46--the-premises-central-conflict-never-appears-in-the-drafted-scenes-and-the-quiet-is-unused) | 🔴 Open | — |
 | [L-48 · Choices converge, and the third option is always the right one](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) | 🔴 Open | — |
 | [L-50 · The sleeper has no stake in the main story](#l-50--the-sleeper-has-no-stake-in-the-main-story) | 🔴 Open | This is the main-story portion of [L-10](#l-10--the-sleepers-own-identity-and-agency-are-less-developed-than-the-worlds-history). |
@@ -898,7 +898,7 @@ The exhibit is also not secret: it is "displayed", with an "observation gallery"
 
 **Severity: Medium**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21).** Standardized Bastion governance in [IronCreed.md](Factions/IronCreed.md) to **Bastion Command** and its **Review Board**; replaced "rogue" in `M-04` ([Phase-04-Middle.md](Dialogue/Phase-04-Middle.md)); added an Index **Review Council** accountability track (with an objecting Archon and the Wellspring consent precedent) alongside Gage's honest Review Board filing in `R-03` ([Phase-05-Response.md](Dialogue/Phase-05-Response.md)).
 
 The survivor is the Index's exhibit, yet the only accountability scene ([R-03](Dialogue/Phase-05-Response.md)) is Gage tracing Creed collars and filing records with the Bastion's "engineering tribunal". Cleo's role in the response is records handling (R-02, R-04). The Index's own responsibility for holding and displaying a person gets one line in M-04 ("the Index will have to face what was done under its seal"). The survivor's wish is "I just want their forge fires put out so they never cast another collar"; Gage's action is to submit records to Bastion "elders", "high command" and a "tribunal" (three terms for Bastion governance used nowhere else), with no mechanism that could close a forge. M-04 also has Gage call both programs "rogue", which pre-judges the institutional question the guardrails keep open.
 

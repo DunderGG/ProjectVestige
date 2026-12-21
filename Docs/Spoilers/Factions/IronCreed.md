@@ -46,7 +46,7 @@ At its best, Creed practice means checking a seal before it bursts, reporting an
 
 ### The Bastion's organization
 
-The Bastion is a fortified settlement where the Creed's priorities are most visible. Members train, maintain frames and equipment, coordinate the hub's security and keep its defenses operational. **Bastion Command**, including its high command, directs work within the settlement. Engineers, sappers and maintenance specialists contribute technical expertise, while patrol and defense personnel address the dangers around the hub.
+The Bastion is a fortified settlement where the Creed's priorities are most visible. Members train, maintain frames and equipment, coordinate the hub's security and keep its defenses operational. **Bastion Command** directs operations and workshop authorizations within the settlement; its **Review Board** hears safety and misconduct reports against Bastion-supplied workshops. Use those two terms consistently rather than ad-hoc labels like "elders" or "tribunal." Engineers, sappers and maintenance specialists contribute technical expertise, while patrol and defense personnel address the dangers around the hub.
 
 These are Bastion roles, not a universal chain of command. A command decision can carry considerable social weight among Creed members, but it does not rule every member, nearby town or community that trades with the Bastion. The difference matters when a command treats a cooperative success as a unilateral victory or a neighboring community as a resource to secure.
 

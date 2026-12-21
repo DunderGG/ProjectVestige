@@ -117,6 +117,6 @@
 
 **PLAYER:** What do we tell the others?
 
-**GAGE:** What the steel shows. Two rogue programs run by people who hid behind faction banners. The engineers who turned those wrenches answer for it. Not every repair sapper trying to keep a town pump running.
+**GAGE:** What the steel shows. Two secret programs run behind faction banners—we don't know yet who cleared them from the top. The engineers who turned those wrenches answer for it. Not every repair sapper trying to keep a town pump running.
 
 **CLEO:** And the Index will have to face what was done under its seal, without excuses.

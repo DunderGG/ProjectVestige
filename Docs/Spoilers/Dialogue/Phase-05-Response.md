@@ -101,9 +101,28 @@
 
 ## R-03 - Specific accountability
 
-**Placement:** Investigation or confrontation is discussed only after evidence supports a specific lead and the affected person chooses whether to proceed.
-**Speakers:** PLAYER, SURVIVOR, GAGE.
-**Knowledge:** No one is accused solely for rank, faction membership or presence at a hub.
+**Placement:** Investigation or confrontation is discussed only after evidence supports a specific lead and the affected person chooses whether to proceed. Both factions have a separate accountability track matching their own institutions.
+**Speakers:** PLAYER, SURVIVOR, GAGE (Creed track); PLAYER, SURVIVOR, CLEO (Index track).
+**Knowledge:** No one is accused solely for rank, faction membership or presence at a hub. Bastion governance uses **Bastion Command** and its **Review Board**; Archive governance uses the **Review Council** and its **Archons**.
+
+### Index accountability — the Cognitive Wing and the exhibit
+
+**CLEO:** The accession stamps and seal on the west wing's intake logs point to a specific research cohort registered at the Archive. I can file a formal challenge with the Review Council using the Wellspring precedent—holding the cell to consent standards without submitting your name or story.
+
+**SURVIVOR:** The Archons are the ones who let people keep notes behind glass. Why would they listen to you?
+
+**CLEO:** One senior Archon will almost certainly argue that freezing those files costs "continuity of research." I can't guarantee the Council censures the whole cohort. What I can do is put the stamped seal on their table in public session, seal every personal record under your key, and refuse to let them call it "unverified rumor."
+
+**PLAYER - CHOICES**
+
+- **[Support a sealed Council filing]** "File the seal and intake violations with the Review Council, with no name and no testimony."
+  - **SURVIVOR:** Put it on their table. Just don't hand them me.
+- **[Ask about confronting the Archons later]** "Would you ever want to hear what the Council rules?"
+  - **SURVIVOR:** Maybe later. Don't promise me a hearing I didn't ask for.
+- **[Hold the files for now]** "Keep the west wing logs sealed until you say otherwise."
+  - **CLEO:** Understood. The box stays locked, and no docket opens until you give the word.
+
+### Iron Creed accountability — the east wing manifests
 
 **GAGE:** I tracked the serial stamp on the restraints we found in the east wing—the Creed's conversion wing, separate from what the Index did to you. Leads to a field forge out of Iron Ridge. There's a master sapper's punch mark on the hinge.
 
@@ -113,18 +132,18 @@
 
 **SURVIVOR:** I don't want to see their faces. I just want their forge fires put out so they never cast another collar.
 
-**GAGE:** Understood. The Bastion elders respect steel and stamped manifests. I take the batch records to the engineering tribunal myself. Your name stays off the docket. You don't owe them a single breath of testimony.
+**GAGE:** I won't lie to you: I can't promise Bastion Command will shut down that forge. The Review Board respects stamped manifests and chain of custody, so I can put the batch records on their docket myself and demand the authorization be suspended. Your name stays off the paper. You don't owe them a single breath of testimony.
 
 **PLAYER - CHOICES**
 
-- **[Support a private process]** "We'll report the batch numbers and logs without putting your name on the docket."
-  - **SURVIVOR:** Yes. Don't promise me what the elders will decide. Just take away their hammers.
+- **[Support a private filing]** "Submit the batch numbers and logs to the Review Board without putting their name on the docket."
+  - **SURVIVOR:** Yes. Don't promise me what Bastion Command will decide. Just make them look at the mark.
 - **[Ask about public accountability]** "Would you want the town to know what was built out there?"
   - **SURVIVOR:** Not today. Don't bring it up again unless I ask.
 - **[Pause the process]** "We can lock the evidence in the forge safe and hold off."
   - **SURVIVOR:** Yes. Let the dust settle first.
 
-**GAGE [IF PRIVATE PROCESS]:** I'll submit the manifests to high command. I can't promise how the tribunal rules, but your name won't be on the paper.
+**GAGE [IF PRIVATE FILING]:** I'll submit the manifests to the Review Board. I can't promise a cold forge, but your name won't be on the paper.
 
 **GAGE [IF PUBLIC ACCOUNTABILITY]:** We keep the files under lock and key. I won't bring public reports up again.
 
