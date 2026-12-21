@@ -55,7 +55,7 @@
 - **[Ask for the message]** "I want to read it."
   - **HOB:** All right. I'll be in the kitchen if you want me.
 - **[Ask for time]** "I know it's here. I can't read it yet."
-  - **HOB:** Then I'll keep it safe in the cedar box. You can ask for it whenever you're ready.
+  - **HOB:** Then I'll keep it safe in the tin box by the hearth. You can ask for it whenever you're ready.
 - **[Ask Hob to read it aloud]** "Can you read it with me?"
   - **HOB:** I can. We can stop whenever your heart is too full.
 
@@ -67,7 +67,9 @@
 >
 > If this has reached you, then you woke to a world we could not make safe for you. We are sorry we were not there to open the door.
 >
-> After the sky burned, we kept the water running, the batteries charged, and your room below ground warm. We thought about the roads and another shelter. Then the dust made us sick. We stayed because your shelter still worked, and because we could keep it working for one more day, then another.
+> After the sky burned, we kept the water running, the batteries charged, and your room below ground warm. We tried the manual latch once, before we understood the Hearthwell lock would not release without the all-clear signal—only a real power failure would have broken the seal, and we could not risk waking you into the dust. We thought about the roads and another shelter. Then the dust made us sick. We stayed because your shelter still worked, and because we could keep it working for one more day, then another.
+>
+> We still do not know where your sibling ended up when the roads closed. If you ever find trace of them, know we waited for word of them as long as the radio worked, and we loved you both the same.
 >
 > That was our choice. Do not carry it as a debt. Do not keep this place exactly as we left it for our sake. Plant what you like. Move the furniture. Let the house be noisy. Make a home that belongs to you.
 >

@@ -20,7 +20,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-38 · The Authority's human program has no practical purpose and no explained way to reach its subjects](#l-38--the-authoritys-human-program-has-no-practical-purpose-and-no-explained-way-to-reach-its-subjects) | 🔴 Open | — |
 | [L-39 · The human population the story needs is larger than the world the lore describes](#l-39--the-human-population-the-story-needs-is-larger-than-the-world-the-lore-describes) | 🔴 Open | — |
 | [L-40 · The sibling would be seventy years older, and the lore lets them overlap two romance candidates](#l-40--the-sibling-would-be-seventy-years-older-and-the-lore-lets-them-overlap-two-romance-candidates) | 🔴 Open | — |
-| [L-41 · The parents' message leaves open the two questions the player will ask first](#l-41--the-parents-message-leaves-open-the-two-questions-the-player-will-ask-first) | 🔴 Open | — |
+| [L-41 · The parents' message leaves open the two questions the player will ask first](#l-41--the-parents-message-leaves-open-the-two-questions-the-player-will-ask-first) | ✅ Done | — |
 | [L-42 · Hob spends the whole game under a second standing order the player never learns about](#l-42--hob-spends-the-whole-game-under-a-second-standing-order-the-player-never-learns-about) | 🔴 Open | — |
 | [L-43 · The evidence of the trials is placed in three different locations](#l-43--the-evidence-of-the-trials-is-placed-in-three-different-locations) | 🔴 Open | — |
 | [L-44 · The institute scene contradicts "separate programs" and "secret"](#l-44--the-institute-scene-contradicts-separate-programs-and-secret) | 🔴 Open | — |
@@ -842,7 +842,7 @@ The sibling "was away when the war began" and "may still be alive" ([Lore.md sec
 
 **Severity: Medium**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21).** Updated `F-02` ([Phase-06-Family.md](Dialogue/Phase-06-Family.md)) so the letter mentions the missing sibling without settling their fate and explains why the parents could not wake the sleeper early (matching the updated Hearthwell pod-lock note in [Lore.md section 9](Lore.md#why-the-sleeper-was-in-the-pod)). Fixed the "Ask for time" container to a tin box by the hearth instead of the buried cedar box.
 
 The message in [F-02](Dialogue/Phase-06-Family.md) is the best-written text in the folder, but it:
 
