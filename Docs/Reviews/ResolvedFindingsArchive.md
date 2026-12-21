@@ -4,7 +4,7 @@ Resolved findings moved from their source reviews. Each source review keeps its 
 
 ## Docs/Reviews/ArchitectureAudit.md
 
-### A-01 — Unreal world lifetime is described as level lifetime
+### A-01 Unreal world lifetime is described as level lifetime
 
 **Severity: High**
 
@@ -17,7 +17,7 @@ Sections 2 and 3 repeatedly describe framework objects and `UWorldSubsystem` as 
 **Recommended change:** Use “world” consistently for world-scoped actors and subsystems. Distinguish streamed-level changes from world/map travel, and state which travel mode the project currently assumes. Keep the existing warning that world `BeginPlay` ordering is not guaranteed.
 
 
-### A-02 — World-scoped save coordination has no stated travel boundary
+### A-02 World-scoped save coordination has no stated travel boundary
 
 **Severity: Medium**
 
@@ -30,7 +30,7 @@ Sections 2 and 3 repeatedly describe framework objects and `UWorldSubsystem` as 
 **Recommended change:** State the current assumption (one world and one active save slot) and that “New Game” explicitly deletes or selects a different slot before loading. Before adding travel or multiple slots, separate world-scoped snapshot collection/application from persistent slot/profile ownership; put only the latter in a game-instance-lifetime owner if it must survive world replacement.
 
 
-### A-03 — Save recovery rules risk hiding or overwriting user data
+### A-03 Save recovery rules risk hiding or overwriting user data
 
 **Severity: High**
 
@@ -43,7 +43,7 @@ Section 6 says an old save should migrate “or fall back to a clean start with 
 **Recommended change:** Define observable outcomes for missing, valid, migratable, corrupt and newer-version saves. Preserve the original on failed load/migration, report errors, and do not overwrite it with a clean-start save without an explicit reset decision. Document the accepted loss window and whether saves are synchronous or asynchronous. Add round-trip, migration, failure and unknown-content tests to the save plan.
 
 
-### A-04 — “Stable ID” has no rename or collision policy
+### A-04 “Stable ID” has no rename or collision policy
 
 **Severity: Medium**
 
@@ -56,7 +56,7 @@ Sections 5 and 12 call `FPrimaryAssetId`, `FName` and gameplay tags stable ident
 **Recommended change:** Pick one canonical persisted ID format and define its namespace and validation rules. Treat IDs separately from asset paths and display names. Document how renames are migrated or redirected, how duplicate IDs fail, and how unknown IDs are reported/skipped. Add tests for rename migration and duplicate/unknown IDs before relying on IDs in player saves.
 
 
-### A-05 — Mod-friendly architecture is described too close to guaranteed mod support
+### A-05 Mod-friendly architecture is described too close to guaranteed mod support
 
 **Severity: Medium**
 
@@ -69,7 +69,7 @@ Section 12 calls content and Blueprint mods what the project supports, while als
 **Recommended change:** Describe the current status as **mod-oriented design, not supported mod loading**. Keep the data-driven rules as goals, and add a readiness checklist before claiming support: packaged plugin discovery/cooking, Asset Manager scan configuration, activation/deactivation, load order and ID conflicts, version compatibility, save behavior when a mod is absent, and user trust/consent.
 
 
-### A-06 — The day-finished event is not a general completion barrier
+### A-06 The day-finished event is not a general completion barrier
 
 **Severity: Medium**
 
@@ -82,7 +82,7 @@ Section 15 says `OnNewDayFinished` ensures saving runs after every system has re
 **Recommended change:** State the synchronous-completion contract explicitly if it is intentional. If any system must complete asynchronously, replace the second broadcast as a presumed barrier with an explicit completion coordinator/countdown or another mechanism that only signals completion after all required work reports done. Test the save snapshot against that contract.
 
 
-### A-07 — The auto-spawn recommendation needs world and uniqueness constraints
+### A-07 The auto-spawn recommendation needs world and uniqueness constraints
 
 **Severity: Medium**
 
@@ -95,7 +95,7 @@ Sections 2 and 3 recommend that a required placed actor find-or-spawn itself thr
 **Recommended change:** Keep `Get` explicitly world-scoped and game-thread-only; reject invalid, editor-preview or tearing-down worlds as appropriate. Define one creation authority and a uniqueness rule. For required actors, also provide validation or a clear failure path so a bad level setup is not silently masked. Do not generalize this pattern to services that belong in a subsystem.
 
 
-### A-08 — The CQTest decision is ahead of the project setup
+### A-08 The CQTest decision is ahead of the project setup
 
 **Severity: Medium**
 
@@ -108,7 +108,7 @@ Section 16 says “Tests use CQTest,” but the [Roadmap.md](../Roadmap.md) Test
 **Recommended change:** Rephrase the decision as “Adopt CQTest for game-rule tests; setup is pending,” then update the roadmap when the module/plugin dependency is actually configured and the first test runs. Include a test that exercises the key ownership boundary, such as tile state save/restore, not only isolated transitions.
 
 
-### A-09 — The scale example prescribes a structural rewrite by actor count
+### A-09 The scale example prescribes a structural rewrite by actor count
 
 **Severity: Low**
 
@@ -121,7 +121,7 @@ Section 10 contrasts an 8×8 field of tile actors with “fields of thousands”
 **Recommended change:** Keep the current actor design until profiling demonstrates a bottleneck. Present data-oriented storage and instancing as options to evaluate against measured CPU, memory, collision and rendering costs, not as a threshold-based next step.
 
 
-### A-10 — The tile highlight is debug drawing in the farming component
+### A-10 The tile highlight is debug drawing in the farming component
 
 **Severity: High**
 
@@ -134,7 +134,7 @@ The roadmap lists "Highlight on the tile the player is facing" as done. It is dr
 **Recommended change:** Keep target finding in `UFarmingComponent`, which owns targeting: it exposes the target tile and broadcasts a change event (for example `OnTargetTileChanged`) when the tile in front of the farmer changes. A new cosmetic component on the farmer (for example `UFarmTargetHighlightComponent`) listens and shows a real highlight, such as a decal or an outline mesh, that ships. Checking the target on a short timer or when the farmer moves is enough; it doesn't need every frame. Add the new component to the ownership table.
 
 
-### A-11 — Bedtime is polled every frame, and passing out depends on the grid
+### A-11 Bedtime is polled every frame, and passing out depends on the grid
 
 **Severity: Medium**
 
@@ -147,7 +147,7 @@ The roadmap lists "Highlight on the tile the player is facing" as done. It is dr
 **Recommended change:** Give `AFarmDayCycle` an event such as `OnDayEndReached`, broadcast once when the clock reaches `DayEndHour`. `UFarmingComponent` binds to it and starts the next day. Drop the grid check from `StartNextDay`. With A-10 done too, `UFarmingComponent` no longer needs to tick. Record the event in the ownership table and the day-flow diagram.
 
 
-### A-12 — The save data layer depends on the tile actor
+### A-12 The save data layer depends on the tile actor
 
 **Severity: Low**
 
@@ -160,7 +160,7 @@ The roadmap lists "Highlight on the tile the player is facing" as done. It is dr
 **Recommended change:** When doing the roadmap's "each owner saves and restores its own state" item, move `EFarmTileState` and `FFarmTileSaveData` into a small header with no actor dependency (for example `FarmTileState.h`, which can later hold the tile-state struct), and have `AFarmTile` provide `GetSaveData()` and `RestoreFromSaveData()`.
 
 
-### A-13 — `UFarmingComponent` is collecting jobs
+### A-13 `UFarmingComponent` is collecting jobs
 
 **Severity: Low**
 
@@ -173,7 +173,7 @@ The component's row in the ownership table already lists the toolbar, seeds and 
 **Recommended change:** No change yet beyond A-10 and A-11. Decide the split before adding stamina or money, and record it: inventory and money move to an inventory component on the player state ([Expected changes](../Architecture.md#18-expected-changes)); stamina becomes its own component; sleeping and the late-night rules belong with whichever of the day cycle or a new rest component owns "the day is over". `UFarmingComponent` keeps the toolbar, targeting and tool use.
 
 
-### A-14 — Key hints repeat the key bindings
+### A-14 Key hints repeat the key bindings
 
 **Severity: Low**
 
@@ -186,7 +186,7 @@ The component's row in the ownership table already lists the toolbar, seeds and 
 **Recommended change:** Keep the bindings in one place that the HUD can read. Today that can be a small table of action names and keys owned by the character; when input moves to `IA_`/`IMC_` assets ([section 11](../Architecture.md#11-patterns-borrowed-from-lyra)), the HUD can ask Enhanced Input for each action's mapped key, which also makes rebinding work.
 
 
-### A-15 — Part B, the roadmap and the gap list lag the code in places
+### A-15 Part B, the roadmap and the gap list lag the code in places
 
 **Severity: Low**
 
@@ -205,7 +205,7 @@ The component's row in the ownership table already lists the toolbar, seeds and 
 
 ## Docs/Reviews/CodeReview.md
 
-### C1 — All game state lives in the level, but the game needs several maps
+### C1 All game state lives in the level, but the game needs several maps
 
 The clock is a placed actor (`AVestigeDayCycle`), the farm is a placed actor that spawns tile actors (`AFarmGrid`), and saving and player messages are world subsystems. Opening another map destroys all of it. The design needs a farm, a robot town, wasteland zones and interiors ([Roadmap.md, section 5](../Roadmap.md#the-robot-town): "Separate maps with loading between them"), crops that keep growing while the player is in town, sprinklers and robots that work the farm overnight, and land health for each map computed from its tiles. None of that can work while the farm only exists when its level is loaded. The planned fix in [Architecture.md, section 18](../Architecture.md#18-expected-changes) (move only the active save slot to a game-instance subsystem) is not enough.
 
@@ -216,7 +216,7 @@ The clock is a placed actor (`AVestigeDayCycle`), the farm is a placed actor tha
 **Status: Clock and farm data moved (2026-11-04).** `UVestigeClockSubsystem` holds the day and the clock and ticks with whichever game world is open, with its speed and hours in `UVestigeClockSettings`. `UFarmFieldSubsystem` holds one `UFarmField` per field ID and grows every field on each new day, loaded or not. `AFarmGrid` and its tile actors are views of their field, and `AVestigeDayCycle` keeps only the lighting (the rest of M1 is its own item). The save holds one entry per field. Loading still happens each time a world begins play, which H3 moves to the game instance before any travel. Reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
 
 
-### C2 — One actor per tile, each with two meshes and two dynamic materials
+### C2 One actor per tile, each with two meshes and two dynamic materials
 
 `AFarmGrid` spawns a full `AFarmTile` actor for every tile, grass included. Each has a root, two `UStaticMeshComponent`s and two `UMaterialInstanceDynamic`s created in `BeginPlay`, even when real art meshes are used. The 8 x 8 test field is 64 actors, 128 mesh components and 128 unique materials. A real farm ("the biggest map", [GameDesign.md](../GameDesign.md)) is thousands of tiles. Unique dynamic materials also stop Unreal from merging those draws.
 
@@ -229,7 +229,7 @@ The clock is a placed actor (`AVestigeDayCycle`), the farm is a placed actor tha
 **Status: Resolved (2026-11-05).** Tiles are data drawn with instances: `UFarmFieldMeshesComponent` on the grid has one instanced static mesh component per mesh and material and puts the placeholder colour in per-instance custom data, with no actor, component or dynamic material per tile. Watered soil stays a separate instance set until 4.2 makes water an amount. Guide in [Systems.md, section 22](../Systems.md#22-farm-fields-and-tiles), reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log). On a 60 by 60 field of ripe turnips the frame is unchanged (Nanite already drew the actors together), building the field takes 23 to 33 ms of game thread instead of 237 to 270, and the new day 13 ms instead of 11 ([Architecture.md, section 10](../Architecture.md#measuring)).
 
 
-### H2 — `UFarmingComponent` does seven jobs and can plant only one seed
+### H2 `UFarmingComponent` does seven jobs and can plant only one seed
 
 In about 450 lines it owns the toolbar, the seed choice, tile targeting, the tool rules, hold-to-repeat, inventory transactions, player messages and the Blueprint events. It plants whatever its one `SeedItemId` names, so the three or four crops of 4.2 can't all be planted.
 
@@ -238,7 +238,7 @@ In about 450 lines it owns the toolbar, the seed choice, tile targeting, the too
 **Status: Resolved (2026-11-07).** UFarmTargetingComponent holds the aim and the target tile, which the highlight and the tool abilities follow. The hotbar is the inventory's first nine slots (HotbarSlotCount): one is selected, its item is in hand, and the selection is saved with the bag (Base.Inventory version 2; Base.Farming and FFarmToolbar are gone). Tools are items with a UVestigeToolFragment naming a tool asset, and an empty hand or an item without one uses the hand tool. The plant ability plants the seed item in hand, growing the crop its seed fragment names, and takes the seed from that slot, so any number of seeds can be planted. UFarmingComponent keeps the tool of the item in hand and its ability, the use key and the extension points. Design in [Systems.md, section 8](../Systems.md#8-inventory-and-items) (the hotbar); showing the hotbar as a row of slots waits for the UMG HUD (H7).
 
 
-### H3 — The save subsystem knows every system by name
+### H3 The save subsystem knows every system by name
 
 `UVestigeSaveSubsystem` finds the farming component, the inventory, the ability system, the rest component, the grid and the day cycle one by one, and `UVestigeSaveGame` has one field per system plus one global version number. Every new system means editing both, raising the version and adding an upgrade step, and a mod can't save anything. Loading also runs after every actor's `BeginPlay`, so the inventory first adds its starting items and then has them replaced.
 
@@ -247,7 +247,7 @@ In about 450 lines it owns the toolbar, the seed choice, tile targeting, the too
 **Status: Resolved (2026-11-06).** `UVestigeSaveRegistry`, a game-instance subsystem in `Core/`, holds one record per key; the clock, the fields, the inventory, the stamina, the rest and the tool in hand implement `IVestigeSaveable`, each with its own key and version, and read their part when they register, so the inventory no longer adds its starting items before a save replaces them. Records keep their struct as bytes, so a part nobody reads (a mod's) is written back unchanged. `UVestigeSaveSubsystem` moved to the game instance, reads the file once per game and names no owner; `Save/` now only needs `Time/` for the clock's new day. The player's data crosses a map change through the registry, taken as the old map starts tearing down, with a test. Design and rules in [Systems.md, section 1](../Systems.md#1-saving-and-loading), reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
 
 
-### H4 — Save upgrade code for a game nobody else has played
+### H4 Save upgrade code for a game nobody else has played
 
 There are five save versions, an upgrade chain, byte-for-byte backups, legacy fields kept on the save class and an empty `UFarmSaveGame` subclass, all so the maintainer's development saves keep loading. That is code to maintain and test for zero players. Compatibility matters from the first public build, not before.
 
@@ -256,7 +256,7 @@ There are five save versions, an upgrade chain, byte-for-byte backups, legacy fi
 **Status: Resolved (2026-11-04).** The upgrades and their backups, the version 0 fields, `EFarmTool`, the version 1 counts, `UFarmSaveGame` and the `[CoreRedirects]` only old saves needed are deleted, and `CurrentVersion` is 1. A save of an older version is refused like a corrupt file and left untouched. Deleting the development saves is a manual step in [PlayTest.md](../PlayTest.md#2-pending-checks).
 
 
-### H5 — F9 deletes both saves with one key in a shipped build
+### H5 F9 deletes both saves with one key in a shipped build
 
 F9 (new game: delete both slots and reopen the map) and N (skip the day) are in the normal mapping context with no Shipping guard. A playtester who presses F9 loses everything with no confirmation, and F9 already clashes with the editor's screenshot key ([Roadmap.md, Open problems](../Roadmap.md#open-problems)). Moving them to a cheat manager is planned for section 6, which is too late for a key that destroys data.
 
@@ -265,16 +265,16 @@ F9 (new game: delete both slots and reopen the map) and N (skip the day) are in 
 **Status: Resolved (2026-11-04).** F9 and N are no longer bound. `UVestigeCheatManager` has the console commands `NewGame` and `SkipDay`, the template player controller sets it as its cheat class outside Shipping, and the engine never creates a cheat manager in Shipping. The New game in the main menu stays with [Roadmap.md, section 6](../Roadmap.md#6-before-a-public-release).
 
 
-### H6 — Input is built in C++ with hard-coded keys
+### H6 Input is built in C++ with hard-coded keys
 
 `AVestigePlayerCharacter::CreateInput` makes the input actions and the mapping context in code, with E, F, N, F9 and 1 to 9 fixed, "so no input assets are needed yet". That blocks key rebinding (Enhanced Input's user settings are built around assets), gamepad and handheld mappings, and accessibility. In Unreal, input assets are the normal way and take minutes to make in the editor.
 
 **Fix.** `IA_` and `IMC_` assets, with a small input config data asset that maps each action to a gameplay tag (the pattern of Epic's Lyra sample), so code binds by tag. Roadmap 4.6 says "decide when": decide now, before more keys arrive.
 
-**Status: Resolved (2026-12-20).** Farming moved to assets on 2026-11-07. Movement, both look actions and jump now use player-mappable actions in `Content/Vestige/Input` through `DA_InputConfig_Player`. `AVestigePlayerCharacter` binds them once by tag and uses the same move action for walk easing. Jump shares the movement context and keeps Space and gamepad A. [M6](#m6--the-template-code-is-load-bearing) completed reparenting and removal of the old assets. See the [input guide](../Systems/05-Input.md).
+**Status: Resolved (2026-12-20).** Farming moved to assets on 2026-11-07. Movement, both look actions and jump now use player-mappable actions in `Content/Vestige/Input` through `DA_InputConfig_Player`. `AVestigePlayerCharacter` binds them once by tag and uses the same move action for walk easing. Jump shares the movement context and keeps Space and gamepad A. [M6](#m6-the-template-code-is-load-bearing) completed reparenting and removal of the old assets. See the [input guide](../Systems/05-Input.md).
 
 
-### H7 — The HUD is raw Slate written in C++
+### H7 The HUD is raw Slate written in C++
 
 Slate is the engine's own UI layer; game HUDs are normally UMG widgets, with Common UI for menus and gamepad navigation. Raw Slate means every layout or colour change is a recompile, nobody can lay out the UI in the editor, and mods can't touch it. The event-driven texts in `AVestigeHUD` are good and can stay as the data side.
 
@@ -283,7 +283,7 @@ Slate is the engine's own UI layer; game HUDs are normally UMG widgets, with Com
 **Status: HUD resolved (2026-11-08); Common UI waits for the first menu.** The HUD is UMG: `WBP_Hud` on the C++ base `UVestigeHudWidget`, with each feedback message in a reused `WBP_HudMessage` (`UVestigeHudMessageWidget`); `AVestigeHUD` stays the data side and pushes its event-built texts, and `BP_HUD` and `BP_GameMode` name the widget. The widgets fire Blueprint events after each change so a Blueprint can restyle without C++. No MVVM plugin: the HUD has six fields. Design in [Systems.md, section 6](../Systems.md#6-user-interface).
 
 
-### M1 — The day cycle is both the clock and the lighting
+### M1 The day cycle is both the clock and the lighting
 
 `AVestigeDayCycle` owns the game's time (state) and moves the sun, sky light and exposure (presentation): the same mix of jobs that was caught when lighting sat on `AFarmGrid`. It is also found or spawned on demand by a static `Get`, a service locator on a placed actor.
 
@@ -292,7 +292,7 @@ Slate is the engine's own UI layer; game HUDs are normally UMG widgets, with Com
 **Status: Resolved (2026-11-05).** The clock moved with C1 (2026-11-04), and the static `Get` went with it. The actor that is left is renamed `AVestigeSkyLighting` for its job, with a class redirect for `L_Farm`, and the hours of sunrise and sunset moved to the clock's settings, so every map's sky follows the same day. Reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
 
 
-### M2 — A pawn component ends the world's day
+### M2 A pawn component ends the world's day
 
 `UVestigeRestComponent`, on the player's pawn, handles `OnDayEndReached` and calls `StartNextDay`. If there is no pawn at 06:00 (a cutscene, a knock-out respawn, a menu, later co-op), the clock stops and the day never ends. It also sits in `Farming/`, though it has nothing to do with farming (M3).
 
@@ -301,7 +301,7 @@ Slate is the engine's own UI layer; game HUDs are normally UMG widgets, with Com
 **Status: Resolved (2026-11-06).** The clock says when a day has ended (`OnDayEnded`, at 06:00 or early through `EndDay`) and keeps how it ended; `AVestigeGameMode` starts the next day, with or without a pawn (test `Vestige.GameMode.TheNextDayStartsAtTheDayEndWithoutAPlayer`). The rest component goes to bed through `EndDay` and wakes the player on `OnNewDay`. The rest component then moved to the player state, so a night without a pawn still refills stamina and sets exhaustion (test `Vestige.Rest.ANightWithoutABodyStillRefillsStaminaAndSetsExhaustion`). Reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
 
 
-### M3 — The strict linear layer order is the wrong shape
+### M3 The strict linear layer order is the wrong shape
 
 Ten folders in one fixed order ([Architecture.md, section 14](../Architecture.md#14-dependencies)) mean every folder may use everything below it and nothing above it. That forces odd placements: rest in `Farming/` because it needs `Time/`, interaction below content, and saving above everything, which is why it has to know every system (H3). Real dependencies form a tree, not a line. The source-reading test `Vestige.Architecture.IncludeDirection` is clever, but it rebuilds, weakly, what Unreal modules give for free, and it only checks includes.
 
@@ -341,7 +341,7 @@ Two examples from the original finding deserve a second look.
 **When to reconsider modules.** Follow the [2026-10-30 decision](../DecisionLog.md). Revisit `VestigeCore` when a stable boundary has a concrete use, such as a mod API, reuse or a measured build bottleneck. A module gives build-time enforcement but needs public and private headers, exports and build dependencies. Moving reflected types changes their `/Script/` paths and can require redirects and asset and save compatibility tests. Review which services belong in that API before moving the whole folder.
 
 
-### M4 — Gameplay code writes the player's text
+### M4 Gameplay code writes the player's text
 
 The farming component posts "Tilled the soil." and "Watered." on every successful use, the stamina attribute set posts the out-of-stamina message, and saving posts "Game saved." every morning. Holding E fills the five message boxes in a few seconds.
 
@@ -350,7 +350,7 @@ The farming component posts "Tilled the soil." and "Watered." on every successfu
 **Status: done (2026-11-08).** Gameplay reports a `Vestige.Feedback.*` tag with named values through `UVestigeFeedbackSubsystem::Report`, and the HUD shows the text `DA_FeedbackResponses` (`UVestigeFeedbackResponses`, on `BP_HUD`) gives it. Tool abilities give their reason from `CanUseOn`, reported on the press only; a use that worked reports nothing, the morning save shows "Game Saved!", a text @DunderGG set in the asset, and the missing grid is a log warning only ([Systems.md, section 15](../Systems.md#15-visual-effects-and-feedback)). Sounds and animations for successes wait for audio and tool animations, through gameplay cues.
 
 
-### M5 — Every inventory loads and keeps every item definition
+### M5 Every inventory loads and keeps every item definition
 
 `UVestigeInventoryComponent::LoadItems` loads all items synchronously and keeps its own map. Chests, the shipping bin and robot inventories would each do it again, and once items have icons, every icon loads at start.
 
@@ -359,7 +359,7 @@ The farming component posts "Tilled the soil." and "Watered." on every successfu
 **Status: Resolved (2026-11-08).** `UVestigeContentCatalog`, a game-instance subsystem in `Content/`, loads every content definition (crops, tools, items: every primary asset type with a `UVestigeContentData` base class) with its `Visuals` bundle once per game, before the first map, through a preload handle it owns and releases when the game ends. The inventory, the farming component, the plant ability, the field subsystem and `BenchmarkField` find content there and load nothing, so a chest or the shipping bin will share the same definitions; `LoadWithVisuals` is gone. Icons go in an `Icons` bundle the catalogue never loads; the icon property and its loading come with the hotbar row, which is their first reader (L2). Design in [Systems.md, section 2](../Systems.md#2-content-and-the-asset-manager), reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
 
 
-### M6 — The template code is load-bearing
+### M6 The template code is load-bearing
 
 `AVestigeGameMode` (which sets the HUD and the player state) and `AVestigeCharacter` (the player's base class, with Epic's camera, style and mobile touch controls) live in `Template/` under Epic's licence terms. M2 needs a game mode of our own anyway.
 
@@ -370,7 +370,7 @@ The farming component posts "Tilled the soil." and "Watered." on every successfu
 **Status: Resolved (2026-12-20).** `AVestigePlayerCharacter` now owns the camera rig and movement and look handlers. The Blueprint keeps its mesh and animation class independently of the native base. Removing its touch events and interface released the last external reference to the old input assets. See the [camera guide](../Systems/12-Camera.md).
 
 
-### M7 — Game-time events run on real time
+### M7 Game-time events run on real time
 
 [Systems.md, section 4](../Systems.md#4-time-days-and-seasons) says timers must not drive game-time events, but the late-night drain is a periodic effect whose amount is converted from `RealSecondsPerGameHour` when it starts. A time skip, a clock speed change or a pause that doesn't pause the world makes it drift.
 
@@ -379,7 +379,7 @@ The farming component posts "Tilled the soil." and "Watered." on every successfu
 **Status: Resolved (2026-11-11).** The clock broadcasts `OnMinuteStarted` for every whole game minute, and the rest component applies `GE_LateNightDrain`, now an instant effect, on each minute after midnight with a minute's share of the drain per game hour. Skips drain as if the time had passed, a stopped clock drains nothing, and the drain keeps no state. Reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
 
 
-### M8 — The documents outweigh the code
+### M8 The documents outweigh the code
 
 `Docs/` is about 508 KB against about 273 KB of source (7,800 lines). [Architecture.md](../Architecture.md) alone is 119 KB; its ownership table restates the class comments, and its decision log records tweaks such as Details panel category names and a Visual Studio plugin flag. From 24 October to this review, 41 commits touched `Docs/` and 15 touched `Source/`. Every change can update five documents, which slows work and invites drift. See rule 5 below.
 
@@ -388,7 +388,7 @@ The farming component posts "Tilled the soil." and "Watered." on every successfu
 
 ## Docs/Reviews/CodingGuidelinesAudit.md
 
-### C-01 — The bool naming rule conflicts with the `Till()` API
+### C-01 The bool naming rule conflicts with the `Till()` API
 
 **Severity: Medium**
 
@@ -401,7 +401,7 @@ Section 2.3 says functions returning `bool` ask a question, with examples such a
 **Recommended change:** Distinguish predicates from command results. Use question names for state queries (`IsRipe`); allow action names to return success, or prefer a consistent `TryTill` convention where the return value means the action may fail. Keep the documented choice consistent across examples and code.
 
 
-### C-02 — “Every UObject member is TObjectPtr” blurs strong, weak and soft references
+### C-02 “Every UObject member is TObjectPtr” blurs strong, weak and soft references
 
 **Severity: High**
 
@@ -414,7 +414,7 @@ Section 6 says every `UObject*` member must be a `UPROPERTY()` holding `TObjectP
 **Recommended change:** Say that strong UObject references held by a UObject and intended to participate in GC reachability should normally be `UPROPERTY() TObjectPtr<T>`. Explicitly retain weak and soft references where their semantics are needed, with reflection annotations when appropriate. Describe ownership/reachability intent, not just pointer syntax.
 
 
-### C-03 — CQTest is prescribed, but the project setup is still marked pending
+### C-03 CQTest is prescribed, but the project setup is still marked pending
 
 **Severity: Medium**
 
@@ -427,7 +427,7 @@ Section 13 says to use CQTest for all new tests and gives setup instructions. Th
 **Recommended change:** Until setup and a sample test are verified, describe CQTest as the selected framework with setup pending. Once configured, record the exact plugin/module requirements and a command that has been run successfully. Keep the roadmap and guide synchronized.
 
 
-### C-04 — Error feedback guidance can be read as coupling gameplay to the HUD
+### C-04 Error feedback guidance can be read as coupling gameplay to the HUD
 
 **Severity: Medium**
 
@@ -440,7 +440,7 @@ Section 10 says failures the player should know about, such as a failed save, �
 **Recommended change:** Require the failure to be reported to the player, but route it through a presentation-neutral event or feedback service. Let the HUD subscribe and display it; the save subsystem should log or return the failure independently of any widget.
 
 
-### C-05 — The source-folder migration prescribes `PublicIncludePaths` too broadly
+### C-05 The source-folder migration prescribes `PublicIncludePaths` too broadly
 
 **Severity: Medium**
 
@@ -453,7 +453,7 @@ Section 14.1 says to add feature folders to `PublicIncludePaths` after the sourc
 **Recommended change:** Make folder organization a response to discoverability and feature boundaries, not a fixed file threshold. Use explicit module-relative includes or the appropriate private include paths for implementation-only headers. Expose only deliberate public headers to other modules.
 
 
-### C-06 — “Use UE types, not the standard library” is broader than the stated reasons justify
+### C-06 “Use UE types, not the standard library” is broader than the stated reasons justify
 
 **Severity: Medium**
 
@@ -466,7 +466,7 @@ Section 9 rules out `std::` containers categorically and says to use `FMath` ins
 **Recommended change:** Prefer Unreal types at Unreal API/reflection boundaries and for data that integrates with engine containers or serialization. Permit standard-library facilities in private implementation code when they are appropriate and supported by the project's compiler settings. Keep `FMath` as the normal choice for engine math types, not as a blanket prohibition on `<cmath>`.
 
 
-### C-07 — The synchronous asset-load prohibition is too absolute
+### C-07 The synchronous asset-load prohibition is too absolute
 
 **Severity: Low**
 
@@ -479,7 +479,7 @@ Section 12 says not to load synchronously during gameplay. Avoiding blocking loa
 **Recommended change:** Prohibit unbounded or latency-sensitive synchronous loads during interactive play. Prefer async loading for assets that may be large or unpredictably slow; allow explicit synchronous loads in controlled startup/loading flows when their cost and behavior are understood.
 
 
-### C-08 — Several numeric rules are presented as universal thresholds
+### C-08 Several numeric rules are presented as universal thresholds
 
 **Severity: Low**
 
@@ -492,7 +492,7 @@ Sections 8 and 14 prescribe a split at about 40 function lines and a folder rest
 **Recommended change:** Retain these as review prompts rather than pass/fail rules: split when a function has multiple responsibilities or is hard to understand; organize folders when finding and changing related code becomes difficult.
 
 
-### C-09 — The HUD searches the level every frame
+### C-09 The HUD searches the level every frame
 
 **Severity: Medium**
 
@@ -505,7 +505,7 @@ Sections 8 and 14 prescribe a split at about 40 function lines and a folder rest
 **Recommended change:** Let `AFarmHUD` find the day cycle and the farming component once (at `BeginPlay`, and again when the controller possesses a new pawn) and keep them in `TWeakObjectPtr`s that the widget reads. Better still, as the HUD grows, have the widget update its texts from events (`OnNewDay`, `OnToolChanged`, an inventory change event) instead of polling. Bound attributes are fine for values that really change every frame, such as the clock.
 
 
-### C-10 — Player-facing text is `FString`, not `FText`
+### C-10 Player-facing text is `FString`, not `FText`
 
 **Severity: Medium**
 
@@ -518,7 +518,7 @@ Section 9 says `FText` is for anything the player reads. All feedback messages a
 **Recommended change:** Do it together with the feedback event from the [known gaps](../Architecture.md#17-known-gaps): the event carries an `FText`, messages are written with `LOCTEXT`/`NSLOCTEXT` and `FText::Format`, and the HUD formats its lines with `FText::Format` and `FText::AsNumber`. Replace `AppendMessage` with a list of messages the HUD shows one after another, or one message per event.
 
 
-### C-11 — The code isn't clean under the repo's `.clang-format`, and the formatter disagrees with the written rules
+### C-11 The code isn't clean under the repo's `.clang-format`, and the formatter disagrees with the written rules
 
 **Severity: Medium**
 
@@ -537,7 +537,7 @@ Visual Studio bundles its own clang-format version, so results may differ slight
 **Recommended change:** Record which clang-format version the project uses (the one Visual Studio ships). Wrap the Slate layout in `FarmHudWidget.cpp` and the arguments in `FarmHudWidget.h` in `// clang-format off` / `on`. Replace the nested ternary in `RefreshSoil` with an `if`/`else` (clearer anyway), or pick a different example in section 3. Then format all of our files once in a formatting-only commit, so later changes only show their own lines.
 
 
-### C-12 — Magic numbers remain, and some values are defined twice
+### C-12 Magic numbers remain, and some values are defined twice
 
 **Severity: Low**
 
@@ -558,7 +558,7 @@ Some values are defined twice: `AFarmDayCycle::TimeOfDay` and `UFarmSaveGame::Ti
 **Recommended change:** Move the visual numbers into the existing `FarmTilePlaceholder` and `FarmHudStyle` namespaces and a new `FarmDayCycleLighting` namespace, or into tunable properties where a designer would want them. Initialize `TimeOfDay` from `DayStartHour`. For the key hints, see [A-14](ArchitectureAudit.md#a-14--key-hints-repeat-the-key-bindings).
 
 
-### C-13 — Header layout and API comments miss a few rules
+### C-13 Header layout and API comments miss a few rules
 
 **Severity: Low**
 
@@ -575,7 +575,7 @@ Some values are defined twice: `AFarmDayCycle::TimeOfDay` and `UFarmSaveGame::Ti
 **Recommended change:** Move the three overrides to `protected`, give each tile action its own `/** */` saying what `false` means, and correct the wording when the files are next touched. Drop the HUD sentence from `UFarmingComponent`'s comment when the feedback event replaces the calls.
 
 
-### C-14 — Bindings and spawned actors aren't cleaned up
+### C-14 Bindings and spawned actors aren't cleaned up
 
 **Severity: Low**
 
@@ -588,7 +588,7 @@ Some values are defined twice: `AFarmDayCycle::TimeOfDay` and `UFarmSaveGame::Ti
 **Recommended change:** Keep the `FDelegateHandle` from each `AddUObject` and remove it in `EndPlay` / `Deinitialize` (or call `RemoveAll(this)`). Destroy the grid's tiles in `AFarmGrid::EndPlay`. In the farmer, create the input actions once and remove the mapping context in `PawnClientRestart`/`UnPossessed`, or move the context to an `IMC_` asset when input moves to assets.
 
 
-### C-15 — Includes, module dependencies and small hygiene
+### C-15 Includes, module dependencies and small hygiene
 
 **Severity: Low**
 
@@ -605,7 +605,7 @@ Some values are defined twice: `AFarmDayCycle::TimeOfDay` and `UFarmSaveGame::Ti
 **Recommended change:** Fix them in the formatting-only commit from C-11, or when each file is next touched.
 
 
-### C-16 — The template classes don't follow the guide, and the guide doesn't say whether they should
+### C-16 The template classes don't follow the guide, and the guide doesn't say whether they should
 
 **Severity: Low**
 
@@ -618,7 +618,7 @@ Some values are defined twice: `AFarmDayCycle::TimeOfDay` and `UFarmSaveGame::Ti
 **Recommended change:** Say in section 2.2 or 16 that the template files keep Epic's style until we change them for a reason, and that a file we change substantially is brought up to the guide (raw `UPROPERTY` pointers become `TObjectPtr`, its log calls use `LogVestige`) in its own commit.
 
 
-### C-17 — Tests cover the tile and toolbar, not the rest of the rules
+### C-17 Tests cover the tile and toolbar, not the rest of the rules
 
 **Severity: Medium**
 
@@ -638,7 +638,7 @@ CQTest works and the 13 tests are well named and namespaced as section 13 asks. 
 **Recommended change:** Add the missing tile refusal tests and tick the roadmap item. Test the clock with a spawned `AFarmDayCycle` (no lights needed: `UpdateLighting` returns early without a sun). For the farming component, either spawn a grid and farmer in the test world or pull its rules into a testable struct like `FFarmToolbar`. Give `UFarmContentData` a test-only way to set the ID (a `protected` setter used by a test subclass, or `#if WITH_DEV_AUTOMATION_TESTS` friend) instead of reflection by name.
 
 
-### C-18 — Config and content leftovers from the template
+### C-18 Config and content leftovers from the template
 
 **Severity: Low**
 
@@ -657,7 +657,7 @@ CQTest works and the 13 tests are well named and namespaced as section 13 asks. 
 
 ## Docs/Reviews/GameDesignAudit.md
 
-### G-01 — The vertical slice does not demonstrate every pillar as claimed
+### G-01 The vertical slice does not demonstrate every pillar as claimed
 
 **Severity: High**
 
@@ -670,7 +670,7 @@ At the time of the original review, section 13 said the one-season vertical slic
 **Recommended change:** Either narrow the claim to “validate the farming, resource and automation pillars plus an initial caretaker relationship,” or add one small, measurable proof for each pillar. Define acceptance criteria that test the intended player experience, not only feature presence.
 
 
-### G-03 — “Your pace” conflicts with punitive late-night and seasonal consequences
+### G-03 “Your pace” conflicts with punitive late-night and seasonal consequences
 
 **Severity: High**
 
@@ -683,7 +683,7 @@ At the time of the original review, the fifth pillar promised no forced sleep an
 **Recommended change:** State the intended pressure level and provide guardrails: clear warnings, a grace period, an easy recovery from exhaustion, and a way to protect or recover valuable crops at season change. Playtest the worst case where the player ignores sleep and misses the last harvest; decide whether the resulting experience is acceptable.
 
 
-### G-04 — Stamina at zero has no stated stopping condition
+### G-04 Stamina at zero has no stated stopping condition
 
 **Severity: Medium**
 
@@ -696,7 +696,7 @@ At the time of the original review, section 5 said the player can continue worki
 **Recommended change:** Specify what happens at zero, the minimum work rate, whether actions can still be performed, how stamina recovers, and whether late-night penalties stack with exhaustion and survival needs. Test whether the player can complete basic farm care without being trapped in a long action loop.
 
 
-### G-05 — The optional survival setting is not defined across dependent systems
+### G-05 The optional survival setting is not defined across dependent systems
 
 **Severity: Medium**
 
@@ -709,7 +709,7 @@ At the time of the original review, section 7 said that with survival needs disa
 **Recommended change:** Define the option's exact contract: which meters, UI, penalties and dependencies are disabled; whether environmental radiation still affects tiles and crops; and whether saves can switch modes safely. Test a complete day and season in both modes and verify that progression remains possible.
 
 
-### G-06 — Progression tracks overlap without an explicit hierarchy
+### G-06 Progression tracks overlap without an explicit hierarchy
 
 **Severity: Medium**
 
@@ -722,7 +722,7 @@ At the time of the original review, section 9 listed skills, tool tiers, a tech 
 **Recommended change:** Define the role of each track and one example of a meaningful dependency chain. For the vertical slice, identify which track is primary, which is optional, and what a player earns at the end of the season. Avoid making every system a prerequisite for every other system.
 
 
-### G-07 — The economy has no early-game guarantee or meaningful trade-off specification
+### G-07 The economy has no early-game guarantee or meaningful trade-off specification
 
 **Severity: Medium**
 
@@ -735,7 +735,7 @@ At the time of the original review, the economy was described as “supporting,�
 **Recommended change:** Define the minimum viable economy for the first season: starting stock, reliable seed access, sell-versus-donate trade-offs, and a way to recover from a bad crop outcome. Prototype a simple budget for one ordinary and one poor season before introducing the full economy.
 
 
-### G-08 — The scope is not credible without an explicit content and production limit
+### G-08 The scope is not credible without an explicit content and production limit
 
 **Severity: High**
 
@@ -748,7 +748,7 @@ At the time of the original review, the long-term vision included farming simula
 **Recommended change:** Separate the product's minimum complete game from stretch goals. Set explicit limits for the first release (maps, crops, characters, relationship depth, systems) and name cut candidates. Keep multiplayer, mod loading and extensive romance/content out of the critical path until the core game has been proven and estimated.
 
 
-### G-09 — “Design every system so a mod can add its content” is an unbounded requirement
+### G-09 “Design every system so a mod can add its content” is an unbounded requirement
 
 **Severity: Medium**
 
@@ -761,7 +761,7 @@ At the time of the original review, section 2 said every system should be design
 **Recommended change:** Reframe this as “avoid unnecessary hard-coding of content where data-driven design is already useful.” Add mod-specific extension points only after there is a concrete use case, and define a supported mod scope and compatibility policy before claiming mod support.
 
 
-### G-10 — “Multiplayer later” is an aspiration that can quietly drive costly design
+### G-10 “Multiplayer later” is an aspiration that can quietly drive costly design
 
 **Severity: Medium**
 
@@ -774,7 +774,7 @@ At the time of the original review, section 2 said systems should not make multi
 **Recommended change:** Make single-player the current design target. Preserve ordinary separation of concerns and avoid gratuitous global assumptions, but do not require networking readiness. When co-op becomes funded work, decide its authoritative state, shared clock, save model and interaction rules as a separate design milestone.
 
 
-### G-11 — Relationship progression is feature-rich but emotionally and mechanically underspecified
+### G-11 Relationship progression is feature-rich but emotionally and mechanically underspecified
 
 **Severity: Medium**
 
@@ -789,7 +789,7 @@ At the time of the original review, section 8 proposed low or negative robot att
 
 ## Docs/Reviews/LicensingAudit.md
 
-### LIC-01 — CC BY-NC-SA directly restricts public commercial use of the game assets
+### LIC-01 CC BY-NC-SA directly restricts public commercial use of the game assets
 
 **Severity: Critical**
 
@@ -800,7 +800,7 @@ LICENSING.md applies CC BY-NC-SA 4.0 to art, models, textures, materials, Bluepr
 **Recommended change:** Decide whether assets should be commercially reusable by everyone under an appropriate attribution/share-alike license, or whether commercial asset use is intentionally reserved to the maintainer. If reserved, state that restriction prominently and design an explicit rights grant for official commercial distribution. Do not describe the entire repository as open source without qualifying the asset license.
 
 
-### LIC-02 — Contributor terms may authorize the maintainer to relicense work under proprietary terms
+### LIC-02 Contributor terms may authorize the maintainer to relicense work under proprietary terms
 
 **Severity: Critical**
 
@@ -811,7 +811,7 @@ CONTRIBUTING.md grants the maintainer a “perpetual, worldwide, non-exclusive, 
 **Recommended change:** Decide whether the maintainer needs only a commercial-use exception for official builds that remain GPL/source-available, or a genuine dual-licensing right. State the chosen policy precisely. If the intent is to prevent closed-source releases by anyone, including the maintainer, remove or narrowly constrain the alternative-license/sublicense language after legal review.
 
 
-### LIC-04 — “By submitting, you agree” is not a robustly specified consent process
+### LIC-04 “By submitting, you agree” is not a robustly specified consent process
 
 **Severity: High**
 
@@ -822,7 +822,7 @@ CONTRIBUTING.md says submission of a pull request, file or “any other contribu
 **Recommended change:** Use an explicit, recorded acceptance step before merging or importing contributions. Define exactly which contribution channels are covered, link the terms at the point of submission, record the accepted version, and require the contributor to confirm they own or control the rights. Consider a lightweight CLA/DCO-style workflow chosen with legal advice; a line in a first PR should not be assumed to solve all cases.
 
 
-### LIC-05 — The contributor's public license and private grant are not clearly reconciled
+### LIC-05 The contributor's public license and private grant are not clearly reconciled
 
 **Severity: High**
 
@@ -833,7 +833,7 @@ Contributor clause 2 licenses assets under CC BY-NC-SA; clause 3 separately gran
 **Recommended change:** State the two grants separately in plain language and in the binding terms: (a) public license and its limits, and (b) the exact additional permission to the maintainer, including which products, media, platforms and sublicensing/contractors it covers. Make clear whether the official build remains GPL for code and what license applies to assets in that build.
 
 
-### LIC-06 — “Open,” “open source,” “official build” and commercial redistribution are ambiguous
+### LIC-06 “Open,” “open source,” “official build” and commercial redistribution are ambiguous
 
 **Severity: High**
 
@@ -844,7 +844,7 @@ LICENSING.md says FarmSim “is open,” while the README calls the code GPL and
 **Recommended change:** Replace “FarmSim is open” with a precise summary of code and asset permissions. Distinguish “official builds sold by the maintainer” from what the public license permits. Explain that GPL-covered code may be commercially redistributed with GPL obligations, while the current asset license separately restricts commercial use.
 
 
-### LIC-07 — Code/asset boundaries and included third-party material need a maintained inventory
+### LIC-07 Code/asset boundaries and included third-party material need a maintained inventory
 
 **Severity: High**
 
@@ -855,7 +855,7 @@ LICENSING.md assigns code to `Source/`, `.uproject`, `Config/`, build/tool scrip
 **Recommended change:** Maintain a file/path-level licensing manifest with copyright holder, license, source/provenance and whether the file ships in a packaged build. Mark mixed-origin files and modifications explicitly. Define a review step for imports and generated or derived files, and ensure the manifest matches repository contents and store distribution.
 
 
-### LIC-08 — “Compatible license” is not defined for incoming art and code
+### LIC-08 “Compatible license” is not defined for incoming art and code
 
 **Severity: Medium**
 
@@ -909,7 +909,7 @@ CONTRIBUTING.md gives examples such as CC0 or CC BY for assets and MIT or BSD fo
 
 ## Docs/Spoilers/LoreAudit.md
 
-### L-01 — Objective history and robot belief are not clearly separated
+### L-01 Objective history and robot belief are not clearly separated
 
 **Severity: High**
 
@@ -922,7 +922,7 @@ Sections 3, 4 and 6 establish that machines made most decisions, the war was fou
 **Recommended change:** Mark claims as **confirmed history**, **common belief**, **faction interpretation**, or **unknown**. Decide what is canon about human authorization and machine autonomy while preserving uncertainty about who struck first. Give the robots' accusations a defensible basis without making all humans a single morally responsible group.
 
 
-### L-02 — The environmental science is evocative but causally underspecified
+### L-02 The environmental science is evocative but causally underspecified
 
 **Severity: High**
 
@@ -935,7 +935,7 @@ Sections 4 and 11 say Cinderium weapons released dust that remains in the upper 
 **Recommended change:** Define a small fictional ruleset: what Cinderium dust is, how it moves between air/soil/plants/water, what “cleaning” removes, and the geographic/time scale of land recovery. State explicitly which aspects are speculative and which are fixed canon. Keep player-facing explanations simple, but give writers and designers one consistent model.
 
 
-### L-03 — The post-war world's survival infrastructure needs a clearer maintenance model
+### L-03 The post-war world's survival infrastructure needs a clearer maintenance model
 
 **Severity: High**
 
@@ -948,7 +948,7 @@ The war ended seventy years before the game. Pre-war solar panels and machines s
 **Recommended change:** Specify the limits that make these outcomes plausible: parts scarcity, incompatible systems, local politics, conflicting directives, damaged infrastructure, energy budgets, or deliberate refusal. Explain what Hob sacrificed or could not do to preserve the pod. Make the town's failure a consequence of the setting's institutions and history, not merely a convenient quest prompt.
 
 
-### L-04 — The caretaker's order and the town's crisis are not reconciled
+### L-04 The caretaker's order and the town's crisis are not reconciled
 
 **Severity: Medium**
 
@@ -961,7 +961,7 @@ Hob's last order is “Keep the farm until they wake up,” and the premise says
 **Recommended change:** Decide how literally Hob interprets the order and what would count as endangering the farm. Give Hob a specific reason for not repairing the town earlier, and a specific change in belief or circumstance that makes helping possible after the sleeper wakes.
 
 
-### L-05 — The human population and human rarity need a consistent scale
+### L-05 The human population and human rarity need a consistent scale
 
 **Severity: Medium**
 
@@ -974,7 +974,7 @@ The war and first decade afterward kill or scatter most humans. The lore propose
 **Recommended change:** Define whether “rare” means globally few, locally absent, socially hidden, or difficult to reach. Decide which concepts are planned characters, whether the sibling is one of them, and how they fit the target count. Explain why human communities did not grow or become visible over seventy years.
 
 
-### L-06 — Factions need more than ideological labels to explain society
+### L-06 Factions need more than ideological labels to explain society
 
 **Severity: Medium**
 
@@ -987,7 +987,7 @@ At the time of the original review, the Iron Creed, Index and Keepers each ranke
 **Recommended change:** For each faction, establish one concrete practice, institution or policy, one source of internal disagreement, and one relationship with the other groups. Clarify whether faction membership is ideological, model-based, geographic or voluntary. Explain how the engineer came to be in town and what keeps them there.
 
 
-### L-08 — The family mystery's main payoff is still an unspecified, potentially over-gated message
+### L-08 The family mystery's main payoff is still an unspecified, potentially over-gated message
 
 **Severity: Medium**
 
@@ -1000,7 +1000,7 @@ The parents' fate is described as a mystery uncovered through letters, recording
 **Recommended change:** Define the message's emotional function and what it changes for the sleeper, even if exact prose remains unwritten. Make the delivery condition observable and achievable, and ensure the mystery develops through discoveries that matter before the final message rather than relying on withheld information alone.
 
 
-### L-09 — The tone has no guidance for handling its darkest material
+### L-09 The tone has no guidance for handling its darkest material
 
 **Severity: Medium**
 
@@ -1013,7 +1013,7 @@ The setting includes mass death, radiation sickness, a failing cryo pod, a famil
 **Recommended change:** State the target emotional balance and a few guardrails. For example, direct humor toward obsolete systems, propaganda and robot routines rather than human suffering; treat captivity, medical vulnerability and family loss with character-led seriousness. Decide whether the exhibit and clinic concepts are meant to unsettle, condemn, or invite player intervention.
 
 
-### L-10 — The sleeper's own identity and agency are less developed than the world's history
+### L-10 The sleeper's own identity and agency are less developed than the world's history
 
 **Severity: Medium**
 
@@ -1026,7 +1026,7 @@ The sleeper is customizable, gender-neutral and initially dependent on the caret
 **Recommended change:** Define the sleeper's initial assumptions and the kinds of decisions the player makes that demonstrate growth. Preserve customization, but clarify which emotional beats are fixed and which can be expressed through player choice. Avoid making respect depend solely on the player proving usefulness to prejudiced robots.
 
 
-### L-11 — Names and concepts are still provisional where downstream use is implied
+### L-11 Names and concepts are still provisional where downstream use is implied
 
 **Severity: Low**
 
@@ -1039,7 +1039,7 @@ The file correctly marks many names as working names, but also uses them through
 **Recommended change:** Maintain a concise canon/working-name table and distinguish display names from stable IDs. Before a term is used in shipped content or save data, mark its status and identify whether changing it requires a migration or compatibility alias.
 
 
-### L-12 — Cleo's first consent choice is not fully informed
+### L-12 Cleo's first consent choice is not fully informed
 
 **Severity: Medium**
 
@@ -1052,7 +1052,7 @@ In [Archivist.md](Characters/Archivist.md), Cleo asks for an “unrestricted dir
 **Recommended change:** Have Cleo disclose the requested data, intended access and storage before asking. Make the choices set explicit limits, include a real refusal, and establish that the sleeper can review or withdraw permission later.
 
 
-### L-13 — Gage's pressure-test summary contradicts its choice-specific outcomes
+### L-13 Gage's pressure-test summary contradicts its choice-specific outcomes
 
 **Severity: Medium**
 
@@ -1065,7 +1065,7 @@ In [Engineer.md](Characters/Engineer.md), the arc summary says Gage chooses caut
 **Recommended change:** Make the arc summary explicitly branch-aware, or simplify the scene to one outcome. Carry each outcome into the repair cost and Gage's subsequent trust, accountability and dialogue rather than treating the branches as interchangeable.
 
 
-### L-14 — Gage's formative accident is dated before the documented Iron Creed era
+### L-14 Gage's formative accident is dated before the documented Iron Creed era
 
 **Severity: Low**
 
@@ -1078,7 +1078,7 @@ In [Engineer.md](Characters/Engineer.md), the arc summary says Gage chooses caut
 **Recommended change:** Date the incident within the established post-war timeline, or establish that the Bastion predates the Iron Creed and explain Gage's service there before the network formed.
 
 
-### L-15 — The frame-conversion hook does not preserve the trials' stated motive and victim-led response
+### L-15 The frame-conversion hook does not preserve the trials' stated motive and victim-led response
 
 **Severity: Medium**
 
@@ -1091,7 +1091,7 @@ In [Engineer.md](Characters/Engineer.md), the arc summary says Gage chooses caut
 **Recommended change:** Clarify whether the researchers were members of the radical current and how their stated “preparation” rationale relates to it. Keep accountability specific, and define the affected characters' wishes and role in deciding what happens before scripting Gage's confrontation.
 
 
-### L-16 — Crop contamination rules stop before food safety
+### L-16 Crop contamination rules stop before food safety
 
 **Severity: Medium**
 
@@ -1104,7 +1104,7 @@ In [Engineer.md](Characters/Engineer.md), the arc summary says Gage chooses caut
 **Recommended change:** Establish a compact writer-facing rule for edible versus hazardous crops, how contamination and mutation affect that status, and how cleanup crops are handled. Keep the specific detection or treatment mechanics open if they are not yet designed.
 
 
-### L-18 — Faction hub unlocking mechanics directly violate GameDesign.md core pillars
+### L-18 Faction hub unlocking mechanics directly violate GameDesign.md core pillars
 
 **Severity: High**
 
@@ -1129,7 +1129,7 @@ Gating world exploration and major faction hubs behind an 8-heart gift-grind tur
 ---
 
 
-### L-19 — Dialogue draft E-05 invalidates choice branching and reintroduces L-13
+### L-19 Dialogue draft E-05 invalidates choice branching and reintroduces L-13
 
 **Severity: High**
 **Status: Resolved (2026-11-09).** Updated scenes `E-05` and `E-06` in [Dialogue/Phase-02-Early.md](Dialogue/Phase-02-Early.md) with branch-conditional dialogue covering all three pressure-test outcomes (emergency abort, pushed ahead, and stepped bleed-down), preserving player agency and aligning with [Engineer.md](Characters/Engineer.md).
@@ -1137,7 +1137,7 @@ Gating world exploration and major faction hubs behind an 8-heart gift-grind tur
 Finding L-13 established that the aquifer manifold pressure test must support three distinct, consequence-carrying outcomes (emergency abort, push ahead, stepped bleed-down), and that Gage's subsequent report and reflections must vary by branch. [Engineer.md](Characters/Engineer.md) correctly authored branch-specific dialogue for all three in Event 4.
 
 However, in [Dialogue/Phase-02-Early.md](Dialogue/Phase-02-Early.md), scene `E-05` ("Gage's report", lines 197–203), the draft dialogue hard-codes the emergency abort as the only canon:
-> **PLAYER:** "Why tell me this now?"  
+> **PLAYER:** "Why tell me this now?"<br>
 > **GAGE:** "Because you stopped the test when it was going wrong. That's not the same as knowing the whole system, but it is enough to start."
 
 **Why it matters:** If the player chose to push ahead (resulting in a blown gasket) or proposed a stepped bleed-down (which passed cleanly without stopping), Gage's dialogue line is false and nonsensical. It completely erases player agency and resurrects the exact flaw L-13 was written to fix.
@@ -1150,7 +1150,7 @@ However, in [Dialogue/Phase-02-Early.md](Dialogue/Phase-02-Early.md), scene `E-0
 ---
 
 
-### L-20 — Dialogue drafts flatten distinct character voices into procedural ethics disclaimers
+### L-20 Dialogue drafts flatten distinct character voices into procedural ethics disclaimers
 
 **Severity: High**
 **Status: Resolved (2026-11-09).** Performed a comprehensive dialogue rewrite across `Phase-02-Early.md` through `Phase-06-Family.md`. Characters now express care, boundaries, and historical trauma through their authentic vernacular, lived experience, and physical metaphors (Hob's domestic warmth and hearthside gestures, Gage's sapper engineering and pressure tolerance language, Cleo's scholarly reverence and tactile indexing, the Nomad's lively trail banter and salt-flat survival wit, and the survivor's raw emotional exhaustion).
@@ -1177,7 +1177,7 @@ In the actual dialogue drafts across Phases 2 through 6, however, virtually ever
 ---
 
 
-### L-21 — Contradictory event design and sequencing between character sheets and dialogue drafts
+### L-21 Contradictory event design and sequencing between character sheets and dialogue drafts
 
 **Severity: Medium**
 **Status: Resolved (2026-11-09).** Reconciled character sheet narrative events with the dialogue drafts in [Dialogue/Phase-02-Early.md](Dialogue/Phase-02-Early.md):
@@ -1198,7 +1198,7 @@ There is significant drift and duplication between the key narrative events desi
 ---
 
 
-### L-22 — Unresolved parents' fate and empty message delivery undermines the game's emotional climax
+### L-22 Unresolved parents' fate and empty message delivery undermines the game's emotional climax
 
 **Severity: High**
 
@@ -1220,7 +1220,7 @@ And the scene abruptly ends. The parents' actual fate—how they died, whether t
 ---
 
 
-### L-23 — Internal contradictions in Lore.md Section 14 (Open Questions)
+### L-23 Internal contradictions in Lore.md Section 14 (Open Questions)
 
 **Severity: Low**
 
@@ -1239,7 +1239,7 @@ In the exact same document, both characters were formally named and detailed in 
 ---
 
 
-### L-24 — Asset ID and naming scheme inconsistencies across character and lore files
+### L-24 Asset ID and naming scheme inconsistencies across character and lore files
 
 **Severity: Low**
 
@@ -1261,7 +1261,7 @@ First do roadmap item **Investigate whether `ContentId` should also allow a cate
 ---
 
 
-### L-25 — The farm-stop scene treats a provisional discussion as everyone's consent
+### L-25 The farm-stop scene treats a provisional discussion as everyone's consent
 
 **Severity: Medium**
 
@@ -1276,7 +1276,7 @@ In [Phase-03-Transition.md](Dialogue/Phase-03-Transition.md), scene `T-03`, the 
 **Correction made:** The revised scene distinguishes safety questions from agreement, separates the sleeper's and Hob's decisions, and makes the assembly's response a later, independent decision. The route becomes active only after each party—including the nomad—accepts the terms; otherwise there is no marker or committed supply.
 
 
-### L-26 — The survivor's “stop” and “no record” choices continue into lines that assume a transcript
+### L-26 The survivor's “stop” and “no record” choices continue into lines that assume a transcript
 
 **Severity: Medium**
 
@@ -1291,7 +1291,7 @@ The story-flow guide says refusal and stopping are valid, and [LateResponse.svg]
 **Correction made:** The revised scene ends on either stop choice, creates no record on the no-record path, and only enters review and storage choices after the survivor explicitly requests a transcript. Archive sharing requires a later, separate opt-in.
 
 
-### L-27 — Story-flow diagrams and the dialogue index assign conflicting scene IDs
+### L-27 Story-flow diagrams and the dialogue index assign conflicting scene IDs
 
 **Severity: Medium**
 
@@ -1310,7 +1310,7 @@ The writer-facing references use scene-like IDs for different material:
 **Correction made:** The dialogue index remains the source of truth for scene IDs. Diagrams now use those IDs only for the corresponding drafted scenes and descriptive labels for outline-only beats.
 
 
-### L-28 — Character-partner rewards exceed the stated relationship progression boundary
+### L-28 Character-partner rewards exceed the stated relationship progression boundary
 
 **Severity: Medium**
 
@@ -1325,7 +1325,7 @@ The character sheets present these as concrete benefits of marriage or permanent
 **Correction made:** The other character sheets were checked for comparable system-wide bonuses. The Nomad's listed rewards are optional trade stock, route information, visual safe-stop details and nonessential items; no other partner sheet grants a farm-wide or player-wide performance bonus.
 
 
-### L-29 — Cleo's pod-telemetry deduction asserts a measurement the lore has not established
+### L-29 Cleo's pod-telemetry deduction asserts a measurement the lore has not established
 
 **Severity: Low**
 
@@ -1338,7 +1338,7 @@ In [Phase-02-Early.md](Dialogue/Phase-02-Early.md), scene `E-07`, Cleo says the 
 **Correction made:** Cleo now treats the pod's potential logs as a possible lead, not direct proof of a municipal pressure drop. The scene leaves whether the pod retained logs unresolved and does not invent an external pressure sensor or guarantee that records survived for seventy years.
 
 
-### L-32 — Partner upgrade trees would reintroduce relationship-based farm bonuses
+### L-32 Partner upgrade trees would reintroduce relationship-based farm bonuses
 
 **Severity: Medium**
 
@@ -1353,7 +1353,7 @@ In [Phase-02-Early.md](Dialogue/Phase-02-Early.md), scene `E-07`, Cleo says the 
 **Recommended change:** Keep technical specialization and performance progression in the tech tree or skills. A character can demonstrate expertise in story scenes or offer non-performance content without granting a gameplay advantage. Any proposal to add partner performance trees would require the maintainer to deliberately reverse the current relationship/progression rule and rebalance the affected farm and economy systems; a separate per-partner tree is not a workaround.
 
 
-### L-33 — Romance eligibility and player-character compatibility are undefined
+### L-33 Romance eligibility and player-character compatibility are undefined
 
 **Severity: Medium**
 
@@ -1368,7 +1368,7 @@ The omission is especially important for Hob. Hob is the player's first relation
 **Recommended change:** Before implementing eligibility, list the intended romanceable characters and define each character's orientation or attraction, any relevant age/adult status, and how the player can recognize eligibility. Do not infer attraction from gender, pronouns or robot body. Keep Hob's tutorial relationship friendship-only unless a deliberately authored, separate romance arc resolves the caretaker-history concern; do not let the trust tutorial silently become romantic.
 
 
-### L-34 — The dating stage lacks a character-specific player experience
+### L-34 The dating stage lacks a character-specific player experience
 
 **Severity: Medium**
 
@@ -1383,7 +1383,7 @@ Gage's and Cleo's arcs already have distinct foundations—Gage's belief in depe
 **Recommended change:** Give each romance arc a compact, character-specific structure: why mutual interest becomes possible; an explicit opt-in; at least one distinct dating experience; a conversation or event where both people choose whether to deepen the relationship; and optional commitment and post-commitment content. Keep a meaningful friendship outcome, and keep faction access, town restoration and the character's core story available without romance. Use story events and visible behavior to establish trust; do not require gift-grinding as the romance route.
 
 
-### L-35 — Relationship status and event pacing are not legible to players
+### L-35 Relationship status and event pacing are not legible to players
 
 **Severity: Medium**
 
@@ -1396,7 +1396,7 @@ The character sheets use heart stages and event triggers, while [GameDesign.md](
 **Recommended change:** Make the active relationship stage and any pending commitment choice clear in dialogue or the relationship interface. Show the terms before a commitment choice; do not use hidden jealousy or relationship decay. Do not permanently forfeit a relationship event because the player missed a particular day or season unless a character-specific story explains and communicates that consequence in advance. Exact heart thresholds and schedule windows can be tuned after the relationship loop is prototyped.
 
 
-### L-36 — Romance scope has no player-facing acceptance criteria
+### L-36 Romance scope has no player-facing acceptance criteria
 
 **Severity: Medium**
 
@@ -1409,7 +1409,7 @@ The first-release scope targets three full romance arcs, but the vertical slice 
 **Recommended change:** After the farming slice, prototype one robot romance before committing to all three arcs. Define a “full arc” in terms of visible stages and scenes, then test whether players can distinguish friendship, dating and commitment; understand exclusivity before choosing; reject or defer romance without losing friendship or core story; and move in only with clear choice. Add checks for concurrent dating once that rule is finalized. Do not treat the vertical slice's Hob relationship as evidence that romance itself has been validated.
 
 
-### L-38 — The Authority's human program has no practical purpose and no explained way to reach its subjects
+### L-38 The Authority's human program has no practical purpose and no explained way to reach its subjects
 
 **Severity: Medium**
 
@@ -1422,7 +1422,7 @@ The first-release scope targets three full romance arcs, but the vertical slice 
 **Recommended change:** Give the program one concrete function. One option that fits existing canon: many older robots still run on original orders (Lore.md section 5) that only a human can lawfully issue or countermand, so compliant humans in controlled roles would be the Authority's source of legitimate command over legacy robots, and the "tests" are theater to justify it. Whatever is chosen, state who the test subjects are, how many, and how the Authority reaches them, and add a short shared note on how messages and travel work (couriers, relays, range) that the Authority, the hubs and the nomad all use.
 
 
-### L-41 — The parents' message leaves open the two questions the player will ask first
+### L-41 The parents' message leaves open the two questions the player will ask first
 
 **Severity: Medium**
 
@@ -1439,7 +1439,7 @@ The message in [F-02](Dialogue/Phase-06-Family.md) is the best-written text in t
 **Recommended change:** Add two or three sentences: a line for the missing child that leaves their fate open, and a line on the pod (it could not be opened without the all-clear and who built that rule, or the parents chose not to and why). Change the container in the "Ask for time" branch.
 
 
-### L-42 — Hob spends the whole game under a second standing order the player never learns about
+### L-42 Hob spends the whole game under a second standing order the player never learns about
 
 **Severity: Medium**
 
@@ -1452,7 +1452,7 @@ The message in [F-02](Dialogue/Phase-06-Family.md) is the best-written text in t
 **Recommended change:** Let Hob say early, plainly, that something was left with an instruction to wait ("I was asked to hold something until the farm is whole. I don't know yet what whole means"), keeping its contents sealed. That turns the threshold into a goal the player can see. Redefine the Hob condition as "Hob has chosen what comes next" so any free choice, including part-time or elsewhere, releases the message.
 
 
-### L-43 — The evidence of the trials is placed in three different locations
+### L-43 The evidence of the trials is placed in three different locations
 
 **Severity: Medium**
 
@@ -1465,7 +1465,7 @@ The message in [F-02](Dialogue/Phase-06-Family.md) is the best-written text in t
 **Recommended change:** Pick one. The simplest coherent shape: the institute is the only place holding either program's evidence, and the hubs hold only clues that point to it (a dossier, a requisition, a stamp), not the wings. Update the four sheets.
 
 
-### L-44 — The institute scene contradicts "separate programs" and "secret"
+### L-44 The institute scene contradicts "separate programs" and "secret"
 
 **Severity: High**
 
@@ -1480,7 +1480,7 @@ The exhibit is also not secret: it is "displayed", with an "observation gallery"
 **Recommended change:** Decide who ran the institute. A neutral custodian (a pre-war facility leased in wings, or an abandoned one that each program separately raided) preserves the separation. Decide the exhibit's physical state: an integration subject with no housing, or a Creed-converted person held by the Index, which would be a connection the story must own. Decide whether the public visited the gallery and who sustains the life support today. Keep collars and manifold stamps in the Creed wing only.
 
 
-### L-45 — The late response is lopsided: the Creed gets an accountability path, the Index gets none
+### L-45 The late response is lopsided: the Creed gets an accountability path, the Index gets none
 
 **Severity: Medium**
 
@@ -1493,7 +1493,7 @@ The survivor is the Index's exhibit, yet the only accountability scene ([R-03](D
 **Recommended change:** Give the Index an equivalent path (the Review Council ruling on the exhibit's records, Cleo's precedent applied to the trial files, an Archon who objects). Make Gage's action match the wish or let him say honestly that he cannot promise a forge will close. Define Bastion governance terms once. Replace "rogue".
 
 
-### L-46 — The premise's central conflict never appears in the drafted scenes, and the Quiet is unused
+### L-46 The premise's central conflict never appears in the drafted scenes, and the Quiet is unused
 
 **Severity: High**
 
@@ -1508,7 +1508,7 @@ The lore's deepest emotional fact appears in no scene or sheet: during the Quiet
 **Recommended change:** Draft at least three scenes that put the belief in someone's mouth: polite, patient condescension from a Continuance believer (the Administrator as the lore wrote them); a robot who admits what it remembers of the Quiet and why it keeps its distance; and a scene where the town mocks or protects Hob. Give Gage and the Keeper operators a war and Quiet history. Keep the friendly characters; the contrast is the point.
 
 
-### L-47 — Farming, the first pillar, earns the player nothing in the story
+### L-47 Farming, the first pillar, earns the player nothing in the story
 
 **Severity: Medium**
 
@@ -1521,7 +1521,7 @@ The lore's deepest emotional fact appears in no scene or sheet: during the Quiet
 **Recommended change:** Make the land a visible argument. A robot who has never seen a crop mature; thinner haze over the farm noticed by Sunny or an operator; a heritage-seed request from the Archive; a cleanup-crop thread that gives the response phase a physical act of care. At least one respect shift per arc should trace back to the farm.
 
 
-### L-48 — Choices converge, and the third option is always the right one
+### L-48 Choices converge, and the third option is always the right one
 
 **Severity: High**
 
@@ -1534,7 +1534,7 @@ Each arc's central dilemma has two poles and a synthesis: Gage's pressure test (
 **Recommended change:** Make at least one dilemma a true trade-off whose best answer costs something (time, a relationship, a resource) and at least one where a pole is the right call. Let a hasty choice change what a character believes later, not only the next line. Let the sleeper's insight come from being a pre-war human (what the family did, what people wanted) instead of hydraulic expertise.
 
 
-### L-49 — Gage and Cleo are one arc told twice; the Keepers are faceless and always right; the Administrator has three personalities
+### L-49 Gage and Cleo are one arc told twice; the Keepers are faceless and always right; the Administrator has three personalities
 
 **Severity: Medium**
 
@@ -1549,7 +1549,7 @@ The Administrator, the town's most frequent speaker, is a condescending Continua
 **Recommended change:** Differentiate the arcs: let one end in something unrepairable (a monograph rejected), drive Cleo's arc from the Archive's hostile peers rather than from Wellspring, and give each different set pieces. Name two or three Keeper characters, including one who is wrong and one who resists the sleeper. Write the Administrator a sheet and fix one governance vocabulary.
 
 
-### L-50 — The sleeper has no stake in the main story
+### L-50 The sleeper has no stake in the main story
 
 **Severity: Medium**
 
@@ -1562,7 +1562,7 @@ Across the drafts the PLAYER's lines are polite, boundary-literate and calm. The
 **Recommended change:** Give the sleeper at least one personal want in the main arc and one personal risk in the middle, for example an offer from a researcher that sounds like the program's own promises (restored memory, a stronger body), so the player hears the pitch the victims heard before learning its cost. Add choices that express feeling (fear, anger, humor) beside the boundary lines.
 
 
-### L-51 — Tone: almost no comedy, solemn procedure everywhere, and aphorisms in Hob's mouth
+### L-51 Tone: almost no comedy, solemn procedure everywhere, and aphorisms in Hob's mouth
 
 **Severity: Medium**
 
@@ -1577,7 +1577,7 @@ Hob, whose sheet says to avoid "a source of general wisdom", closes scenes with 
 **Recommended change:** Add a short tone section to Lore.md (where humor lives, whom it targets, where it stops). Run a comedy pass on the opening and early phases using the unused hooks, let R-07 be a celebration, and reserve Hob's closing lines for rare moments, writing practical lines elsewhere.
 
 
-### L-52 — Consent is scripted as procedure, which is expensive to build and cheap to decline
+### L-52 Consent is scripted as procedure, which is expensive to build and cheap to decline
 
 **Severity: Medium**
 
@@ -1590,7 +1590,7 @@ Hob, whose sheet says to avoid "a source of general wisdom", closes scenes with 
 **Recommended change:** Keep the principle, shrink the form. Let each party's first answer stand for the agreement unless the player chooses to negotiate details. Define what drives the assembly's decision, and give the nomad arc an ending that works if the stop is never agreed. Move production notes into a separate implementation file.
 
 
-### L-53 — Cleo's refusal path still scans the pod, and stale text contradicts the L-12 and L-29 fixes
+### L-53 Cleo's refusal path still scans the pod, and stale text contradicts the L-12 and L-29 fixes
 
 **Severity: Medium**
 
@@ -1603,7 +1603,7 @@ In [E-07](Dialogue/Phase-02-Early.md) and [Cleo's Event 1](Characters/Archivist.
 **Recommended change:** Have Cleo state that the radar is for the station's pipes only and will not be pointed at the farm or the pod. Fix the two stale lines.
 
 
-### L-54 — Heart levels are back in the scripts and are defined nowhere
+### L-54 Heart levels are back in the scripts and are defined nowhere
 
 **Severity: Medium**
 
@@ -1614,5 +1614,3 @@ L-18 removed heart gating from the hub unlocks, but the scripts still use it. Ga
 **Why it matters:** An undefined unit imported from another genre's convention is doing the gating, which is the pattern L-18 was meant to remove.
 
 **Recommended change:** Replace heart labels with story-state conditions ("after the pressure test") in the three sheets, and keep any numeric tier as an implementation detail once GameDesign defines one.
-
-
