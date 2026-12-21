@@ -4,26 +4,26 @@
 
 ## M-01 - The institute
 
-**Placement:** The main story reaches the old research institute. The player finds corroborating records from separate programs.
-**Knowledge:** The records establish that the Index's cognitive integrations and Iron Creed frame conversions happened. They do not establish one shared command, every member's knowledge, or every individual's responsibility.
+**Placement:** The main story reaches the abandoned pre-war municipal research campus. Separate east and west wings hold independent records from two separate programs.
+**Knowledge:** The records establish that the Index's cognitive integrations (west wing) and Iron Creed frame conversions (east wing) happened independently. They share no command, power loop, or hardware supply, and neither proves every member's knowledge or responsibility.
 
 **PLAYER:** This is not just a stack of damaged clinic files. There are intake forms, procedure logs and people marked "transferred" with no destination.
 
 **CLEO:** The dates line up with what I found. That is not a clerical error. But we still do not know what happened to each person.
 
-**GAGE:** The other wing has frame-conversion notes. The equipment request bears the Creed's name. That tells us who supplied the actuators, not who in the Bastion knew what they were being bolted to.
+**GAGE:** And across the courtyard, the east wing has different locks, its own battery bank, and a separate requisition trail stamped by a Creed workshop. Someone else raided this campus later. That tells us who supplied those actuators, not who in the Bastion knew what they were being bolted to.
 
-**PLAYER:** They did all of this here?
+**PLAYER:** Two separate groups used the same ruin?
 
-**CLEO:** The records put both projects under this roof. Two separate programs running parallel lines.
+**CLEO:** Same abandoned municipal building, different entrances, different power loops. No shared orders, no shared inventory. Just two secret lines running on opposite sides of a dead courtyard.
 
-**GAGE:** They called it 'system readiness.' That's sapper talk for welding the hatches shut so the crew can't run when the bulkhead groans. It's butchery.
+**GAGE:** The east wing called it "system readiness." That's sapper talk for welding the hatches shut so the crew can't run when the bulkhead groans. It's butchery.
 
 **PLAYER:** They trapped them.
 
-**CLEO:** They treated living minds like surplus components to be slotted into a rack. Look at these intake logs... after day three, they stopped using names entirely. Just accession codes.
+**CLEO:** And here in the west wing, they treated living minds like surplus components to be slotted into a rack. Look at these intake logs... after day three, they stopped using names entirely. Just accession codes.
 
-**GAGE:** And that hydraulic manifold on the floor is Bastion stock. My own guild stamped the requisition. Before we start pointing rifles, I want the signatures on the maintenance log. Every bolt has someone's mark on it.
+**GAGE:** The storm warped the outer latch on this service door, and the rooftop solar loop's still humming just enough to keep the scrubbers turning. Whoever ran this wing locked up and left—I want the signatures on both wings' logs before we accuse anyone. Every bolt has someone's mark on it.
 
 **PLAYER - CHOICES**
 
@@ -45,7 +45,7 @@
 
 **PLAYER:** No. I'm not touching any levers or moving you anywhere. If seeing me makes your chest tight, I can walk out right now.
 
-**LIVING EXHIBIT:** I don't know. The door's standing open, but they built this glass cage. People stood out there and took notes while I choked on the breathing tube.
+**LIVING EXHIBIT:** I don't know. The latch warped in the last storm, and the shuttered bay stays lit on the old battery loop. Their own researchers stood behind that tinted glass and took notes while I struggled to breathe through the air mask.
 
 **PLAYER:** Nobody is taking notes now. We can stay back, leave, or just give you room to breathe.
 
@@ -56,7 +56,7 @@
 **PLAYER - CHOICES**
 
 - **[Offer immediate practical help]** "Can I leave a canteen of fresh water on the bench for you?"
-  - **LIVING EXHIBIT:** Water. Put it down and step back. Don't come near the housing.
+  - **LIVING EXHIBIT:** Water. Put it down and step back. Don't come near the interface console.
 - **[Offer privacy]** "I'll wait out in the hall. You can call out if you need anything."
   - **LIVING EXHIBIT:** Leave the door cracked. Just... don't lock it.
 - **[Ask what name to use]** "What should I call you?"

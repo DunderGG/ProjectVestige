@@ -23,7 +23,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-41 · The parents' message leaves open the two questions the player will ask first](#l-41--the-parents-message-leaves-open-the-two-questions-the-player-will-ask-first) | ✅ Done | — |
 | [L-42 · Hob spends the whole game under a second standing order the player never learns about](#l-42--hob-spends-the-whole-game-under-a-second-standing-order-the-player-never-learns-about) | ✅ Done | — |
 | [L-43 · The evidence of the trials is placed in three different locations](#l-43--the-evidence-of-the-trials-is-placed-in-three-different-locations) | ✅ Done | — |
-| [L-44 · The institute scene contradicts "separate programs" and "secret"](#l-44--the-institute-scene-contradicts-separate-programs-and-secret) | 🔴 Open | — |
+| [L-44 · The institute scene contradicts "separate programs" and "secret"](#l-44--the-institute-scene-contradicts-separate-programs-and-secret) | ✅ Done | — |
 | [L-45 · The late response is lopsided: the Creed gets an accountability path, the Index gets none](#l-45--the-late-response-is-lopsided-the-creed-gets-an-accountability-path-the-index-gets-none) | 🔴 Open | — |
 | [L-46 · The premise's central conflict never appears in the drafted scenes, and the Quiet is unused](#l-46--the-premises-central-conflict-never-appears-in-the-drafted-scenes-and-the-quiet-is-unused) | 🔴 Open | — |
 | [L-48 · Choices converge, and the third option is always the right one](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) | 🔴 Open | — |
@@ -884,7 +884,7 @@ The message in [F-02](Dialogue/Phase-06-Family.md) is the best-written text in t
 
 **Severity: High**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21).** Updated [Lore.md](Lore.md), [StoryTimeline.md](StoryTimeline.md), `M-01`/`M-02` ([Phase-04-Middle.md](Dialogue/Phase-04-Middle.md)) and `R-01`/`R-03` ([Phase-05-Response.md](Dialogue/Phase-05-Response.md)). The institute is now an abandoned pre-war municipal campus raided separately in opposite east/west wings with independent solar-battery loops, locks and supply trails. The living exhibit is strictly an Index integration subject behind a shuttered, cell-only tinted observation bay (never a public gallery) sustained by an automated pre-war loop after storm damage warped the outer latch; Creed stamps and restraints stay strictly in the east wing.
 
 The canon rule is two separate programs with no shared command ([Lore.md](Lore.md#the-human-enhancement-trials) and the timeline guardrails). The drafts show them in one building ("both projects under this roof", M-01) with Creed hardware on the Index's subject: the "Bastion stock" manifold (M-01), "restraint collars" stamped at an Iron Ridge forge ([R-03](Dialogue/Phase-05-Response.md)), and the survivor's "equipment" and "housing" (M-02, R-01), which is the Creed's life-support housing, not the Index's brain-to-substrate integration. Co-location, shared supply and one person carrying both programs' marks is exactly the evidence of a joint operation the guardrails say not to imply.
 

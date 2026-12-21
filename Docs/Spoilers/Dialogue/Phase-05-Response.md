@@ -9,7 +9,7 @@
 
 **PLAYER:** I don't want to guess. What would help right now?
 
-**SURVIVOR:** A medic can look at the equipment. Not me. No questions about my body.
+**SURVIVOR:** A medic can look at the monitoring rig. Not me. No questions about my body or my head.
 
 **PLAYER:** All right. I'll tell them. Do you want me there?
 
@@ -105,7 +105,7 @@
 **Speakers:** PLAYER, SURVIVOR, GAGE.
 **Knowledge:** No one is accused solely for rank, faction membership or presence at a hub.
 
-**GAGE:** I tracked the serial stamp on the restraint collars. Leads to a field forge out of Iron Ridge. There's a master sapper's punch mark on the hinge.
+**GAGE:** I tracked the serial stamp on the restraints we found in the east wing—the Creed's conversion wing, separate from what the Index did to you. Leads to a field forge out of Iron Ridge. There's a master sapper's punch mark on the hinge.
 
 **SURVIVOR:** Are you going to drag me in front of them?
 

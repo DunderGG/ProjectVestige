@@ -196,7 +196,7 @@ By the end of the transition, the player should have enough converging evidence 
 
 ### The old research institute
 
-An old research institute brings together records that make the two programs later survivors call the Continuance Trials difficult to deny. Evidence connects the Index's living exhibit to cognitive integrations and confirms that Iron Creed members conducted frame conversions. The programs are separate, and the evidence need not show a single shared command or conspiracy. The Authority's separate program is not revealed here.
+An abandoned pre-war municipal research campus brings together two separate wings that make the programs later survivors call the Continuance Trials difficult to deny. An Index cell secretly used the west wing (Cognitive Wing), where the living exhibit remains behind a shuttered, cell-only observation bay kept alive by an automated pre-war rooftop solar-and-battery loop after storm damage warped an outer service door. An Iron Creed cell independently occupied the east wing (Frame Conversion Wing) with its own locks, power bank and requisition stamps. Neither wing shares command, supply lines or hardware with the other, and neither was open to ordinary faction members or the public. The Authority's separate program is not revealed here.
 
 The core story should communicate what is established:
 
