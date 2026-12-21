@@ -27,7 +27,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-45 · The late response is lopsided: the Creed gets an accountability path, the Index gets none](#l-45--the-late-response-is-lopsided-the-creed-gets-an-accountability-path-the-index-gets-none) | ✅ Done | — |
 | [L-46 · The premise's central conflict never appears in the drafted scenes, and the Quiet is unused](#l-46--the-premises-central-conflict-never-appears-in-the-drafted-scenes-and-the-quiet-is-unused) | ✅ Done | — |
 | [L-48 · Choices converge, and the third option is always the right one](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) | ✅ Done | — |
-| [L-50 · The sleeper has no stake in the main story](#l-50--the-sleeper-has-no-stake-in-the-main-story) | 🔴 Open | This is the main-story portion of [L-10](#l-10--the-sleepers-own-identity-and-agency-are-less-developed-than-the-worlds-history). |
+| [L-50 · The sleeper has no stake in the main story](#l-50--the-sleeper-has-no-stake-in-the-main-story) | ✅ Done | — |
 | [L-52 · Consent is scripted as procedure, which is expensive to build and cheap to decline](#l-52--consent-is-scripted-as-procedure-which-is-expensive-to-build-and-cheap-to-decline) | 🔴 Open | — |
 | [L-53 · Cleo's refusal path still scans the pod, and stale text contradicts the L-12 and L-29 fixes](#l-53--cleos-refusal-path-still-scans-the-pod-and-stale-text-contradicts-the-l-12-and-l-29-fixes) | ✅ Done | Closed remaining consent and telemetry follow-ups from [L-12](#l-12--cleos-first-consent-choice-is-not-fully-informed) and [L-29](#l-29--cleos-pod-telemetry-deduction-asserts-a-measurement-the-lore-has-not-established). |
 | [L-54 · Heart levels are back in the scripts and are defined nowhere](#l-54--heart-levels-are-back-in-the-scripts-and-are-defined-nowhere) | ✅ Done | Closed remaining heart-gate follow-up from [L-18](#l-18--faction-hub-unlocking-mechanics-directly-violate-gamedesignmd-core-pillars). |
@@ -962,7 +962,7 @@ The Administrator, the town's most frequent speaker, is a condescending Continua
 
 **Severity: Medium**
 
-**Status: Open (2026-11-15).** Extends L-10.
+**Status: Resolved (2026-12-21).** Added dry disbelief and anger/fear reactions beside calm options in `O-01` ([Phase-01-Opening.md](Dialogue/Phase-01-Opening.md)). Added a personal recruitment brochure ("free stabilization, stronger lungs, clear recall") addressed to *"returning pre-war biologicals"* in `T-06` ([Phase-03-Transition.md](Dialogue/Phase-03-Transition.md)), paired with feeling-led choices (fear, anger, resolve), and added a "this could have been me" reaction branch to `M-01` ([Phase-04-Middle.md](Dialogue/Phase-04-Middle.md)).
 
 Across the drafts the PLAYER's lines are polite, boundary-literate and calm. They offer water, ask before touching, "ask to stop" (a stock choice in almost every scene) and propose caution. They never show fear of waking into a world where robots run human experiments, anger at seventy lost years or at Hob's silence, humor, desire or a want of their own. Nothing in the main story threatens or concerns the sleeper personally: the Authority "does not automatically know" they are awake, Morrow is optional and late, nobody tries to recruit the human in the valley, and the central reveal ends in a record. The player's role in the middle and late phases is witness and facilitator.
 

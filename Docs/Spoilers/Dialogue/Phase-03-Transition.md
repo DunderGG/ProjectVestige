@@ -196,18 +196,24 @@ The nomad then decides whether the approved terms work for the route:
 
 **PLAYER:** I can keep chasing the records, or I can stop and ask what the town is willing to carry.
 
-**CLEO:** We need both. We cannot call the pattern proven without a second source, and we cannot pretend a risk does not exist because it is inconvenient.
+**CLEO:** Before you decide—one more sheet fell out of the sealed shipping folder. It isn't addressed to Wellspring. It's printed for *"returning pre-war biologicals."*
+
+**PLAYER:** *(Reads.)* "Free stabilization. Stronger lungs against the dust. Clear recall of every year you lost." ...That pitch is written for someone like me.
+
+**GAGE:** Same bait they used to get folks through a bunker door. Only nobody prints the weld-burns in the brochure.
+
+**CLEO:** We need both caution and proof. We cannot call the pattern proven without a second source, and we cannot pretend a risk does not exist because it is inconvenient.
 
 **GAGE:** The route is the boundary. If it is unsafe, no one goes beyond it.
 
 **PLAYER - CHOICES**
 
-- **[Keep the search narrow]** "We keep the search narrow. One more source to confirm the trail, then we see what the town can handle."
-  - **CLEO:** Methodical and disciplined. One more source, verified under proper light, before we lay the pages on the town table.
-- **[Pause and ask the town]** "We stop here. We tell the town what we've found, and let them decide whether to brace for trouble."
-  - **GAGE:** Sound call. If the town's timbers aren't stout enough to brace the tunnel, you don't keep digging deeper.
-- **[Push for a broader search]** "We keep looking. The pattern is already large enough that I don't want to pretend it's small."
-  - **CLEO:** Then we set strict survey markers. We aren't chasing ghosts across the wasteland on a raw hunch.
+- **[Voice the fear plainly]** "If they built a pitch for people like me, I'm not walking in unarmed or alone. One more source first."
+  - **CLEO:** Methodical—and honest. One more source, verified under proper light, before we lay the pages on the town table.
+- **[Voice anger and pause]** "I just lost seventy years and now someone wants to hand me a brochure for a better body. Stop here and tell the town."
+  - **GAGE:** Sound call. You're allowed to be angry. If the town's timbers aren't stout enough to brace the tunnel, we don't keep digging deeper.
+- **[Keep digging despite the risk]** "I want to know what they're promising—and who wrote it. We keep looking."
+  - **CLEO:** Then we set strict survey markers. We aren't walking into a trap on a raw hunch.
 
 **PLAYER:** Then we do this carefully.
 

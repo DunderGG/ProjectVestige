@@ -27,6 +27,8 @@
 
 **PLAYER - CHOICES**
 
+- **[Voice the personal dread]** "That brochure—that could have been my name on this intake line. Is that why they keep asking what I remember?"
+  - **GAGE:** Nobody puts a clamp on you while I'm standing in this doorway. Check your footing first, then we decide who we go looking for.
 - **[Prioritize finding the person]** "Can we reach the person being kept here safely?"
   - **GAGE:** Check your footing and watch the door frame. You don't rush into an unbraced room blind.
 - **[Ask what the records establish]** "Let's separate what we know from what we suspect."

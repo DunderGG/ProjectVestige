@@ -27,6 +27,10 @@
   - **HOB:** I don't know enough to answer well. I remember them at the farm. After that... I have gaps.
 - **[Ask about the pod]** "Can it be fixed?"
   - **HOB:** Not safely today. I kept it running until it woke you. That was the order.
+- **[React with dry disbelief]** "Seventy years? That is not what the SnugSleep brochure promised."
+  - **HOB:** No. The small print mentioned *variable delivery times*, not variable decades.
+- **[React with anger or fear]** "You woke me into a world where everyone I knew is gone."
+  - **HOB:** I know. I didn't have a choice about the pod failing—and I won't tell you to feel grateful for it.
 - **[Ask for a moment]** "I need a minute."
   - **HOB:** Of course. I'll stay by the door. Ask me to leave if you want quiet.
 
