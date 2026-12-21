@@ -91,7 +91,7 @@ The Bastion's gameplay rewards focus on fabrication, structural expression and p
 1. **Heavy Metal Foundry and Forge:** Processes raw ore, scavenged girders and scrap into access to heavy industrial decorative fencing, reinforced steel gates, metal roofing aesthetics and exterior floodlight beacons.
 2. **Defensive Perimeter and Readiness Workshop:** Provides structural blueprints for reinforced farm fencing, barricades and defensive perimeter floodlights that repel nocturnal curfew patrols, plus hazard-protection modifications for workwear against radiation-storm exposure and physical impact.
 3. **Scrap and Alloy Smelting Exchange:** Trades bulky battlefield scrap and raw slag for refined structural steel beams, high-density tungsten ingots and high-tensile fasteners.
-4. **Frame Conversion Wing:** Secluded medical bunkers and classified dossiers expose the Creed's experimental conversions. This begins an optional investigation; it must never reduce what happened to human subjects to a collectible reward.
+4. **Restricted Requisitions:** Sealed logistics manifests and stamped component orders point outward to the Frame Conversion Wing at the old research institute. The Bastion holds only these pointing clues, not the conversion wing itself. This begins an optional investigation; it must never reduce what happened to human subjects to a collectible reward.
 
 ## 7. The Frame Conversions
 

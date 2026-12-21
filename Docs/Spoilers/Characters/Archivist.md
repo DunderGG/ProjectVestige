@@ -187,9 +187,9 @@ Visiting the Archive through Cleo’s storyline opens unique facilities that adh
 3. **Heritage Seed Conservatory:**
    - An Index bio-vault preserving pure plant genetics from before the Four Days.
    - Offers specialized heirloom crop seeds (decorative flowers and shade-tolerant species) that cannot be bought in commercial town shops.
-4. **Narrative Thread — The Cognitive Wing:**
-   - In the deeper institutes of the Archive, the player can discover restricted records referencing the "living exhibit" and cognitive integration trials.
-   - This opens an optional investigation into the researchers and institutions responsible. The records do not establish that the researchers belonged to the Index's complete-observation current.
+4. **Narrative Lead — Restricted Dossier Index:**
+   - In the Archive's restricted stacks, the player can find cross-reference cards, accession stamps and a partial requisition pointing outward to the old research institute's Cognitive Wing, where the records and the "living exhibit" actually remain. The Archive holds pointing clues only, not the wing itself.
+   - This opens an optional lead into the researchers and institutions responsible. The records do not establish that the researchers belonged to the Index's complete-observation current.
    - The living exhibit decides what help, if any, they want and what may be shared. Cleo can support their choices and specific accountability; she does not decide their story for them. See the [story timeline](../StoryTimeline.md) for the planned reveal phases.
 
 ---

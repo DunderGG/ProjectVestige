@@ -91,7 +91,7 @@ The Archive's gameplay rewards are focused on knowledge, expression and optional
 1. **Restoration and Translation Terminal:** Recovers degraded data disks and schematics from wasteland ruins, unlocking pre-war decorative furniture, architectural building skins and ornamental fixtures.
 2. **Great Historical Codex:** A public lore repository where the sleeper can deposit recovered audio reels, family photographs and microfiche. Contributions unlock illustrated entries about the Automation Age, bloc politics and everyday pre-war life, and earn Pinions and Index research reputation.
 3. **Heritage Seed Conservatory:** A bio-vault for pre-war plant genetics. It offers heirloom decorative flowers and shade-tolerant species unavailable through ordinary town shops.
-4. **Cognitive Wing:** A deeper, restricted area containing evidence of the Index's human cognitive integrations and its so-called living exhibit. It begins an optional investigation rather than turning the faction hub into a simple reward shop.
+4. **Restricted Index Cards:** Cross-reference cards and accession logs point outward to the Cognitive Wing at the old research institute, where the trial files and the so-called living exhibit actually remain. The Archive holds only these pointing clues, not the wing itself. This begins an optional investigation rather than turning the faction hub into a simple reward shop.
 
 ## 7. The Cognitive Integrations
 

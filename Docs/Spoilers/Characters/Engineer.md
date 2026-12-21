@@ -190,9 +190,9 @@ Visiting the Bastion through Gage’s storyline opens unique facilities that adh
    - Provides specialized hazard-protection modifications for player workwear (increased resistance to radiation storm exposure and physical impact).
 3. **Scrap & Alloy Smelting Exchange:**
    - Trade bulky battlefield scrap and raw slag for refined structural steel beams, high-density tungsten ingots, and high-tensile fasteners.
-4. **Narrative Investigation Hook — Frame Conversion Wing:**
-   - In the secluded medical bunkers of the Bastion, the player can discover sealed operating theaters and classified dossiers detailing the Iron Creed’s experimental "frame conversions" on surviving humans.
-   - This opens an optional investigation into the researchers and institutions responsible. Their work drew on the Creed's language of strength and survival, but the records do not establish that they belonged to its dominationist current.
+4. **Narrative Investigation Lead — Requisition Trail:**
+   - In the Bastion's logistics records, the player can find restricted shipping manifests and stamped requisitions pointing outward to an abandoned wing of the old research institute where Iron Creed frame conversions actually took place. The Bastion holds pointing clues only, not the conversion wing itself.
+   - This opens an optional lead into the researchers and institutions responsible. Their work drew on the Creed's language of strength and survival, but the records do not establish that they belonged to its dominationist current.
    - The harmed people decide whether they want safety, medical support, privacy, testimony, justice, no further contact or another response. Gage can help carry out their chosen response and support specific accountability; he does not decide what they need or confront anyone without their wishes.
 
 ---

@@ -22,7 +22,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-40 · The sibling would be seventy years older, and the lore lets them overlap two romance candidates](#l-40--the-sibling-would-be-seventy-years-older-and-the-lore-lets-them-overlap-two-romance-candidates) | 🔴 Open | — |
 | [L-41 · The parents' message leaves open the two questions the player will ask first](#l-41--the-parents-message-leaves-open-the-two-questions-the-player-will-ask-first) | ✅ Done | — |
 | [L-42 · Hob spends the whole game under a second standing order the player never learns about](#l-42--hob-spends-the-whole-game-under-a-second-standing-order-the-player-never-learns-about) | ✅ Done | — |
-| [L-43 · The evidence of the trials is placed in three different locations](#l-43--the-evidence-of-the-trials-is-placed-in-three-different-locations) | 🔴 Open | — |
+| [L-43 · The evidence of the trials is placed in three different locations](#l-43--the-evidence-of-the-trials-is-placed-in-three-different-locations) | ✅ Done | — |
 | [L-44 · The institute scene contradicts "separate programs" and "secret"](#l-44--the-institute-scene-contradicts-separate-programs-and-secret) | 🔴 Open | — |
 | [L-45 · The late response is lopsided: the Creed gets an accountability path, the Index gets none](#l-45--the-late-response-is-lopsided-the-creed-gets-an-accountability-path-the-index-gets-none) | 🔴 Open | — |
 | [L-46 · The premise's central conflict never appears in the drafted scenes, and the Quiet is unused](#l-46--the-premises-central-conflict-never-appears-in-the-drafted-scenes-and-the-quiet-is-unused) | 🔴 Open | — |
@@ -872,7 +872,7 @@ The message in [F-02](Dialogue/Phase-06-Family.md) is the best-written text in t
 
 **Severity: Medium**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21).** Updated [Engineer.md](Characters/Engineer.md), [IronCreed.md](Factions/IronCreed.md), [Archivist.md](Characters/Archivist.md) and [Index.md](Factions/Index.md) so the Bastion and the Archive hold only pointing clues (manifests, requisitions, cross-reference cards). The old research institute is now the sole location holding either wing's evidence and the living exhibit, matching [Lore.md](Lore.md), [StoryTimeline.md](StoryTimeline.md) and `M-01`/`M-03`.
 
 [Gage's sheet section 7](Characters/Engineer.md) and [IronCreed.md section 6](Factions/IronCreed.md) put the Frame Conversion Wing in the Bastion's "secluded medical bunkers". [Cleo's sheet section 7](Characters/Archivist.md) and [Index.md section 6](Factions/Index.md) put the Cognitive Wing and the living-exhibit records in the Archive's restricted area. [StoryTimeline.md](StoryTimeline.md), [Lore.md](Lore.md), [M-01 and M-03](Dialogue/Phase-04-Middle.md) and the diagrams put both wings, and the exhibit, in one "old research institute".
 
