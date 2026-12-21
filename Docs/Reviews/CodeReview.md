@@ -13,30 +13,30 @@ Update this table when a finding changes status. The review below preserves the 
 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
-| [M3 · The strict linear layer order is the wrong shape](#m3--the-strict-linear-layer-order-is-the-wrong-shape) | ✅ Done | Direct folder dependencies are enforced. Rest cleanup and module extraction remain separate. |
+| [M3 · The strict linear layer order is the wrong shape](#m3--the-strict-linear-layer-order-is-the-wrong-shape) | ✅ Done | Archived: [resolved finding M3](ResolvedFindingsArchive.md) |
 | [L1 · Two class prefixes](#low) | ✅ Done | All new types use `Vestige`. Existing names stay. |
 | [Rule 1 · Performance budgets](#project-rules-that-are-themselves-wrong) | ✅ Done | Packaged milestone profiles, system budgets and hot-path optimisation. |
 | [Rule 3 · Prototyping before a guide](#project-rules-that-are-themselves-wrong) | ✅ Done | Only isolated, disposable prototypes may precede the guide. |
 | [Rule 6 · Editor assets](#project-rules-that-are-themselves-wrong) | ✅ Done | Agents create required assets where possible and document remaining editor steps. |
 | [Rule 7 · Layers and class prefixes](#project-rules-that-are-themselves-wrong) | ✅ Done | M3 and [L1](#low) are resolved. |
 | [H1 · The Gameplay Ability System gates tools but doesn't run them](#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) | ⚠️ Partial | Tool abilities and effects were migrated. The Blueprint tools also appear under [Architecture Audit’s extension points](ArchitectureAudit.md#decisions-taken-instead-of-a-change) and wait for [mod support](../Roadmap.md#40-structure-from-the-code-review). |
-| [H6 · Input is built in C++ with hard-coded keys](#h6--input-is-built-in-c-with-hard-coded-keys) | ✅ Done | Farming, movement, camera and jump use project input assets bound by tag. |
+| [H6 · Input is built in C++ with hard-coded keys](#h6--input-is-built-in-c-with-hard-coded-keys) | ✅ Done | Archived: [resolved finding H6](ResolvedFindingsArchive.md) |
 | [H8 · Rendering is Unreal's maximum feature set, unmeasured on the target](#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target) | ⚠️ Partial | The baseline and rendering changes landed on the development PC. The [target-hardware run](../Roadmap.md#6-before-a-public-release) is also listed in the [Architecture Audit](ArchitectureAudit.md#finding-status). |
-| [M6 · The template code is load-bearing](#m6--the-template-code-is-load-bearing) | ✅ Done | The player derives directly from `ACharacter`. The template input and touch assets are gone. |
+| [M6 · The template code is load-bearing](#m6--the-template-code-is-load-bearing) | ✅ Done | Archived: [resolved finding M6](ResolvedFindingsArchive.md) |
 | [L4 · Synchronous save on the game thread](#low) | ⏸️ Deferred | Measure large saves and revisit asynchronous writes [when saves grow](../Roadmap.md#40-structure-from-the-code-review). |
-| [C1 · All game state lives in the level, but the game needs several maps](#c1--all-game-state-lives-in-the-level-but-the-game-needs-several-maps) | ✅ Done | — |
-| [C2 · One actor per tile, each with two meshes and two dynamic materials](#c2--one-actor-per-tile-each-with-two-meshes-and-two-dynamic-materials) | ✅ Done | The earlier tile-scaling guidance is in [Architecture Audit A-09](ArchitectureAudit.md#a-09--the-scale-example-prescribes-a-structural-rewrite-by-actor-count). |
-| [H2 · `UFarmingComponent` does seven jobs and can plant only one seed](#h2--ufarmingcomponent-does-seven-jobs-and-can-plant-only-one-seed) | ✅ Done | This continued the ownership split in [Architecture Audit A-13](ArchitectureAudit.md#a-13--ufarmingcomponent-is-collecting-jobs). |
-| [H3 · The save subsystem knows every system by name](#h3--the-save-subsystem-knows-every-system-by-name) | ✅ Done | The earlier save and travel boundary is documented under [Architecture Audit A-02](ArchitectureAudit.md#a-02--world-scoped-save-coordination-has-no-stated-travel-boundary). |
-| [H4 · Save upgrade code for a game nobody else has played](#h4--save-upgrade-code-for-a-game-nobody-else-has-played) | ✅ Done | — |
-| [H5 · F9 deletes both saves with one key in a shipped build](#h5--f9-deletes-both-saves-with-one-key-in-a-shipped-build) | ✅ Done | — |
-| [H7 · The HUD is raw Slate written in C++](#h7--the-hud-is-raw-slate-written-in-c) | ✅ Done | The HUD uses UMG. [Common UI](../Systems/06-UserInterface.md) landed with the dialogue box. |
-| [M1 · The day cycle is both the clock and the lighting](#m1--the-day-cycle-is-both-the-clock-and-the-lighting) | ✅ Done | — |
-| [M2 · A pawn component ends the world's day](#m2--a-pawn-component-ends-the-worlds-day) | ✅ Done | — |
-| [M4 · Gameplay code writes the player's text](#m4--gameplay-code-writes-the-players-text) | ✅ Done | — |
-| [M5 · Every inventory loads and keeps every item definition](#m5--every-inventory-loads-and-keeps-every-item-definition) | ✅ Done | — |
-| [M7 · Game-time events run on real time](#m7--game-time-events-run-on-real-time) | ✅ Done | — |
-| [M8 · The documents outweigh the code](#m8--the-documents-outweigh-the-code) | ✅ Done | Ownership documentation was consolidated. The maintainer kept the existing decision-log scope. |
+| [C1 · All game state lives in the level, but the game needs several maps](#c1--all-game-state-lives-in-the-level-but-the-game-needs-several-maps) | ✅ Done | Archived: [resolved finding C1](ResolvedFindingsArchive.md) |
+| [C2 · One actor per tile, each with two meshes and two dynamic materials](#c2--one-actor-per-tile-each-with-two-meshes-and-two-dynamic-materials) | ✅ Done | Archived: [resolved finding C2](ResolvedFindingsArchive.md) |
+| [H2 · `UFarmingComponent` does seven jobs and can plant only one seed](#h2--ufarmingcomponent-does-seven-jobs-and-can-plant-only-one-seed) | ✅ Done | Archived: [resolved finding H2](ResolvedFindingsArchive.md) |
+| [H3 · The save subsystem knows every system by name](#h3--the-save-subsystem-knows-every-system-by-name) | ✅ Done | Archived: [resolved finding H3](ResolvedFindingsArchive.md) |
+| [H4 · Save upgrade code for a game nobody else has played](#h4--save-upgrade-code-for-a-game-nobody-else-has-played) | ✅ Done | Archived: [resolved finding H4](ResolvedFindingsArchive.md) |
+| [H5 · F9 deletes both saves with one key in a shipped build](#h5--f9-deletes-both-saves-with-one-key-in-a-shipped-build) | ✅ Done | Archived: [resolved finding H5](ResolvedFindingsArchive.md) |
+| [H7 · The HUD is raw Slate written in C++](#h7--the-hud-is-raw-slate-written-in-c) | ✅ Done | Archived: [resolved finding H7](ResolvedFindingsArchive.md) |
+| [M1 · The day cycle is both the clock and the lighting](#m1--the-day-cycle-is-both-the-clock-and-the-lighting) | ✅ Done | Archived: [resolved finding M1](ResolvedFindingsArchive.md) |
+| [M2 · A pawn component ends the world's day](#m2--a-pawn-component-ends-the-worlds-day) | ✅ Done | Archived: [resolved finding M2](ResolvedFindingsArchive.md) |
+| [M4 · Gameplay code writes the player's text](#m4--gameplay-code-writes-the-players-text) | ✅ Done | Archived: [resolved finding M4](ResolvedFindingsArchive.md) |
+| [M5 · Every inventory loads and keeps every item definition](#m5--every-inventory-loads-and-keeps-every-item-definition) | ✅ Done | Archived: [resolved finding M5](ResolvedFindingsArchive.md) |
+| [M7 · Game-time events run on real time](#m7--game-time-events-run-on-real-time) | ✅ Done | Archived: [resolved finding M7](ResolvedFindingsArchive.md) |
+| [M8 · The documents outweigh the code](#m8--the-documents-outweigh-the-code) | ✅ Done | Archived: [resolved finding M8](ResolvedFindingsArchive.md) |
 | [L2 · Fields nobody reads](#low) | ✅ Done | — |
 | [L3 · Home-made ability idioms](#low) | ✅ Done | — |
 | [L5 · No CI](#low) | ✅ Done | — |
@@ -71,26 +71,10 @@ Severity says how expensive a problem gets if it is left: **Critical** gets more
 
 ### C1 — All game state lives in the level, but the game needs several maps
 
-The clock is a placed actor (`AVestigeDayCycle`), the farm is a placed actor that spawns tile actors (`AFarmGrid`), and saving and player messages are world subsystems. Opening another map destroys all of it. The design needs a farm, a robot town, wasteland zones and interiors ([Roadmap.md, section 5](../Roadmap.md#the-robot-town): "Separate maps with loading between them"), crops that keep growing while the player is in town, sprinklers and robots that work the farm overnight, and land health for each map computed from its tiles. None of that can work while the farm only exists when its level is loaded. The planned fix in [Architecture.md, section 18](../Architecture.md#18-expected-changes) (move only the active save slot to a game-instance subsystem) is not enough.
-
-**Fix.** Decide the world structure now, as a decision log entry. Recommended: keep the simulation outside the level. A `UGameInstanceSubsystem` owns the clock and each map's farm data (an array of tile states per map) and advances them whether or not the map is loaded. Levels become views: `AFarmGrid` reads the farm data and draws it. This works with separate maps and with a single streamed world, so it doesn't lock in the level layout.
-
-**Status: World structure decided (2026-11-04).** @DunderGG chose separate maps opened with `OpenLevel`. The clock and each map's farm data go into game-instance subsystems, the player's data crosses a map change as an in-memory snapshot built with the save registry (H3), and interiors are part of their outdoor map. Moving the clock and the farm data is the next item in [Roadmap.md, 4.0](../Roadmap.md#40-structure-from-the-code-review). Reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
-
-**Status: Clock and farm data moved (2026-11-04).** `UVestigeClockSubsystem` holds the day and the clock and ticks with whichever game world is open, with its speed and hours in `UVestigeClockSettings`. `UFarmFieldSubsystem` holds one `UFarmField` per field ID and grows every field on each new day, loaded or not. `AFarmGrid` and its tile actors are views of their field, and `AVestigeDayCycle` keeps only the lighting (the rest of M1 is its own item). The save holds one entry per field. Loading still happens each time a world begins play, which H3 moves to the game instance before any travel. Reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
-
+Archived as [resolved finding C1](ResolvedFindingsArchive.md#c1-all-game-state-lives-in-the-level-but-the-game-needs-several-maps).
 ### C2 — One actor per tile, each with two meshes and two dynamic materials
 
-`AFarmGrid` spawns a full `AFarmTile` actor for every tile, grass included. Each has a root, two `UStaticMeshComponent`s and two `UMaterialInstanceDynamic`s created in `BeginPlay`, even when real art meshes are used. The 8 x 8 test field is 64 actors, 128 mesh components and 128 unique materials. A real farm ("the biggest map", [GameDesign.md](../GameDesign.md)) is thousands of tiles. Unique dynamic materials also stop Unreal from merging those draws.
-
-[Architecture.md, section 10](../Architecture.md#design-rules) says to change this only when a profile says so. That rule is wrong here: the cost is known in advance, C1 needs tile state as data anyway, and 4.2 (water and radiation on every tile) and 4.5 (placing objects on the grid) are about to build on whatever representation exists. A profile of an 8 x 8 field will always say tiles are fine.
-
-**Fix.** The grid (or the C1 subsystem) owns a `TArray<FFarmTileState>`. Tiles are drawn with one instanced static mesh component per mesh (soil states, crop growth stages), and colour or wetness goes into per-instance custom data instead of dynamic materials. Actors are spawned only for things that need to be actors, such as a placed sprinkler. `FFarmTileState` already keeps the rules apart from the visuals, so the rules and their tests survive unchanged.
-
-**Status: Measured (2026-11-05).** In the packaged build, 400 tile actors with a crop each cost the GPU about 0.4 ms more than 64 and the render thread nothing measurable; the first baseline's slow render thread was waiting for the GPU's occlusion results. As this finding predicted, a field this small doesn't show what thousands of tiles cost, so the fix stands on the reasons above. Numbers in [Architecture.md, section 10](../Architecture.md#measuring).
-
-**Status: Resolved (2026-11-05).** Tiles are data drawn with instances: `UFarmFieldMeshesComponent` on the grid has one instanced static mesh component per mesh and material and puts the placeholder colour in per-instance custom data, with no actor, component or dynamic material per tile. Watered soil stays a separate instance set until 4.2 makes water an amount. Guide in [Systems.md, section 22](../Systems.md#22-farm-fields-and-tiles), reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log). On a 60 by 60 field of ripe turnips the frame is unchanged (Nanite already drew the actors together), building the field takes 23 to 33 ms of game thread instead of 237 to 270, and the new day 13 ms instead of 11 ([Architecture.md, section 10](../Architecture.md#measuring)).
-
+Archived as [resolved finding C2](ResolvedFindingsArchive.md#c2-one-actor-per-tile-each-with-two-meshes-and-two-dynamic-materials).
 ## High findings
 
 ### H1 — The Gameplay Ability System gates tools but doesn't run them
@@ -107,52 +91,22 @@ The gameplay effects are C++ classes because editor scripting couldn't author ef
 
 ### H2 — `UFarmingComponent` does seven jobs and can plant only one seed
 
-In about 450 lines it owns the toolbar, the seed choice, tile targeting, the tool rules, hold-to-repeat, inventory transactions, player messages and the Blueprint events. It plants whatever its one `SeedItemId` names, so the three or four crops of 4.2 can't all be planted.
-
-**Fix.** Split it: a targeting component (the aim and the target tile, which the highlight already listens to), the toolbar folded into the inventory hotbar (already planned in 4.6), and tool behaviour moved into abilities (H1). Planting reads the seed from the item in hand.
-
-**Status: Resolved (2026-11-07).** UFarmTargetingComponent holds the aim and the target tile, which the highlight and the tool abilities follow. The hotbar is the inventory's first nine slots (HotbarSlotCount): one is selected, its item is in hand, and the selection is saved with the bag (Base.Inventory version 2; Base.Farming and FFarmToolbar are gone). Tools are items with a UVestigeToolFragment naming a tool asset, and an empty hand or an item without one uses the hand tool. The plant ability plants the seed item in hand, growing the crop its seed fragment names, and takes the seed from that slot, so any number of seeds can be planted. UFarmingComponent keeps the tool of the item in hand and its ability, the use key and the extension points. Design in [Systems.md, section 8](../Systems.md#8-inventory-and-items) (the hotbar); showing the hotbar as a row of slots waits for the UMG HUD (H7).
-
+Archived as [resolved finding H2](ResolvedFindingsArchive.md#h2-ufarmingcomponent-does-seven-jobs-and-can-plant-only-one-seed).
 ### H3 — The save subsystem knows every system by name
 
-`UVestigeSaveSubsystem` finds the farming component, the inventory, the ability system, the rest component, the grid and the day cycle one by one, and `UVestigeSaveGame` has one field per system plus one global version number. Every new system means editing both, raising the version and adding an upgrade step, and a mod can't save anything. Loading also runs after every actor's `BeginPlay`, so the inventory first adds its starting items and then has them replaced.
-
-**Fix.** A save registry. Each saveable owner implements a small interface: a stable key, writing its struct and reading its struct. The save holds a map from key to that owner's data (an `FInstancedStruct` or bytes) with a version per key, and keeps keys it doesn't recognise, so mod data survives. The save is read into a game-instance subsystem before the world starts (C1), and owners pull their part when they initialise. This also removes the reason `Save/` has to sit above every other layer (M3).
-
-**Status: Resolved (2026-11-06).** `UVestigeSaveRegistry`, a game-instance subsystem in `Core/`, holds one record per key; the clock, the fields, the inventory, the stamina, the rest and the tool in hand implement `IVestigeSaveable`, each with its own key and version, and read their part when they register, so the inventory no longer adds its starting items before a save replaces them. Records keep their struct as bytes, so a part nobody reads (a mod's) is written back unchanged. `UVestigeSaveSubsystem` moved to the game instance, reads the file once per game and names no owner; `Save/` now only needs `Time/` for the clock's new day. The player's data crosses a map change through the registry, taken as the old map starts tearing down, with a test. Design and rules in [Systems.md, section 1](../Systems.md#1-saving-and-loading), reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
-
+Archived as [resolved finding H3](ResolvedFindingsArchive.md#h3-the-save-subsystem-knows-every-system-by-name).
 ### H4 — Save upgrade code for a game nobody else has played
 
-There are five save versions, an upgrade chain, byte-for-byte backups, legacy fields kept on the save class and an empty `UFarmSaveGame` subclass, all so the maintainer's development saves keep loading. That is code to maintain and test for zero players. Compatibility matters from the first public build, not before.
-
-**Fix.** Delete the upgrades, the legacy fields, `EFarmTool` and `UFarmSaveGame`, restart at version 1, and delete the development saves. Turn compatibility on at the first public build ([Roadmap.md, section 6](../Roadmap.md#6-before-a-public-release)). Keep the two alternating slots and the refusal to load or overwrite a save from a newer build; those are right.
-
-**Status: Resolved (2026-11-04).** The upgrades and their backups, the version 0 fields, `EFarmTool`, the version 1 counts, `UFarmSaveGame` and the `[CoreRedirects]` only old saves needed are deleted, and `CurrentVersion` is 1. A save of an older version is refused like a corrupt file and left untouched. Deleting the development saves is a manual step in [PlayTest.md](../PlayTest.md#2-pending-checks).
-
+Archived as [resolved finding H4](ResolvedFindingsArchive.md#h4-save-upgrade-code-for-a-game-nobody-else-has-played).
 ### H5 — F9 deletes both saves with one key in a shipped build
 
-F9 (new game: delete both slots and reopen the map) and N (skip the day) are in the normal mapping context with no Shipping guard. A playtester who presses F9 loses everything with no confirmation, and F9 already clashes with the editor's screenshot key ([Roadmap.md, Open problems](../Roadmap.md#open-problems)). Moving them to a cheat manager is planned for section 6, which is too late for a key that destroys data.
-
-**Fix.** Now: a `UVestigeCheatManager` with exec functions, compiled out of Shipping and reached from the console. A real "New game" comes with the main menu, behind a confirmation.
-
-**Status: Resolved (2026-11-04).** F9 and N are no longer bound. `UVestigeCheatManager` has the console commands `NewGame` and `SkipDay`, the template player controller sets it as its cheat class outside Shipping, and the engine never creates a cheat manager in Shipping. The New game in the main menu stays with [Roadmap.md, section 6](../Roadmap.md#6-before-a-public-release).
-
+Archived as [resolved finding H5](ResolvedFindingsArchive.md#h5-f9-deletes-both-saves-with-one-key-in-a-shipped-build).
 ### H6 — Input is built in C++ with hard-coded keys
 
-`AVestigePlayerCharacter::CreateInput` makes the input actions and the mapping context in code, with E, F, N, F9 and 1 to 9 fixed, "so no input assets are needed yet". That blocks key rebinding (Enhanced Input's user settings are built around assets), gamepad and handheld mappings, and accessibility. In Unreal, input assets are the normal way and take minutes to make in the editor.
-
-**Fix.** `IA_` and `IMC_` assets, with a small input config data asset that maps each action to a gameplay tag (the pattern of Epic's Lyra sample), so code binds by tag. Roadmap 4.6 says "decide when": decide now, before more keys arrive.
-
-**Status: Resolved (2026-12-20).** Farming moved to assets on 2026-11-07. Movement, both look actions and jump now use player-mappable actions in `Content/Vestige/Input` through `DA_InputConfig_Player`. `AVestigePlayerCharacter` binds them once by tag and uses the same move action for walk easing. Jump shares the movement context and keeps Space and gamepad A. [M6](#m6--the-template-code-is-load-bearing) completed reparenting and removal of the old assets. See the [input guide](../Systems/05-Input.md).
-
+Archived as [resolved finding H6](ResolvedFindingsArchive.md#h6-input-is-built-in-c-with-hard-coded-keys).
 ### H7 — The HUD is raw Slate written in C++
 
-Slate is the engine's own UI layer; game HUDs are normally UMG widgets, with Common UI for menus and gamepad navigation. Raw Slate means every layout or colour change is a recompile, nobody can lay out the UI in the editor, and mods can't touch it. The event-driven texts in `AVestigeHUD` are good and can stay as the data side.
-
-**Fix.** Before the 4.6 hotbar, move the HUD to UMG with a C++ base class or a view model (the MVVM plugin, which [Systems.md, section 6](../Systems.md#6-user-interface) already names), and adopt Common UI with the first menu.
-
-**Status: HUD resolved (2026-11-08); Common UI waits for the first menu.** The HUD is UMG: `WBP_Hud` on the C++ base `UVestigeHudWidget`, with each feedback message in a reused `WBP_HudMessage` (`UVestigeHudMessageWidget`); `AVestigeHUD` stays the data side and pushes its event-built texts, and `BP_HUD` and `BP_GameMode` name the widget. The widgets fire Blueprint events after each change so a Blueprint can restyle without C++. No MVVM plugin: the HUD has six fields. Design in [Systems.md, section 6](../Systems.md#6-user-interface).
-
+Archived as [resolved finding H7](ResolvedFindingsArchive.md#h7-the-hud-is-raw-slate-written-in-c).
 ### H8 — Rendering is Unreal's maximum feature set, unmeasured on the target
 
 `Config/DefaultEngine.ini` turns on hardware ray tracing project-wide, Lumen for lighting and reflections, virtual shadow maps, mesh distance fields and Substrate, and the default performance level stays at Maximum. The target is an RTX 2060 at 60 fps, 1080p High ([Architecture.md, section 10](../Architecture.md#budget)). On top of that the sun moves every frame (`AVestigeDayCycle::Tick`), and a moving directional light makes virtual shadow maps redraw their cached shadows every frame, one of the most expensive things to do with them. The first performance baseline is still an open item.
@@ -173,99 +127,28 @@ Slate is the engine's own UI layer; game HUDs are normally UMG widgets, with Com
 
 ### M1 — The day cycle is both the clock and the lighting
 
-`AVestigeDayCycle` owns the game's time (state) and moves the sun, sky light and exposure (presentation): the same mix of jobs that was caught when lighting sat on `AFarmGrid`. It is also found or spawned on demand by a static `Get`, a service locator on a placed actor.
-
-**Fix.** The clock moves to the C1 subsystem; a separate sky actor in each level listens to it and owns the lights.
-
-**Status: Resolved (2026-11-05).** The clock moved with C1 (2026-11-04), and the static `Get` went with it. The actor that is left is renamed `AVestigeSkyLighting` for its job, with a class redirect for `L_Farm`, and the hours of sunrise and sunset moved to the clock's settings, so every map's sky follows the same day. Reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
-
+Archived as [resolved finding M1](ResolvedFindingsArchive.md#m1-the-day-cycle-is-both-the-clock-and-the-lighting).
 ### M2 — A pawn component ends the world's day
 
-`UVestigeRestComponent`, on the player's pawn, handles `OnDayEndReached` and calls `StartNextDay`. If there is no pawn at 06:00 (a cutscene, a knock-out respawn, a menu, later co-op), the clock stops and the day never ends. It also sits in `Farming/`, though it has nothing to do with farming (M3).
-
-**Fix.** The day transition is a world rule, so the game mode (or the clock subsystem) owns it. The rest component asks for sleep and applies the stamina effects.
-
-**Status: Resolved (2026-11-06).** The clock says when a day has ended (`OnDayEnded`, at 06:00 or early through `EndDay`) and keeps how it ended; `AVestigeGameMode` starts the next day, with or without a pawn (test `Vestige.GameMode.TheNextDayStartsAtTheDayEndWithoutAPlayer`). The rest component goes to bed through `EndDay` and wakes the player on `OnNewDay`. The rest component then moved to the player state, so a night without a pawn still refills stamina and sets exhaustion (test `Vestige.Rest.ANightWithoutABodyStillRefillsStaminaAndSetsExhaustion`). Reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
-
+Archived as [resolved finding M2](ResolvedFindingsArchive.md#m2-a-pawn-component-ends-the-worlds-day).
 ### M3 — The strict linear layer order is the wrong shape
 
-Ten folders in one fixed order ([Architecture.md, section 14](../Architecture.md#14-dependencies)) mean every folder may use everything below it and nothing above it. That forces odd placements: rest in `Farming/` because it needs `Time/`, interaction below content, and saving above everything, which is why it has to know every system (H3). Real dependencies form a tree, not a line. The source-reading test `Vestige.Architecture.IncludeDirection` is clever, but it rebuilds, weakly, what Unreal modules give for free, and it only checks includes.
-
-**Fix.** Let each feature folder depend on `Core/` plus the features it declares, and when a boundary has settled, make it a real module (a `VestigeCore` runtime module is the obvious first one).
-
-**Status: Resolved (2026-12-20).** @DunderGG approved the [direct dependency rules](../Architecture.md#14-dependencies). `Vestige.Architecture.IncludeDirection` checks declarations for cycles and source files for undeclared includes. The modules and gameplay classes stay in place.
-
-#### M3 follow-up (2026-12-20)
-
-**Recommendation.** Keep one runtime module. Replace the ordering rule with a list of direct dependencies for each folder. We can do that without moving any gameplay classes.
-
-**What the source shows.** At `f7f18c8`, the [include test](../../Source/Vestige/Tests/VestigeArchitectureTests.cpp) orders 13 runtime folders. That permits 78 directed pairs of folders (13 × 12 ÷ 2). Counting each distinct pair once across direct quoted includes in `.h` and `.cpp` files, excluding `Tests/` and `Template/`, gives 56. The other 22 are permissions the code doesn't use. For example, the test would accept an inventory rule that reached into the clock or a save routine that included farming code.
-
-| Folder | Direct includes from other runtime folders, omitting `Core/` |
-|---|---|
-| Interaction | AbilitySystem |
-| Content | AbilitySystem |
-| Time | Content |
-| Inventory | AbilitySystem, Content |
-| Farming | AbilitySystem, Content, Interaction, Inventory, Time |
-| Save | AbilitySystem, Content, Time |
-| Audio | Characters, Content, Time |
-
-Time and Inventory both use Content. Neither needs the other. Farming uses both. That makes a **directed acyclic graph** a better fit than a tree. The line prevents cycles, but whichever sibling comes later gets permission to use the other.
-
-Two examples from the original finding deserve a second look.
-
-- **Saving.** The registry in `Core/` already addressed H3. Owners register their own data. [The save subsystem](../../Source/Vestige/Save/VestigeSaveSubsystem.cpp) includes gameplay tags, the calendar and the clock alongside Core services. Leave that design in place.
-- **Resting.** The current order could already accommodate a separate `Rest/` folder. The bed, rest component and rest save data depend on no other farming header except `FarmLog.h`. Consider moving them together and sorting out the log category in a separate cleanup.
-
-**Proposed implementation, in order**
-
-1. Review the observed pairs as a starting list. Allow a folder to use itself and `Core/` by default. Require an explicit entry for each other direct dependency. For example, Farming using Inventory and Inventory using Content would give Farming no automatic permission to include Content.
-2. Update `Vestige.Architecture.IncludeDirection` to reject undeclared includes, unknown folders and cycles in the declarations, even before an include uses the cycle. Test a shared dependency, a forbidden sibling include and an indirect cycle. Keep the header path, test and editor checks. Spell out the template exception instead of computing it from position. Keep gameplay independent of presentation. An include scan still misses forward declarations and runtime calls, so review those separately.
-3. With approval, update [Architecture §14](../Architecture.md#14-dependencies), [Coding Guidelines §14.1](../CodingGuidelines.md#141-source), the agent rules and the decision log alongside the test. Leave other folder moves for cases where ownership is unclear.
-
-**When to reconsider modules.** Follow the [2026-10-30 decision](../DecisionLog.md). Revisit `VestigeCore` when a stable boundary has a concrete use, such as a mod API, reuse or a measured build bottleneck. A module gives build-time enforcement but needs public and private headers, exports and build dependencies. Moving reflected types changes their `/Script/` paths and can require redirects and asset and save compatibility tests. Review which services belong in that API before moving the whole folder.
-
+Archived as [resolved finding M3](ResolvedFindingsArchive.md#m3-the-strict-linear-layer-order-is-the-wrong-shape).
 ### M4 — Gameplay code writes the player's text
 
-The farming component posts "Tilled the soil." and "Watered." on every successful use, the stamina attribute set posts the out-of-stamina message, and saving posts "Game saved." every morning. Holding E fills the five message boxes in a few seconds.
-
-**Fix.** Gameplay reports results and failure reasons (a gameplay tag or an enum); presentation turns them into text, sound or effects. Successes get a sound and an animation, not a sentence.
-
-**Status: done (2026-11-08).** Gameplay reports a `Vestige.Feedback.*` tag with named values through `UVestigeFeedbackSubsystem::Report`, and the HUD shows the text `DA_FeedbackResponses` (`UVestigeFeedbackResponses`, on `BP_HUD`) gives it. Tool abilities give their reason from `CanUseOn`, reported on the press only; a use that worked reports nothing, the morning save shows "Game Saved!", a text @DunderGG set in the asset, and the missing grid is a log warning only ([Systems.md, section 15](../Systems.md#15-visual-effects-and-feedback)). Sounds and animations for successes wait for audio and tool animations, through gameplay cues.
-
+Archived as [resolved finding M4](ResolvedFindingsArchive.md#m4-gameplay-code-writes-the-players-text).
 ### M5 — Every inventory loads and keeps every item definition
 
-`UVestigeInventoryComponent::LoadItems` loads all items synchronously and keeps its own map. Chests, the shipping bin and robot inventories would each do it again, and once items have icons, every icon loads at start.
-
-**Fix.** One content catalogue, loaded once (in `UVestigeAssetManager` or a game-instance subsystem), with icons in their own bundle, loaded when a UI needs them.
-
-**Status: Resolved (2026-11-08).** `UVestigeContentCatalog`, a game-instance subsystem in `Content/`, loads every content definition (crops, tools, items: every primary asset type with a `UVestigeContentData` base class) with its `Visuals` bundle once per game, before the first map, through a preload handle it owns and releases when the game ends. The inventory, the farming component, the plant ability, the field subsystem and `BenchmarkField` find content there and load nothing, so a chest or the shipping bin will share the same definitions; `LoadWithVisuals` is gone. Icons go in an `Icons` bundle the catalogue never loads; the icon property and its loading come with the hotbar row, which is their first reader (L2). Design in [Systems.md, section 2](../Systems.md#2-content-and-the-asset-manager), reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
-
+Archived as [resolved finding M5](ResolvedFindingsArchive.md#m5-every-inventory-loads-and-keeps-every-item-definition).
 ### M6 — The template code is load-bearing
 
-`AVestigeGameMode` (which sets the HUD and the player state) and `AVestigeCharacter` (the player's base class, with Epic's camera, style and mobile touch controls) live in `Template/` under Epic's licence terms. M2 needs a game mode of our own anyway.
-
-**Fix.** Our own game mode and player controller in a `Game/` folder now; reparent the character to `ACharacter` when the template animations are replaced.
-
-**Status: Game mode and player controller done (2026-11-06).** `AVestigeGameMode` and `AVestigePlayerController` are ours, in `Game/`, with new Blueprints `BP_GameMode` and `BP_PlayerController`; the template's game mode and controller code, their Blueprints and `Content/ThirdPerson/` are deleted, and the touch controls are gone. `AVestigeCharacter` stays in `Template/` until the template animations are replaced.
-
-**Status: Resolved (2026-12-20).** `AVestigePlayerCharacter` now owns the camera rig and movement and look handlers. The Blueprint keeps its mesh and animation class independently of the native base. Removing its touch events and interface released the last external reference to the old input assets. See the [camera guide](../Systems/12-Camera.md).
-
+Archived as [resolved finding M6](ResolvedFindingsArchive.md#m6-the-template-code-is-load-bearing).
 ### M7 — Game-time events run on real time
 
-[Systems.md, section 4](../Systems.md#4-time-days-and-seasons) says timers must not drive game-time events, but the late-night drain is a periodic effect whose amount is converted from `RealSecondsPerGameHour` when it starts. A time skip, a clock speed change or a pause that doesn't pause the world makes it drift.
-
-**Fix.** Drain on the clock's own minute or hour events.
-
-**Status: Resolved (2026-11-11).** The clock broadcasts `OnMinuteStarted` for every whole game minute, and the rest component applies `GE_LateNightDrain`, now an instant effect, on each minute after midnight with a minute's share of the drain per game hour. Skips drain as if the time had passed, a stopped clock drains nothing, and the drain keeps no state. Reasons in [Architecture.md, decision log](../Architecture.md#16-decision-log).
-
+Archived as [resolved finding M7](ResolvedFindingsArchive.md#m7-game-time-events-run-on-real-time).
 ### M8 — The documents outweigh the code
 
-`Docs/` is about 508 KB against about 273 KB of source (7,800 lines). [Architecture.md](../Architecture.md) alone is 119 KB; its ownership table restates the class comments, and its decision log records tweaks such as Details panel category names and a Visual Studio plugin flag. From 24 October to this review, 41 commits touched `Docs/` and 15 touched `Source/`. Every change can update five documents, which slows work and invites drift. See rule 5 below.
-
-**Status: Resolved (2026-11-12).** @DunderGG chose one ownership list, section 13 of [Architecture.md](../Architecture.md) as a one-page system map with the detail in the class comments and the guides, and decision log entries of about 100 words with the same scope, so he can still overrule any agent's choice. The documents the agents read were restructured at the same time: one file per system guide, passed play-test checks archived, replaced decisions marked where they stand ([Roadmap.md, section 3](../Roadmap.md#3-housekeeping)).
-
+Archived as [resolved finding M8](ResolvedFindingsArchive.md#m8-the-documents-outweigh-the-code).
 ## Low
 
 - **L1 — Two class prefixes.** `Vestige` and `Farm` in one module make every new class a judgement call, and have already cost two renames. Use `Vestige` for everything new, and stop renaming existing `Farm` classes. **Resolved (2026-12-20).** @DunderGG approved this for all new C++ types ([section 2.2](../CodingGuidelines.md#22-the-vestige-project-prefix)).

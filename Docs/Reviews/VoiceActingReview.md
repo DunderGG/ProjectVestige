@@ -18,10 +18,10 @@ Update this table when a finding changes status. The review below preserves the 
 | [S3 · AI voice release considerations](#scope-and-cost-risks-managers-view) | ⏸️ Deferred | Store disclosure and review of AI audio are [release work](../../LICENSING.md#still-to-check). |
 | [S1 · Listening cost and amount of voicing](#scope-and-cost-risks-managers-view) | ✅ Done | The maintainer limited the current scope to a few voiced lines. Full voicing waits for locked dialogue. |
 | [S2 · Fit with the sound direction](#scope-and-cost-risks-managers-view) | ✅ Done | The [game design](../GameDesign.md#12-presentation) records the decision to keep talks text-led with limited voiced lines. |
-| [H1 · The word check misses single wrong, skipped or extra words](#h1-the-word-check-misses-single-wrong-skipped-or-extra-words) | ✅ Done | Every word difference is flagged for listening. |
-| [M1 · A run that crashes halfway leaves a misleading report](#m1-a-run-that-crashes-halfway-leaves-a-misleading-report) | ✅ Done | Interrupted runs leave an incomplete report that downstream tools refuse. |
-| [M2 · No decision log entry](#m2-no-decision-log-entry) | ✅ Done | The audition tools have a 2026-12-02 [decision log entry](../DecisionLog.md). |
-| [M3 · The plan for voices in the game leaves out rules that are already set](#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set) | ✅ Done | The [voice guide](../VoiceActing.md#15-voices-in-the-game) records the rules, and the [system guide](../Systems/28-Voice.md) documents the in-game implementation. |
+| [H1 · The word check misses single wrong, skipped or extra words](#h1-the-word-check-misses-single-wrong-skipped-or-extra-words) | ✅ Done | Archived: [resolved finding H1](ResolvedFindingsArchive.md) |
+| [M1 · A run that crashes halfway leaves a misleading report](#m1-a-run-that-crashes-halfway-leaves-a-misleading-report) | ✅ Done | Archived: [resolved finding M1](ResolvedFindingsArchive.md) |
+| [M2 · No decision log entry](#m2-no-decision-log-entry) | ✅ Done | Archived: [resolved finding M2](ResolvedFindingsArchive.md) |
+| [M3 · The plan for voices in the game leaves out rules that are already set](#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set) | ✅ Done | Archived: [resolved finding M3](ResolvedFindingsArchive.md) |
 | [L1 · Two characters whose names differ only in capitals overwrite each other](#low) | ✅ Done | — |
 | [L2 · The language isn't checked before the slow part](#low) | ✅ Done | — |
 | [L3 · The model check only sees that the folder exists](#low) | ✅ Done | — |
@@ -76,41 +76,18 @@ My recommendation: keep the audition kit, fix H1 and M1 (a small job), record th
 
 ### H1. The word check misses single wrong, skipped or extra words
 
-- **Where:** `Tools/voice_word_check.py:41` (the 0.15 limit) and `:198`; the claims in that file's opening comment, `Tools/README.md:13` and `Docs/VoiceActing.md:199` and `:208`.
-- **What's wrong:** the check counts the word differences between the script and what Whisper heard, divides by the number of words in the script, and flags a clip only above 0.15. One mistake is flagged only in lines of 6 words or fewer. The first audition's lines were 10 to 46 words long, and the dialogue limit allows about 25 to 30, so real lines are always in the range where one mistake passes. Rescoring the first audition: 37 clips matched exactly, 4 had one difference and 1 had two. None was flagged, and nobody knows yet whether those were Whisper mishearing or a real dropped word.
-- **Why it matters:** no agent can hear, so this check is the only automatic guard. The documents say it "catches a skipped, repeated or invented word", which is false for any normal line. If you trust "no clip flagged", you'll skip exactly the clips you should listen to.
-- **Fix:** keep the score, but also list the differing words themselves for each clip in `words.md` and `report.json` (missing, extra, swapped). Mark any clip with one or more differences as "listen", and a clip over 0.15 as "probably broken". Add tests: a 20-word script with one skipped word is marked and the word is named; the same for an inserted word. Then correct the three documents.
-
+Archived as [resolved finding H1](ResolvedFindingsArchive.md#h1-the-word-check-misses-single-wrong-skipped-or-extra-words).
 ## Medium
 
 ### M1. A run that crashes halfway leaves a misleading report
 
-**Fixed 2026-12-05.** The audition clears stale reports and keeps an incomplete JSON checkpoint after each generation pass. It marks the new report complete after the requested checks and report writes finish. The standalone word checker and voice-profile tool refuse incomplete reports and continue to accept older valid reports. A model-free regression test simulates a crash in the clone pass.
-
-- **Where:** `Tools/voice_audition.py:331-342`; the warning in `Docs/VoiceActing.md:170`.
-- **What's wrong:** the run deletes the old `words.md` at the start but not the old `report.json` and `report.md`, and writes the new report only at the very end. If the second pass crashes (out of graphics memory, a driver error), all measurements from the first ten minutes are lost, and the folder holds new clips beside the previous run's report. Running the word check on that folder afterwards scores the new audio against the old scripts and rewrites the stale report as if it were current.
-- **Fix:** delete all three reports at the start of a run. Write `report.json` after each pass with `"complete": false` and set it to `true` at the end, and have the word check refuse an incomplete report. Add a test that fakes a crash in the second pass.
-
+Archived as [resolved finding M1](ResolvedFindingsArchive.md#m1-a-run-that-crashes-halfway-leaves-a-misleading-report).
 ### M2. No decision log entry
 
-- **Where:** `Docs/DecisionLog.md` has nothing about voices.
-- **What's wrong:** the project's rule 10 (`AGENTS.md`) asks for a log entry for every design choice with real alternatives. These are: local Qwen3-TTS for auditions (ElevenLabs, Azure, Kokoro, Piper and XTTS rejected), the Whisper word check, pinned model versions, clips kept out of the repository, and your approval of 2026-12-02 for auditions only. The reasons are in the roadmap item, which moves to the archive when it's ticked.
-- **Fix:** one entry of about 100 words linking `VoiceActing.md`. Recording an approval you already gave needs no new yes.
-
+Archived as [resolved finding M2](ResolvedFindingsArchive.md#m2-no-decision-log-entry).
 ### M3. The plan for voices in the game leaves out rules that are already set
 
-- **Where:** `Docs/VoiceActing.md` section 15 (`:278-301`).
-- **What's wrong:** section 15 is the starting brief for the future design. It lists good open questions, but not the rules the design must follow anyway, so a future designer could miss them:
-  - **Game rules never play sounds** (rule 9). The conversation code decides what is said; a separate presentation part listens for "a line was shown" and plays the clip.
-  - **A reworded line keeps its old clip.** Clips are to be found by the line's key, and a typo fix keeps the key, which is good. But a real rewrite also keeps the key, so the old audio would play under the new text with no warning. Each clip should store a fingerprint of the text it was made from, and an automatic test should compare it with the current text.
-  - **Memory and loading** (rule 12). An hour of voice is about 165 MB uncompressed. Clips must be streamed or loaded per conversation, never loaded in a way that freezes the game.
-  - **Packaging.** Clips that are referenced only loosely must be registered with the Asset Manager, or Unreal leaves them out of the packaged game and they are silent for players.
-  - **Mods.** A mod's lines may have no voice; an unvoiced line must still work as text.
-  - **Captions.** The text stays on screen for voiced lines, and is the source of truth.
-  - **Store disclosure.** Shipped AI voices must be declared on the Steam page.
-  - **Keeping the chosen voices safe.** A voice is its reference clip, which can't be remade exactly on other hardware, and today it lives only in `Saved/`, which Git ignores and nothing backs up. Where it's kept has to be decided before the first voice is chosen, not at production.
-- **Fix:** add a short "Rules already set" list above the questions, linking each rule. No design answers are needed yet.
-
+Archived as [resolved finding M3](ResolvedFindingsArchive.md#m3-the-plan-for-voices-in-the-game-leaves-out-rules-that-are-already-set).
 ## Low
 
 - **L1. Two characters whose names differ only in capitals overwrite each other** (`Tools/voice_audition.py:119-122`). Windows treats `Hob` and `hob` as the same file name. Fix: compare names case-insensitively, with a test.

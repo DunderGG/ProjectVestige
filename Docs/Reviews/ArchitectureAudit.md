@@ -14,21 +14,21 @@ Update this table when a finding changes status. The review below preserves the 
 | [Target hardware baseline](#still-open) | ⚠️ Partial | The development-PC baseline exists. Track the target-hardware run under [Code Review H8](CodeReview.md#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target). |
 | [Content ID redirects](#decisions-taken-instead-of-a-change) | ⏸️ Deferred | Add support and a test when a persisted ID first needs to change. |
 | [Blueprint extension points](#decisions-taken-instead-of-a-change) | ⏸️ Deferred | Add the remaining hooks when a mod or content Blueprint needs them. [Code Review H1](CodeReview.md#h1--the-gameplay-ability-system-gates-tools-but-doesnt-run-them) tracks the tool ability portion. |
-| [A-01 · Unreal world lifetime is described as level lifetime](#a-01--unreal-world-lifetime-is-described-as-level-lifetime) | ✅ Done | — |
-| [A-02 · World-scoped save coordination has no stated travel boundary](#a-02--world-scoped-save-coordination-has-no-stated-travel-boundary) | ✅ Done | [Code Review H3](CodeReview.md#h3--the-save-subsystem-knows-every-system-by-name) records the later save changes for map travel. |
-| [A-03 · Save recovery rules risk hiding or overwriting user data](#a-03--save-recovery-rules-risk-hiding-or-overwriting-user-data) | ✅ Done | — |
-| [A-04 · “Stable ID” has no rename or collision policy](#a-04--stable-id-has-no-rename-or-collision-policy) | ✅ Done | — |
-| [A-05 · Mod-friendly architecture is described too close to guaranteed mod support](#a-05--mod-friendly-architecture-is-described-too-close-to-guaranteed-mod-support) | ✅ Done | [Game Design G-09](GameDesignAudit.md#g-09--design-every-system-so-a-mod-can-add-its-content-is-an-unbounded-requirement) records the matching design scope for mods. |
-| [A-06 · The day-finished event is not a general completion barrier](#a-06--the-day-finished-event-is-not-a-general-completion-barrier) | ✅ Done | — |
-| [A-07 · The auto-spawn recommendation needs world and uniqueness constraints](#a-07--the-auto-spawn-recommendation-needs-world-and-uniqueness-constraints) | ✅ Done | — |
-| [A-08 · The CQTest decision is ahead of the project setup](#a-08--the-cqtest-decision-is-ahead-of-the-project-setup) | ✅ Done | The CQTest setup was also tracked under [Coding Guidelines C-03](CodingGuidelinesAudit.md#c-03--cqtest-is-prescribed-but-the-project-setup-is-still-marked-pending). |
-| [A-09 · The scale example prescribes a structural rewrite by actor count](#a-09--the-scale-example-prescribes-a-structural-rewrite-by-actor-count) | ✅ Done | [Code Review C2](CodeReview.md#c2--one-actor-per-tile-each-with-two-meshes-and-two-dynamic-materials) records the later measurement and tile redesign. |
-| [A-10 · The tile highlight is debug drawing in the farming component](#a-10--the-tile-highlight-is-debug-drawing-in-the-farming-component) | ✅ Done | The project highlight material landed on 2026-10-31. |
-| [A-11 · Bedtime is polled every frame, and passing out depends on the grid](#a-11--bedtime-is-polled-every-frame-and-passing-out-depends-on-the-grid) | ✅ Done | — |
-| [A-12 · The save data layer depends on the tile actor](#a-12--the-save-data-layer-depends-on-the-tile-actor) | ✅ Done | — |
-| [A-13 · `UFarmingComponent` is collecting jobs](#a-13--ufarmingcomponent-is-collecting-jobs) | ✅ Done | [Code Review H2](CodeReview.md#h2--ufarmingcomponent-does-seven-jobs-and-can-plant-only-one-seed) records the later targeting and inventory split. |
-| [A-14 · Key hints repeat the key bindings](#a-14--key-hints-repeat-the-key-bindings) | ✅ Done | — |
-| [A-15 · Part B, the roadmap and the gap list lag the code in places](#a-15--part-b-the-roadmap-and-the-gap-list-lag-the-code-in-places) | ✅ Done | — |
+| [A-01 · Unreal world lifetime is described as level lifetime](#a-01--unreal-world-lifetime-is-described-as-level-lifetime) | ✅ Done | Archived: [resolved finding A-01](ResolvedFindingsArchive.md) |
+| [A-02 · World-scoped save coordination has no stated travel boundary](#a-02--world-scoped-save-coordination-has-no-stated-travel-boundary) | ✅ Done | Archived: [resolved finding A-02](ResolvedFindingsArchive.md) |
+| [A-03 · Save recovery rules risk hiding or overwriting user data](#a-03--save-recovery-rules-risk-hiding-or-overwriting-user-data) | ✅ Done | Archived: [resolved finding A-03](ResolvedFindingsArchive.md) |
+| [A-04 · “Stable ID” has no rename or collision policy](#a-04--stable-id-has-no-rename-or-collision-policy) | ✅ Done | Archived: [resolved finding A-04](ResolvedFindingsArchive.md) |
+| [A-05 · Mod-friendly architecture is described too close to guaranteed mod support](#a-05--mod-friendly-architecture-is-described-too-close-to-guaranteed-mod-support) | ✅ Done | Archived: [resolved finding A-05](ResolvedFindingsArchive.md) |
+| [A-06 · The day-finished event is not a general completion barrier](#a-06--the-day-finished-event-is-not-a-general-completion-barrier) | ✅ Done | Archived: [resolved finding A-06](ResolvedFindingsArchive.md) |
+| [A-07 · The auto-spawn recommendation needs world and uniqueness constraints](#a-07--the-auto-spawn-recommendation-needs-world-and-uniqueness-constraints) | ✅ Done | Archived: [resolved finding A-07](ResolvedFindingsArchive.md) |
+| [A-08 · The CQTest decision is ahead of the project setup](#a-08--the-cqtest-decision-is-ahead-of-the-project-setup) | ✅ Done | Archived: [resolved finding A-08](ResolvedFindingsArchive.md) |
+| [A-09 · The scale example prescribes a structural rewrite by actor count](#a-09--the-scale-example-prescribes-a-structural-rewrite-by-actor-count) | ✅ Done | Archived: [resolved finding A-09](ResolvedFindingsArchive.md) |
+| [A-10 · The tile highlight is debug drawing in the farming component](#a-10--the-tile-highlight-is-debug-drawing-in-the-farming-component) | ✅ Done | Archived: [resolved finding A-10](ResolvedFindingsArchive.md) |
+| [A-11 · Bedtime is polled every frame, and passing out depends on the grid](#a-11--bedtime-is-polled-every-frame-and-passing-out-depends-on-the-grid) | ✅ Done | Archived: [resolved finding A-11](ResolvedFindingsArchive.md) |
+| [A-12 · The save data layer depends on the tile actor](#a-12--the-save-data-layer-depends-on-the-tile-actor) | ✅ Done | Archived: [resolved finding A-12](ResolvedFindingsArchive.md) |
+| [A-13 · `UFarmingComponent` is collecting jobs](#a-13--ufarmingcomponent-is-collecting-jobs) | ✅ Done | Archived: [resolved finding A-13](ResolvedFindingsArchive.md) |
+| [A-14 · Key hints repeat the key bindings](#a-14--key-hints-repeat-the-key-bindings) | ✅ Done | Archived: [resolved finding A-14](ResolvedFindingsArchive.md) |
+| [A-15 · Part B, the roadmap and the gap list lag the code in places](#a-15--part-b-the-roadmap-and-the-gap-list-lag-the-code-in-places) | ✅ Done | Archived: [resolved finding A-15](ResolvedFindingsArchive.md) |
 | [Editor cleanup and source folders](#still-open) | ✅ Done | The source folders were split. The archived editor cleanup is also tracked under [Coding Guidelines C-18](CodingGuidelinesAudit.md#c-18--config-and-content-leftovers-from-the-template). |
 
 ## Executive assessment
@@ -67,192 +67,53 @@ Scores use a 1–10 scale: 1 means misleading or absent; 5 means usable but has 
 
 ### A-01 — Unreal world lifetime is described as level lifetime
 
-**Severity: High**
-
-**Status: Resolved (2026-10-28).** Sections 2 and 3 now use world lifetimes throughout, explain the difference between streaming a sublevel, opening a map and seamless travel, describe the game mode as authoritative and server-only in multiplayer, and state the current assumption: one map, no streaming, `OpenLevel` only for a new game.
-
-Sections 2 and 3 repeatedly describe framework objects and `UWorldSubsystem` as lasting “one level,” then say level loads destroy the world. Unreal's lifecycle boundary is generally the `UWorld`, not an individual streamed level. Streaming a level does not, by itself, imply that the world and its subsystems are recreated; map travel and seamless travel have different lifecycle behavior. `AGameModeBase` is also authoritative game-mode state, not a client-visible world service.
-
-**Why it matters:** A reader could attach state to the wrong lifetime, incorrectly assume a subsystem will be recreated, or lose state during travel. This becomes especially risky once the game uses streamed levels, transitions, or separate menus.
-
-**Recommended change:** Use “world” consistently for world-scoped actors and subsystems. Distinguish streamed-level changes from world/map travel, and state which travel mode the project currently assumes. Keep the existing warning that world `BeginPlay` ordering is not guaranteed.
-
+Archived as [resolved finding A-01](ResolvedFindingsArchive.md#a-01-unreal-world-lifetime-is-described-as-level-lifetime).
 ### A-02 — World-scoped save coordination has no stated travel boundary
 
-**Severity: Medium**
-
-**Status: Resolved (2026-10-28).** Section 6 and the ownership table state the current scope (one world, one save slot, a new game deletes the slot and reopens the map) and the split to make before save slots, menus or travel: slot choice in a game-instance subsystem, the world snapshot in the world subsystem. Logged as a decision and an expected change.
-
-**Section 13** assigns saving and loading to `UFarmSaveSubsystem`, a `UWorldSubsystem`. Section 16 explicitly includes deleting the save as part of “delete save, reload level”; the concern is not that the document claims reloading alone deletes persistent data. Rather, the document does not say whether this world-scoped service is only responsible for the current world's snapshot or also owns active-slot/profile selection, nor what happens if a save/load is in progress during world travel.
-
-**Why it matters:** The current single-map prototype can reasonably keep this service world-scoped. If the game later adds map travel, menus or multiple slots, however, it will need an explicit boundary between world snapshot work and state that must survive world replacement.
-
-**Recommended change:** State the current assumption (one world and one active save slot) and that “New Game” explicitly deletes or selects a different slot before loading. Before adding travel or multiple slots, separate world-scoped snapshot collection/application from persistent slot/profile ownership; put only the latter in a game-instance-lifetime owner if it must survive world replacement.
-
+Archived as [resolved finding A-02](ResolvedFindingsArchive.md#a-02-world-scoped-save-coordination-has-no-stated-travel-boundary).
 ### A-03 — Save recovery rules risk hiding or overwriting user data
 
-**Severity: High**
-
-**Status: Resolved (2026-10-28).** Section 6 defines the outcome for an empty slot, a current, migratable, corrupt or newer save, and unknown content; an unreadable save is never overwritten without the player starting a new game; a failed write keeps the last good save; the mid-day loss window and synchronous saving are stated as accepted. Save tests are listed. The current code's overwrite of an unreadable save is recorded as a known gap and a roadmap item.
-
-Section 6 says an old save should migrate “or fall back to a clean start with a message.” It does not distinguish a missing save, a corrupt save, an unsupported newer save, or a failed migration. It also does not say whether a fallback may later overwrite the original file. “Save at clear points” describes when the game saves, not what happens when the write fails or the game exits before the next day boundary.
-
-**Why it matters:** Treating an unreadable or newer save as a clean start can turn a recoverable compatibility problem into permanent data loss. Saving only at day boundaries also means all progress since the previous boundary can be lost; that may be an intentional prototype trade-off, but it should be explicit.
-
-**Recommended change:** Define observable outcomes for missing, valid, migratable, corrupt and newer-version saves. Preserve the original on failed load/migration, report errors, and do not overwrite it with a clean-start save without an explicit reset decision. Document the accepted loss window and whether saves are synchronous or asynchronous. Add round-trip, migration, failure and unknown-content tests to the save plan.
-
+Archived as [resolved finding A-03](ResolvedFindingsArchive.md#a-03-save-recovery-rules-risk-hiding-or-overwriting-user-data).
 ### A-04 — “Stable ID” has no rename or collision policy
 
-**Severity: Medium**
-
-**Status: Resolved (2026-10-28).** Sections 5 and 12 define one canonical persisted ID (a typed-in `ContentId`, `<Namespace>.<Name>`, that also builds the `FPrimaryAssetId`), its format and validation, a no-rename rule with redirects, duplicate and unknown ID handling, and the tests needed. Logged as a decision.
-
-Sections 5 and 12 call `FPrimaryAssetId`, `FName` and gameplay tags stable identifiers and prescribe namespaced content IDs. These types are useful identifiers, but the document does not define which representation is canonical or how IDs survive asset renames, package changes, duplicate mod IDs, removed mods or conflicting content. An asset-derived ID is not automatically an immutable save identifier.
-
-**Why it matters:** Saves and mod content may become unresolvable after a rename or package reorganization. A collision can make the same saved ID resolve differently depending on what content is loaded.
-
-**Recommended change:** Pick one canonical persisted ID format and define its namespace and validation rules. Treat IDs separately from asset paths and display names. Document how renames are migrated or redirected, how duplicate IDs fail, and how unknown IDs are reported/skipped. Add tests for rename migration and duplicate/unknown IDs before relying on IDs in player saves.
-
+Archived as [resolved finding A-04](ResolvedFindingsArchive.md#a-04-stable-id-has-no-rename-or-collision-policy).
 ### A-05 — Mod-friendly architecture is described too close to guaranteed mod support
 
-**Severity: Medium**
-
-**Status: Resolved (2026-10-28).** Section 12 now states "mod-oriented design, not mod support", explains that Unreal doesn't load plugins into packaged games on its own and that Game Features need deliberate activation, and adds a readiness checklist (discovery, scanning, activation, load order and ID conflicts, versions, saves without the mod, trust and consent, a documented API).
-
-Section 12 calls content and Blueprint mods what the project supports, while also deferring loading mod plugins from a packaged build, load order, conflict handling and a mod kit. Asset Manager discovery and primary asset types are useful building blocks, but do not on their own make third-party plugin content discoverable, cooked, loadable or safe to activate. Game Feature plugins also require deliberate runtime activation and lifecycle design; they are not a general-purpose mod loader that works automatically.
-
-**Why it matters:** Contributors may build against an implied mod API or promise compatibility before packaging, discovery, activation, dependency and save-compatibility behavior exists. Blueprint mods also execute trusted game logic, as the document correctly notes, so extension surfaces need an explicit trust boundary.
-
-**Recommended change:** Describe the current status as **mod-oriented design, not supported mod loading**. Keep the data-driven rules as goals, and add a readiness checklist before claiming support: packaged plugin discovery/cooking, Asset Manager scan configuration, activation/deactivation, load order and ID conflicts, version compatibility, save behavior when a mod is absent, and user trust/consent.
-
+Archived as [resolved finding A-05](ResolvedFindingsArchive.md#a-05-mod-friendly-architecture-is-described-too-close-to-guaranteed-mod-support).
 ### A-06 — The day-finished event is not a general completion barrier
 
-**Severity: Medium**
-
-**Status: Resolved (2026-10-28).** Section 15 states the synchronous-completion contract for `OnNewDay` listeners and the explicit completion barrier that replaces `OnNewDayFinished` if asynchronous day work is ever needed. Logged as a decision.
-
-Section 15 says `OnNewDayFinished` ensures saving runs after every system has reacted, regardless of subscription order. That is true only for work completed synchronously by listeners during the preceding `OnNewDay` broadcast. A listener that starts a timer, latent action, async task or deferred spawn has not necessarily finished when that broadcast returns. The document does not define whether day listeners are required to complete synchronously.
-
-**Why it matters:** If day advancement gains asynchronous work, the save can capture a partially advanced world while still appearing to honor the documented event order.
-
-**Recommended change:** State the synchronous-completion contract explicitly if it is intentional. If any system must complete asynchronously, replace the second broadcast as a presumed barrier with an explicit completion coordinator/countdown or another mechanism that only signals completion after all required work reports done. Test the save snapshot against that contract.
-
+Archived as [resolved finding A-06](ResolvedFindingsArchive.md#a-06-the-day-finished-event-is-not-a-general-completion-barrier).
 ### A-07 — The auto-spawn recommendation needs world and uniqueness constraints
 
-**Severity: Medium**
-
-**Status: Resolved (2026-10-28).** Section 2 limits find-or-spawn to required placed actors and sets rules: world-scoped and game-thread only, spawning only in running game worlds, `Get` as the only creator, warnings when it spawns or finds duplicates, and subsystems for services. The current `AFarmDayCycle::Get` is recorded as a known gap and a roadmap item.
-
-Sections 2 and 3 recommend that a required placed actor find-or-spawn itself through a static `Get(World)` call. This can be a practical choice for `AFarmDayCycle`, which controls world actors and lighting, but the guidance does not specify when spawning is allowed, how duplicate instances are prevented, or how editor/preview worlds and teardown are handled.
-
-**Why it matters:** A convenience lookup can silently turn a missing level dependency into an implicit runtime side effect. With streaming, editor previews or future multiple-world contexts, “find-or-spawn” can produce surprising ownership or duplicate actors if its world scope is not explicit.
-
-**Recommended change:** Keep `Get` explicitly world-scoped and game-thread-only; reject invalid, editor-preview or tearing-down worlds as appropriate. Define one creation authority and a uniqueness rule. For required actors, also provide validation or a clear failure path so a bad level setup is not silently masked. Do not generalize this pattern to services that belong in a subsystem.
-
+Archived as [resolved finding A-07](ResolvedFindingsArchive.md#a-07-the-auto-spawn-recommendation-needs-world-and-uniqueness-constraints).
 ### A-08 — The CQTest decision is ahead of the project setup
 
-**Severity: Medium**
-
-**Status: Resolved (2026-10-28).** The decision log entry now reads "Adopt CQTest for game-rule tests; setup is pending" and points to the roadmap. The roadmap's save tests now include the tile save and restore ownership boundary.
-
-Section 16 says “Tests use CQTest,” but the [Roadmap.md](../Roadmap.md) Tests checklist still has “Set up CQTest in the project” unchecked. The [CodingGuidelines.md](../CodingGuidelines.md) describes setup as work to do with the first test. This is a documentation-state mismatch, not a criticism of choosing CQTest.
-
-**Why it matters:** The architecture decision log reads like a current implementation fact, while the roadmap says the framework is not yet installed/configured. Contributors may assume tests can be added and run now.
-
-**Recommended change:** Rephrase the decision as “Adopt CQTest for game-rule tests; setup is pending,” then update the roadmap when the module/plugin dependency is actually configured and the first test runs. Include a test that exercises the key ownership boundary, such as tile state save/restore, not only isolated transitions.
-
+Archived as [resolved finding A-08](ResolvedFindingsArchive.md#a-08-the-cqtest-decision-is-ahead-of-the-project-setup).
 ### A-09 — The scale example prescribes a structural rewrite by actor count
 
-**Severity: Low**
-
-**Status: Resolved (2026-10-28).** Section 10 now keeps one actor per tile until profiling shows a cost, and presents grid-owned state arrays, instanced meshes and merged collision as options to weigh against the measured bottleneck, not a step triggered by tile count.
-
-Section 10 contrasts an 8×8 field of tile actors with “fields of thousands” represented by an array of structs and instanced static meshes. The section also correctly says to measure before optimizing, but the specific threshold suggests actor count alone decides when to switch. Rendering, collision, ticking, component count, interaction frequency and target hardware all affect the trade-off; instanced meshes replace rendering representation, not automatically tile behavior or collision.
-
-**Why it matters:** A premature rewrite could make tile rules and interaction harder to maintain without fixing the actual bottleneck.
-
-**Recommended change:** Keep the current actor design until profiling demonstrates a bottleneck. Present data-oriented storage and instancing as options to evaluate against measured CPU, memory, collision and rendering costs, not as a threshold-based next step.
-
+Archived as [resolved finding A-09](ResolvedFindingsArchive.md#a-09-the-scale-example-prescribes-a-structural-rewrite-by-actor-count).
 ## Code review findings (2026-10-29)
 
 Findings from checking the code against this document. Problems already listed in [Known gaps](../Architecture.md#17-known-gaps) aren't repeated here; their status is in [Status of earlier findings and known gaps](#status-of-earlier-findings-and-known-gaps-2026-10-29).
 
 ### A-10 — The tile highlight is debug drawing in the farming component
 
-**Severity: High**
-
-**Status: Resolved (2026-10-29), 51819b4.** `UFarmingComponent` follows its owner's `TransformUpdated` and broadcasts `OnTargetTileChanged`; a new `UFarmTargetHighlightComponent` frames the tile with an instanced mesh that ships. The component no longer ticks.
-
-The roadmap lists "Highlight on the tile the player is facing" as done. It is drawn by `UFarmingComponent::TickComponent`, which calls `DrawDebugBox` around the target tile every frame. Unreal compiles debug drawing out of shipping builds (`ENABLE_DRAW_DEBUG` is off there), so the highlight silently disappears from a packaged game. It also puts presentation in a game-rules component, against [section 7](../Architecture.md#7-presentation-ui-audio-and-effects), and it is the reason the component ticks at all.
-
-**Why it matters:** A finished feature will be missing from the first shipping build, with no error to point at it. Leaving it where it is also invites the next cosmetic (a tool preview, a "can't do that" flash) into the same tick.
-
-**Recommended change:** Keep target finding in `UFarmingComponent`, which owns targeting: it exposes the target tile and broadcasts a change event (for example `OnTargetTileChanged`) when the tile in front of the farmer changes. A new cosmetic component on the farmer (for example `UFarmTargetHighlightComponent`) listens and shows a real highlight, such as a decal or an outline mesh, that ships. Checking the target on a short timer or when the farmer moves is enough; it doesn't need every frame. Add the new component to the ownership table.
-
+Archived as [resolved finding A-10](ResolvedFindingsArchive.md#a-10-the-tile-highlight-is-debug-drawing-in-the-farming-component).
 ### A-11 — Bedtime is polled every frame, and passing out depends on the grid
 
-**Severity: Medium**
-
-**Status: Resolved (2026-10-29), 758f81c and 9d77ee1.** `AFarmDayCycle::OnDayEndReached` fires once when the clock stops, and the day cycle stops ticking until the next day. Starting a day no longer needs a grid. Sleep and passing out moved to `UFarmRestComponent`.
-
-`UFarmingComponent::TickComponent` asks `AFarmDayCycle::IsPastBedtime()` every frame. The day cycle owns the clock and already knows the moment it reaches `DayEndHour` (its `Tick` clamps there), but it broadcasts nothing. `UFarmingComponent::StartNextDay` also returns early when there is no grid, so in a level without a grid the farmer can't sleep, and at 02:00 the component calls `StartNextDay` again every frame while the clock stays stopped.
-
-**Why it matters:** `AGENTS.md` rule 12 and [section 10](../Architecture.md#10-performance-by-design) ask for events instead of polling. More importantly, milestone 2 replaces passing out with stamina and late-night rules (GameDesign G-03, G-04), and every new consumer of "the night is over" would add another poll. Starting a day doesn't need the grid: the grid listens to `OnNewDay` and simply isn't there to listen.
-
-**Recommended change:** Give `AFarmDayCycle` an event such as `OnDayEndReached`, broadcast once when the clock reaches `DayEndHour`. `UFarmingComponent` binds to it and starts the next day. Drop the grid check from `StartNextDay`. With A-10 done too, `UFarmingComponent` no longer needs to tick. Record the event in the ownership table and the day-flow diagram.
-
+Archived as [resolved finding A-11](ResolvedFindingsArchive.md#a-11-bedtime-is-polled-every-frame-and-passing-out-depends-on-the-grid).
 ### A-12 — The save data layer depends on the tile actor
 
-**Severity: Low**
-
-**Status: Resolved (2026-10-29), 7500292 and 9cdf0ac.** `EFarmTileState` and the rules live in `FarmTileState.h` (`FFarmTileState`), the save structs in `FarmSaveData.h`, and `AFarmTile` has `GetSaveData` and `RestoreFromSaveData`.
-
-[Section 14](../Architecture.md#14-dependencies) puts `UFarmSaveGame` in the data layer, below the world-state actors, and says lower layers never include higher ones. `FarmSaveGame.h` includes `FarmTile.h`, an actor header, only to get `EFarmTileState`. `FFarmTileSaveData` is defined by the save game rather than by the tile that should produce and restore it ([section 6](../Architecture.md#6-saving)).
-
-**Why it matters:** Every file that includes the save game also compiles the tile actor's header, and the dependency points the wrong way. It will matter more when the tile's rules move into a plain state struct (a known gap): the save data should depend on that struct, not on the actor.
-
-**Recommended change:** When doing the roadmap's "each owner saves and restores its own state" item, move `EFarmTileState` and `FFarmTileSaveData` into a small header with no actor dependency (for example `FarmTileState.h`, which can later hold the tile-state struct), and have `AFarmTile` provide `GetSaveData()` and `RestoreFromSaveData()`.
-
+Archived as [resolved finding A-12](ResolvedFindingsArchive.md#a-12-the-save-data-layer-depends-on-the-tile-actor).
 ### A-13 — `UFarmingComponent` is collecting jobs
 
-**Severity: Low**
-
-**Status: Resolved (2026-10-29), c87081e, 9d77ee1 and 51819b4.** The split is decided and built: sleep and the late-night rules belong to `UFarmRestComponent`, the highlight to `UFarmTargetHighlightComponent`, player messages to `UFarmFeedbackSubsystem`; inventory and money move to the player state with the inventory work (decision log). `UFarmingComponent` keeps the toolbar, seeds, targeting and tool use.
-
-The component's row in the ownership table already lists the toolbar, seeds and the seed crop, the harvest count, targeting, tool use, sleeping and passing out. In code it also finds the grid, sends player messages to the HUD and draws the target highlight (A-10). Milestone 2 plans stamina, money, more items and late-night rules, and each has an obvious but wrong home here.
-
-**Why it matters:** [Principle 1](../Architecture.md#1-core-principles) is one job per class. A component that is the default home for "something the player does" will become the class the rest of the game reaches into, and the hardest one to test (see C-17).
-
-**Recommended change:** No change yet beyond A-10 and A-11. Decide the split before adding stamina or money, and record it: inventory and money move to an inventory component on the player state ([Expected changes](../Architecture.md#18-expected-changes)); stamina becomes its own component; sleeping and the late-night rules belong with whichever of the day cycle or a new rest component owns "the day is over". `UFarmingComponent` keeps the toolbar, targeting and tool use.
-
+Archived as [resolved finding A-13](ResolvedFindingsArchive.md#a-13-ufarmingcomponent-is-collecting-jobs).
 ### A-14 — Key hints repeat the key bindings
 
-**Severity: Low**
-
-**Status: Resolved (2026-10-29), 6805d86 and 812ea57.** `AFarmerCharacter` creates its input once, labels each action and reports its keys from the mapping context; the HUD builds every hint from that.
-
-`AFarmerCharacter::SetupPlayerInputComponent` binds E, N and F9, and `SFarmHudWidget::GetControlsText` writes "E Use tool | N Sleep | F9 New game" as a literal. Only the toolbar part of the hint is built from data. The HUD therefore knows the farmer's keys without asking the class that owns them.
-
-**Why it matters:** Changing a key, or later letting the player rebind keys, leaves a wrong hint on screen. [Principle 2](../Architecture.md#1-core-principles) is one source of truth.
-
-**Recommended change:** Keep the bindings in one place that the HUD can read. Today that can be a small table of action names and keys owned by the character; when input moves to `IA_`/`IMC_` assets ([section 11](../Architecture.md#11-patterns-borrowed-from-lyra)), the HUD can ask Enhanced Input for each action's mapped key, which also makes rebinding work.
-
+Archived as [resolved finding A-14](ResolvedFindingsArchive.md#a-14-key-hints-repeat-the-key-bindings).
 ### A-15 — Part B, the roadmap and the gap list lag the code in places
 
-**Severity: Low**
-
-**Status: Resolved (2026-10-29), in the commit that adds this line.** The dependency diagram is redrawn with every class and event and no wrong-way edges left, the roadmap's crop item matches the code, the tile gap is closed, and the 2026-10-25 CQTest entry points to the setup entry.
-
-- The dependency diagram in [section 14](../Architecture.md#14-dependencies) has no arrows for the edges the gap list names (farming component and save subsystem to the HUD), for the character starting a new game through the save subsystem, or for the HUD finding the farming component on the pawn.
-- The tile gap says to separate rules from visuals "before writing tile tests"; tile tests now exist without that split.
-- The decision log's 2026-10-25 entry still reads "setup is pending" for CQTest. A newer entry records the setup, which is how the log should work, but nothing points from the old entry to the new one.
-- The roadmap's crop item lists "days per stage" and "radiation tolerance"; the code and the decision log have no per-stage days and call the field `ContaminationTolerance`. *(Status 2026-11-22: the field is replaced by each crop's response per contamination level, [Systems/27-Contamination.md](../Systems/27-Contamination.md); closed with that commit.)*
-- The roadmap's "Tile rule tests" item is unticked although five tile tests exist (see C-17). ("Tool data assets" was also unticked at review time; the assets and the tick landed in 3f16cfa the same day.)
-
-**Why it matters:** Part B is meant to be the map a returning developer trusts. A diagram that hides the known wrong-way edges makes them easy to forget.
-
-**Recommended change:** Draw the known-gap edges in the diagram as dashed lines labelled "known gap", and remove them as the gaps close. Reword the tile gap to "before the field grows a lot or tile rules get more complex". Align the roadmap's crop and test items with the code.
-
+Archived as [resolved finding A-15](ResolvedFindingsArchive.md#a-15-part-b-the-roadmap-and-the-gap-list-lag-the-code-in-places).
 ## Status of earlier findings and known gaps (2026-10-29)
 
 *This section is the state at the code review. The state after the clean-up is in [Re-audit after the clean-up](#re-audit-after-the-clean-up-2026-10-29).*

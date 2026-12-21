@@ -1,5 +1,7 @@
 # Project Vestige reviews
 
+Resolved finding details are collected in the [resolved findings archive](ResolvedFindingsArchive.md), grouped by their source review. Status tables retain the finding IDs and point to the archive.
+
 | Review and status table | 🔴 Open | ⚠️ Partial | ⏸️ Deferred | ✅ Done | What remains |
 | --- | ---: | ---: | ---: | ---: | --- |
 | [Code and architecture review](CodeReview.md#finding-status) | 6 | 4 | 1 | 19 | Project-rule decisions, template and input cleanup, Blueprint tool support, and a benchmark on target hardware. |

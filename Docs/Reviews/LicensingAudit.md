@@ -14,13 +14,13 @@ Update this table when a finding changes status. The review below preserves the 
 | [LIC-09 · The Unreal/platform permission's scope and source obligations need specialist validation](#lic-09--the-unrealplatform-permissions-scope-and-source-obligations-need-specialist-validation) | 🔴 Open | Specialist review of the Unreal/GPL setup and each target platform’s terms is [pending](../../LICENSING.md#still-to-check). This includes the permission checks under [LIC-03](#lic-03--the-additional-gpl-section-7-permission-is-not-included-in-the-gpl-license-file) and [LIC-10](#lic-10--gpl-versioning-and-the-gpl-30-or-later-claim-need-consistency-checks). |
 | [LIC-03 · The additional GPL section 7 permission is not included in the GPL license file](#lic-03--the-additional-gpl-section-7-permission-is-not-included-in-the-gpl-license-file) | ⚠️ Partial | The separate permission file is in place. The remaining scope check is part of [LIC-09](#lic-09--the-unrealplatform-permissions-scope-and-source-obligations-need-specialist-validation). |
 | [LIC-10 · GPL versioning and the “GPL-3.0-or-later” claim need consistency checks](#lic-10--gpl-versioning-and-the-gpl-30-or-later-claim-need-consistency-checks) | ⚠️ Partial | The repository wording is consistent. The remaining GPL version check is part of [LIC-09](#lic-09--the-unrealplatform-permissions-scope-and-source-obligations-need-specialist-validation). |
-| [LIC-01 · CC BY-NC-SA directly restricts public commercial use of the game assets](#lic-01--cc-by-nc-sa-directly-restricts-public-commercial-use-of-the-game-assets) | ✅ Done | — |
-| [LIC-02 · Contributor terms may authorize the maintainer to relicense work under proprietary terms](#lic-02--contributor-terms-may-authorize-the-maintainer-to-relicense-work-under-proprietary-terms) | ✅ Done | — |
-| [LIC-04 · “By submitting, you agree” is not a robustly specified consent process](#lic-04--by-submitting-you-agree-is-not-a-robustly-specified-consent-process) | ✅ Done | — |
-| [LIC-05 · The contributor's public license and private grant are not clearly reconciled](#lic-05--the-contributors-public-license-and-private-grant-are-not-clearly-reconciled) | ✅ Done | — |
-| [LIC-06 · “Open,” “open source,” “official build” and commercial redistribution are ambiguous](#lic-06--open-open-source-official-build-and-commercial-redistribution-are-ambiguous) | ✅ Done | — |
-| [LIC-07 · Code/asset boundaries and included third-party material need a maintained inventory](#lic-07--codeasset-boundaries-and-included-third-party-material-need-a-maintained-inventory) | ✅ Done | The path inventory now includes the [AI-generated concept images](../../LICENSING.md#which-license-applies-where). |
-| [LIC-08 · “Compatible license” is not defined for incoming art and code](#lic-08--compatible-license-is-not-defined-for-incoming-art-and-code) | ✅ Done | — |
+| [LIC-01 · CC BY-NC-SA directly restricts public commercial use of the game assets](#lic-01--cc-by-nc-sa-directly-restricts-public-commercial-use-of-the-game-assets) | ✅ Done | Archived: [resolved finding LIC-01](ResolvedFindingsArchive.md) |
+| [LIC-02 · Contributor terms may authorize the maintainer to relicense work under proprietary terms](#lic-02--contributor-terms-may-authorize-the-maintainer-to-relicense-work-under-proprietary-terms) | ✅ Done | Archived: [resolved finding LIC-02](ResolvedFindingsArchive.md) |
+| [LIC-04 · “By submitting, you agree” is not a robustly specified consent process](#lic-04--by-submitting-you-agree-is-not-a-robustly-specified-consent-process) | ✅ Done | Archived: [resolved finding LIC-04](ResolvedFindingsArchive.md) |
+| [LIC-05 · The contributor's public license and private grant are not clearly reconciled](#lic-05--the-contributors-public-license-and-private-grant-are-not-clearly-reconciled) | ✅ Done | Archived: [resolved finding LIC-05](ResolvedFindingsArchive.md) |
+| [LIC-06 · “Open,” “open source,” “official build” and commercial redistribution are ambiguous](#lic-06--open-open-source-official-build-and-commercial-redistribution-are-ambiguous) | ✅ Done | Archived: [resolved finding LIC-06](ResolvedFindingsArchive.md) |
+| [LIC-07 · Code/asset boundaries and included third-party material need a maintained inventory](#lic-07--codeasset-boundaries-and-included-third-party-material-need-a-maintained-inventory) | ✅ Done | Archived: [resolved finding LIC-07](ResolvedFindingsArchive.md) |
+| [LIC-08 · “Compatible license” is not defined for incoming art and code](#lic-08--compatible-license-is-not-defined-for-incoming-art-and-code) | ✅ Done | Archived: [resolved finding LIC-08](ResolvedFindingsArchive.md) |
 
 ## Executive assessment
 
@@ -61,24 +61,10 @@ That distinction should be made explicit: the project can require source availab
 
 ### LIC-01 — CC BY-NC-SA directly restricts public commercial use of the game assets
 
-**Severity: Critical**
-
-LICENSING.md applies CC BY-NC-SA 4.0 to art, models, textures, materials, Blueprints, levels, audio, music, game data and documentation. Its own summary says the public cannot sell those assets or a game containing them, while the maintainer alone sells official builds. CC BY-NC-SA is a noncommercial license; it does not provide general commercial rights to downstream users.
-
-**Why it matters:** This conflicts with an unrestricted “anyone can contribute” message for contributors who expect their art to be usable in a commercially distributed game, and it means the full project is not open-source/open-content in the ordinary no-field-of-use-restriction sense. The commercial exception for official builds is a separate permission and does not automatically extend to fork maintainers, other distributors, or every platform/storefront use.
-
-**Recommended change:** Decide whether assets should be commercially reusable by everyone under an appropriate attribution/share-alike license, or whether commercial asset use is intentionally reserved to the maintainer. If reserved, state that restriction prominently and design an explicit rights grant for official commercial distribution. Do not describe the entire repository as open source without qualifying the asset license.
-
+Archived as [resolved finding LIC-01](ResolvedFindingsArchive.md#lic-01-cc-by-nc-sa-directly-restricts-public-commercial-use-of-the-game-assets).
 ### LIC-02 — Contributor terms may authorize the maintainer to relicense work under proprietary terms
 
-**Severity: Critical**
-
-CONTRIBUTING.md grants the maintainer a “perpetual, worldwide, non-exclusive, royalty-free, irrevocable” right to “sublicense” contributions, including “under other license terms if the project needs them.” LICENSING.md repeats that the maintainer can use contributions in official builds. The text does not limit alternative terms to platform compliance or require the resulting game source to remain available under GPL.
-
-**Why it matters:** The wording may permit the maintainer to distribute a version incorporating contributed material under non-GPL terms, depending on its interpretation and the contributor's assent. That is broader than the stated goal that a closed-source version must not be made from the repository, and can undermine contributors' expectation that their work will stay copyleft.
-
-**Recommended change:** Decide whether the maintainer needs only a commercial-use exception for official builds that remain GPL/source-available, or a genuine dual-licensing right. State the chosen policy precisely. If the intent is to prevent closed-source releases by anyone, including the maintainer, remove or narrowly constrain the alternative-license/sublicense language after legal review.
-
+Archived as [resolved finding LIC-02](ResolvedFindingsArchive.md#lic-02-contributor-terms-may-authorize-the-maintainer-to-relicense-work-under-proprietary-terms).
 ### LIC-03 — The additional GPL section 7 permission is not included in the GPL license file
 
 **Severity: High**
@@ -91,54 +77,19 @@ LICENSE contains the standard GPL text. The Unreal/platform additional permissio
 
 ### LIC-04 — “By submitting, you agree” is not a robustly specified consent process
 
-**Severity: High**
-
-CONTRIBUTING.md says submission of a pull request, file or “any other contribution” means agreement to contributor terms, then asks the contributor to add an agreement line to their first pull request. It does not say what happens for contributions through issues, discussions, email, code review suggestions, earlier submissions, or contributors who submit without the line. It also does not specify how consent is recorded for non-code assets.
-
-**Why it matters:** The repository relies on a separate maintainer license grant beyond the standard public license, particularly to commercialize contributed assets. Unclear assent weakens the rights chain the policy depends on and can create uncertainty years later when releasing a paid build.
-
-**Recommended change:** Use an explicit, recorded acceptance step before merging or importing contributions. Define exactly which contribution channels are covered, link the terms at the point of submission, record the accepted version, and require the contributor to confirm they own or control the rights. Consider a lightweight CLA/DCO-style workflow chosen with legal advice; a line in a first PR should not be assumed to solve all cases.
-
+Archived as [resolved finding LIC-04](ResolvedFindingsArchive.md#lic-04-by-submitting-you-agree-is-not-a-robustly-specified-consent-process).
 ### LIC-05 — The contributor's public license and private grant are not clearly reconciled
 
-**Severity: High**
-
-Contributor clause 2 licenses assets under CC BY-NC-SA; clause 3 separately grants the maintainer broad commercial use and sublicensing. The documents do not explain whether the public may use those assets noncommercially while the maintainer has an additional commercial license, whether the commercial grant is limited to official FarmSim builds, or how contributors can withdraw or amend mistaken submissions.
-
-**Why it matters:** Contributors and downstream users may reasonably read the CC license as the complete asset permission, while the maintainer relies on a separate contract grant for sales. The scope difference is the core of the licensing scheme, not a detail.
-
-**Recommended change:** State the two grants separately in plain language and in the binding terms: (a) public license and its limits, and (b) the exact additional permission to the maintainer, including which products, media, platforms and sublicensing/contractors it covers. Make clear whether the official build remains GPL for code and what license applies to assets in that build.
-
+Archived as [resolved finding LIC-05](ResolvedFindingsArchive.md#lic-05-the-contributors-public-license-and-private-grant-are-not-clearly-reconciled).
 ### LIC-06 — “Open,” “open source,” “official build” and commercial redistribution are ambiguous
 
-**Severity: High**
-
-LICENSING.md says FarmSim “is open,” while the README calls the code GPL and assets CC BY-NC-SA. It also says “Nobody can take the code and ship a closed-source game,” then “Only the maintainer sells official builds.” These statements mix separate claims: public access, an OSI-style open-source license, permission to make commercial copies, and the project's own official store distribution.
-
-**Why it matters:** Contributors may believe they can contribute art to any commercial fork, or players may think paid copies are the only legal way to obtain the game. GPL permits selling covered code if the distributor complies with GPL; it does not reserve sales to the maintainer. The asset restriction, rather than GPL, is what tries to reserve commercial asset use.
-
-**Recommended change:** Replace “FarmSim is open” with a precise summary of code and asset permissions. Distinguish “official builds sold by the maintainer” from what the public license permits. Explain that GPL-covered code may be commercially redistributed with GPL obligations, while the current asset license separately restricts commercial use.
-
+Archived as [resolved finding LIC-06](ResolvedFindingsArchive.md#lic-06-open-open-source-official-build-and-commercial-redistribution-are-ambiguous).
 ### LIC-07 — Code/asset boundaries and included third-party material need a maintained inventory
 
-**Severity: High**
-
-LICENSING.md assigns code to `Source/`, `.uproject`, `Config/`, build/tool scripts, and assets plus “everything else” to CC BY-NC-SA. It separately lists several Epic template source files and content folders under the Unreal Engine EULA. This leaves potential ambiguity for generated files, editor configuration, data assets, shaders/material graphs, project scripts, sample code, and files that combine project-authored and Epic-authored material.
-
-**Why it matters:** License compliance depends on knowing which terms apply to each distributed file and which upstream terms govern embedded content. The project also welcomes contributions and third-party material, increasing the chance of mixed provenance.
-
-**Recommended change:** Maintain a file/path-level licensing manifest with copyright holder, license, source/provenance and whether the file ships in a packaged build. Mark mixed-origin files and modifications explicitly. Define a review step for imports and generated or derived files, and ensure the manifest matches repository contents and store distribution.
-
+Archived as [resolved finding LIC-07](ResolvedFindingsArchive.md#lic-07-codeasset-boundaries-and-included-third-party-material-need-a-maintained-inventory).
 ### LIC-08 — “Compatible license” is not defined for incoming art and code
 
-**Severity: Medium**
-
-CONTRIBUTING.md gives examples such as CC0 or CC BY for assets and MIT or BSD for code, while requiring contributions to be licensed under the destination area's license. It does not define what “compatible” means when the contributor cannot relicense third-party material, when attribution requirements must be preserved, or when an imported asset is only permitted for noncommercial use.
-
-**Why it matters:** A contributor may submit an asset under a license that permits their own use but not redistribution in a paid game or not sublicensing under the maintainer's extra grant. The examples alone are not an adequate clearance process, especially for models, fonts, music, textures and generative outputs.
-
-**Recommended change:** Require a source and license record for each third-party component, not just a broad statement in the PR. Define acceptable licenses separately for code, assets and documentation; preserve required attribution notices; and reject material where commercial distribution or the necessary sublicense is uncertain. Treat AI-generated output as requiring provenance and rights review, not as automatically clear.
-
+Archived as [resolved finding LIC-08](ResolvedFindingsArchive.md#lic-08-compatible-license-is-not-defined-for-incoming-art-and-code).
 ### LIC-09 — The Unreal/platform permission's scope and source obligations need specialist validation
 
 **Severity: High**
