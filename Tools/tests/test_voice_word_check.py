@@ -27,6 +27,23 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(check.words("1,250 coins"), ["one", "thousand", "two", "hundred", "fifty", "coins"])
         self.assertEqual(check.words("100%"), ["one", "hundred", "percent"])
 
+    def test_common_number_currency_and_abbreviation_spellings_match(self):
+        spelling_pairs = [
+            ("1st", "first"),
+            ("2.5", "two point five"),
+            ("1000", "one thousand"),
+            ("1999", "nineteen ninety-nine"),
+            ("2025", "twenty twenty-five"),
+            ("2001", "twenty oh one"),
+            ("2001", "two thousand one"),
+            ("$1", "one dollar"),
+            ("$5", "five dollars"),
+            ("OK", "okay"),
+        ]
+        for written, spoken in spelling_pairs:
+            with self.subTest(written=written, spoken=spoken):
+                self.assertEqual(check.words(written), check.words(spoken))
+
     def test_contractions_match_their_long_forms(self):
         self.assertEqual(check.words("You\u2019re late, and I can\u2019t wait."), check.words("you are late and I cannot wait"))
         self.assertEqual(check.words("We'll see; they've gone"), ["we", "will", "see", "they", "have", "gone"])

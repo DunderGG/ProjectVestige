@@ -11,7 +11,7 @@ Update this table when a finding changes status. The review below preserves the 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
 | [L4 · The "never downloads anything" setting can be switched off from outside](#low) | ✅ Done | Both tools force offline mode, covered by two tests (2026-12-21). |
-| [L5 · Number and abbreviation spellings cause false flags](#low) | 🔴 Open | Reduce false word-check flags for number and abbreviation variants. |
+| [L5 · Number and abbreviation spellings cause false flags](#low) | ✅ Done | Added tests and normalization for the named examples; documentation now limits its general number claim to whole numbers (2026-12-21). |
 | [L8 · The first audition is kept in agent scratch space](#low) | 🔴 Open | Locate the original audition or a backup, move it out of agent scratch, and update the guide. The documented folder was absent when checked. |
 | [N4 · Word-check imports in tests](#nits) | 🔴 Open | Use the same word-check import in both test files. |
 | [L6 · Test gaps](#low) | ⚠️ Partial | The main run and report writing have model-free tests. Direct length-cap coverage remains. |

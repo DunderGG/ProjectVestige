@@ -7,9 +7,10 @@ what each clip says, and every word that differs from the script is listed: miss
 for another. A clip with any difference is flagged, with the verdict "listen"; one whose word error
 rate (the listed substituted, missing and extra words, joined or split ones excluded, divided by the script's word count) is over FLAG_WER
 is flagged as "broken". A homophone ("fair", "fare") or a word Whisper misheard is flagged too, so a
-flag means "listen to this one", not "this one is wrong". The only differences not counted are
-spelling ones: case, punctuation, numbers, contractions and words joined or split ("micro-fissures",
-"microfissures"). It can't judge acting, accent or the voice itself; only a listener can.
+flag means "listen to this one", not "this one is wrong". The differences not counted are spelling
+ones: case, punctuation, whole numbers, common ordinal and decimal forms, years from 1000 through 2099
+in common spoken forms, whole-dollar amounts, "OK"/"okay", contractions and words joined or split
+("micro-fissures", "microfissures"). It can't judge acting, accent or the voice itself; only a listener can.
 
 It reads the report.json that voice_audition.py writes next to its clips (voice_audition.py runs this
 check itself at the end), adds what was heard, the word error rate, the differences and the verdict to
@@ -20,11 +21,13 @@ Tools/README.md):
     ... --model <folder>   the Whisper model (default whisper-large-v3-turbo in VESTIGE_VOICE_MODELS,
                            which defaults to C:\\Tools\\qwen3-tts\\models)
 
-The comparison ignores case, accents, punctuation and the spellings speech can't show: numbers in
-digits or words ("65", "sixty-five") and common contractions ("you're", "you are"). Exit codes: 0 no
-clip was flagged, 1 a clip was flagged, 2 the report, a clip or the model is missing or malformed,
-3 the check itself failed (the error is printed above). The text and report functions use the
-standard library only, so the tests in Tools/tests run with any Python 3.9 or later.
+The comparison ignores case, accents, punctuation and the spellings speech can't show: whole numbers
+in digits or words ("65", "sixty-five"), common ordinal and decimal forms ("1st", "first"; "2.5",
+"two point five"), years from 1000 through 2099 in common spoken forms, whole-dollar amounts ("$5",
+"five dollars") and "OK"/"okay", plus common contractions ("you're", "you are"). Exit codes: 0 no clip
+was flagged, 1 a clip was flagged, 2 the report, a clip or the model is missing or malformed, 3 the
+check itself failed (the error is printed above). The text and report functions use the standard
+library only, so the tests in Tools/tests run with any Python 3.9 or later.
 """
 
 import argparse
@@ -57,6 +60,9 @@ ONES = [
 ]
 TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
 SCALES = [(1_000_000_000, "billion"), (1_000_000, "million"), (1000, "thousand"), (100, "hundred")]
+ORDINALS = {
+    1: "first", 2: "second", 3: "third", 5: "fifth", 8: "eighth", 9: "ninth", 12: "twelfth",
+}
 
 # Both texts get the same expansion, so an ambiguous one ("I'd": "I would" or "I had") still matches,
 # and so does "its" for "it's", which sound the same and which Whisper mixes up.
@@ -86,6 +92,47 @@ def number_words(number):
     raise ValueError(number)
 
 
+def ordinal_words(number):
+    if number in ORDINALS:
+        return ORDINALS[number]
+    if number < 20:
+        return ONES[number] + "th"
+    if number < 100:
+        tens, ones = divmod(number, 10)
+        tens_word = TENS[tens]
+        if ones == 0:
+            return tens_word[:-1] + "ieth"
+        return tens_word + " " + ordinal_words(ones)
+    if number % 100 == 0:
+        return number_words(number) + "th"
+    base = number - number % 100
+    return number_words(base) + " " + ordinal_words(number % 100)
+
+
+def year_words(number):
+    if number == 1000:
+        return number_words(number)
+    if 1000 <= number <= 1999:
+        century, year = divmod(number, 100)
+        if year == 0:
+            return number_words(century) + " hundred"
+        if year < 10:
+            return number_words(century) + " oh " + number_words(year)
+        return number_words(century) + " " + number_words(year)
+    if 2000 <= number <= 2009:
+        year = number % 100
+        return "two thousand" + ("" if year == 0 else " " + number_words(year))
+    if 2010 <= number <= 2099:
+        return "twenty " + number_words(number % 100)
+    return number_words(number)
+
+
+def dollar_words(match):
+    amount = int(match.group(1).replace(",", ""))
+    currency = "dollar" if amount == 1 else "dollars"
+    return number_words(amount) + " " + currency
+
+
 def expand_contraction(token):
     token = token.strip("'")
     if token in CONTRACTIONS:
@@ -100,9 +147,15 @@ def words(text):
     """The words a listener hears in a line: lower case, no accents or punctuation, numbers and contractions spelled out."""
     text = "".join(char for char in unicodedata.normalize("NFKD", text) if not unicodedata.combining(char))
     text = text.lower().replace("\u2019", "'").replace("\u2018", "'").replace("%", " percent ")
+    text = re.sub(r"\$([\d,]+)(?![\d.])", dollar_words, text)
     text = re.sub(r"[\u2013\u2014/-]", " ", text)
+    text = re.sub(r"\btwenty oh (one|two|three|four|five|six|seven|eight|nine)\b", r"two thousand \1", text)
+    text = re.sub(r"\b(\d+)(st|nd|rd|th)\b", lambda match: ordinal_words(int(match.group(1))), text)
+    text = re.sub(r"\b(\d+)\.(\d+)\b", lambda match: number_words(int(match.group(1))) + " point " + " ".join(number_words(int(digit)) for digit in match.group(2)), text)
+    text = re.sub(r"\b(1\d{3}|20\d{2})\b", lambda match: year_words(int(match.group(1))), text)
     text = re.sub(r"\d+(?:,\d{3})*", lambda match: " " + number_words(int(match.group().replace(",", ""))) + " ", text)
     tokens = re.sub(r"[^a-z' ]+", " ", text).split()
+    tokens = ["okay" if token == "ok" else token for token in tokens]
     return " ".join(expand_contraction(token) for token in tokens).replace("'", "").split()
 
 

@@ -208,7 +208,9 @@ For the game, the plan is the clone path: choose a reference clip, then read eve
 Before comparing, both texts are normalized the same way, so differences speech can't show don't count:
 
 - case, accents and punctuation are ignored ("café" and "cafe" match); dashes and slashes separate words;
-- numbers are spelled out (`65` and "sixty-five" match; `%` is "percent");
+- whole numbers are spelled out (`65` and "sixty-five" match; `%` is "percent");
+- common ordinal and decimal spellings match (`1st` and "first", `2.5` and "two point five"); years from 1000 through 2099 match common spoken forms, and whole-dollar amounts match (`$5` and "five dollars");
+- "OK" and "okay" count as the same word;
 - common contractions are expanded ("you're" and "you are" match; an ambiguous one like "I'd" gets the same expansion on both sides);
 - "its" and "it's" count as the same word, because Whisper mixes them up.
 
