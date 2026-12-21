@@ -156,7 +156,7 @@ Trust develops across five distinct narrative stages grounded in careful documen
   - *Trigger:* Attend Cleo's monograph defense at the Archive Hub's Great Chamber after visiting the Archive.
   - *Scene:* Cleo faces a panel of senior Index Archons who accuse her of compromising objective science by allowing "unqualified biologicals and obsolete service models" to redact historical records.
   - *Player Role:* The sleeper testifies alongside Cleo. Cleo delivers an impassioned defense: an archive that exploits its subjects ceases to be a record of truth and becomes an instrument of conquest.
-  - *Outcome:* The Council grudgingly accepts the monograph with its ethical limits intact, establishing a revolutionary precedent for future Index expeditions.
+  - *Outcome:* A senior Archon initially **rejects** Cleo's monograph as "compromised by unverified redaction," suspending her Archive field endorsement. Only after a second hearing—with the redacted safety case clearly documented under Index Code 14-B and no retraction of the town's key—does the Council grudgingly log it as a contested **conditional precedent**, leaving Cleo's standing permanently strained rather than cleanly vindicated.
 - **Marriage / Permanent Partnership:**
   - If romanced, the player can craft a **Precision Brass Caliper** (a traditional Index symbol of mutual calibration and shared observation) to propose partnership.
   - Cleo accepts and moves into the player's farmhouse, constructing a dedicated **Field Study & Conservation Annex** adjoining the home.
@@ -244,7 +244,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 **Condition:** Midday (13:00). A crowd of Keeper service robots surrounds Cleo's field desk.
 
 > **TOWN ADMINISTRATOR (Civitas Model):**  
-> "Citizen-Archivist CL-840. The Assembly has reviewed the draft dispatch intended for your Archive courier. Section 4, Paragraph 12 contains explicit geographic coordinates for our emergency aquifer cistern, alongside an itemized list of our depleted spare gaskets and our remaining defense battery charge."
+> "Citizen-Archivist CL-840. The assembly has reviewed the draft dispatch intended for your Archive courier. Section 4, Paragraph 12 contains explicit geographic coordinates for our emergency aquifer cistern, alongside an itemized list of our depleted spare gaskets and our remaining defense battery charge."
 > 
 > **KEEPER OPERATOR (Worn Hearthwell Utility Frame):**  
 > "You're drawing a roadmap for every Iron Creed scrap-raider from here to the crater! You publish that, and the first gang that gets thirsty comes straight for our neck."
@@ -254,7 +254,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 > "To redact those findings would be academic malpractice! If I omit the cistern's structural failure and your depleted parts reserve, future engineers will analyze this aquifer under the false assumption that your maintenance cycle was stable. An archive built on selective omission is fiction, not history!"
 > 
 > **TOWN ADMINISTRATOR:**  
-> "An archive built on our corpses is no comfort to Wellspring, archivist. You will surrender the folio for redaction, or you will leave town limits before sundown."
+> "An archive built on our corpses is no comfort to Wellspring, archivist. I will take a motion to the assembly to deny your courier access unless you seal those coordinates."
 > 
 > *(Cleo turns as the sleeper walks into the circle, looking visibly conflicted.)*  
 > **CLEO:**  

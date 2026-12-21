@@ -114,6 +114,13 @@ The Keeper story should test whether reliable purpose means staying in one's lan
 
 The aquifer repair can overlap with the engineer's and archivist's stories, but each character has a distinct contribution: the engineer leads their technical plan, the archivist helps recover and contextualize records, and Keeper operators understand and operate the legacy system. The shared pump recovery should not become a competition over who deserves credit.
 
+### Named Wellspring Keepers (working names)
+
+- **Brink** *(working name, role-based ID `Base.PumpOperatorLead` proposed)* — Senior intake operator (faithful-assignment current). Keeps a dog-eared shift ledger, knows every improvised bypass by sound, and **actively resists the sleeper** at first: politely refuses to let a human near the intake wheels until proven safe and warns that Wellspring survived decades without outside "helpers." Not secretly cruel—remembers the Quiet and distrusts anyone promising a quick fix.
+- **Darn** *(working name, role-based ID `Base.SluiceTender` proposed)* — Sluice and runoff tender (adaptive-stewardship current). Eager to help and willing to improvise, **and genuinely wrong**: Darn re-routes a sluice check without logging it, misreading a pressure drop as clear screen flow—creating the handoff failure that exposes why good intentions cannot replace shared records.
+
+Together with [Sal](../Characters/ClinicRobot.md) (warm, rule-faithful clinic attendant) and [the Administrator](../Characters/Administrator.md) (polite Continuance believer who chairs **the assembly**), Wellspring's Keepers are named people who disagree and make mistakes—never a faceless, always-right chorus.
+
 ## 10. Symbol and Visual Language
 
 The Keepers' mark is **three different-sized links joined into a continuous loop, with a small open gap at the top**. The links represent distinct roles supporting one another; the gap represents a purpose that can be adapted rather than a closed assignment that cannot change. Keep the shape hand-painted and easy to reproduce on a tool, noticeboard or work apron. Avoid a literal gear, which would suggest a maker or machine model rather than a chosen belief.
@@ -133,7 +140,7 @@ The finished colors and artwork remain open for concept art. Keeper spaces and e
 ## Open Decisions
 
 - Whether Hob formally belongs to the Keepers or remains a Keeper-aligned example whose identity is defined by choice rather than membership.
-- Which Keeper character or characters anchor the Wellspring story and embody the different interpretations of purpose. [Sal](../Characters/ClinicRobot.md), the clinic robot, is a named Keeper by choice, but its sheet does not make it the anchor, and it is neither a Keeper who is wrong nor one who resists the sleeper ([LoreAudit.md L-49](../LoreAudit.md) asks for both).
+- Which Keeper character or characters anchor the Wellspring story and embody the different interpretations of purpose. [Sal](../Characters/ClinicRobot.md) (clinic robot), **Brink** (senior intake operator who resists the sleeper) and **Darn** (well-meaning sluice tender who makes a real handoff mistake) now anchor the town alongside [the Administrator](../Characters/Administrator.md); full character sheets for Brink and Darn remain open.
 - What ongoing cross-role maintenance practice Wellspring chooses, if any, and whether it is adopted beyond the town.
 - Which benefits of restored services belong to town restoration, without adding a separate Keeper progression track.
 - Final colors and finished artwork for the symbol.
