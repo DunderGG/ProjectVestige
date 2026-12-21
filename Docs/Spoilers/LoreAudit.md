@@ -17,7 +17,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-35 · Relationship status and event pacing are not legible to players](#l-35--relationship-status-and-event-pacing-are-not-legible-to-players) | 🔴 Open | — |
 | [L-36 · Romance scope has no player-facing acceptance criteria](#l-36--romance-scope-has-no-player-facing-acceptance-criteria) | 🔴 Open | — |
 | [L-37 · The war has no motive, and its surviving architects make "first strike unknown" untenable](#l-37--the-war-has-no-motive-and-its-surviving-architects-make-first-strike-unknown-untenable) | 🔴 Open | — |
-| [L-38 · The Authority's human program has no practical purpose and no explained way to reach its subjects](#l-38--the-authoritys-human-program-has-no-practical-purpose-and-no-explained-way-to-reach-its-subjects) | 🔴 Open | — |
+| [L-38 · The Authority's human program has no practical purpose and no explained way to reach its subjects](#l-38--the-authoritys-human-program-has-no-practical-purpose-and-no-explained-way-to-reach-its-subjects) | ✅ Done | — |
 | [L-39 · The human population the story needs is larger than the world the lore describes](#l-39--the-human-population-the-story-needs-is-larger-than-the-world-the-lore-describes) | 🔴 Open | — |
 | [L-40 · The sibling would be seventy years older, and the lore lets them overlap two romance candidates](#l-40--the-sibling-would-be-seventy-years-older-and-the-lore-lets-them-overlap-two-romance-candidates) | 🔴 Open | — |
 | [L-41 · The parents' message leaves open the two questions the player will ask first](#l-41--the-parents-message-leaves-open-the-two-questions-the-player-will-ask-first) | ✅ Done | — |
@@ -790,7 +790,7 @@ The score is one point below the 2026-11-09 audit because this review examined c
 
 **Severity: Medium**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21).** Added a shared communications model ([Messages, relays and travel](Lore.md#messages-relays-and-travel)) covering physical couriers, storm-sensitive short-range radio relays and informal runner circuits. Updated [Lore.md section 6](Lore.md#the-human-enhancement-trials) and [ContinuanceAuthority.md sections 3 and 7](Factions/ContinuanceAuthority.md#7-the-authoritys-human-program): "machine-serving roles" are now controlled **authorized signer** roles used to lawfully issue or countermand legacy pre-war orders on un-rewritten robots, with rigged self-governance tests staged on small, scattered groups to justify keeping those signers supervised.
 
 [Authority section 7](Factions/ContinuanceAuthority.md#7-the-authoritys-human-program) says the program rigs self-governance tests to prove humans cannot govern themselves, then sorts people into "machine-serving roles". No document says what such a role is. [Lore.md section 6](Lore.md#6-why-robots-feel-superior) itself says robots do nearly everything better, and the founders claim superior judgment, so human service has no function. A rigged test of self-governance also needs a population (a group choosing, a community governing) in a world with few humans (L-39), and an audience: the only people to persuade are robots who already hold the Continuance view. Reach is equally vague: the Authority alters "which report reaches a council" and "delays a route notice", but no document models how messages, couriers and travel work between robot communities, though the sheets mention couriers, radio static, a broadcast tower and a mail carrier.
 
