@@ -119,7 +119,7 @@
 
 **TOWN ADMINISTRATOR:** I'll take the proposal to the assembly. It can decide whether the town wants a continuing practice.
 
-**HOB:** A useful idea is still only an idea until people choose to keep using it.
+**HOB:** I'll bring a dry notebook tomorrow. Pencils too—ink smears in the damp.
 
 ## O-05 - First family trace
 

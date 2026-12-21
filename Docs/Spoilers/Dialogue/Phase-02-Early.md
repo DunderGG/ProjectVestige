@@ -260,6 +260,12 @@
 
 **WELLSPRING RESIDENT:** The forecast says dust by dusk. Keep the cistern lids on. You know the drill.
 
+**SUNNY (town speaker):** *Cheery reminder from Sunny! Expect fifty percent cloud cover, high particulates, and a wonderful afternoon to browse Founders' Fair—now featuring three stalls of historic nothing! Don't forget: Hearthwell keeps you smiling through any squall!*
+
+**PLAYER:** Did that speaker just call a dust storm a wonderful afternoon?
+
+**WELLSPRING RESIDENT:** Sunny's been cheerful for seventy years. The vending machine down the square still rejects "foreign currency" too—I watched a crow try to pay it with a washer yesterday. And don't ask the corner sweeper what all those hoarded pinions are for; it just likes the sound they make in a jar.
+
 **PLAYER:** I don't know the drill yet.
 
 **WELLSPRING RESIDENT:** Then learn it on a calm day. Better than learning it in a storm.
@@ -293,7 +299,7 @@
 
 **PLAYER:** I want to know what it means.
 
-**HOB:** Then we keep reading carefully. Not all truths come wrapped in a clean answer.
+**HOB:** Then we put it on the dresser beside the tin. Let's check the kettle before it boils dry.
 
 ## E-12 - The waiting room
 

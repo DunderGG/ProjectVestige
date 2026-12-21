@@ -222,21 +222,21 @@
 
 ## R-07 - The aquifer overhaul
 
-**Placement:** After the town decides on a sustainable repair plan and the player has helped gather evidence or support.
-**Knowledge:** This is a practical outcome, not a victory speech.
+**Placement:** After the town decides on a sustainable repair plan and the primary turbine returns water to Wellspring's storage towers for the first time in thirty years.
+**Knowledge:** A real celebration—keep the joy unflattened, with maintenance noted lightly for tomorrow.
 
-**KEEPER OPERATOR:** The intake floor is clear. The filters are holding. The shared log is working.
+[Water thunders up the tower riser. A cheer rattles off the corrugated roof. Down on the square, the Administrator swings the cracked brass meeting bell once—twice—before realizing half the town is grinning at the tower instead of sitting in the chamber.]
 
-**GAGE:** Then we don't stop because the problem is solved. We stop because the next inspection date is set.
+**BRINK:** Thirty years dry. Look at that gauge pin—right where the paint wore off. I didn't think I'd hear that rush again.
 
-**CLEO:** And the record is complete enough to be useful.
+**GAGE:** *(Visor gleaming bright amber, tapping the dry flange with a wrench)* Solid weld. Dry floor. First beer—well, first fresh oil-can—is on the Bastion tab.
 
-**PLAYER:** Is that all we needed?
+**CLEO:** I am logging "historic return of municipal head pressure" and adding one exclamation mark. Do not tell the Archons.
 
-**HOB:** Not all. But it's a start.
+**TOWN ADMINISTRATOR:** For the minutes: Wellspring's storage towers are full. Motion to adjourn—and skip straight to the kettle?
 
-**TOWN ADMINISTRATOR:** The assembly can say the town is safer. It cannot say the system is finished.
+**HOB:** The big pot is already on the stove. Bring a cup.
 
-**PLAYER:** Then we keep the work honest.
+**PLAYER:** We actually did it.
 
-**GAGE:** That is the only way to keep it standing.
+**BRINK:** We did. Inspection's next week—let's worry about next week tomorrow.

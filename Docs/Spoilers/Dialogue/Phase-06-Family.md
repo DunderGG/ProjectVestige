@@ -33,7 +33,7 @@
 
 **PLAYER:** I want to find out.
 
-**HOB:** Then we look when the chores are done, one step at a time. Searching for family isn't a debt you have to pay before sunset; it's a seed you tend quietly.
+**HOB:** Then we look when the chores are done, one step at a time. Tonight, let's get supper on.
 
 ## F-02 - Hob's sealed message
 
