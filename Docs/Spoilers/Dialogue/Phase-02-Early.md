@@ -408,3 +408,27 @@ No row is highlighted and nobody comments on an outcome. The name and date colum
   - **BRINK:** Here. Box on the left step. Keep the copper ones.
 - **[Let it pass]** *(Say nothing and carry Hob's basket.)*
   - **HOB:** Thank you. I pretend not to hear, most days. It's easier than arguing with brass.
+
+## E-15 - What grows past the ditch
+
+**Status:** Draft.
+**Placement:** Farm fence line overlooking the eastern beds after the sleeper clears a contaminated row and harvests a first healthy crop or Sinkwort pod.
+**Speakers:** PLAYER, SUNNY (radio), BRINK, CLEO, GAGE (arriving briefly on separate beats or together on a clear morning).
+**Knowledge:** Sunny reports weather and visibility only; local robots notice visible land recovery (thinner near-ground haze, stabilized soil, sealed Sinkwort pods), not regional weather changes. No trials are referenced.
+
+**SUNNY (radio):** *Good morning, valley! Today's forecast: mild breeze, light orange glare, and—my optical feed says the north farmstead's dust ceiling is two shades clearer than last season! Remind your neighbours: healthy roots hold dirt down better than a Hearthwell broom!*
+
+**BRINK:** *(Standing outside the fence rail, eyeing the green rows)* I've kept that intake screen clear for forty years. Never once saw a turnip finish growing. Thought the old seed catalogues were ad copy.
+
+**GAGE:** Your drainage ditch isn't carrying half the grit it did last spring. Fewer clogged screens at our end means fewer midnight flushes. That's real work—not speechifying.
+
+**CLEO:** And if you ever choose to spare one clean, unmutated seed head—only after your pantry is full—the Archive's seed bank has no living sample grown in post-war valley soil. You can say no, of course.
+
+**PLAYER - CHOICES**
+
+- **[Offer a sealed Sinkwort pod for Wellspring's store]** "Take the pod to the treatment station. Tell the waterworks I'm keeping the far rows down."
+  - **BRINK:** *(Takes the sealed tin carefully.)* Civitas schedule still lists the pre-war reclamation rate. I'll log the weight honestly. First time I've paid a human for keeping the water clean.
+- **[Trade a heritage seed sample later]** "Ask again after the next harvest. I'll think about it."
+  - **CLEO:** Fair. I'll write down "after harvest, player's choice"—and leave the rest blank.
+- **[Keep the harvest private]** "I grew this for the house. Not for the town or the Archive."
+  - **GAGE:** Good answer. A farm that feeds its own roof first is the only kind worth keeping.

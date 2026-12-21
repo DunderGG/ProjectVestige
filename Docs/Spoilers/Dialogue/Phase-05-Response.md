@@ -23,6 +23,8 @@
   - **SURVIVOR:** Do that. Don't send someone else to check on me.
 - **[Offer a quieter room]** "There's a quieter room down the hall. Want to look at it?"
   - **SURVIVOR:** I'll look first. I won't stay unless I decide to.
+- **[Leave clean farm produce by the door]** "I brought clean-grown roots and a kettle of boiled well water. I can leave them on the step and go."
+  - **SURVIVOR:** Leave them on the step. Don't wait for me to eat them.
 
 **PLAYER:** All right.
 

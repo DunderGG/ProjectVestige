@@ -42,7 +42,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-29 · Cleo's pod-telemetry deduction asserts a measurement the lore has not established](#l-29--cleos-pod-telemetry-deduction-asserts-a-measurement-the-lore-has-not-established) | ✅ Done | Stale telemetry wording fixed under [L-53](#l-53--cleos-refusal-path-still-scans-the-pod-and-stale-text-contradicts-the-l-12-and-l-29-fixes). |
 | [L-30 · The human-romance candidate and first-release roster remain unresolved](#l-30--the-human-romance-candidate-and-first-release-roster-remain-unresolved) | ⚠️ Partial | A candidate has been identified. The final roster and full character arc remain open. |
 | [L-31 · Romance, commitment and intimacy are not defined beyond the relationship outline](#l-31--romance-commitment-and-intimacy-are-not-defined-beyond-the-relationship-outline) | ⚠️ Partial | The broad stages are outlined. Commitment, exclusivity, and intimacy rules need decisions. |
-| [L-47 · Farming, the first pillar, earns the player nothing in the story](#l-47--farming-the-first-pillar-earns-the-player-nothing-in-the-story) | ⚠️ Partial | Farm milestones feed into [Hob’s trust arc](Dialogue/Hob-Trust.md). The wider story links remain open. |
+| [L-47 · Farming, the first pillar, earns the player nothing in the story](#l-47--farming-the-first-pillar-earns-the-player-nothing-in-the-story) | ✅ Done | — |
 | [L-49 · Gage and Cleo are one arc told twice; the Keepers are faceless and always right; the Administrator has three personalities](#l-49--gage-and-cleo-are-one-arc-told-twice-the-keepers-are-faceless-and-always-right-the-administrator-has-three-personalities) | ✅ Done | Full character sheets for Brink and Darn remain optional future work. |
 | [L-51 · Tone: almost no comedy, solemn procedure everywhere, and aphorisms in Hob's mouth](#l-51--tone-almost-no-comedy-solemn-procedure-everywhere-and-aphorisms-in-hobs-mouth) | ⚠️ Partial | The tone guide and one example scene exist. The broader comedy and dialogue pass remains. |
 | [L-58 · Residual continuity slips](#l-58--residual-continuity-slips) | ⚠️ Partial | Items 1–8 resolved (2026-12-21). Item 9 (clinic register payoff and clinic restoration) remains open. |
@@ -924,7 +924,7 @@ The lore's deepest emotional fact appears in no scene or sheet: during the Quiet
 
 **Severity: Medium**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21; first noted 2026-11-15).** Added `E-15 What grows past the ditch` ([Phase-02-Early.md](Dialogue/Phase-02-Early.md), indexed in [Dialogue/README.md](Dialogue/README.md)) connecting thinner near-ground haze (reported by Sunny), reduced ditch grit (Gage), never-seen mature crops and Sinkwort reclamation (Brink), and an optional heritage-seed request (Cleo) directly to respect shifts across the main cast. Added an optional clean-produce/well-water care choice to `R-01` ([Phase-05-Response.md](Dialogue/Phase-05-Response.md)).
 
 [Lore.md section 4](Lore.md#energy-after-the-war) says robots noticed long ago that haze is thinner over green land, and that a human who restores land is doing what robots could have done and did not. In the drafts, respect comes from engineering (Gage), records (Cleo) and reliability (the nomad). The farm appears as a backdrop in O-02, as a condition in F-02, and in a few sheet-only festival lines. The haze, land health, mutated and cleanup crops and the food-safety rules of L-02 and L-16 appear in no scene and no clue.
 
