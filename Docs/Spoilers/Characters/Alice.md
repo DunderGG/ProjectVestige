@@ -9,7 +9,7 @@ Alice is an adult human from before the war who woke from a separate cryo pod an
 ## 1. Character Identity
 
 - **Name:** Alice. Whether she used this name before the war or chose it after waking is open.
-- **Species and origin:** Human; a woman from before the war who woke from a cryo pod separate from the player's. The pod's maker, location, condition, and the circumstances and date of awakening remain open.
+- **Species and origin:** Human; a woman from before the war who woke from a separate cryo pod whose cooling loop degraded a few years before the sleeper's—giving her time to adapt, learn local trade and begin an established project before they meet. The pod's exact maker and location remain open.
 - **Age:** An adult. Exact age and the amount of time spent awake remain open.
 - **Gender and pronouns:** Woman; she/her.
 - **Role:** A self-directed survivor in the planned release roster and a potential romance option. Whether she receives one of the three full romance arcs remains open. She is not a representative of all humans, a source of essential progression, or a farmhand by default.

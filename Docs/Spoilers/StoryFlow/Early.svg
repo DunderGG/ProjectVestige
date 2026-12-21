@@ -153,6 +153,13 @@
 		<tspan class="copy" x="1490" dy="20">Player and Hob can leave it unopened</tspan>
 		<tspan class="copy" x="1490" dy="20">The player still lacks the full family story; the sibling's path remains open</tspan>
 	</text>
+	<rect class="optional" x="1245" y="1130" width="490" height="165" rx="10"/>
+	<text text-anchor="middle" x="1490" y="1165">
+		<tspan class="title">ORDINARY DISCREPANCY (OPTIONAL)</tspan>
+		<tspan class="copy" x="1490" dy="25">A delivery or route notice shifts for a</tspan>
+		<tspan class="copy" x="1490" dy="20">plausible local reason; small enough to miss</tspan>
+		<tspan class="copy" x="1490" dy="20">Does not name or prove any hidden faction</tspan>
+	</text>
 
 	<line x1="370" y1="1680" x2="420" y2="1680" class="path"/>
 	<text class="small" x="435" y="1685">intended order within an arc (top to bottom)</text>

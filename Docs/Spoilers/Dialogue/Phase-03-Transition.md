@@ -173,21 +173,17 @@ The nomad then decides whether the approved terms work for the route:
 
 ### A second sleeper
 
-**Knowledge:** The characters share the disorientation of waking into a changed world. Their pod, past and beliefs are distinct and undecided.
+**Knowledge:** Matches [Alice.md](../Characters/Alice.md): she woke earlier from a separate pod and already has an established routine and project. This is a meeting between two peers, not a rescue.
 
 **SECOND SLEEPER:** You knew the world before?
 
-**PLAYER:** A little. I don't know this one yet.
+**PLAYER:** A little. I'm still figuring out this one.
 
-**SECOND SLEEPER:** Good. I thought I was the only one who couldn't recognize anything.
+**SECOND SLEEPER:** Good. Most folks here expect you to either be a museum piece or remember how every appliance worked. I woke up ahead of you and still had to learn how to boil tea on a camp ring.
 
-**PLAYER:** We don't have to compare everything today.
+**PLAYER:** You've settled in, then?
 
-**SECOND SLEEPER:** Thank you. I don't have answers ready just because I woke up.
-
-**PLAYER:** Do you need anything?
-
-**SECOND SLEEPER:** Water, maybe. And a little time.
+**SECOND SLEEPER:** Mostly. I keep a table going when the dust stays down. You're welcome to stop by—or not. Nobody owes me nostalgia just because we missed the same war.
 
 ## T-06 - The question
 
