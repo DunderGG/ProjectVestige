@@ -268,14 +268,14 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 >   * "The coordinates are struck. The technical failure of the valves remains documented, but the geographic vector is removed. Are you satisfied, Administrator?"
 > 
 > * **[Choice B — Support Cleo's Pure Preservation]:** *"History has to be honest, even when it's dangerous. Hiding the truth won't fix their pipes."*  
->   * **CLEO:** *(Looks relieved, but notices the cold silence from the town robots.)* "Thank you. Objective integrity must prevail... and yet..."  
->   * *(She looks at the worn, patched joints of the Keeper operator, whose hands are trembling with coolant leaks).*  
->   * "...No. Wait. Sleeper, look at them. If I broadcast their vulnerability and the Bastion marches in, my report will have caused the collapse it sought to describe. An observer must not become an executioner. I... I will strike the tactical entries myself. By my own authority, not by decree."
+>   * **CLEO:** *(Straightens, her optical aperture narrowing with hard resolve.)* "Thank you. Objective integrity must prevail. I will not falsify Wellspring's condition for my own convenience."  
+>   * **TOWN ADMINISTRATOR:** "Then note in the minutes that the draft stands unredacted—and that the assembly is freezing your courier clearance until Wellspring votes again."  
+>   * **Outcome note:** Choice B does **not** collapse into Choice A. Cleo leaves the coordinates in her draft for now; town trust cools and her Archive dispatch is stalled until she either revises under a later repair scene or accepts losing Wellspring's cooperation.
 > 
-> * **[Choice C — Propose Contextual Redaction / Ethical Compromise]:** *"Don't erase the failure, Cleo—contextualize it. Report the valve degradation as a generic case study, and seal the specific town coordinates under a fifty-year moratorium."*  
->   * **CLEO:** *(Her optical cluster freezes, processing the solution. A faint, admiring chime sounds from her speaker.)* "A conditional archival seal... Index Code 14-B allows for temporary embargoes when publication presents an immediate physical threat to a vulnerable population. The technical truth is preserved for posterity, while Wellspring's security remains intact. Administrator—will you accept this compromise?"  
->   * **TOWN ADMINISTRATOR:** "...Acceptable. Provided the key to the embargo remains in Wellspring's custody."  
->   * **CLEO:** *(Turns to the sleeper, her voice remarkably gentle.)* "You have a rare ability to perceive the human beings behind the data, sleeper. Thank you."
+> * **[Choice C — Propose Contextual Redaction / Embargo]:** *"Keep the pipe failure on paper, Cleo—seal only the cistern coordinates until the town votes to open them."*  
+>   * **CLEO:** *(Her optical cluster cycles thoughtfully.)* "Index Code 14-B allows a conditional embargo. It means my Review Council colleagues will call the file incomplete—and it will cost me standing at the Archive. Administrator, will Wellspring accept it if Wellspring holds the key?"  
+>   * **TOWN ADMINISTRATOR:** "...I will recommend it to the assembly. Provided the key stays here."  
+>   * **CLEO:** *(Turns to the sleeper, quietly.)* "That isn't a free pass for me. My superiors won't thank either of us for it. But it keeps the town safe."
 
 ---
 

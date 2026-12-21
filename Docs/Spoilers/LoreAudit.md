@@ -26,7 +26,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-44 · The institute scene contradicts "separate programs" and "secret"](#l-44--the-institute-scene-contradicts-separate-programs-and-secret) | ✅ Done | — |
 | [L-45 · The late response is lopsided: the Creed gets an accountability path, the Index gets none](#l-45--the-late-response-is-lopsided-the-creed-gets-an-accountability-path-the-index-gets-none) | ✅ Done | — |
 | [L-46 · The premise's central conflict never appears in the drafted scenes, and the Quiet is unused](#l-46--the-premises-central-conflict-never-appears-in-the-drafted-scenes-and-the-quiet-is-unused) | ✅ Done | — |
-| [L-48 · Choices converge, and the third option is always the right one](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) | 🔴 Open | — |
+| [L-48 · Choices converge, and the third option is always the right one](#l-48--choices-converge-and-the-third-option-is-always-the-right-one) | ✅ Done | — |
 | [L-50 · The sleeper has no stake in the main story](#l-50--the-sleeper-has-no-stake-in-the-main-story) | 🔴 Open | This is the main-story portion of [L-10](#l-10--the-sleepers-own-identity-and-agency-are-less-developed-than-the-worlds-history). |
 | [L-52 · Consent is scripted as procedure, which is expensive to build and cheap to decline](#l-52--consent-is-scripted-as-procedure-which-is-expensive-to-build-and-cheap-to-decline) | 🔴 Open | — |
 | [L-53 · Cleo's refusal path still scans the pod, and stale text contradicts the L-12 and L-29 fixes](#l-53--cleos-refusal-path-still-scans-the-pod-and-stale-text-contradicts-the-l-12-and-l-29-fixes) | ✅ Done | Closed remaining consent and telemetry follow-ups from [L-12](#l-12--cleos-first-consent-choice-is-not-fully-informed) and [L-29](#l-29--cleos-pod-telemetry-deduction-asserts-a-measurement-the-lore-has-not-established). |
@@ -936,7 +936,7 @@ The lore's deepest emotional fact appears in no scene or sheet: during the Quiet
 
 **Severity: High**
 
-**Status: Open (2026-11-15).**
+**Status: Resolved (2026-12-21).** In `E-04` ([Phase-02-Early.md](Dialogue/Phase-02-Early.md)) and [Engineer.md](Characters/Engineer.md), the stepped bleed-down is now a real trade-off (scores the bypass packing, misses full-load certification, requires winter replacement), while the abort pole cleanly catches the cracked shear pin. Reframed the sleeper's Event 1 insight as human observation rather than hydraulic expertise. In [Archivist.md](Characters/Archivist.md) Event 3, Choice B no longer collapses into Choice A—it stalls Cleo's courier clearance and cools Wellspring's trust—and Choice C carries explicit professional cost at the Review Council.
 
 Each arc's central dilemma has two poles and a synthesis: Gage's pressure test (push ahead, abort, stepped bleed-down), Cleo's privacy dispute (redact everything, preserve everything, contextual compromise) and the nomad's copied page (close the route, ask for names, warn those who need to know). The synthesis is cost-free in every case (the stepped bleed-down passes "without damage, contamination or additional repair"), and the poles converge: in Cleo's Choice B she changes her mind and strikes the tactical entries herself, so A and B end in the same redaction; the nomad's "close it" and "ask for names" answers are corrected into the "warn" answer. The sleeper is a pre-war person for whom Lore.md section 3 says people could not "repair anything", yet proposes the expert answer at each turn.
 

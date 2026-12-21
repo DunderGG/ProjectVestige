@@ -136,9 +136,9 @@ Trust develops across five distinct narrative stages grounded in shared maintena
   - *The Dilemma:* Gage’s past trauma surfaces—rushing a job vs. trusting a partner's warning. He turns to the sleeper: *"If we abort now, we lose today's certification window and delay startup until tomorrow. But if that lower gasket yields, the pump room floods. What's your read, sleeper?"*
   - *Player Choice:* The player can urge Gage to push through, support the Keeper operator's call to stop, or suggest a stepped bleed-down test.
   - *Branch Outcomes:*
-    - *Emergency abort:* Gage vents the line and inspects the lower flange. They find a hairline shear pin fracture before it fails under full load, and the back-surge contaminates the reservoir with silt. The pin must be replaced, the reservoir flushed and the test rescheduled. Gage admits that the Keeper operator was right and thanks the sleeper for backing the stop.
+    - *Emergency abort:* Gage vents the line and inspects the lower flange. They find a hairline shear pin fracture before it fails under full load, and the back-surge contaminates the reservoir with silt. The pin must be replaced and the reservoir flushed, delaying startup a day—the operator's call was the right one.
     - *Push ahead:* Gage holds pressure despite the warning. A secondary gasket ruptures before the test is complete; the team shuts down, replaces the gasket, cleans the flooded floor and reschedules the test. Gage acknowledges that the player's encouragement did not make his decision safe, and takes responsibility for ignoring the operator.
-    - *Stepped bleed-down:* Gage follows the sleeper's procedure, easing the pressure to 65 bar until the chatter stops. The manifold passes without damage, contamination or additional repair.
+    - *Stepped bleed-down:* Gage follows the suggested gradual bleed, easing pressure to 65 bar until the chatter stops. The flange holds without a burst or silt surge, **but** the slower bleed scores the bypass packing and pushes certification past dusk—it passes today only as a reduced-pressure hold and needs a packing replacement before winter load.
   - *Shared aftermath:* In each branch, Gage credits the Keeper operator for identifying the danger and tells the sleeper about the Bastion accident that shaped his fear of rushed repairs. The next report and dialogue preserve the chosen outcome and its consequences.
 
 ### Stage 4: Mutual Respect & Hub Invitation — The Bastion Route
@@ -232,9 +232,9 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 > * **[Choice A — Compliant Caution]:** *"Understood. I'll stay behind the yellow safety line."*  
 >   * **GAGE:** *(Grants a brief, approving nod.)* "Good. Discipline keeps limbs attached. Watch the catwalk grating—it's slick with condensate."
 > 
-> * **[Choice B — Technical Observation]:** *"Listen to that rhythm, Gage. That shudder in the pipe isn't random—it's pulsing in sync with the intake flap below."*  
+> * **[Choice B — Human Observation]:** *"That isn't a steady hum, Gage—it catches on the same beat every time the flap drops. Have you asked Brink what it sounded like last winter?"*  
 >   * **GAGE:** *(Pauses, tilting his chassis toward the water intake. He rests his metal gauntlet against the steel pipe, feeling the vibration).*  
->   * "...Pulsing at one point four hertz. You're right. It's not a uniform casing failure; the lower intake flap is catching on silt and fluttering under head pressure. That's a sharp ear for someone who was on ice last week. Hand me that forty-millimeter socket from the bench, will you? Keep a firm grip."
+>   * "...Pulsing on the intake stroke. You caught the beat before my meter did, and you're right—I haven't asked Brink how it ran last winter. Hand me that forty-millimeter socket from the bench, will you? Keep a firm grip."
 > 
 > * **[Choice C — Push Back on Condescension]:** *"I built irrigation conduits on this farm before you were cast, metal-head. Don't lecture me about water pressure."*  
 >   * **GAGE:** *(Eyes narrow, emitting a low warning click from his voice box.)* "Pre-war domestic PVC is a toy compared to an industrial aquifer main, civilian. Bravery without load calculations is just suicide with extra noise. But if you're so determined to be useful, grab the torque brace and hold this flange steady while I seat the bolt. Don't slip."
@@ -271,10 +271,10 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 >   * *(A sharp `BANG` echoes through the pipes as a secondary gasket ruptures, spraying pressurized water across the floor before Gage slams the safety shutoff).*  
 >   * "...The gasket's gone. That was not a successful test. I ignored the operator's warning, and the decision was mine. We replace the seal, clean up the water and retest after the repair."
 > 
-> * **[Choice C — Propose Stepped Bleed-Down (Balanced Solution)]:** *"Don't dump full pressure! Step the bypass open by twenty percent—vent just enough head to save the gasket while keeping the turbine primed!"*  
->   * **GAGE:** *(His optic flares with sudden comprehension.)* "Stepped dampening! Operator, crack the valve two turns, no more! Sleeper, lock the lower bypass dog!"  
->   * *(The three work in perfect synchronization. The needle stabilizes smoothly at 65 bar. The chattering ceases).*  
->   * **GAGE:** *(Steps back, his heavy shoulders dropping as his cooling fans wind down.)* "...Pressure stabilized at sixty-five bar. The manifold passed without damage or silt contamination. Look at that, sleeper. That wasn't brute force. That was teamwork. Real, disciplined teamwork."
+> * **[Choice C — Propose Stepped Bleed-Down (Trade-Off)]:** *"Ease the bypass open a little at a time. Keep watching the lower gauge and stop if it moves the wrong way—better to limp through today than blow the seal."*  
+>   * **GAGE:** *(His optic flares with sudden comprehension.)* "Stepped dampening! Operator, crack the valve two turns, no more! Sleeper, watch the lower gauge!"  
+>   * *(The line steadies at 65 bar, past dusk. The bypass packing hisses—scored, not burst).*  
+>   * **GAGE:** *(Steps back, his heavy shoulders dropping as his cooling fans wind down.)* "...Pressure stabilized at sixty-five bar. No burst, no silt—but that packing is scored now and we missed the full-load mark. It buys us time, not a permanent fix. We're swapping that packing before winter."
 
 ---
 
@@ -292,7 +292,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 >
 > * **[Push Ahead]:** *"The report records the gasket rupture, the cleanup and the extra repair time. I ignored the operator's warning and kept the pressure on. You backed my call, but the decision was mine. I won't file a damaged seal as a successful test."*
 >
-> * **[Stepped Bleed-Down]:** *"The report records the stepped bleed-down and a clean test at sixty-five bar. No part failed, no water was contaminated, and the Keeper operator's warning changed our procedure. I credited you for finding the third option."*
+> * **[Stepped Bleed-Down]:** *"The report records the stepped bleed-down, a held sixty-five bar reading past dusk, the scored bypass packing, and the winter replacement still owed. I credited you and the operator for buying us time—not for a miracle."*
 > 
 > *(He stops polishing, looking down at his scarred metal hands.)*  
 > "Some of the commanders at the Bastion won't like it. They believe strength is solitary—that acknowledging reliance on anyone else, especially a human who woke up seventy years out of time, is a crack in the armor."

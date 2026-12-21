@@ -115,10 +115,10 @@
   - **GAGE:** Hold your stations. Five seconds.
   - **KEEPER OPERATOR:** The gasket's gone. Shutoff is closed.
   - **GAGE:** I heard the warning and kept going. That was my call. We replace the seal, clean the spill and test again when the operator clears it.
-- **[Stepped bleed-down]** "Open the bypass a little at a time. Keep watching the lower gauge and stop if it moves the wrong way."
+- **[Stepped bleed-down]** "Don't throw the whole line—ease it open a little at a time and listen."
   - **GAGE:** Operator, take it in small turns. Call every change.
-  - **KEEPER OPERATOR:** Pressure is settling. No silt in the reservoir. No new damage.
-  - **GAGE:** Good. We stop here and record exactly what the test did—and did not—prove.
+  - **KEEPER OPERATOR:** Pressure is settling at sixty-five. No silt in the reservoir—but the bypass packing is scored, and we won't hit full-load today.
+  - **GAGE:** Good enough to hold till repairs. We log the scored packing and the reduced head—no pretending it's a clean pass.
 
 ## E-05 - Gage's report and Bastion dispatch
 
@@ -151,7 +151,7 @@
   - **GAGE:**
     - *(If emergency abort)* "Because you backed the operator and made me stop before the flange failed. That's not the same as knowing the whole system, but it's enough to start."
     - *(If pushed ahead)* "Because you stood by the line even when my call blew a gasket, and helped clean up the mess. That's not the same as knowing the whole system, but it's enough to start."
-    - *(If stepped bleed-down)* "Because you found the third option when the rest of us were about to break the manifold. That's not the same as knowing the whole system, but it's enough to start."
+    - *(If stepped bleed-down)* "Because you asked to ease it off instead of muscling through, and accepted the scored packing that came with it. That's not the same as knowing the whole system, but it's enough to start."
     - **GAGE (CONTINUED):** Here. A reinforced convoy pass. You've earned the right to inspect our manufacturing lines at the Bastion.
 
 ## E-06 - Evening by the forge
