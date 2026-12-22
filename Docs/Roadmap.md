@@ -99,6 +99,8 @@ Work outside the milestones' features: the tools, the tests and the rules.
 
 The [technical page](https://dunder.gg/vestige/technical/) lives in the sibling `vestige-devlog` repository. It covers architecture, game systems, abilities, persistence, testing, performance and development history. Refresh the snapshot with `node tools/architecture.mjs` there when dependencies change. Keep the examples spoiler-free and link each diagram to the relevant source.
 
+- [ ] Add more short, spoiler-free clips to the voice acting showcase when the voice workstation is available. Generate them from the locked profiles, listen to each take, and add the chosen clips and transcripts to the tuning radio (2026-12-22).
+
 ### Voice acting review
 
 Every finding of the [voice acting review](Reviews/VoiceActingReview.md) (2026-12-02), one item each, worked through one at a time. L7, the AI voice licensing records, was done the same day with @DunderGG's yes. The review recommends deciding the first item before any fix beyond H1 and M1.
