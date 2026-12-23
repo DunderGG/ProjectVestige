@@ -20,6 +20,7 @@ Contents
 4. [Milestone 2: vertical slice](#4-milestone-2-vertical-slice)
 5. [Milestone 3 and later](#5-milestone-3-and-later)
 6. [Before a public release](#6-before-a-public-release)
+   - [Title screen polish](#title-screen-polish)
 7. [Open decisions](#7-open-decisions)
 
 ---
@@ -36,7 +37,7 @@ Contents
   5. The home farm blockout was laid out on 2026-12-05 ([4.7 archive](RoadmapArchive.md#47-starting-and-testing-the-slice)), so the screenshot art pass's ground dressing can follow it.
   6. What a first-time player needs to see: a dry crop that looks thirsty, the mutated ripe meshes and item descriptions (all done 2026-12-13), and the feel pass on the four farming actions ([4.6](#46-interface-and-input), done 2026-12-11).
   7. The HUD's visual redesign and compass ([4.6](#46-interface-and-input), [HUDDesign.md](HUDDesign.md)): a current-level picture, general target information, state lights and a player-centred compass.
-  8. The [title screen and day-one save](RoadmapArchive.md#47-starting-and-testing-the-slice) are in place.
+  8. The [first title screen and day-one save](RoadmapArchive.md#47-starting-and-testing-the-slice) work for the play-test. The [title screen polish pass](#title-screen-polish) is still open.
   9. A day-one test with one person who hasn't seen the game ([4.7](#47-starting-and-testing-the-slice)), so Hob's tutorial teaches what that person actually missed.
   10. Hob's tutorial and his reminders of crops at risk ([4.4](#44-the-caretaker-robot), [4.2](#42-farming-depth)), which need Hob and dialogue.
   11. The slice play-test with players who haven't seen the game ([4.7](#47-starting-and-testing-the-slice)).
@@ -386,10 +387,10 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 - [ ] Replace the remaining Epic mannequin and animations with our own. M6 retired the template character code and input assets.
 - [ ] Measure the performance baseline once on target-class hardware before a public demo or release: rent a cloud PC with a low-end consumer GPU (an RTX 2060 or the nearest offered, with a 6-core CPU, [Architecture.md, section 10](Architecture.md#budget)) for one session, run the repeatable benchmark off screen there, and correct the measuring PC's scale factor from the result. It costs money, so @DunderGG says yes to the rental at the time. Until then the target's numbers are estimates from his PC, which has about three times its GPU, checked against scaled limits ([CodeReview.md, H8](Reviews/CodeReview.md#h8--rendering-is-unreals-maximum-feature-set-unmeasured-on-the-target); 2026-12-05)
 - [ ] Scale the sun's step with the shadow quality: a console variable for the step, set per `ShadowQuality` level in `Config/DefaultScalability.ini` (0.05 at High and Epic, larger at Low and Medium, where small jumps are the price of cheaper shadows), with `SunStepDegrees` on the day cycle as the level's default. Part of the graphics settings, not an option of its own (@DunderGG's idea, 2026-11-05)
-- [ ] Main menu, settings and save slots, growing from the slice's title screen ([4.7](#47-starting-and-testing-the-slice)). Its New game asks for confirmation before it replaces a save ([CodeReview.md, H5](Reviews/CodeReview.md#h5--f9-deletes-both-saves-with-one-key-in-a-shipped-build))
+- [ ] Pause menu, settings and save slots. Keep the existing confirmation before replacing a save when slots arrive ([CodeReview.md, H5](Reviews/CodeReview.md#h5--f9-deletes-both-saves-with-one-key-in-a-shipped-build))
    - Key rebinding in the settings, with Enhanced Input's user settings ([Systems.md, section 17](Systems.md#17-settings)): `bEnableUserSettings` on, the screen calls `SaveSettings()` after each remap, and the key hints ask Enhanced Input for the player's current key instead of the assets' default mappings and are rebuilt on a remap event ([Systems.md, section 5](Systems.md#5-input); found with H6, 2026-11-07)
    - Done: a first settings screen in play (2026-12-03): four volumes, graphics quality, window mode, resolution and V-sync, opened with Escape or the gamepad Menu button ([Systems/17-Settings.md](Systems/17-Settings.md))
-   - Reach the settings from the title screen and a pause menu: Escape then opens the pause menu, which links to the settings
+   - In play, Escape opens the pause menu with a link to Settings. Access before starting a farm belongs to the [title screen polish pass](#title-screen-polish)
    - Accessibility options (text size, subtitles and captions, instant dialogue text, hold-to-press alternatives)
    - Fine-grained graphics options (shadows, view distance, render scale), together with the sun step item above
    - Done: window mode and resolution wait for Apply, then a 15-second Keep or Revert confirm reverts by itself (2026-12-04, asked by @DunderGG after playing it)
@@ -411,6 +412,16 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 - [ ] Packaged builds and store pages
    - An on-screen keyboard for typing on a handheld PC (the player's name in [character creation](CharacterCreation.md#14-screen-and-controls)): Unreal's own does nothing on Windows, so it is the store's, through its SDK, a new dependency for @DunderGG's yes
 - [ ] Add a release engineer agent (`vestige-release`) before the first public build: it packages and checks builds (cook warnings, Shipping-only problems, save compatibility, the licensing files that must ship with the build) and keeps the release checklist. Made like the other agents, with @DunderGG's yes on its instructions (asked by @DunderGG, 2026-11-12)
+
+### Title screen polish
+
+The [first pass](RoadmapArchive.md#47-starting-and-testing-the-slice) works for the day-one test. Before release, give players a glimpse of the farm and a quiet moment to settle in before they start (@DunderGG, 2026-12-23).
+
+- [ ] **Give the farm the spotlight.** Compose a full-screen scene around the title and choices. Try the farmhouse in early light, with rows of crops in the foreground and a few old machines on the horizon. Give the title its own lettering and borrow the HUD's warm enamel and brass for the controls. Keep the view clear of spoilers and leave a quiet area behind the text.
+- [ ] **Give the title a calm theme.** Use a simple melody with plenty of space, comfortable to hear through several loops. Start gently at the player's saved volume, keep it playing through Settings and fade it out as the farm opens so it never competes with the morning music. Check the loop and the [menu sounds](Systems/14-AudioSounds.md#todo) together.
+- [ ] **Open Settings before play.** Put Settings between New game and Quit. Reuse the [in-game settings screen](Systems/17-Settings.md) even when no farm exists. Let players adjust music, display and interface scale immediately. Back returns focus to Settings on the title screen.
+- [ ] **Make it clear what Continue will open.** Show the saved season and day beside Continue. Explain when there is no save or a save cannot be read. Keep Cancel selected first when New game asks to replace a farm. Give immediate feedback when loading starts and prevent a second press from starting another load.
+- [ ] **Check the finished screen in a packaged build.** Try a first launch and a return visit with mouse, keyboard and gamepad. At 1280×800 and 1920×1080, check that the artwork still frames the choices, the current selection stands out without relying on colour alone and the largest interface scale leaves every choice and confirmation readable. Listen through a full loop and the transition to the farm.
 
 ## 7. Open decisions
 
