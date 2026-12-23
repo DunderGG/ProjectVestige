@@ -1,16 +1,22 @@
 // Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 // SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-// The editor's Play in Editor session, run for real. Only the editor build has one; the game target builds without this file.
+// Real Play in Editor sessions. The game target builds without this file.
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
+#include "AbilitySystem/VestigeGameplayTags.h"
 #include "Core/VestigeSettingsLocal.h"
 #include "CQTest.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/UserInterfaceSettings.h"
 #include "Engine/World.h"
+#include "EnhancedActionKeyMapping.h"
+#include "EnhancedPlayerInput.h"
 #include "GameFramework/PlayerController.h"
+#include "InputModifiers.h"
+#include "Player/VestigeInputConfig.h"
+#include "Player/VestigePlayerCharacter.h"
 #include "Tests/AutomationCommon.h"
 #include "UObject/Class.h"
 #include "UObject/StrongObjectPtr.h"
@@ -104,10 +110,7 @@ namespace VestigePlayInEditorTests
 		bool bEndRequested = false;
 	};
 
-	/**
-	 * Play in Editor with the player's UI scale. The test never changes the player's settings object: it reads the percent and
-	 * moves only the engine's ApplicationScale, which stands in for the editor's own scale.
-	 */
+	/** Play in Editor tests using the farm's real player and input setup. */
 	TEST_CLASS_WITH_FLAGS(PlayInEditor, "Vestige", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 	{
 		float ExpectedScale = 1.f;
@@ -232,6 +235,62 @@ namespace VestigePlayInEditorTests
 						ASSERT_THAT(IsTrue(bPlayStarted));
 						ASSERT_THAT(IsNear(ExpectedScale, ScaleWhenPlayStarted, 0.001f));
 						ASSERT_THAT(IsNear(EditorScale, GetDefault<UUserInterfaceSettings>()->ApplicationScale, 0.001f));
+					});
+		}
+
+		TEST_METHOD(EachMovementKeyKeepsItsDirectionAfterEnhancedInputRebuildsTheMappings)
+		{
+			TestCommandBuilder
+				.Until(
+					TEXT("Play in Editor has rebuilt the farmer's input mappings"),
+					[]()
+					{
+						const APlayerController* Controller = FindPlayController();
+						const UEnhancedPlayerInput* Input = Controller ? Cast<UEnhancedPlayerInput>(Controller->PlayerInput) : nullptr;
+						return Input && Controller->GetPawn() && !Input->GetEnhancedActionMappingsView().IsEmpty();
+					},
+					FTimespan::FromSeconds(120.0))
+				.Then(
+					[this]()
+					{
+						SetPlaySound(bOriginalSound);
+						const APlayerController* Controller = FindPlayController();
+						const auto* Farmer = Cast<AVestigePlayerCharacter>(Controller->GetPawn());
+						ASSERT_THAT(IsNotNull(Farmer));
+						const UVestigeInputConfig* Config = Farmer->GetInputConfigForTests();
+						ASSERT_THAT(IsNotNull(Config));
+						const UInputAction* Move = Config->FindNativeInputActionForTag(VestigeGameplayTags::Input_Move, true);
+						ASSERT_THAT(IsNotNull(Move));
+						const auto* Input = CastChecked<UEnhancedPlayerInput>(Controller->PlayerInput);
+
+						// Check applied mappings rather than the asset: user profiles can apply one direction's modifiers to another key.
+						struct FVestigeMovementKey
+						{
+							FKey Key;
+							FVector2D Value;
+						};
+						const FVestigeMovementKey Directions[] = {{EKeys::W, {0, 1}}, {EKeys::Up, {0, 1}}, {EKeys::S, {0, -1}},
+							{EKeys::Down, {0, -1}}, {EKeys::A, {-1, 0}}, {EKeys::Left, {-1, 0}}, {EKeys::D, {1, 0}},
+							{EKeys::Right, {1, 0}}};
+						for (const auto& Direction : Directions)
+						{
+							bool bMapped = false;
+							for (const FEnhancedActionKeyMapping& Mapping : Input->GetEnhancedActionMappingsView())
+							{
+								if (Mapping.Key != Direction.Key || Mapping.Action != Move)
+								{
+									continue;
+								}
+								bMapped = true;
+								FInputActionValue Press(FVector2D(1, 0));
+								for (const UInputModifier* Modifier : Mapping.Modifiers)
+								{
+									Press = Modifier->ModifyRaw(Input, Press, 0.f);
+								}
+								ASSERT_THAT(IsTrue(Press.Get<FVector2D>().Equals(Direction.Value), *Direction.Key.ToString()));
+							}
+							ASSERT_THAT(IsTrue(bMapped, *Direction.Key.ToString()));
+						}
 					});
 		}
 	};
