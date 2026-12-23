@@ -12,6 +12,8 @@ Resolved finding details are collected in the [resolved findings archive](Resolv
 | [Game design audit](GameDesignAudit.md#finding-status) | 0 | 3 | 0 | 10 | A land-health simulation, Hob’s end-of-season reminder, and decisions on pollution and exposure. |
 | [Coding guidelines audit](CodingGuidelinesAudit.md#finding-status) | 0 | 0 | 0 | 18 | All findings are closed. |
 
+The [agent workflow audit](AgentWorkflowAudit.md) tracks fixes instead of findings, in its own [status table](AgentWorkflowAudit.md#implementation-status).
+
 Counts are per row in each linked status table. A follow-up can appear in more than one review.
 
 ## Audit or review

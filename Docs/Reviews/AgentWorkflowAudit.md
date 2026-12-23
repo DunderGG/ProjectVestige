@@ -2,7 +2,7 @@
 
 **Original audit:** 2026-11-14. **Last reviewed:** 2026-12-01.
 
-**Current scope:** `AGENTS.md`, `CLAUDE.md`, all nine `.claude/agents/*.md` files, the README, settings, diagram source and rendered image, the delivery skill, and the relevant workflow documentation and verification/token-reporting code. The scope and limits of the latest review are below.
+**Current scope:** `AGENTS.md`, `CLAUDE.md`, all nine `.claude/agents/*.md` files, `.claude/README.md`, settings, diagram source and rendered image, the delivery skill, and the relevant workflow documentation and verification/token-reporting code. The scope and limits of the latest review are below.
 
 **Status:** Fixes 1 to 6 and 8 were applied; 7 and 9 have since been partly implemented. Fix 11 is resolved, 18 and 19 are applied, and this batch documents the shared coordinator procedure and host boundaries for Fixes 10 and 12 to 16. The remaining token and execution findings are Fixes 20 to 23. This revision records implemented changes and remaining evidence gaps; it does not change model choices or Claude permission settings.
 
@@ -238,7 +238,7 @@ The initial Copilot app review ran directly in `C:\Projects\ProjectVestige` on `
 
 **Acceptance.** A harmless scratch canary demonstrates the effective tools and write scope on each supported host. Reviewers retain the ability to inspect their evidence but not to author the change they approve. Restricted tools do not weaken reviewer independence.
 
-**Status (2026-12-01).** Both reviewer profiles now permit only the previously intended scratch outputs and state plainly that their no-project-edit constraint is behavioral where the host exposes shell/write tools. The README `Writes` column now describes those scratch outputs. No effective model/tool or denied-write canary was run in this batch; host enforcement remains unverified.
+**Status (2026-12-01).** Both reviewer profiles now permit only the previously intended scratch outputs and state plainly that their no-project-edit constraint is behavioral where the host exposes shell/write tools. The `.claude/README.md` `Writes` column now describes those scratch outputs. No effective model/tool or denied-write canary was run in this batch; host enforcement remains unverified.
 
 ### Fix 13. Distinguish checkout and execution capabilities from the AI product (Medium; boundaries documented, environments unverified)
 

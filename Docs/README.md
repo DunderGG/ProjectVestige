@@ -36,6 +36,7 @@ This folder contains project documentation for setting up, designing, building, 
 | [`Reviews/CodingGuidelinesAudit.md`](Reviews/CodingGuidelinesAudit.md) | Record findings from a coding-guidelines review. |
 | [`Reviews/GameDesignAudit.md`](Reviews/GameDesignAudit.md) | Record findings from a game-design review. |
 | [`Reviews/LicensingAudit.md`](Reviews/LicensingAudit.md) | Record findings from a licensing review. |
+| [`Reviews/AgentWorkflowAudit.md`](Reviews/AgentWorkflowAudit.md) | Record findings from an audit of the AI agent workflow and its token costs. |
 | [`Reviews/VoiceActingReview.md`](Reviews/VoiceActingReview.md) | Record findings from a review of the voice acting tools and plans. |
 | [`Reviews/ResolvedFindingsArchive.md`](Reviews/ResolvedFindingsArchive.md) | Keep the details of resolved findings, grouped by review. |
 
