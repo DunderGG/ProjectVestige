@@ -30,7 +30,7 @@ namespace VestigeArchitectureTests
 		{TEXT("Audio"), {TEXT("Characters"), TEXT("Content"), TEXT("Time")}},
 		{TEXT("UI"),
 			{TEXT("AbilitySystem"), TEXT("Audio"), TEXT("Characters"), TEXT("Content"), TEXT("Farming"), TEXT("Interaction"),
-				TEXT("Inventory"), TEXT("Player"), TEXT("Time")}},
+				TEXT("Inventory"), TEXT("Player"), TEXT("Save"), TEXT("Time")}},
 		{TEXT("Game"),
 			{TEXT("AbilitySystem"), TEXT("Content"), TEXT("Farming"), TEXT("Inventory"), TEXT("Player"), TEXT("Time"), TEXT("UI")}},
 	};

@@ -2,7 +2,7 @@
 
 One of the [system guides](../Systems.md); read [How to use this document](../Systems.md#how-to-use-this-document) first.
 
-**Status:** one map (`L_Farm`), no menu, no loading screen. Decided 2026-11-04: separate maps opened with `OpenLevel`, with the clock and the farm data in game-instance subsystems (built) ([Architecture.md, section 2](../Architecture.md#2-unreals-gameplay-framework-where-things-go)). Per-map HUD presentation data in `UVestigeZoneData` is built ([section 2](02-Content.md); [section 6](06-UserInterface.md)).
+**Status:** title screen and farm, no loading screen. Decided 2026-11-04: separate maps opened with `OpenLevel`, with the clock and the farm data in game-instance subsystems (built) ([Architecture.md, section 2](../Architecture.md#2-unreals-gameplay-framework-where-things-go)). Per-map HUD presentation data in `UVestigeZoneData` is built ([section 2](02-Content.md); [section 6](06-UserInterface.md)).
 
 **References:** Epic's "Level Streaming", "World Partition", "Level Instances" and "Data Layers" pages, and the MoviePlayer loading screen; Lyra's CommonLoadingScreen plugin (a loading screen shown during map loads and while systems report they're not ready) and its front-end map.
 
@@ -10,9 +10,10 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 
 - The farm, the town and the wasteland are separate maps opened with `OpenLevel` (decision log, 2026-11-04), not streamed sublevels or World Partition. What must go on while its map is closed lives in a game-instance subsystem; a level only shows it.
 - Each playable map has one `UVestigeZoneData` content asset whose soft map reference names that map. That reference is the only link between the two: the HUD finds the zone from the map it runs in (`UVestigeZoneData::FindForMap`, [section 2](02-Content.md)), so a new map needs a zone asset and no HUD Blueprint of its own. Only one zone may name a map; data validation refuses a second. A map without a zone, such as a menu, has no compass, vignette or idle texts. The asset contains no runtime state. Its static destination roster may later be filtered by the travel/world-map owner using runtime availability, but this guide does not assign that state to the map or the HUD.
-- A main menu is its own small map with its own game mode, set in its World Settings, so it loads nothing from the farm: `BP_GameMode`, the default for every map, hard-references the player's Blueprints.
-- A loading screen covers map changes and stays up until the systems that load content at start (the save; the content catalogue loads before the first map, [section 2](02-Content.md)) report ready, as Lyra's loading screen waits on its "loading processors".
-- A main menu loads the chosen save with an explicit Continue (or starts a New game), instead of the save subsystem loading when the first map is initialised; the save is already read into the game instance, so travelling between maps never loads it again ([section 1](01-Saving.md), [Architecture.md, section 6](../Architecture.md#6-saving)).
+- The game starts in `/Game/Maps/L_Title`. Keep the editor startup map and direct gameplay tests on `L_Farm`. Set the title map's World Settings override to `BP_TitleGameMode` so it uses the engine controller and player state, no farmer and a separate `BP_TitleHUD`. Suppress automatic pawn restart in the title mode. The global default `BP_GameMode` hard-references the gameplay Blueprints. Keep the destination farm map soft and available to cook.
+- `AVestigeTitleGameMode` holds the game-instance clock for its lifetime in play and releases its own reason at teardown. Use Lyra's separate front end and menu layer (`LyraFrontendStateComponent.cpp`). One local screen needs neither an Experience nor a sign-in flow.
+- When added, a loading screen covers map changes and stays up until the systems that load content at start (the save; the content catalogue loads before the first map, [section 2](02-Content.md)) report ready, as Lyra's loading screen waits on its "loading processors".
+- Continue restores the save in the destination farm before actors begin play. New game requests a fresh farm and day-one checkpoint. Subsequent map travel keeps the in-memory state ([section 1](01-Saving.md), [Architecture.md, section 6](../Architecture.md#6-saving)).
 
 **Pitfalls:**
 

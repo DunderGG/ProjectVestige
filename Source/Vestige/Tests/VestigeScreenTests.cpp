@@ -23,6 +23,7 @@
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeSettingsWidget.h"
+#include "UI/VestigeTitleWidget.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeScreenTests
@@ -124,8 +125,11 @@ namespace VestigeScreenTests
 			return Screen;
 		}
 
-		/** The screens that hold the clock themselves. The dialogue box doesn't: the talk holds it (Vestige.Dialogue), and opens the box. */
-		static bool HoldsTheClockItself(const UClass& ScreenClass) { return !ScreenClass.IsChildOf<UVestigeDialogueWidget>(); }
+		/** The talk (Vestige.Dialogue) and the title game mode (Vestige.TitleInput) own their holds across widget changes. */
+		static bool HoldsTheClockItself(const UClass& ScreenClass)
+		{
+			return !ScreenClass.IsChildOf<UVestigeDialogueWidget>() && !ScreenClass.IsChildOf<UVestigeTitleWidget>();
+		}
 
 		/** Runs Check on every found class that Wanted accepts, so one broken screen doesn't hide the rest; fails when none is found. */
 		void ForEachClass(bool (*Wanted)(const UClass&), const TCHAR* What, TFunctionRef<void(UClass&)> Check)
