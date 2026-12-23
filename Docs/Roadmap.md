@@ -199,7 +199,7 @@ Needed for the slice play-test, so a first-time player sees what they carry:
 Polish, after the slice's features unless cheap alongside them:
 
 - [ ] The sprinkler's dispenser is named "Seed dispenser" on the target card: set `DisplayName` on `BP_ShopDispenser_Sprinkler`, with a content test that its name differs from the seed dispensers' (found 2026-12-19)
-- [ ] The bag tab on the hotbar covers the end of a long message on the line just above it ("Shipped: Turnip ×10. The bin pays in the morning."): keep the messages clear of the tab (seen in a capture at 1920x1080, 2026-12-19)
+- [ ] Keep passing dialogue captions and simultaneous HUD feedback readable when multiple messages stack beneath a caption (HUD layout review, 2026-12-23)
 - [ ] Holding F to harvest along a row of ripe crops, as holding E repeats a tool (found with harvesting with F, 2026-11-07)
 
 - [ ] Tests for the HUD's other bindings (the prompt, the money and the stamina lines: binding on a new pawn, unbinding when the pawn changes and when the HUD ends), which have none; they can use the test hooks `AVestigeHUD::SetHudWidgetForTests` and `FollowPawnForTests` added for the tile line (code review, 2026-11-22)
