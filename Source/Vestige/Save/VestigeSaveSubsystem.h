@@ -40,6 +40,14 @@ enum class EVestigeLoadOutcome : uint8
 	RefuseNewer
 };
 
+/** Only a separate, confirmed choice authorizes replacing a file from the title. */
+enum class EVestigeTitleChoice : uint8
+{
+	Continue,
+	NewGame,
+	Replace
+};
+
 /** What loading should do, and with which slot. */
 struct FVestigeLoadDecision
 {
@@ -50,12 +58,12 @@ struct FVestigeLoadDecision
 };
 
 /**
- * The save files, following the rules in Architecture.md, section 6 and Systems.md, section 1. Reads the save once per
- * game, when the game's first map is initialised and before any of its actors begins play, and hands its records to
+ * The save files, following the rules in Architecture.md, section 6 and Systems.md, section 1. Applies the save on Continue
+ * or when starting directly on a gameplay map and before any of its actors begins play, and hands its records to
  * UVestigeSaveRegistry, which gives each owner its part; tells the player how loading went once that map has begun play.
  * Writes every record after an explicit new game's map begins play and each time a new day starts. Alternates slots
  * without overwriting the newest good save. A refused save is protected until an explicit new game. Knows no owner of saved state.
- * A game-instance subsystem, so the save is read once and travelling to another map doesn't load it again.
+ * A game-instance subsystem, so ordinary travel to another map doesn't load it again.
  */
 UCLASS()
 class UVestigeSaveSubsystem : public UGameInstanceSubsystem
@@ -86,6 +94,12 @@ public:
 	 */
 	void StartNewGame();
 
+	/** Reads both slots without applying anything. Only NewGame proves both are absent. */
+	EVestigeLoadOutcome ProbeTitleSave() const;
+
+	/** Queues travel from the title. False if the request was stale or could not start. */
+	bool StartFromTitle(FName FarmMap, EVestigeTitleChoice Choice);
+
 	/** False once a save couldn't be loaded, so no new day can overwrite it. */
 	bool IsSavingAllowed() const { return bSavingAllowed; }
 
@@ -104,10 +118,11 @@ private:
 	};
 
 	void PrepareMap(UWorld* World, const UWorld::InitializationValues InitializationValues);
-	void AcceptNewGameRequest(const FActorsInitializedParams& Params);
+	bool RequestTravel(const FString& Map, EVestigeTitleChoice Choice);
+	void AcceptRequest(const FActorsInitializedParams& Params);
 	void CancelFailedTravel(UWorld* World, ETravelFailure::Type FailureType, const FString& Error);
 	/** Returns false without resetting the registry if an existing slot cannot be cleared. */
-	bool ResetForNewGame();
+	bool ResetForNewGame(int32 SlotToKeepLast, EVestigeTitleChoice Choice);
 	void FinishMapStart(EVestigeMapStart Result);
 	void UnbindStartingWorld();
 
@@ -132,8 +147,10 @@ private:
 	UPROPERTY()
 	TObjectPtr<UVestigeClockSubsystem> Clock;
 
-	/** The full map and private option queued by OpenLevel. Empty when no restart is outstanding. */
-	FString RequestedNewGameURL;
+	/** The full map and private option queued by OpenLevel. Empty when no request is outstanding. */
+	FString RequestedURL;
+	EVestigeTitleChoice RequestedChoice = EVestigeTitleChoice::NewGame;
+	bool bRequestedFromTitle = false;
 
 	TWeakObjectPtr<UWorld> StartingWorld;
 
