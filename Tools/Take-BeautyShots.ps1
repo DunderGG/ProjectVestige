@@ -17,7 +17,7 @@ Pictures and captions go to Saved\AgentWork\beauty-shots\<yyyy-MM-dd>\ as <date>
 never commits or pushes. Run it once per milestone, before the play-test.
 
 The last line starts with BEAUTY:. Exit codes: 0 every shot was taken, 1 the run failed or a shot is missing,
-2 stopped before starting (the editor is running, the engine or the shot list is missing).
+2 stopped before starting (the editor is running, or the engine, the shot list or the devlog folder is missing).
 
 .PARAMETER ShotList
 The shot list. The default is Tools\BeautyShots\shots.json.
@@ -73,6 +73,16 @@ function Fail-Beauty([string]$Reason)
 {
 	Write-Output "BEAUTY: failed. $Reason"
 	exit 1
+}
+
+# Without this check a devlog clone under another name would go unnoticed: the copy below creates the inbox.
+if ($Inbox)
+{
+	$DevlogFolder = Split-Path -Parent $InboxFolder
+	if ($DevlogFolder -and -not (Test-Path -LiteralPath $DevlogFolder -PathType Container))
+	{
+		Stop-Beauty "Devlog folder not found: $DevlogFolder. If it is still called VestigeDevlog on this PC, rename it to vestige-devlog, or pass -InboxFolder."
+	}
 }
 
 if (-not (Test-Path -LiteralPath $ShotList -PathType Leaf))
