@@ -61,15 +61,17 @@ enum class EVestigeSettingRowId : uint8
 	WindowMode,
 	Resolution,
 	VSync,
+	ReducedMotion,
 	Count
 };
 
 /**
  * The settings screen: the base of WBP_Settings (Content/Vestige/UI), a Common UI screen on the layout's menu layer (Systems.md,
  * sections 6 and 17). One row for each EVestigeSettingRowId, made once from RowClass: the four volumes, the graphics quality preset,
- * the window mode, the resolution and V-sync. A row's step sets the setting at once through UVestigeSettingsLocal; the screen saves
- * the settings when it closes. While it is open it holds the clock and takes the input (Menu mode). It decides nothing about
- * the settings: the settings object and the volume subsystem apply them. It closes by deactivating itself, which pops it.
+ * the window mode, the resolution, V-sync and reduced motion. A row's step sets the setting at once through UVestigeSettingsLocal,
+ * except the window mode and resolution, which wait for Apply. The screen saves the settings when it closes. While it is open it
+ * holds the clock and takes the input (Menu mode). It decides nothing about the settings: the settings object and the volume
+ * subsystem apply them. It closes by deactivating itself, which pops it.
  */
 UCLASS(Abstract, meta = (DisableNativeTick))
 class UVestigeSettingsWidget : public UCommonActivatableWidget
@@ -156,7 +158,8 @@ private:
 
 	/** Makes one row for each id, once. */
 	void BuildRows();
-	/** Connect the scale controls to the rows even when the scroll box clips the next control. */
+
+	/** Links the last rows and the scale controls, so the focus moves between them even when the scroll box clips the next one. */
 	void ConfigureScaleNavigation();
 
 	/** Sets every row up from the settings. */

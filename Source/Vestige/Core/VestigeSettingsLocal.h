@@ -61,6 +61,9 @@ struct FVestigeDisplayMode
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnVestigeVolumeChanged, EVestigeVolumeCategory /* Category */, int32 /* Percent */);
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnVestigeUIScaleChanged, int32 /* Percent */);
 
+/** Broadcast when the player asks for less decorative motion, or for all of it again. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnVestigeReducedMotionChanged, bool /* bReduced */);
+
 namespace VestigeUIScale
 {
 	constexpr int32 MinPercent = 60;
@@ -71,9 +74,10 @@ namespace VestigeUIScale
 
 /**
  * The player's settings for this machine, the engine's user settings object (DefaultEngine.ini, GameUserSettingsClassName): the four
- * volumes, the graphics quality preset, the window mode, the resolution and V-sync, saved in GameUserSettings.ini (Systems.md,
- * section 17). It stores and applies display and quality through the engine's own functions; the volumes it only stores and
- * announces, and UVestigeVolumeSubsystem sets the buses, so this layer never knows Audio Modulation.
+ * volumes, the graphics quality preset, the window mode, the resolution, V-sync and reduced motion, saved in GameUserSettings.ini
+ * (Systems.md, section 17). It stores and applies display and quality through the engine's own functions. The volumes and reduced
+ * motion it only stores and announces: UVestigeVolumeSubsystem sets the buses, so this layer never knows Audio Modulation, and
+ * whoever draws decorative motion follows the switch.
  */
 UCLASS(Config = GameUserSettings, ConfigDoNotCheckDefaults)
 class UVestigeSettingsLocal : public UGameUserSettings
@@ -104,6 +108,15 @@ public:
 	VESTIGE_API void ApplyUIScale();
 
 	FOnVestigeUIScaleChanged& OnUIScaleChanged() { return UIScaleChanged; }
+
+	/** Whether decorative motion stands still. Motion that tells the player something about the game doesn't follow it. */
+	bool IsMotionReduced() const { return bReducedMotion; }
+
+	/** Stores, and broadcasts OnReducedMotionChanged when the value changed. Doesn't save. */
+	void SetMotionReduced(bool bReduced);
+
+	FOnVestigeReducedMotionChanged& OnReducedMotionChanged() { return ReducedMotionChanged; }
+
 	virtual void ApplyNonResolutionSettings() override;
 
 	/** The graphics preset 0 (Low) to 3 (Epic), or INDEX_NONE (custom) while the groups differ. Ignores the render resolution. */
@@ -144,7 +157,7 @@ public:
 	/** Current if Offered has it, else Desktop if offered, else the largest offered, else Current. */
 	static FIntPoint PickResolution(FIntPoint Current, TConstArrayView<FIntPoint> Offered, FIntPoint Desktop);
 
-	/** The engine's defaults, and every volume at full. */
+	/** The engine's defaults, every volume at full, the UI scale at 100% and all motion. */
 	virtual void SetToDefaults() override;
 
 	/** The engine's save, and a log line. */
@@ -178,11 +191,16 @@ private:
 	UPROPERTY(Config)
 	int32 UIScalePercent = VestigeUIScale::DefaultPercent;
 
+	/** The name is a key of GameUserSettings.ini, so it is never renamed. */
+	UPROPERTY(Config)
+	bool bReducedMotion = false;
+
 	const int32& VolumeOf(EVestigeVolumeCategory Category) const;
 	int32& VolumeOf(EVestigeVolumeCategory Category);
 
 	FOnVestigeVolumeChanged VolumeChanged;
 	FOnVestigeUIScaleChanged UIScaleChanged;
+	FOnVestigeReducedMotionChanged ReducedMotionChanged;
 
 	/** The display to go back to, set by the first ApplyDisplay before a keep. Transient: never saved. */
 	TOptional<FVestigeDisplayMode> KeptDisplay;

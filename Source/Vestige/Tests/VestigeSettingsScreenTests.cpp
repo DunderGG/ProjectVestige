@@ -165,7 +165,7 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(IsTrue(RowList->GetChildrenCount() == static_cast<int32>(EVestigeSettingRowId::Count)));
 
 			const TCHAR* const Labels[] = {TEXT("Master volume"), TEXT("Music volume"), TEXT("Effects volume"), TEXT("Voice volume"),
-				TEXT("Graphics quality"), TEXT("Window mode"), TEXT("Resolution"), TEXT("V-sync")};
+				TEXT("Graphics quality"), TEXT("Window mode"), TEXT("Resolution"), TEXT("V-sync"), TEXT("Reduced motion")};
 			for (int32 Index = 0; Index < static_cast<int32>(EVestigeSettingRowId::Count); ++Index)
 			{
 				const UVestigeSettingRow* Row = GetRow(static_cast<EVestigeSettingRowId>(Index));
@@ -184,6 +184,7 @@ namespace VestigeSettingsScreenTests
 			Settings->ScalabilityQuality.SetFromSingleQualityLevel(1);
 			Settings->SetFullscreenMode(EWindowMode::Windowed);
 			Settings->SetVSyncEnabled(false);
+			Settings->SetMotionReduced(true);
 
 			ASSERT_THAT(IsTrue(Open()));
 
@@ -192,6 +193,7 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(AreEqual(GetRow(EVestigeSettingRowId::Quality)->GetValueText().ToString(), FString(TEXT("Medium"))));
 			ASSERT_THAT(AreEqual(GetRow(EVestigeSettingRowId::WindowMode)->GetValueText().ToString(), FString(TEXT("Windowed"))));
 			ASSERT_THAT(AreEqual(GetRow(EVestigeSettingRowId::VSync)->GetValueText().ToString(), FString(TEXT("Off"))));
+			ASSERT_THAT(AreEqual(GetRow(EVestigeSettingRowId::ReducedMotion)->GetValueText().ToString(), FString(TEXT("On"))));
 		}
 
 		TEST_METHOD(TheFocusStartsOnMasterVolume)
@@ -281,6 +283,22 @@ namespace VestigeSettingsScreenTests
 
 			ASSERT_THAT(IsFalse(Settings->IsVSyncEnabled()));
 			ASSERT_THAT(IsTrue(Settings->GraphicsApplyCount == 1));
+		}
+
+		TEST_METHOD(AReducedMotionStepAppliesAtOnce)
+		{
+			ASSERT_THAT(IsTrue(Open()));
+			UVestigeSettingRow* Row = GetRow(EVestigeSettingRowId::ReducedMotion);
+			ASSERT_THAT(AreEqual(Row->GetValueText().ToString(), FString(TEXT("Off"))));
+
+			Row->Step(1);
+
+			ASSERT_THAT(IsTrue(Settings->IsMotionReduced()));
+			ASSERT_THAT(AreEqual(Row->GetValueText().ToString(), FString(TEXT("On"))));
+
+			Row->Step(-1);
+
+			ASSERT_THAT(IsFalse(Settings->IsMotionReduced()));
 		}
 
 		TEST_METHOD(ClosingSavesTheSettings)

@@ -34,7 +34,18 @@ namespace VestigeSettingRows
 	/** The window modes in the order of their row's options. */
 	constexpr EWindowMode::Type WindowModes[] = {EWindowMode::Fullscreen, EWindowMode::WindowedFullscreen, EWindowMode::Windowed};
 
-	constexpr int32 VSyncOnOption = 1;
+	/** The On option of a row that is either Off or On. */
+	constexpr int32 OnOption = 1;
+
+	TArray<FText> MakeSwitchOptions()
+	{
+		return {LOCTEXT("Off", "Off"), LOCTEXT("On", "On")};
+	}
+
+	int32 GetSwitchOption(bool bOn)
+	{
+		return bOn ? OnOption : 0;
+	}
 
 	bool IsVolume(EVestigeSettingRowId Id)
 	{
@@ -84,10 +95,19 @@ namespace VestigeSettingRows
 			return LOCTEXT("ResolutionLabel", "Resolution");
 		case EVestigeSettingRowId::VSync:
 			return LOCTEXT("VSync", "V-sync");
+		case EVestigeSettingRowId::ReducedMotion:
+			return LOCTEXT("ReducedMotion", "Reduced motion");
 		case EVestigeSettingRowId::Count:
 			break;
 		}
 		return FText::GetEmpty();
+	}
+
+	/** Down from Upper goes to Lower, and Up from Lower goes to Upper. */
+	void LinkVertically(UWidget& Upper, UWidget& Lower)
+	{
+		Upper.SetNavigationRuleExplicit(EUINavigation::Down, &Lower);
+		Lower.SetNavigationRuleExplicit(EUINavigation::Up, &Upper);
 	}
 }
 
@@ -295,18 +315,18 @@ void UVestigeSettingsWidget::BuildRows()
 void UVestigeSettingsWidget::ConfigureScaleNavigation()
 {
 	const int32 VSyncIndex = static_cast<int32>(EVestigeSettingRowId::VSync);
-	if (!Rows.IsValidIndex(VSyncIndex) || !UIScaleSlider || !ResetUIScaleButton)
+	const int32 ReducedMotionIndex = static_cast<int32>(EVestigeSettingRowId::ReducedMotion);
+	if (!Rows.IsValidIndex(VSyncIndex) || !Rows.IsValidIndex(ReducedMotionIndex) || !UIScaleSlider || !ResetUIScaleButton)
 	{
 		return;
 	}
 
 	// The scroll box can clip the next control before Slate's geometric navigation finds it.
 	// Explicit links let focus move there and the scroll box bring it into view.
-	UVestigeSettingRow* VSyncRow = Rows[VSyncIndex];
-	VSyncRow->SetNavigationRuleExplicit(EUINavigation::Down, UIScaleSlider);
-	UIScaleSlider->SetNavigationRuleExplicit(EUINavigation::Up, VSyncRow);
-	UIScaleSlider->SetNavigationRuleExplicit(EUINavigation::Down, ResetUIScaleButton);
-	ResetUIScaleButton->SetNavigationRuleExplicit(EUINavigation::Up, UIScaleSlider);
+	UVestigeSettingRow& ReducedMotionRow = *Rows[ReducedMotionIndex];
+	VestigeSettingRows::LinkVertically(*Rows[VSyncIndex], ReducedMotionRow);
+	VestigeSettingRows::LinkVertically(ReducedMotionRow, *UIScaleSlider);
+	VestigeSettingRows::LinkVertically(*UIScaleSlider, *ResetUIScaleButton);
 	ApplyButton->SetNavigationRuleExplicit(EUINavigation::Up, ResetUIScaleButton);
 }
 
@@ -413,8 +433,12 @@ void UVestigeSettingsWidget::RefreshRow(EVestigeSettingRowId Id)
 		RefreshResolutionRow();
 		break;
 	case EVestigeSettingRowId::VSync:
-		Row.SetupRow(Index, Label, {LOCTEXT("VSyncOff", "Off"), LOCTEXT("VSyncOn", "On")},
-			Current->IsVSyncEnabled() ? VestigeSettingRows::VSyncOnOption : 0, bEnabled);
+		Row.SetupRow(Index, Label, VestigeSettingRows::MakeSwitchOptions(), VestigeSettingRows::GetSwitchOption(Current->IsVSyncEnabled()),
+			bEnabled);
+		break;
+	case EVestigeSettingRowId::ReducedMotion:
+		Row.SetupRow(Index, Label, VestigeSettingRows::MakeSwitchOptions(), VestigeSettingRows::GetSwitchOption(Current->IsMotionReduced()),
+			bEnabled);
 		break;
 	default:
 		break;
@@ -475,7 +499,10 @@ void UVestigeSettingsWidget::HandleRowChanged(UVestigeSettingRow& Row, int32 Sel
 		SetPendingFromRow(Id, Selected);
 		break;
 	case EVestigeSettingRowId::VSync:
-		Current->SetVSyncAndApply(Selected == VestigeSettingRows::VSyncOnOption);
+		Current->SetVSyncAndApply(Selected == VestigeSettingRows::OnOption);
+		break;
+	case EVestigeSettingRowId::ReducedMotion:
+		Current->SetMotionReduced(Selected == VestigeSettingRows::OnOption);
 		break;
 	default:
 		break;

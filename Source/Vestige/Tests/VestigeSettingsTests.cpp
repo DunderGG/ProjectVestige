@@ -211,6 +211,67 @@ namespace VestigeSettingsTests
 			}
 		}
 
+		// ---- Reduced motion ----
+
+		TEST_METHOD(ReducedMotionIsOffByDefault)
+		{
+			// The class default holds the initializer's value unless this machine's file has one of its own.
+			bool bExpected = false;
+			GConfig->GetBool(SettingsSection, TEXT("bReducedMotion"), bExpected, GGameUserSettingsIni);
+			ASSERT_THAT(IsTrue(GetDefault<UVestigeSettingsLocal>()->IsMotionReduced() == bExpected));
+
+			// The project ships no default that turns it on.
+			FConfigFile Defaults;
+			ASSERT_THAT(IsTrue(ReadProjectConfig(TEXT("DefaultGameUserSettings.ini"), Defaults)));
+			bool bProjectDefault = false;
+			Defaults.GetBool(SettingsSection, TEXT("bReducedMotion"), bProjectDefault);
+			ASSERT_THAT(IsFalse(bProjectDefault));
+		}
+
+		TEST_METHOD(ReducedMotionKeyIsTheFilesKey)
+		{
+			// The name is the player's saved key in GameUserSettings.ini, so it is never renamed.
+			const FBoolProperty* Property = FindFProperty<FBoolProperty>(UVestigeSettingsLocal::StaticClass(), TEXT("bReducedMotion"));
+			ASSERT_THAT(IsNotNull(Property));
+			ASSERT_THAT(IsTrue(Property->HasAnyPropertyFlags(CPF_Config)));
+		}
+
+		TEST_METHOD(AReducedMotionChangeIsBroadcastOnce)
+		{
+			TArray<bool> Heard;
+			Local->OnReducedMotionChanged().AddLambda(
+				[&Heard](bool bReduced)
+				{
+					Heard.Add(bReduced);
+				});
+
+			Local->SetMotionReduced(true);
+			Local->SetMotionReduced(true);
+			ASSERT_THAT(IsTrue(Heard.Num() == 1 && Heard[0]));
+			ASSERT_THAT(IsTrue(Local->IsMotionReduced()));
+
+			Local->SetMotionReduced(false);
+			ASSERT_THAT(IsTrue(Heard.Num() == 2 && !Heard[1]));
+			// The screen saves when it closes, not on the change.
+			ASSERT_THAT(IsTrue(Local->SaveCount == 0));
+		}
+
+		TEST_METHOD(SetToDefaultsRestoresMotion)
+		{
+			Local->SetMotionReduced(true);
+			int32 Restored = 0;
+			Local->OnReducedMotionChanged().AddLambda(
+				[&Restored](bool bReduced)
+				{
+					Restored += bReduced ? 0 : 1;
+				});
+
+			Local->SetToDefaults();
+
+			ASSERT_THAT(IsFalse(Local->IsMotionReduced()));
+			ASSERT_THAT(IsTrue(Restored == 1));
+		}
+
 		// ---- Quality ----
 
 		TEST_METHOD(APresetSetsEveryGroupAndKeepsTheRenderResolution)

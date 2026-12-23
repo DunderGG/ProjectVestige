@@ -738,6 +738,20 @@ namespace VestigeSettingsInputTests
 						SendKey(EKeys::Down);
 					})
 				.Until(
+					TEXT("keyboard navigation reaches Reduced motion"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::ReducedMotion;
+					},
+					KeyTimeout);
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Down);
+					})
+				.Until(
 					TEXT("keyboard navigation reaches the scale slider"),
 					[]()
 					{
@@ -792,6 +806,52 @@ namespace VestigeSettingsInputTests
 					[this]()
 					{
 						ASSERT_THAT(IsTrue(IsFocused(FindSettings()->GetResetUIScaleButtonForTests())));
+					});
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Up);
+					})
+				.Until(
+					TEXT("the way back up reaches the scale slider"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetUIScaleSliderForTests());
+					},
+					KeyTimeout);
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Up);
+					})
+				.Until(
+					TEXT("the way back up reaches Reduced motion"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::ReducedMotion;
+					},
+					KeyTimeout);
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Up);
+					})
+				.Until(
+					TEXT("the way back up reaches V-sync"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::VSync;
+					},
+					KeyTimeout)
+				.Then(
+					[this]()
+					{
 						LargeScale.Reset();
 						FindSettings()->DeactivateWidget();
 					});
@@ -1085,7 +1145,7 @@ namespace VestigeSettingsInputTests
 		TEST_METHOD(TheDpadDownReachesApplyWhileAChangeIsPending)
 		{
 			OpenWithAPendingDisplay();
-			// Windowed enables Resolution. The scale controls sit between V-sync and Apply.
+			// Windowed enables Resolution. Reduced motion and the scale controls sit between V-sync and Apply.
 			TestCommandBuilder
 				.Then(
 					[]()
@@ -1109,6 +1169,18 @@ namespace VestigeSettingsInputTests
 					[]()
 					{
 						return FindFocusedRow() == EVestigeSettingRowId::VSync;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Down);
+					})
+				.Until(
+					TEXT("the focus reached Reduced motion"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::ReducedMotion;
 					},
 					KeyTimeout)
 				.Then(
@@ -1145,6 +1217,54 @@ namespace VestigeSettingsInputTests
 					[]()
 					{
 						return IsFocused(FindSettings()->GetApplyButtonForTests());
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Up);
+					})
+				.Until(
+					TEXT("up from Apply reaches reset"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetResetUIScaleButtonForTests());
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Up);
+					})
+				.Until(
+					TEXT("up reaches UI scale"),
+					[]()
+					{
+						return IsFocused(FindSettings()->GetUIScaleSliderForTests());
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Up);
+					})
+				.Until(
+					TEXT("up reaches Reduced motion"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::ReducedMotion;
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Up);
+					})
+				.Until(
+					TEXT("up reaches V-sync"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::VSync;
 					},
 					KeyTimeout);
 		}

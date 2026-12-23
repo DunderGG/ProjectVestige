@@ -84,6 +84,18 @@ void UVestigeSettingsLocal::ApplyNonResolutionSettings()
 	}
 }
 
+void UVestigeSettingsLocal::SetMotionReduced(bool bReduced)
+{
+	if (bReducedMotion == bReduced)
+	{
+		return;
+	}
+
+	bReducedMotion = bReduced;
+	VESTIGE_LOG(this, LogVestigeSettings, Verbose, "Reduced motion turned {State}.", bReduced ? TEXT("on") : TEXT("off"));
+	ReducedMotionChanged.Broadcast(bReduced);
+}
+
 const int32& UVestigeSettingsLocal::VolumeOf(EVestigeVolumeCategory Category) const
 {
 	switch (Category)
@@ -256,6 +268,7 @@ void UVestigeSettingsLocal::SetToDefaults()
 	EffectsVolume = VestigeVolume::MaxPercent;
 	VoiceVolume = VestigeVolume::MaxPercent;
 	ResetUIScale();
+	SetMotionReduced(false);
 }
 
 void UVestigeSettingsLocal::SaveSettings()
