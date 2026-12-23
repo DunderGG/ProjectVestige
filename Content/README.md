@@ -7,23 +7,33 @@ This folder contains the Unreal Engine assets used by Project Vestige: maps, Blu
 | Folder | Purpose |
 |---|---|
 | `Vestige/` | Project-authored game assets, organized by type (see below). New Vestige assets belong here. |
-| `Maps/` | Game maps. `L_Farm` is the main playable level. |
-| `Input/` | Enhanced Input actions and mapping contexts, plus touch-interface assets. |
+| `Maps/` | Game maps. `L_Farm` is the main playable level and `L_Title` holds the title screen. |
 | `Characters/` | Unreal mannequin meshes, materials, rigs, and animation assets used by the project. |
-| `ThirdPerson/` | Blueprint game mode and player controller retained from the Unreal Third Person template. |
-| `Collections/` | Unreal Editor asset collections; currently empty. |
-| `Developers/` | Editor-only, per-user content; currently empty. Do not put shared game assets here. |
 
 ### `Vestige/`
 
 | Folder | Purpose |
 |---|---|
-| `Abilities/` | Ability-set data assets that group abilities and attribute sets. |
-| `Blueprints/` | Project Blueprint classes, including the player character, player state, farm tile, and bed. |
+| `Abilities/` | The player's ability set, gameplay effects and the gameplay cue notifies for the farm actions. |
+| `Animations/` | The farm action animations and their montages. |
+| `Audio/` | Sounds, MetaSounds, sound classes, volume buses and Hob's voice lines. |
+| `Blueprints/` | Blueprint classes, including the player character, player state, game modes, HUD, farm grid, bed, well, shipping bin and seed dispensers. |
+| `Characters/` | Hob's Blueprint and character data asset. |
 | `Crops/` | Crop definition data assets scanned by the Asset Manager. |
-| `Items/` | Item definition data assets, including seeds and harvested crops. |
-| `Materials/` | Project materials and material instances. |
-| `Meshes/` | Project static meshes, including crop stages, tilled soil, and the watering can. |
+| `Dialogue/` | Conversation data assets scanned by the Asset Manager, and the dialogue string table. |
+| `Effects/` | Niagara effects for the farm actions and their materials. |
+| `Environment/` | The farm's ground: Landscape material, paint layers and dead grass. |
+| `Input/` | Enhanced Input actions, mapping contexts and input configs. |
+| `Items/` | Item definition data assets, including tools, seeds and harvested crops. |
+| `Lighting/` | The level look Blueprint (exposure and vignette). |
+| `Materials/` | Materials, material instances and the ground's PBR textures. |
+| `Meshes/` | Static meshes, including crop stages, tilled soil and props. |
+| `Shops/` | Shop data assets scanned by the Asset Manager. |
+| `Textures/` | Textures that belong to no other folder: the contamination cracks and the night sky. |
 | `Tools/` | Tool definition data assets scanned by the Asset Manager. |
+| `UI/` | Widget Blueprints, item icons, HUD textures and the feedback messages. |
+| `Zones/` | Zone data assets for the HUD, such as the farm's compass directions and notes. |
+
+`DA_GameData` in `Vestige/` itself holds the game-wide settings asset.
 
 Asset naming conventions and instructions for adding crops, tools, and items are in [Content and Asset Naming](../Docs/CodingGuidelines.md#142-content-and-asset-naming) and [Adding Content the Data-Driven Way](../CONTRIBUTING.md#7-adding-content-the-data-driven-way).
