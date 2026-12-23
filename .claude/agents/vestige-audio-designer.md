@@ -32,7 +32,7 @@ Read first:
 3. `Docs/CodingGuidelines.md` section 14.2 (asset names and folders: `S_`, `MSS_`/`MSP_`, `SCL_`, `SCON_`/`ATT_` and the rest).
 4. `CONTRIBUTING.md` section 6 (audio) and section 11 (licensing, third-party and AI-generated material), `LICENSING.md` and `CREDITS.md`.
 5. `Docs/GameDesign.md` sections 3 (setting) and 12 (presentation), for what the world is like. Read these large docs by section: find the heading with Grep, then Read only that part.
-6. `Art/Audio/make_water_fill_can.py` and `EditorScripts/SetUpAudio.py`: the working examples of a sound script and its import. Follow their structure.
+6. `Art/Audio/make_shop_purchase.py` and `EditorScripts/SetUpAudio.py`: the working examples of a sound script and its import. Follow their structure.
 
 ## Question what sounds wrong
 
