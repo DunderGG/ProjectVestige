@@ -33,6 +33,18 @@ PALETTE = {
     "BedSheet": ("E9DEC4", 0.90),
     "BedBlanket": ("C8803A", 0.90),
     "BedBlanketBand": ("93402F", 0.90),
+    # What a seed dispenser sells (make_shop_dispenser.py): the sign on its crown and the stock behind its
+    # window. One key per offer, plus the neutral one the mesh ships with. Every pair differs in hue and
+    # lightness, also for deuteranopia (the closest: 18 in CIEDE2000, 12 as simulated, 10 in L*), and each
+    # is 15 or more (CIEDE2000) from the cues, the tile frame's yellow, PaintTeal, Rust and Brass.
+    # Protanopia isn't covered (cabbage and sprinkler drop to about 7 there); the prompt names the item.
+    # A new offer adds a key; check it against these the same way.
+    "OfferWindow": ("F2EFE6", 0.55),        # neutral: no offer chosen
+    "OfferTurnip": ("8C46A8", 0.55),        # the turnip's purple, lightened
+    "OfferPotato": ("EFCB8E", 0.55),        # tuber tan
+    "OfferCabbage": ("468F2C", 0.55),       # leaf green
+    "OfferCleanupCrop": ("86222C", 0.55),   # dark red: its pods' magenta is the contamination cue
+    "OfferSprinkler": ("F28C38", 0.55),     # machine orange
 }
 
 
