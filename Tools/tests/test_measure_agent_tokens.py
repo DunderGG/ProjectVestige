@@ -158,6 +158,21 @@ class MeasureAgentTokensTests(unittest.TestCase):
         self.assertEqual(measure.model_price("claude-haiku-5-5", 100_000), (0.10, 0.50, 0.01))
         self.assertEqual(measure.model_price("claude-haiku-5-5", 100_001), (0.50, 2.50, 0.05))
 
+    def test_current_models_use_their_list_prices(self):
+        expected_prices = {
+            "claude-fable-5-2": (8.0, 40.0, 0.20),
+            "claude-fable-5-1": (10.0, 50.0, 0.25),
+            "claude-fable-5": (10.0, 50.0, 1.0),
+            "claude-opus-5-6": (4.0, 20.0, 0.20),
+            "claude-opus-5-6[1m]": (4.0, 20.0, 0.20),
+            "claude-opus-4-5-20251101": (5.0, 25.0, 0.50),
+            "claude-sonnet-5-6": (2.0, 10.0, 0.10),
+            "claude-haiku-4-5-20251001": (1.0, 5.0, 0.10),
+        }
+        for model, prices in expected_prices.items():
+            with self.subTest(model=model):
+                self.assertEqual(measure.model_price(model), prices)
+
 
 if __name__ == "__main__":
     unittest.main()

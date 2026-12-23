@@ -70,17 +70,24 @@ from typing import Callable, Dict, List, Optional, Tuple
 # API list prices in USD per million tokens, by model id without its "claude-" prefix:
 # (input, output, cache read).
 PRICES = {
+    "fable-5-2": (8.0, 40.0, 0.20),
+    "fable-5-1": (10.0, 50.0, 0.25),
+    "fable-5": (10.0, 50.0, 1.0),
+    "opus-5-6": (4.0, 20.0, 0.20),
     "opus-5-5": (4.0, 20.0, 0.20),
     "opus-5": (5.0, 25.0, 0.50),
     "opus-4-8": (5.0, 25.0, 0.50),
     "opus-4-7": (5.0, 25.0, 0.50),
     "opus-4-6": (5.0, 25.0, 0.50),
+    "opus-4-5": (5.0, 25.0, 0.50),
+    "sonnet-5-6": (2.0, 10.0, 0.10),
     "sonnet-5-5": (2.0, 10.0, 0.10),
     "sonnet-5": (2.0, 10.0, 0.20),
     "sonnet-4-6": (3.0, 15.0, 0.30),
     "haiku-5-5": (0.10, 0.50, 0.01),
+    "haiku-4-5": (1.0, 5.0, 0.10),
 }
-# Standard Claude API list prices checked 2026-12-01:
+# Standard Claude API list prices checked 2026-12-23:
 # https://platform.claude.com/docs/en/about-claude/pricing
 # A cache write costs this many times the input price, by how long the cache lives.
 CACHE_WRITE_5M_FACTOR = 1.25
