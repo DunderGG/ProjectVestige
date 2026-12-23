@@ -237,6 +237,9 @@ def new_condition(owner, spec):
         today = len(spec) > 2 and spec[2]
         return configure(unreal.new_object(unreal.VestigeDialogueCondition_Milestone, outer=owner),
                          milestone=make_tag(MILESTONE_ROOT + spec[1]), reached=True, today=today)
+    if kind == "crop_risk":
+        return configure(unreal.new_object(unreal.VestigeDialogueCondition_CropRisk, outer=owner),
+                         risk=getattr(unreal.FarmCropRisk, spec[1]))
     if kind == "date":
         _, from_day, season, from_day_of_season, to_day_of_season = spec
         return configure(unreal.new_object(unreal.VestigeDialogueCondition_Date, outer=owner), from_day=from_day,

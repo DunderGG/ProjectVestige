@@ -3,6 +3,8 @@
 
 #include "Tests/VestigeTestDialogueOutcome.h"
 
+#include "Content/VestigeDialogueContext.h"
+
 #if WITH_TESTS
 
 void UVestigeTestDialogueOutcome::Setup(const FString& InName, TArray<FString>& AppliedLog)
@@ -15,7 +17,7 @@ void UVestigeTestDialogueOutcome::Apply_Implementation(const FVestigeDialogueCon
 {
 	if (Log)
 	{
-		Log->Add(Name);
+		Log->Add(bLogCropRisks ? FString::Printf(TEXT("%s %d/%d"), *Name, Context.CropsAtRisk, Context.CropsLost) : Name);
 	}
 }
 

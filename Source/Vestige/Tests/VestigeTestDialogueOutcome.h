@@ -20,11 +20,15 @@ public:
 	/** Makes Apply add Name to AppliedLog. The log must outlive the outcome's use. */
 	void Setup(const FString& InName, TArray<FString>& AppliedLog);
 
+	/** Makes Apply write "Name AtRisk/Lost" with the context's crop counts instead of the name alone. */
+	void LogCropRisks() { bLogCropRisks = true; }
+
 	virtual void Apply_Implementation(const FVestigeDialogueContext& Context) const override;
 
 private:
 	FString Name;
 	TArray<FString>* Log = nullptr;
+	bool bLogCropRisks = false;
 };
 
 #endif

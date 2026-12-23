@@ -19,6 +19,8 @@
 #include "Core/VestigeMilestoneSubsystem.h"
 #include "Core/VestigePlayerComponents.h"
 #include "Engine/World.h"
+#include "Farming/FarmField.h"
+#include "Farming/FarmFieldSubsystem.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -319,6 +321,12 @@ FVestigeDialogueContext UVestigeConversationComponent::MakeContext(const UVestig
 		{
 			Context.MilestonesToday.AddTag(Reached.Key);
 		}
+	}
+	if (const UFarmFieldSubsystem* Fields = UFarmFieldSubsystem::Get(GetWorld()))
+	{
+		const FFarmCropRiskCounts CropRisks = Fields->CountCropRisks();
+		Context.CropsAtRisk = CropRisks.AtRisk;
+		Context.CropsLost = CropRisks.Lost;
 	}
 	return Context;
 }

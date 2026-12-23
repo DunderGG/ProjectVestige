@@ -39,7 +39,7 @@ Contents
   7. The HUD's visual redesign and compass ([4.6](#46-interface-and-input), [HUDDesign.md](HUDDesign.md)): a current-level picture, general target information, state lights and a player-centred compass.
   8. The [first title screen and day-one save](RoadmapArchive.md#47-starting-and-testing-the-slice) work for the play-test. The [title screen polish pass](#title-screen-polish) is still open.
   9. A day-one test with one person who hasn't seen the game ([4.7](#47-starting-and-testing-the-slice)), so Hob's tutorial teaches what that person actually missed.
-  10. Hob's tutorial and his reminders of crops at risk ([4.4](#44-the-caretaker-robot), [4.2](#42-farming-depth)), which need Hob and dialogue.
+  10. Hob's tutorial ([4.4](#44-the-caretaker-robot)), written around what the day-one test shows. His reminders of crops at risk were done on 2026-12-23 ([4.2 archive](RoadmapArchive.md#42-farming-depth)).
   11. The slice play-test with players who haven't seen the game ([4.7](#47-starting-and-testing-the-slice)).
 
   Polish that isn't on this path (the sun and the moon, the per-minute clock, held meshes, automated play-tests, the performance agent) waits until after it unless it is cheap to do alongside.
@@ -167,7 +167,6 @@ The code changes that the slice's content depends on. Doing them first means add
 
 - [ ] Rename the soil's Blender material `M_Soil` in `Art/Blender/make_farm_assets.py` (`SM_Soil_Tilled`'s slot still carries the deleted material's name) at the next re-export, and reimport with no materials made (art review, 2026-11-20)
 - Replacing the well splash: done with a recorded pour ([sound list](Systems/14-AudioSounds.md), 2026-12-01)
-- [ ] The caretaker reminds the player of crops at risk in the season's last days: "at risk" when the nights a crop still needs equal the days left, "lost" when they are more ([GameDesign.md, section 6](GameDesign.md#6-farming); game designer, 2026-11-20)
 - [ ] Rename `UFarmGameplayAbility_Harvest`, `HarvestToolId` and `UFarmingComponent::Harvest` now that the hand also clears withered crops, with `[CoreRedirects]` and a test, in a commit of its own (design review, 2026-11-20)
 - [ ] A test for the "Welcome back" message's values (`Vestige.Feedback.Save.Loaded`, season and day of the season); the save subsystem builds that report privately, so the test needs a hook (code review, 2026-11-14)
 
@@ -201,6 +200,7 @@ Polish, after the slice's features unless cheap alongside them:
 
 - [ ] The sprinkler's dispenser is named "Seed dispenser" on the target card: set `DisplayName` on `BP_ShopDispenser_Sprinkler`, with a content test that its name differs from the seed dispensers' (found 2026-12-19)
 - [ ] Keep passing dialogue captions and simultaneous HUD feedback readable when multiple messages stack beneath a caption (HUD layout review, 2026-12-23)
+- [ ] The dialogue box overlaps the status card and the Field notes card, with its "F Next" hint over the note's text: check it in play at 1920x1080 and 1280x800, then hide the cards during a talk or keep the box clear of them (seen in off-screen shots, 2026-12-23)
 - [ ] Holding F to harvest along a row of ripe crops, as holding E repeats a tool (found with harvesting with F, 2026-11-07)
 
 - [ ] Tests for the HUD's other bindings (the prompt, the money and the stamina lines: binding on a new pawn, unbinding when the pawn changes and when the HUD ends), which have none; they can use the test hooks `AVestigeHUD::SetHudWidgetForTests` and `FollowPawnForTests` added for the tile line (code review, 2026-11-22)

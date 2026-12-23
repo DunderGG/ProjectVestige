@@ -26,6 +26,13 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### Hob's reminder of crops at risk, 2026-12-23
+
+**For the milestone 2 play-test.** Hob warns near the season's end about crops that can't spare a dry night or can't ripen in time (`Have Hob warn about crops at risk near the season's end`). When each line is due and how often is automated (`Vestige.HobCrops.*`). Setup: press Play on the farm, meet Hob if you haven't, type `SetDay 22` and `AddItem Base.PotatoSeeds 1` in the console, and plant the potato on clean soil near Hob. It is at risk at once; left dry overnight it can no longer ripen.
+
+- [ ] **Noticing the caption while working** (why a person: attention): keep watering and working. Do you see the warning and understand it in time to act, without stopping what you do?
+- [ ] **Help or nagging** (why a person: tone and pace): on day 22 also plant a cabbage (`AddItem Base.CabbageSeeds 1`; press again after the planting warning), which can't ripen. Play to day 27, talking to Hob each morning before watering (if he brings up something else, talk to him again), then watering the potato once a day so it stays at risk. Do the reminders feel like help?
+
 ### Title screen, 2026-12-22
 
 **For the milestone 2 play-test.** The game opens on Continue, New game and Quit (`Add the Milestone 2 title screen`). Starting Play on the farm in the editor still skips the title.

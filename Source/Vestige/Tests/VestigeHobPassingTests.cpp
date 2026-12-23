@@ -22,8 +22,9 @@
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
 
-// Hob's three lines said in passing, on the real data: when each is due, that it is said once and at most one a day, and that his
-// topics wait a day after one (Systems/11-Dialogue.md, "Hob's passing lines on the real data").
+// Hob's lines said in passing, on the real data: when the event lines are due, that each is said once and at most one a day, and that
+// his topics wait a day after one (Systems/11-Dialogue.md, "Hob's passing lines on the real data"). The captions about crops at risk
+// are tested in VestigeHobCropTests.cpp.
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeHobPassingTests
@@ -171,7 +172,7 @@ namespace VestigeHobPassingTests
 
 		// ---- The data ----
 
-		TEST_METHOD(HobHasThreePassingLines)
+		TEST_METHOD(HobsPassingLinesHaveTheirPriorities)
 		{
 			struct FExpected
 			{
@@ -180,7 +181,10 @@ namespace VestigeHobPassingTests
 				int32 Priority;
 			};
 			const FExpected Expected[] = {{TEXT("Base.HobPassingHarvest"), TEXT("Hob.Passing.Harvest"), 30},
-				{TEXT("Base.HobPassingBloom"), TEXT("Hob.Passing.Bloom"), 20}, {TEXT("Base.HobPassingLate"), TEXT("Hob.Passing.Late"), 10}};
+				{TEXT("Base.HobPassingBloom"), TEXT("Hob.Passing.Bloom"), 20}, {TEXT("Base.HobPassingLate"), TEXT("Hob.Passing.Late"), 10},
+				{TEXT("Base.HobPassingCropsAtRisk"), TEXT("Hob.Passing.CropsAtRisk"), 40},
+				{TEXT("Base.HobPassingCropsLastNights"), TEXT("Hob.Passing.CropsLastNights"), 40},
+				{TEXT("Base.HobPassingCropsLost"), TEXT("Hob.Passing.CropsLost"), 15}};
 
 			for (const FExpected& Line : Expected)
 			{
@@ -192,7 +196,6 @@ namespace VestigeHobPassingTests
 				ASSERT_THAT(IsTrue(Dialogue->GetLines().Num() == 1, Line.ContentId));
 				ASSERT_THAT(IsTrue(Dialogue->GetLines()[0].LineId == FName(Line.LineId), Line.ContentId));
 			}
-			ASSERT_THAT(IsTrue(FindPassing().Num() == 3));
 		}
 
 		TEST_METHOD(EveryPassingLineFitsTheCaptionAndIsFromTheStringTable)

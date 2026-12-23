@@ -71,4 +71,12 @@ struct FVestigeDialogueContext
 	/** The day in the season, from 1. */
 	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
 	int32 DayOfSeason = 1;
+
+	/** How many crops on the whole farm need every night left before the season change and aren't watered for all of them. */
+	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	int32 CropsAtRisk = 0;
+
+	/** How many crops on the whole farm can't ripen before the season change any more. */
+	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	int32 CropsLost = 0;
 };

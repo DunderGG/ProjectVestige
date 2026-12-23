@@ -381,6 +381,7 @@ When working nearby:
 - [x] Mutated ripe crops that read at a glance: the mutated ripe meshes the [contamination guide](Systems/27-Contamination.md) plans (`MutatedRipeMesh`, one per spring crop) in place of the pink tint alone, striking enough (oversized, twisted or faintly glowing) to read in a greyscale screenshot from the game camera, so they work for colour-blind players and in devlog images. How they look is @DunderGG's art-direction call, prepared by the artist with options (2026-11-26, [RoadmapSuggestions.md](RoadmapSuggestions.md) item 16)
    - Done 2026-12-13: `SM_Crop_Turnip_Mutated`, `SM_Crop_Potato_Mutated` and `SM_Crop_Cabbage_Mutated`, each taller than its ripe crop and unlike it in outline, checked in greyscale from two sides of the field ([Systems/27-Contamination.md](Systems/27-Contamination.md), "The mutated ripe look"; [GameDesign.md, section 14](GameDesign.md#14-decision-log))
 - [x] A description field on items, shown in the bag under the focused item's name: all 14 items have one, entered from the writer's tables by `EditorScripts/SetUpItemDescriptions.py` ([Systems/08-Inventory.md](Systems/08-Inventory.md)) (2026-12-13)
+- [x] The caretaker reminds the player of crops at risk in the season's last days: "at risk" when the nights a crop still needs equal the days left, "lost" when they are more ([GameDesign.md, section 6](GameDesign.md#6-farming); game designer, 2026-11-20)
 
 ### 4.3 Stamina and late nights
 
