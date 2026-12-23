@@ -26,6 +26,12 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### Title screen painting, 2026-12-23
+
+**For the milestone 2 play-test.** A painting and logo now stand behind the title menu (`Put the painting and logo behind the title menu`).
+
+- [ ] **The painting on your own monitor** (why a person: looks, on real hardware). Open `Content/Maps/L_Title` and choose Standalone Game from the Play menu, fullscreen at your monitor's own resolution. Does the painting look sharp enough, or visibly soft?
+
 ### Hob's reminder of crops at risk, 2026-12-23
 
 **For the milestone 2 play-test.** Hob warns near the season's end about crops that can't spare a dry night or can't ripen in time (`Have Hob warn about crops at risk near the season's end`). When each line is due and how often is automated (`Vestige.HobCrops.*`). Setup: press Play on the farm, meet Hob if you haven't, type `SetDay 22` and `AddItem Base.PotatoSeeds 1` in the console, and plant the potato on clean soil near Hob. It is at risk at once; left dry overnight it can no longer ripen.
