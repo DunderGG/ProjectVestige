@@ -79,7 +79,7 @@ Start with the [game design](Docs/GameDesign.md), the [roadmap](Docs/Roadmap.md)
 |---|---|
 | [Documentation index](Docs/README.md) | Index of the project's guides, plans, reviews, and tests |
 | [Game design](Docs/GameDesign.md) | The premise, intended experience, and planned gameplay |
-| [Controls](Docs/Controls.md) | The game's keyboard and mouse controls |
+| [Controls](Docs/Controls.md) | The game's keyboard, mouse and gamepad controls |
 | [Roadmap](Docs/Roadmap.md) | What development plans next; finished items are in [the roadmap archive](Docs/RoadmapArchive.md) |
 | [Setup guide](Docs/Setup.md) | Complete Windows setup, build, test, and troubleshooting instructions |
 | [Contributing guide](CONTRIBUTING.md) | Ways to help, repository workflow, and requirements for contributions |

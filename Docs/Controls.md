@@ -1,11 +1,16 @@
 # Controls
 
-| Key | Action |
-|---|---|
-| WASD, mouse | Move, look |
-| Space | Jump |
-| 1 / 2 / 3 / 4 | Hoe / seeds / watering can / hand |
-| E | Use the current tool on the tile in front of you |
-| F | Use what is in front of you (the bed sleeps to the next day, and the game saves) |
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move | WASD or arrow keys | Left stick |
+| Look | Mouse | Right stick |
+| Jump | Space | A |
+| Use the item in hand, such as a tool, seeds or a sprinkler, on the tile in front of you | E | X |
+| Interact: harvest a ripe crop, clear a withered one, talk, or use the bed, well, shipping bin or a dispenser | F | B |
+| Choose a hotbar slot | 1 to 9, or the mouse wheel | LB and RB |
+| Open or close the bag | Tab | Y |
+| Open or close the settings | Escape | Menu |
 
-Till the grass, plant seeds, water them each day, sleep, and harvest when the crop is ripe.
+A new game starts with the hoe in slot 1, turnip seeds in 2, the watering can in 3, potato seeds in 4 and cabbage seeds in 5. You can move items around in the bag.
+
+Till the grass, plant seeds, water them each day, sleep in the bed, and harvest when the crop is ripe. The game saves when you sleep.
