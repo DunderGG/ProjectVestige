@@ -6,6 +6,10 @@ The nomad is a rare, recurring human visitor who trades unusual wasteland salvag
 
 <p align="center"><img src="../../../Images/ConceptArt/NomadF-CGPT.png" alt="The nomad, a human visitor who trades unusual wasteland salvage and news" width="100%"></p>
 
+<p align="center"><img src="../../../Images/ConceptArt/NomadM-CGPT.png" alt="A second concept of the nomad, with similar gear and a different face" width="100%"></p>
+
+The two sheets are alternatives: the nomad's gender is still undecided.
+
 ## 1. Character Identity
 
 - **Name:** Undecided. Until a final name is chosen, write **the nomad**, not a placeholder name.
