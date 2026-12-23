@@ -3,8 +3,9 @@
 
 """Author the title screen with UnrealEditor-Cmd -run=pythonscript -script=<path to this file>.
 
-The painting fills the window in one group laid out in the painting's own pixels (PaintingCanvas), so everything placed on
-it shares its scale and crop. The logo and the choices form a column at the right. Run SetUpTitleArt.py first.
+WBP_TitleScene is the picture. The painting fills the window in one group laid out in the painting's own pixels
+(PaintingCanvas), so everything placed on it shares its scale and crop. WBP_Title is the menu in front of it: the logo and the
+choices form a column at the right. BP_TitleHUD names both. Run SetUpTitleArt.py and then SetUpTitleMotion.py first.
 
 Run after building VestigeEditor with -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi.
 """
@@ -27,6 +28,18 @@ ART = UI + "/Title"
 PAINTING_SIZE = (1672, 941)
 ROTOR_AXLE = (242, 91)
 ROTOR_SIZE = 166
+# The strip of clear sky the birds cross (BIRD_BAND in SetUpTitleMotion.py).
+BIRDS_POSITION = (320, 70)
+BIRDS_SIZE = (540, 140)
+# Each plant: where its root stands, where the root is in its square source art, and the size the art is drawn at. The image
+# is SWAY_SIDE_PAD wider on each side, so a bent tip isn't cut off. The pad and the drawn sizes are also in
+# SetUpTitleMotion.py (SWAY_SIDE_PAD, PLANTS): change both, or the plants are stretched.
+PLANT_SOURCE = 1254
+SWAY_SIDE_PAD = 10
+PLANTS = (
+    ("GrassArt", "MI_Title_Grass", (919, 950), (594, 1230), 123),
+    ("FlowersArt", "MI_Title_Flowers", (1460, 950), (626, 1188), 106),
+)
 
 # The right-hand column, in layout units (1920x1080 at DPI scale 1).
 COLUMN_WIDTH = 640
@@ -136,9 +149,9 @@ def fill(widget, share):
     widget.slot.set_size(size)
 
 
-def make_scene(make, layers):
+def make_scene(make, parent):
     """The painting and what stands on it, scaled together to cover the window. Takes no input."""
-    scale = make(unreal.ScaleBox, "SceneScale", layers)
+    scale = make(unreal.ScaleBox, "SceneScale", parent)
     scale.set_stretch(unreal.Stretch.SCALE_TO_FILL)
     scale.set_visibility(unreal.SlateVisibility.HIT_TEST_INVISIBLE)
     align(scale, unreal.HorizontalAlignment.H_ALIGN_FILL, unreal.VerticalAlignment.V_ALIGN_FILL)
@@ -149,38 +162,71 @@ def make_scene(make, layers):
     align(painting, unreal.HorizontalAlignment.H_ALIGN_CENTER, unreal.VerticalAlignment.V_ALIGN_TOP)
     canvas = make(unreal.CanvasPanel, "PaintingCanvas", painting)
 
-    def place(name, texture, position, size):
+    def place(name, art, position, size):
+        # art is a texture, or a material that moves; the scene widget drives the materials.
         image = make(unreal.Image, name, canvas)
-        image.set_brush(image_brush(texture, size))
+        image.set_brush(image_brush(art, size))
         image.slot.set_position(unreal.Vector2D(*position))
         image.slot.set_size(unreal.Vector2D(*size))
 
     place("SceneArt", "T_Title_Scene", (0, 0), PAINTING_SIZE)
-    # The wheel is not painted on its tower. It stands at rest here.
-    place("RotorArt", "T_Title_Rotor", (ROTOR_AXLE[0] - ROTOR_SIZE / 2, ROTOR_AXLE[1] - ROTOR_SIZE / 2),
+    place("BirdsArt", "M_Title_Birds", BIRDS_POSITION, BIRDS_SIZE)
+    # The wheel is not painted on its tower.
+    place("RotorArt", "M_Title_Rotor", (ROTOR_AXLE[0] - ROTOR_SIZE / 2, ROTOR_AXLE[1] - ROTOR_SIZE / 2),
           (ROTOR_SIZE, ROTOR_SIZE))
+    for name, material, root, source_root, size in PLANTS:
+        scale = size / PLANT_SOURCE
+        position = (root[0] - source_root[0] * scale - SWAY_SIDE_PAD, root[1] - source_root[1] * scale)
+        place(name, material, position, (size + 2 * SWAY_SIDE_PAD, size))
+
+
+def start_widget(name, native_class, temporary_class):
+    """The named Widget Blueprint with an empty tree, and the function that adds a widget to it.
+
+    Each tree edit can compile the Blueprint, so it has the temporary parent until all the native class's bindings exist.
+    The caller reparents it to the native class when its tree is done.
+    """
+    factory = unreal.WidgetBlueprintFactory()
+    factory.set_editor_property("parent_class", temporary_class)
+    blueprint = asset(UI, name, unreal.WidgetBlueprint, factory)
+    if isinstance(unreal.get_default_object(blueprint.generated_class()), native_class):
+        unreal.BlueprintEditorLibrary.reparent_blueprint(blueprint, temporary_class)
+    tree = unreal.load_object(None, "{0}/{1}.{1}:WidgetTree".format(UI, name))
+    blueprint.modify()
+    library = unreal.VestigeWidgetAuthoringLibrary
+    # Only the first found is the root. The others can be its children, which go with it.
+    for root_name in ("Background", "TitleLayers", "CanvasPanel_0", "CanvasPanel"):
+        root = unreal.find_object(tree, root_name)
+        if root:
+            if not library.remove_named_widget(blueprint, root):
+                raise RuntimeError("Could not remove " + root_name)
+            break
+
+    def make(cls, widget_name, parent):
+        widget = library.add_named_widget(blueprint, cls, widget_name, parent)
+        if not widget:
+            raise RuntimeError("Could not create " + widget_name)
+        return widget
+
+    return blueprint, make
+
+
+def make_title_scene():
+    blueprint, make = start_widget("WBP_TitleScene", unreal.VestigeTitleSceneWidget, unreal.CommonUserWidget)
+    # The plain fill stands behind the painting, so the menu still reads if the art is missing.
+    background = make(unreal.Border, "Background", None)
+    background.set_brush_color(color(BACKDROP))
+    background.set_padding(unreal.Margin(0, 0, 0, 0))
+    background.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
+    background.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_FILL)
+    background.set_visibility(unreal.SlateVisibility.HIT_TEST_INVISIBLE)
+    make_scene(make, background)
+    unreal.BlueprintEditorLibrary.reparent_blueprint(blueprint, unreal.VestigeTitleSceneWidget)
+    return set_defaults(blueprint)
 
 
 def make_title(back, context):
-    factory = unreal.WidgetBlueprintFactory()
-    # Each tree edit can compile the Blueprint. Require the native bindings only once all parts exist.
-    factory.set_editor_property("parent_class", unreal.CommonActivatableWidget)
-    blueprint = asset(UI, "WBP_Title", unreal.WidgetBlueprint, factory)
-    if isinstance(unreal.get_default_object(blueprint.generated_class()), unreal.VestigeTitleWidget):
-        unreal.BlueprintEditorLibrary.reparent_blueprint(blueprint, unreal.CommonActivatableWidget)
-    tree = unreal.load_object(None, UI + "/WBP_Title.WBP_Title:WidgetTree")
-    blueprint.modify()
-    library = unreal.VestigeWidgetAuthoringLibrary
-    for name in ("Background", "CanvasPanel_0", "CanvasPanel"):
-        root = unreal.find_object(tree, name)
-        if root and not library.remove_named_widget(blueprint, root):
-            raise RuntimeError("Could not remove " + name)
-
-    def make(cls, name, parent):
-        widget = library.add_named_widget(blueprint, cls, name, parent)
-        if not widget:
-            raise RuntimeError("Could not create " + name)
-        return widget
+    blueprint, make = start_widget("WBP_Title", unreal.VestigeTitleWidget, unreal.CommonActivatableWidget)
 
     def label(name, size, parent):
         widget = make(unreal.TextBlock, name, parent)
@@ -194,15 +240,8 @@ def make_title(back, context):
         widget.set_shadow_color_and_opacity(unreal.LinearColor(0, 0, 0, 0.8))
         return widget
 
-    # The plain fill stands behind the painting, so the menu still reads if the art is missing.
-    background = make(unreal.Border, "Background", None)
-    background.set_brush_color(color(BACKDROP))
-    background.set_padding(unreal.Margin(0, 0, 0, 0))
-    background.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
-    background.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_FILL)
-    layers = make(unreal.Overlay, "TitleLayers", background)
-    make_scene(make, layers)
-
+    # No full-window fill: the picture is a widget of its own behind this one.
+    layers = make(unreal.Overlay, "TitleLayers", None)
     width = make(unreal.SizeBox, "ColumnWidth", layers)
     width.set_width_override(COLUMN_WIDTH)
     align(width, unreal.HorizontalAlignment.H_ALIGN_RIGHT, unreal.VerticalAlignment.V_ALIGN_FILL)
@@ -268,12 +307,13 @@ def make_blueprint(name, parent, **properties):
 
 def main():
     title = make_title(*configure_input())
+    scene = make_title_scene()
     layout = unreal.EditorAssetLibrary.load_blueprint_class(UI + "/WBP_Layout")
     farm = unreal.load_object(None, "/Game/Maps/L_Farm.L_Farm")
     if not farm:
         raise RuntimeError("Missing farm map")
     hud = make_blueprint("BP_TitleHUD", unreal.VestigeTitleHUD, layout_widget_class=layout,
-                         title_widget_class=title, farm_map=farm)
+                         title_widget_class=title, scene_widget_class=scene, farm_map=farm)
     mode = make_blueprint("BP_TitleGameMode", unreal.VestigeTitleGameMode, hud_class=hud)
     levels = unreal.EditorLoadingAndSavingUtils
     if unreal.EditorAssetLibrary.does_asset_exist(TITLE_MAP):

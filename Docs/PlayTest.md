@@ -26,6 +26,12 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### The moving title scene, 2026-12-23
+
+**For the milestone 2 play-test.** The windmill, birds and nearest plants now move (`Bring the title screen's windmill, birds and plants to life`). Start in Standalone Game on `L_Title`.
+
+- [ ] **Alive but calm** (why a person: feel and first look): leave the title alone for a minute. Does the view feel alive without pulling your eye from the choices? Then turn on Reduced motion and look at the title again. Does the still view feel complete? (Until the title has its own Settings button: choose Continue, press Escape on the farm to open Settings, set Reduced motion to On, close Settings, stop and start Standalone Game again.)
+
 ### Title screen painting, 2026-12-23
 
 **For the milestone 2 play-test.** A painting and logo now stand behind the title menu (`Put the painting and logo behind the title menu`).

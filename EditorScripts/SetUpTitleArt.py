@@ -7,9 +7,10 @@ Rerunnable: an existing texture is reimported under the same name, so references
 the title draws today are listed; a later step adds names to TEXTURES. All are UI textures: sRGB, clamped, never
 streamed, "UserInterface2D" (uncompressed). The painting is drawn about 1:1 or enlarged, so it has no mipmaps. It stays
 uncompressed (about 6 MiB, loaded only while the title is up): block compression needs sides divisible by 4, so its
-941 rows would have to be resampled, and its sunset sky is where compression bands would show. The logo and the wheel
-are drawn far below their source size, so they have simple-average mipmaps and a size cap (the build halves a texture
-until it fits: the logo is built at 836x470, the wheel at 627x627). Run headless with the editor closed:
+941 rows would have to be resampled, and its sunset sky is where compression bands would show. The logo, the wheel,
+the birds and the plants are drawn far below their source size, so they have simple-average mipmaps and a size cap (the build
+halves a texture until it fits: the logo is built at 836x470, the wheel at 627x627, the three bird poses at 543x181, each
+plant at 313x313). Run headless with the editor closed:
 UnrealEditor-Cmd.exe <Vestige.uproject> -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash.
 """
@@ -31,6 +32,9 @@ TEXTURES = {
     "T_Title_Scene": (False, NO_SIZE_CAP),
     "T_Title_Logo": (True, 1024),
     "T_Title_Rotor": (True, 1024),
+    "T_Title_Birds": (True, 1024),
+    "T_Title_Grass": (True, 512),
+    "T_Title_Flowers": (True, 512),
 }
 
 

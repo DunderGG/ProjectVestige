@@ -12,10 +12,11 @@
 class FNavigationConfig;
 class FSlateUser;
 class UVestigeLayoutWidget;
+class UVestigeTitleSceneWidget;
 class UVestigeTitleWidget;
 enum class EVestigeTitleChoice : uint8;
 
-/** Hosts only the title menu. The farm's HUD and player classes are not needed until travel. */
+/** Hosts only the title menu and the picture behind it. The farm's HUD and player classes are not needed until travel. */
 UCLASS()
 class AVestigeTitleHUD : public AHUD
 {
@@ -29,6 +30,9 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	/** Shows the picture behind the menu. The menu works without it, so a failure is only logged. */
+	void ShowScene();
+
 	void RequestStart(EVestigeTitleChoice Choice);
 	void RequestQuit();
 	void HandleTravelFailure(UWorld* World, ETravelFailure::Type FailureType, const FString& Error);
@@ -40,6 +44,10 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Title", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UVestigeTitleWidget> TitleWidgetClass;
 
+	/** The picture behind the menu (WBP_TitleScene). */
+	UPROPERTY(EditDefaultsOnly, Category = "Title", meta = (AllowPrivateAccess = "true"))
+	TSubclassOf<UVestigeTitleSceneWidget> SceneWidgetClass;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Title", meta = (AllowPrivateAccess = "true"))
 	TSoftObjectPtr<UWorld> FarmMap;
 
@@ -48,6 +56,10 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UVestigeTitleWidget> Title;
+
+	/** Outside the layout, whose menu layer draws only its top screen, so the picture stays while another screen covers the title. */
+	UPROPERTY(Transient)
+	TObjectPtr<UVestigeTitleSceneWidget> Scene;
 
 	TSharedPtr<FNavigationConfig> NavigationConfig;
 	TWeakPtr<FSlateUser> NavigationUser;

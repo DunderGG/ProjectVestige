@@ -418,8 +418,6 @@ The [first pass](RoadmapArchive.md#47-starting-and-testing-the-slice) works for 
 
 Follow the [title screen design and step-by-step implementation guide](TitleScreenDesign.md) for the build order, animation study, asset preparation and acceptance checks. Use the [title screen mockup](TitleScreen-Concept-Codex.png) as the visual reference for the composition, lettering and controls. It shows a returning player with Continue selected. Build the screen in three separate layers, from back to front, so the scenery can move while the logo and controls stay sharp and readable at different screen sizes.
 
-- [ ] **Animated background.** Fill the screen with the farm at sunset. Frame the farmer and small robot from behind on the left, looking across the crops towards the river valley. Keep the warm light along their silhouettes, the distant skyline free of spoilers and the right side darker and quieter behind the interface.
-   - Let the wind move through the scene. Keep the camera still. Let a breeze ripple through the crops in patches, stir the farmer's hair and slowly turn the windmill. Occasionally a few birds cross the open sky, clear of the menu. Leave stretches of stillness between them. Offer reduced motion with the same view at rest.
 - [ ] **Interactive menu.** Build Continue, New game, Settings and Quit as [Common UI](Systems/06-UserInterface.md) buttons with live text. Match the dark green enamel and brass trim. Show focus with a cream face and a lit amber indicator. Give pressed and disabled buttons distinct appearances. On a first launch, dim Continue and focus New game.
 
 **Startup, music and navigation**

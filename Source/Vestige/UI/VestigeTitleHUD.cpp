@@ -15,9 +15,17 @@
 #include "Save/VestigeSaveSubsystem.h"
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeNavigationConfig.h"
+#include "UI/VestigeTitleSceneWidget.h"
 #include "UI/VestigeTitleWidget.h"
 
 #define LOCTEXT_NAMESPACE "VestigeTitleHUD"
+
+namespace VestigeTitleScreen
+{
+	// The order on the player's screen. Never below 0: Slate's overlay reads -1 as "add on top".
+	constexpr int32 SceneZOrder = 0;
+	constexpr int32 LayoutZOrder = 1;
+}
 
 AVestigeTitleHUD::AVestigeTitleHUD()
 {
@@ -39,8 +47,9 @@ void AVestigeTitleHUD::BeginPlay()
 		return;
 	}
 
+	ShowScene();
 	Layout = CreateWidget<UVestigeLayoutWidget>(PlayerOwner, LayoutWidgetClass);
-	if (!Layout || !Layout->AddToPlayerScreen())
+	if (!Layout || !Layout->AddToPlayerScreen(VestigeTitleScreen::LayoutZOrder))
 	{
 		VESTIGE_LOG(this, LogVestige, Error, "Could not show the title layout.");
 		return;
@@ -74,6 +83,17 @@ void AVestigeTitleHUD::BeginPlay()
 	}
 }
 
+void AVestigeTitleHUD::ShowScene()
+{
+	Scene = SceneWidgetClass ? CreateWidget<UVestigeTitleSceneWidget>(PlayerOwner, SceneWidgetClass) : nullptr;
+	if (!Scene || !Scene->AddToPlayerScreen(VestigeTitleScreen::SceneZOrder))
+	{
+		VESTIGE_LOG(
+			this, LogVestige, Error, "Could not show the title's picture. Is Scene Widget Class set on {Class}?", GetClass()->GetName());
+		Scene = nullptr;
+	}
+}
+
 void AVestigeTitleHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (GEngine)
@@ -92,6 +112,11 @@ void AVestigeTitleHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		Layout->RemoveFromParent();
 		Layout = nullptr;
 		Title = nullptr;
+	}
+	if (Scene)
+	{
+		Scene->RemoveFromParent();
+		Scene = nullptr;
 	}
 	Super::EndPlay(EndPlayReason);
 }

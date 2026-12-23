@@ -17,6 +17,8 @@
 #include "Tests/VestigeTestGame.h"
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
+#include "UI/VestigeTitleHUD.h"
+#include "UI/VestigeTitleSceneWidget.h"
 #include "UI/VestigeTitleWidget.h"
 
 namespace VestigeTitleTests
@@ -24,6 +26,7 @@ namespace VestigeTitleTests
 	using VestigeTestGame::FindGameWorld;
 	constexpr TCHAR TitleMap[] = TEXT("/Game/Maps/L_Title");
 	constexpr TCHAR FarmMap[] = TEXT("/Game/Maps/L_Farm");
+	constexpr TCHAR TitleHudPath[] = TEXT("/Game/Vestige/Blueprints/BP_TitleHUD.BP_TitleHUD_C");
 	constexpr int32 SavedDay = 7;
 	constexpr int32 User = UVestigeSaveGame::UserIndex;
 	constexpr const TCHAR* First = UVestigeSaveGame::SlotNames[0];
@@ -40,6 +43,15 @@ namespace VestigeTitleTests
 			ASSERT_THAT(AreEqual(FString(TitleMap), FPackageName::ObjectPathToPackageName(DefaultMap)));
 			ASSERT_THAT(IsTrue(FPackageName::DoesPackageExist(TitleMap)));
 			ASSERT_THAT(IsTrue(FPackageName::DoesPackageExist(FarmMap)));
+
+			// The picture behind the menu: without its class the title is a plain screen.
+			const UClass* HudClass = LoadClass<AVestigeTitleHUD>(nullptr, TitleHudPath);
+			ASSERT_THAT(IsNotNull(HudClass));
+			const FClassProperty* SceneClass = FindFProperty<FClassProperty>(AVestigeTitleHUD::StaticClass(), TEXT("SceneWidgetClass"));
+			ASSERT_THAT(IsNotNull(SceneClass));
+			const UClass* Scene = Cast<UClass>(SceneClass->GetObjectPropertyValue_InContainer(HudClass->GetDefaultObject()));
+			ASSERT_THAT(IsNotNull(Scene));
+			ASSERT_THAT(IsTrue(Scene->IsChildOf<UVestigeTitleSceneWidget>() && !Scene->HasAnyClassFlags(CLASS_Abstract)));
 		}
 	};
 
@@ -209,6 +221,21 @@ namespace VestigeTitleTests
 					FVestigeClockSaveData Morning;
 					ASSERT_THAT(IsTrue(Record->Read(Morning)));
 					ASSERT_THAT(AreEqual(1, Morning.Day));
+				});
+		}
+
+		TEST_METHOD(ThePictureIsShownBehindTheMenu)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					int32 Shown = 0;
+					for (TObjectIterator<UVestigeTitleSceneWidget> It; It; ++It)
+					{
+						Shown += It->GetWorld() == FindGameWorld() && It->IsInViewport() ? 1 : 0;
+					}
+					ASSERT_THAT(IsTrue(Shown == 1));
 				});
 		}
 
