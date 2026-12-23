@@ -17,6 +17,7 @@ This folder contains project documentation for setting up, designing, building, 
 | [`RoadmapArchive.md`](RoadmapArchive.md) | Keep the finished roadmap items, under the roadmap's headings. |
 | [`PlayTest.md`](PlayTest.md) | List pending in-editor checks and the project's manual smoke test. |
 | [`PlayTestArchive.md`](PlayTestArchive.md) | Keep the play-test checks that have all passed, as the record of what was checked by hand. |
+| [`DayOneTest.md`](DayOneTest.md) | Run the day-one test with a first-time player, and record what they do on the observer's sheet. |
 | [`PerformanceBaseline.md`](PerformanceBaseline.md) | Record the performance baseline: each run on the benchmark scene, how it is measured and what it found. |
 | [`VoiceActing.md`](VoiceActing.md) | Explain how AI voices are auditioned for the dialogue: the tools, how to run them, their limits and what is still to design. |
 
