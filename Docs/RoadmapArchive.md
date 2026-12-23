@@ -175,6 +175,9 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
 - [x] A decision log entry for the voice audition tools (local Qwen3-TTS, the Whisper word check, pinned models, clips kept out of the repository, auditions only), linking [VoiceActing.md](VoiceActing.md) ([M2](Reviews/VoiceActingReview.md#m2-no-decision-log-entry))
 - [x] Check the language before a model loads, and refuse a non-English sheet with the word check on ([L2](Reviews/VoiceActingReview.md#low))
 - [x] Check the model files themselves, not only their folder, and Whisper's pinned version ([L3](Reviews/VoiceActingReview.md#low))
+- [x] Always force the voice tools' offline mode on, instead of only when it isn't set ([L4](Reviews/VoiceActingReview.md#low))
+- [x] Stop false word-check flags from ordinals, decimals, years, money and "OK"/"okay", and narrow the document's claim to whole numbers ([L5](Reviews/VoiceActingReview.md#low))
+- [x] Tests for the audition's main run, its length cap maths and its report writing, with the slow parts faked ([L6](Reviews/VoiceActingReview.md#low))
 
 ## 4. Milestone 2: vertical slice
 

@@ -106,9 +106,6 @@ The [technical page](https://dunder.gg/vestige/technical/) lives in the sibling 
 
 Every finding of the [voice acting review](Reviews/VoiceActingReview.md) (2026-12-02), one item each, worked through one at a time. L7, the AI voice licensing records, was done the same day with @DunderGG's yes. The review recommends deciding the first item before any fix beyond H1 and M1.
 
-- [ ] Always force the voice tools' offline mode on, instead of only when it isn't set ([L4](Reviews/VoiceActingReview.md#low))
-- [ ] Stop false word-check flags from ordinals, decimals, years, money and "OK"/"okay", and narrow the document's claim to whole numbers ([L5](Reviews/VoiceActingReview.md#low))
-- [ ] Tests for the audition's main run, its length cap maths and its report writing, with the slow parts faked ([L6](Reviews/VoiceActingReview.md#low))
 - [ ] Move the first audition out of `Saved/AgentWork/`, which gets cleared, and point [VoiceActing.md](VoiceActing.md) there ([L8](Reviews/VoiceActingReview.md#low))
 - [ ] Import the word check module the same way in both voice test files ([N4](Reviews/VoiceActingReview.md#nits))
 
