@@ -26,7 +26,7 @@ The shot list. The default is Tools\BeautyShots\shots.json.
 Also copy the pictures and captions to -InboxFolder.
 
 .PARAMETER InboxFolder
-The devlog inbox, C:\Projects\VestigeDevlog\inbox by default.
+The devlog inbox, C:\Projects\vestige-devlog\inbox by default.
 
 .PARAMETER EngineRoot
 The Unreal Engine install folder. When omitted it is found as Verify-Vestige.ps1 finds it.
@@ -45,7 +45,7 @@ Kills the game after this many minutes and counts the run as failed.
 param(
 	[string]$ShotList,
 	[switch]$Inbox,
-	[string]$InboxFolder = 'C:\Projects\VestigeDevlog\inbox',
+	[string]$InboxFolder = 'C:\Projects\vestige-devlog\inbox',
 	[string]$EngineRoot,
 	[int]$TimeoutMinutes = 8
 )

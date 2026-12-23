@@ -92,7 +92,7 @@ Contents
 
 - **What it sold:** garden seed, by catalogue, to households with a home robot. Its promise was that the garden would look like it was growing.
 - **Era and status:** pre-war. Who made it, and whether it belonged to one of the makers, is not settled; leave it open.
-- **Where it appears:** the devlog post "Hello from the farm" (2026-11-27): a seed advertisement still pinned inside the barn door, voice `sure-sprout`, stamp "Spring catalogue, page 12." Source: `../VestigeDevlog/content/posts/2026-11-27-hello-from-the-farm/index.md` in the devlog repository; listed in [Devlog.md](Devlog.md#published-pieces). Not yet in the game.
+- **Where it appears:** the devlog post "Hello from the farm" (2026-11-27): a seed advertisement still pinned inside the barn door, voice `sure-sprout`, stamp "Spring catalogue, page 12." Source: `../vestige-devlog/content/posts/2026-11-27-hello-from-the-farm/index.md` in the devlog repository; listed in [Devlog.md](Devlog.md#published-pieces). Not yet in the game.
 - **Voice in print:** opens on a worry, then waves it away ("Stop worrying!"); a bright promise with an asterisk, and the footnote takes it back. The home robot does the work so the customer never has to. Tagline from that ad: "Sure-Sprout. Because a garden should look like it's trying." Its seeds are "grown to be seen".
 - **Guardrails:**
   - Already public, so its name, tagline and footnote habit are fixed by that piece; a later piece keeps them.
