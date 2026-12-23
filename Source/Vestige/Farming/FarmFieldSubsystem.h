@@ -10,6 +10,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "FarmFieldSubsystem.generated.h"
 
+struct FFarmCropRiskCounts;
 struct FVestigeDate;
 class UFarmCropData;
 class UFarmField;
@@ -49,6 +50,12 @@ public:
 
 	/** The field FieldId, or nullptr if no grid or save has made it yet. */
 	UFarmField* FindField(FName FieldId) const;
+
+	/**
+	 * The crops at risk and lost today on every field, whichever map is open. Counted anew on each call, so it follows every
+	 * watering; zeros without a clock.
+	 */
+	FFarmCropRiskCounts CountCropRisks() const;
 
 	/** Every field's ID, size and tiles, for saving. */
 	TArray<FFarmFieldSaveData> GetSaveData() const;

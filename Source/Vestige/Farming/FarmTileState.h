@@ -9,6 +9,9 @@
 
 class UFarmCropData;
 struct FFarmTileSaveData;
+struct FVestigeCalendar;
+
+enum class EFarmCropRisk : uint8;
 
 enum class EFarmNextNightGrowth : uint8
 {
@@ -106,6 +109,13 @@ public:
 
 	/** Evaluate the next overnight transition without changing the tile. */
 	FFarmNextNightGrowth EvaluateNextNightGrowth() const;
+
+	/**
+	 * Whether the crop here is at risk or lost before the season change that would wither it, on day count Day, with the soil
+	 * losing NightlyFall steps a night. Compares the wet nights AdvanceDay still needs to ripen it with the nights left. None
+	 * without a growing crop or a coming deadline. Changes nothing.
+	 */
+	EFarmCropRisk EvaluateCropRisk(const FVestigeCalendar& Calendar, int32 Day, int32 NightlyFall) const;
 
 	/**
 	 * Sets the contamination to Level, clamped to 0..MaxLevel, whatever is on the tile. Returns false, changing nothing, when the

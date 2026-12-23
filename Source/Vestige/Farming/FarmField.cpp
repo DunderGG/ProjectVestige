@@ -183,6 +183,20 @@ int32 UFarmField::WitherCropsOutOfSeason(const FGameplayTag& Season, const FVest
 	return WitheredCount;
 }
 
+FFarmCropRiskCounts UFarmField::CountCropRisks(const FVestigeCalendar& Calendar, int32 Day) const
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmField::CountCropRisks);
+
+	FFarmCropRiskCounts Counts;
+	for (const FFarmTileState& Tile : Tiles)
+	{
+		const EFarmCropRisk Risk = Tile.EvaluateCropRisk(Calendar, Day, WaterRules.NightlyFall);
+		Counts.AtRisk += Risk == EFarmCropRisk::AtRisk ? 1 : 0;
+		Counts.Lost += Risk == EFarmCropRisk::Lost ? 1 : 0;
+	}
+	return Counts;
+}
+
 bool UFarmField::ChangeTile(const FIntPoint& Coordinates, TFunctionRef<bool(FFarmTileState&)> Action)
 {
 	const int32 Index = ToIndex(Coordinates);

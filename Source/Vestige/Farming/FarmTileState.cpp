@@ -113,6 +113,38 @@ FFarmNextNightGrowth FFarmTileState::EvaluateNextNightGrowth() const
 						 : FFarmNextNightGrowth{EFarmNextNightGrowth::Grows, 0};
 }
 
+EFarmCropRisk FFarmTileState::EvaluateCropRisk(const FVestigeCalendar& Calendar, int32 Day, int32 NightlyFall) const
+{
+	if (!CanWither() || !Crop)
+	{
+		return EFarmCropRisk::None;
+	}
+
+	// The deadline first: a crop that can't grow here is only lost when a season is coming that ends it.
+	const int32 Cadence = Crop->GetWateredNightsPerGrowthDay(Contamination);
+	const int32 DaysToDeadline = Crop->GetSeasonFit(Calendar, Day, Cadence).DaysToDeadline;
+	if (DaysToDeadline == MAX_int32)
+	{
+		return EFarmCropRisk::None;
+	}
+	if (Cadence <= 0)
+	{
+		return EFarmCropRisk::Lost;
+	}
+
+	// At least one night, even when the contamination fell after more nights were counted than the new level asks for.
+	const int32 NightsThisGrowthDay = FMath::Max(Cadence - WateredNights, 1);
+	const int32 NightsNeeded = NightsThisGrowthDay + (Crop->GetDaysToMature() - GrowthDays - 1) * Cadence;
+	if (NightsNeeded > DaysToDeadline)
+	{
+		return EFarmCropRisk::Lost;
+	}
+
+	// A night with any water left counts before the fall, so the nights the soil covers round up.
+	const int32 WetNights = FMath::DivideAndRoundUp(WaterLevel, FMath::Max(NightlyFall, 1));
+	return NightsNeeded == DaysToDeadline && WetNights < NightsNeeded ? EFarmCropRisk::AtRisk : EFarmCropRisk::None;
+}
+
 bool FFarmTileState::AdvanceDay(int32 NightlyFall)
 {
 	bool bRipenedTonight = false;

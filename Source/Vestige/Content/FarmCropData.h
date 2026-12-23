@@ -24,6 +24,20 @@ enum class EFarmSeasonFit : uint8
 	TooLate
 };
 
+/** Whether a planted crop can still ripen before its season ends. The farm tile works it out (Systems.md, section 22). */
+UENUM()
+enum class EFarmCropRisk : uint8
+{
+	/** The crop has nights to spare or enough water for them, has no deadline, or there is no growing crop. */
+	None,
+
+	/** The crop needs every night left, and its soil doesn't hold water for all of them yet. */
+	AtRisk,
+
+	/** The crop needs more nights than are left, or can't grow on its soil at all. */
+	Lost
+};
+
 /**
  * The answer of UFarmCropData::GetSeasonFit for planting a crop on one day, with the numbers a report about it names. Never
  * saved: it is worked out when asked.

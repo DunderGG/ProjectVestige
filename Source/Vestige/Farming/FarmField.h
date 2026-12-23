@@ -20,6 +20,13 @@ DECLARE_MULTICAST_DELEGATE(FOnFarmFieldTilesChanged);
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnFarmObjectPlaced, const FIntPoint& /* Coordinates */);
 DECLARE_MULTICAST_DELEGATE(FOnFarmPlacementsReset);
 
+/** How many crops are at risk and how many are lost (EFarmCropRisk), on one field or the whole farm. */
+struct FFarmCropRiskCounts
+{
+	int32 AtRisk = 0;
+	int32 Lost = 0;
+};
+
 /**
  * One field's tiles as data: a rectangle of FFarmTileState, row by row, and the farming actions on them by grid
  * coordinates (column X, row Y). Owned by UFarmFieldSubsystem, so a field and its crops outlive its map: it grows on every
@@ -95,6 +102,9 @@ public:
 	 * it isn't 0 and broadcasts OnTilesChanged once when anything withered.
 	 */
 	int32 WitherCropsOutOfSeason(const FGameplayTag& Season, const FVestigeCalendar& Calendar);
+
+	/** Counts the crops at risk and lost on day count Day (FFarmTileState::EvaluateCropRisk). Changes nothing. */
+	FFarmCropRiskCounts CountCropRisks(const FVestigeCalendar& Calendar, int32 Day) const;
 
 	/**
 	 * Starts day count Day on every tile: crops on watered tiles grow by their tile's contamination, then every tile loses the

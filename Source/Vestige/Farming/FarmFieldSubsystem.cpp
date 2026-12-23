@@ -122,6 +122,24 @@ UFarmField* UFarmFieldSubsystem::FindField(FName FieldId) const
 	return Field ? Field->Get() : nullptr;
 }
 
+FFarmCropRiskCounts UFarmFieldSubsystem::CountCropRisks() const
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UFarmFieldSubsystem::CountCropRisks);
+
+	FFarmCropRiskCounts Total;
+	if (!Clock)
+	{
+		return Total;
+	}
+	for (const TPair<FName, TObjectPtr<UFarmField>>& Pair : Fields)
+	{
+		const FFarmCropRiskCounts Counts = Pair.Value->CountCropRisks(Clock->GetCalendar(), Clock->GetCurrentDay());
+		Total.AtRisk += Counts.AtRisk;
+		Total.Lost += Counts.Lost;
+	}
+	return Total;
+}
+
 UFarmField& UFarmFieldSubsystem::AddField(FName FieldId, const FIntPoint& Size)
 {
 	UFarmField* Field = NewObject<UFarmField>(this);

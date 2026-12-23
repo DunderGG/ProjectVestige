@@ -714,6 +714,70 @@ namespace FarmFieldTests
 			return Grid;
 		}
 
+		/** Plants the base crop CropId, dry, on a tile of Field. */
+		void PlantBaseCrop(UFarmField& Field, const FIntPoint& Coordinates, const TCHAR* CropId)
+		{
+			const UFarmCropData* Crop =
+				UVestigeContentCatalog::Get(&Spawner.GetWorld())->Find<UFarmCropData>(FPrimaryAssetId(UFarmCropData::AssetType, CropId));
+			ASSERT_THAT(IsNotNull(Crop, CropId));
+			Field.Till(Coordinates);
+			ASSERT_THAT(IsTrue(Field.Plant(Coordinates, Crop)));
+		}
+
+		void SetDay(int32 Day)
+		{
+			FVestigeClockSaveData Data;
+			Data.Day = Day;
+			Data.TimeOfDay = 9.f;
+			Clock->RestoreFromSaveData(Data);
+		}
+
+		TEST_METHOD(CropRisksAreCountedOverEveryField)
+		{
+			// Spring day 22 has six growing nights left: a potato needs all six, a cabbage ten.
+			SetDay(22);
+			const AFarmGrid& Grid = OpenGrid();
+			UFarmField& Shown = *Grid.GetField();
+			UFarmField& NoMap = Fields->FindOrAddField(TEXT("Test.NoMap"), FIntPoint(2, 2));
+			ASSERT_THAT(IsTrue(Fields->CountCropRisks().AtRisk == 0 && Fields->CountCropRisks().Lost == 0));
+
+			PlantBaseCrop(Shown, FIntPoint(0, 0), TEXT("Base.Potato"));
+			PlantBaseCrop(Shown, FIntPoint(1, 0), TEXT("Base.Turnip"));
+			PlantBaseCrop(NoMap, FIntPoint(0, 0), TEXT("Base.Potato"));
+			PlantBaseCrop(NoMap, FIntPoint(1, 0), TEXT("Base.Cabbage"));
+
+			const FFarmCropRiskCounts Counts = Fields->CountCropRisks();
+			ASSERT_THAT(IsTrue(Counts.AtRisk == 2));
+			ASSERT_THAT(IsTrue(Counts.Lost == 1));
+		}
+
+		TEST_METHOD(CountingCropRisksChangesNothing)
+		{
+			SetDay(22);
+			UFarmField& Field = Fields->FindOrAddField(FarmId, FIntPoint(8, 8));
+			PlantBaseCrop(Field, FIntPoint(0, 0), TEXT("Base.Potato"));
+			PlantBaseCrop(Field, FIntPoint(1, 0), TEXT("Base.Cabbage"));
+			Field.Water(FIntPoint(0, 0));
+			int32 Broadcasts = 0;
+			Field.OnTileChanged.AddLambda(
+				[&Broadcasts](const FIntPoint&)
+				{
+					++Broadcasts;
+				});
+			Field.OnTilesChanged.AddLambda(
+				[&Broadcasts]()
+				{
+					++Broadcasts;
+				});
+
+			Fields->CountCropRisks();
+
+			ASSERT_THAT(IsTrue(Broadcasts == 0));
+			ASSERT_THAT(IsTrue(Field.GetTile(FIntPoint(0, 0))->GetWaterLevel() == 1));
+			ASSERT_THAT(IsTrue(Field.GetTile(FIntPoint(0, 0))->GetGrowthDays() == 0));
+			ASSERT_THAT(IsTrue(Field.GetTile(FIntPoint(1, 0))->GetState() == EFarmTileState::Planted));
+		}
+
 		TEST_METHOD(AGridShowsItsFieldWithASoilInstancePerTile)
 		{
 			AFarmGrid& Grid = OpenGrid();

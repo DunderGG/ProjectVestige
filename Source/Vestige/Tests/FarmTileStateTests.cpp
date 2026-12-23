@@ -5,6 +5,7 @@
 
 #include "Components/ActorTestSpawner.h"
 #include "Content/FarmCropData.h"
+#include "Content/VestigeCalendar.h"
 #include "Content/VestigeItemData.h"
 #include "CQTest.h"
 #include "Farming/FarmTileState.h"
@@ -36,6 +37,175 @@ namespace FarmTileStateTests
 			State.Till();
 			State.Plant(&Crop);
 			return State;
+		}
+
+		// ---- At risk and lost ----
+
+		/** The days in a season of the risk tests' made-up calendar of the seasons Alpha, Beta and Gamma. */
+		static constexpr int32 RiskSeasonDays = 20;
+
+		static FGameplayTag RiskSeasonTag(const TCHAR* Name) { return FGameplayTag::RequestGameplayTag(FName(Name)); }
+
+		static FVestigeCalendar MakeRiskCalendar()
+		{
+			TArray<FVestigeSeason> Seasons;
+			for (const TCHAR* Name : {TEXT("Vestige.Season.Spring"), TEXT("Vestige.Season.Summer"), TEXT("Vestige.Season.Autumn")})
+			{
+				FVestigeSeason Season;
+				Season.Tag = RiskSeasonTag(Name);
+				Season.DisplayName = FText::FromString(Name);
+				Season.NameInSentence = FText::FromString(Name);
+				Seasons.Add(Season);
+			}
+			return FVestigeCalendar::MakeForTests(RiskSeasonDays, Seasons);
+		}
+
+		/** A crop of Days days that grows in spring, and in summer too when bAlsoSummer; 1, 2 and 3 nights a day by level. */
+		UFarmCropData& MakeRiskCrop(int32 Days, bool bAlsoSummer = false)
+		{
+			UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+			Crop.SetDaysToMatureForTests(Days);
+			FGameplayTagContainer Seasons(RiskSeasonTag(TEXT("Vestige.Season.Spring")));
+			if (bAlsoSummer)
+			{
+				Seasons.AddTag(RiskSeasonTag(TEXT("Vestige.Season.Summer")));
+			}
+			Crop.SetSeasonsForTests(Seasons);
+			Crop.SetContaminationResponseForTests({1, 2, 3}, 0, 0);
+			return Crop;
+		}
+
+		static FFarmTileState MakeGrowing(const UFarmCropData& Crop, int32 GrowthDays, int32 Level = 0, int32 Nights = 0, int32 Water = 0)
+		{
+			FFarmTileSaveData Saved = SavedTile(EFarmTileState::Planted, Water, GrowthDays);
+			Saved.Contamination = Level;
+			Saved.WateredNights = Nights;
+			FFarmTileState State;
+			State.Restore(Saved, &Crop, 3, MaxContamination);
+			return State;
+		}
+
+		/** The risk on the day of spring that leaves DaysLeft growing nights. */
+		static EFarmCropRisk RiskWithDaysLeft(const FFarmTileState& State, int32 DaysLeft, int32 NightlyFall = 1)
+		{
+			return State.EvaluateCropRisk(MakeRiskCalendar(), RiskSeasonDays - DaysLeft, NightlyFall);
+		}
+
+		/** The wet nights AdvanceDay takes to ripen a copy of State. */
+		static int32 CountWetNights(FFarmTileState State)
+		{
+			int32 Nights = 0;
+			while (!State.IsRipe() && Nights < 100)
+			{
+				State.AddWater(1, 3);
+				State.AdvanceDay(1);
+				++Nights;
+			}
+			return Nights;
+		}
+
+		TEST_METHOD(ACropNeedingEveryNightLeftIsAtRisk)
+		{
+			const FFarmTileState State = MakeGrowing(MakeRiskCrop(3), 0);
+
+			ASSERT_THAT(IsTrue(RiskWithDaysLeft(State, 4) == EFarmCropRisk::None));
+			ASSERT_THAT(IsTrue(RiskWithDaysLeft(State, 3) == EFarmCropRisk::AtRisk));
+			ASSERT_THAT(IsTrue(RiskWithDaysLeft(State, 2) == EFarmCropRisk::Lost));
+			// The season's last day grows nothing more.
+			ASSERT_THAT(IsTrue(RiskWithDaysLeft(State, 0) == EFarmCropRisk::Lost));
+		}
+
+		TEST_METHOD(CropRiskCountsTheNightsTheCropReallyTakes)
+		{
+			const UFarmCropData& Crop = MakeRiskCrop(3);
+			TArray<FFarmTileState> States;
+			for (int32 Level = 0; Level <= MaxContamination; ++Level)
+			{
+				for (int32 GrowthDays = 0; GrowthDays < 3; ++GrowthDays)
+				{
+					for (int32 Nights = 0; Nights <= Level; ++Nights)
+					{
+						States.Add(MakeGrowing(Crop, GrowthDays, Level, Nights));
+					}
+				}
+			}
+			// Two nights counted on heavy soil, then the level falls below what was counted.
+			FFarmTileState Lowered = MakeGrowing(Crop, 1, 2, 2);
+			ASSERT_THAT(IsTrue(Lowered.SetContamination(0, MaxContamination)));
+			States.Add(Lowered);
+
+			for (const FFarmTileState& State : States)
+			{
+				const int32 Needed = CountWetNights(State);
+				const FString Where = FString::Printf(TEXT("level %d, grown %d, counted %d, needs %d"), State.GetContamination(),
+					State.GetGrowthDays(), State.GetWateredNights(), Needed);
+				ASSERT_THAT(IsTrue(RiskWithDaysLeft(State, Needed + 1) == EFarmCropRisk::None, *Where));
+				ASSERT_THAT(IsTrue(RiskWithDaysLeft(State, Needed) == EFarmCropRisk::AtRisk, *Where));
+				ASSERT_THAT(IsTrue(RiskWithDaysLeft(State, Needed - 1) == EFarmCropRisk::Lost, *Where));
+			}
+		}
+
+		TEST_METHOD(ASoakedCropIsSecuredOnlyForTheNightsItsWaterLasts)
+		{
+			const UFarmCropData& Crop = MakeRiskCrop(3);
+			const auto Risk = [&Crop](int32 NightsNeeded, int32 Water, int32 Fall)
+			{
+				return RiskWithDaysLeft(MakeGrowing(Crop, 3 - NightsNeeded, 0, 0, Water), NightsNeeded, Fall);
+			};
+
+			// One step a night: two nights need two steps.
+			ASSERT_THAT(IsTrue(Risk(2, 0, 1) == EFarmCropRisk::AtRisk));
+			ASSERT_THAT(IsTrue(Risk(2, 1, 1) == EFarmCropRisk::AtRisk));
+			ASSERT_THAT(IsTrue(Risk(2, 2, 1) == EFarmCropRisk::None));
+			// Two steps a night: one step still counts the night it falls in, and three cover two nights.
+			ASSERT_THAT(IsTrue(Risk(1, 0, 2) == EFarmCropRisk::AtRisk));
+			ASSERT_THAT(IsTrue(Risk(1, 1, 2) == EFarmCropRisk::None));
+			ASSERT_THAT(IsTrue(Risk(2, 2, 2) == EFarmCropRisk::AtRisk));
+			ASSERT_THAT(IsTrue(Risk(2, 3, 2) == EFarmCropRisk::None));
+		}
+
+		TEST_METHOD(ACropWhereItCannotGrowIsLostOnlyWithADeadline)
+		{
+			UFarmCropData& Seasonal = MakeRiskCrop(3);
+			Seasonal.SetContaminationResponseForTests({1, 0, 0}, 0, 0);
+			UFarmCropData& Endless = MakeRiskCrop(3);
+			Endless.SetSeasonsForTests(FGameplayTagContainer());
+			Endless.SetContaminationResponseForTests({1, 0, 0}, 0, 0);
+
+			ASSERT_THAT(IsTrue(RiskWithDaysLeft(MakeGrowing(Seasonal, 0, 1), 15) == EFarmCropRisk::Lost));
+			ASSERT_THAT(IsTrue(RiskWithDaysLeft(MakeGrowing(Endless, 0, 1), 1) == EFarmCropRisk::None));
+			ASSERT_THAT(IsTrue(RiskWithDaysLeft(MakeGrowing(Endless, 0, 0), 0) == EFarmCropRisk::None));
+		}
+
+		TEST_METHOD(AFollowingListedSeasonAddsItsDaysToTheRisk)
+		{
+			const FFarmTileState State = MakeGrowing(MakeRiskCrop(3, true), 0);
+			const FVestigeCalendar Calendar = MakeRiskCalendar();
+
+			// The last day of spring still has all of summer.
+			ASSERT_THAT(IsTrue(State.EvaluateCropRisk(Calendar, RiskSeasonDays, 1) == EFarmCropRisk::None));
+			ASSERT_THAT(IsTrue(State.EvaluateCropRisk(Calendar, 2 * RiskSeasonDays - 3, 1) == EFarmCropRisk::AtRisk));
+			ASSERT_THAT(IsTrue(State.EvaluateCropRisk(Calendar, 2 * RiskSeasonDays - 2, 1) == EFarmCropRisk::Lost));
+		}
+
+		TEST_METHOD(RipeWitheredAndEmptyTilesAreNeverAtRisk)
+		{
+			const UFarmCropData& Crop = MakeRiskCrop(3);
+			FFarmTileState Grass;
+			FFarmTileState Tilled;
+			Tilled.Till();
+			const FFarmTileState Ripe = MakeGrowing(Crop, 3);
+			FFarmTileState Withered = MakeGrowing(Crop, 1);
+			ASSERT_THAT(IsTrue(Withered.Wither()));
+
+			const FFarmTileState* const Tiles[] = {&Grass, &Tilled, &Ripe, &Withered};
+			for (const FFarmTileState* State : Tiles)
+			{
+				ASSERT_THAT(IsTrue(RiskWithDaysLeft(*State, 0) == EFarmCropRisk::None));
+			}
+			// Standing out of season (only an old save or a developer tool can make it): no deadline to count to.
+			const FFarmTileState OutOfSeason = MakeGrowing(Crop, 0);
+			ASSERT_THAT(IsTrue(OutOfSeason.EvaluateCropRisk(MakeRiskCalendar(), RiskSeasonDays + 1, 1) == EFarmCropRisk::None));
 		}
 
 		TEST_METHOD(OnlyGrassCanBeTilled)
