@@ -41,6 +41,36 @@ Paths starting with `/Game/` correspond to `Content/` on disk. A Blueprint named
 | Enter the farm | [Save subsystem](../Source/Vestige/Save/VestigeSaveSubsystem.cpp), [saving guide](Systems/01-Saving.md) | Probe before choosing. Load or reset only through the guarded request. Keep the existing day-one checkpoint and two-file recovery rules. |
 | Rebuild the layout | [SetUpTitle.py](../EditorScripts/SetUpTitle.py) | The script rebuilds the tree and reapplies defaults. A Designer-only edit can disappear on the next run. |
 
+## Artwork inventory
+
+The local prototype pack is `Saved/AgentWork/title-images/TitleArt-Motion.zip`. Extract it before cleaning Saved. A fresh clone needs a copy from @DunderGG. The older `TitleArt.zip` contains only the first five images and an earlier README. The new pack includes all nine originals and a `README.md` with these instructions. Keep the two packs separate.
+
+These are OpenAI imagegen studies based on the [selected mockup](TitleScreen-Concept-Codex.png). The motion background was derived from the still. Keep the mockup for comparison only. Get @DunderGG's approval for production use, credit and licensing before moving selected files into versioned art sources. Follow [pass 3](#3-produce-the-scene-and-logo) for import. The paintings are smaller than 1080p. Inspect fine edges and softness at actual display size.
+
+### File map
+
+Use pixels from the top left, with Y increasing downwards. A source rectangle is (left, top, width, height). An anchor is the point on a piece that stays attached to its destination. Keep transparent padding when using these numbers.
+
+| File | Pixels | How to use it |
+| --- | --- | --- |
+| `scene.png` | 1672 × 941 | Complete still for pass 1 or a missing rotor. The blades are painted in. Leave all motion layers off. |
+| `motion.png` | 1672 × 941 | Base for the animated version. The tower, axle and tail remain. The wheel and birds are absent. Use one painting at a time because details differ between them. |
+| `logo.png` | 1672 × 941 | Transparent raster wordmark. Start with a 590 × 332 box centred at (1344, 198) on the reference layout. Keep it clear of the moving layers and ignore pointer hits. |
+| `buttons.png` | 1774 × 887 | Blank enamel faces. Green (56, 134, 1658, 308) and focused cream (56, 471, 1658, 308). Start near 384 × 78 per face. Preserve the rounded ends and stretch only the centre. Check faint stray pixels around the rim. |
+| `lights.png` | 2172 × 724 | Unlit (447, 110, 480, 480) and lit (1240, 110, 480, 480). Start at 32 × 32 centred 14% across each button at half height. Use live Common UI text and the states in pass 4. |
+| `rotor.png` | 1254 × 1254 | Face-on wheel with transparent gaps. Align the bearing near (623, 628) to the tower at (242, 91). Start with a 166 × 166 box including padding. |
+| `birds.png` | 2172 × 724 | Three right-facing poses in one row. Each cell is 724 × 724. Split at X = 724 and 1448. Use one pose at a time for each bird. |
+| `grass.png` | 1254 × 1254 | Golden foreground tuft. Place the root near (594, 1230) at (919, 950) with a 123 × 123 box. |
+| `flowers.png` | 1254 × 1254 | Pink wildflowers near the right rock. Place the root near (626, 1188) at (1460, 950) with a 106 × 106 box. |
+
+### Assemble the motion study
+
+1. **Keep the scene together.** Scale the painting and all four additions as a group to fill the viewport. Apply the same crop offset to each. For a square cutout, subtract the source anchor multiplied by display width divided by source width from the destination to find its top left. Clip to the painting. Keep the logo and interactive controls above this group with their own responsive layout.
+2. **Turn the wheel.** Put the pivot at the bearing before rotating. At rest the visible diameter should be about 145 pixels. Check a quarter turn and a full turn against the stationary axle. For a fixed cap, cover the turning centre with a stationary circular sample of the hub. The painted highlights turn with the wheel. If they distract or the uneven rim wobbles, use the silhouette as a modelling reference for the [3D study](#2-prove-the-movement-on-a-small-sample).
+3. **Register the birds.** Within each cell use approximate shoulder anchors of (402, 375) for up, (374, 367) for glide and (380, 362) for down. Draw each cell about 32 pixels wide. Check the body stays in place while stepping up → glide → down → glide at a fixed point. Try 0.1 seconds per pose with longer glide holds. Fly three birds on a smooth arc through (353, 147), (629, 109) and (962, 178) over eight seconds. Vary height by up to 20 pixels and stagger starts. Fade at the ends in clear sky, before the lettering. These poses suit distant birds. Use articulated wings for close views.
+4. **Bend the plants.** The extra clumps sit in front of the fence and rock. Their roots are deliberately below the bottom edge. Attach each texture to a subdivided strip with the bottom pinned. Increase sideways movement gradually up the stem. Ease the tips 3–5 pixels left and back, delaying the flowers by about half a second. Inspect both extremes for a cut edge or exposed base. The existing field and hair remain painted into the scene.
+5. **Compare at rest.** Freeze the wheel, settle the plants and hide the birds for reduced motion. Keep the same background throughout that switch. Check the axle, roots and button focus at both layout sizes before expanding the study. These files supply artwork only. The animation, masks and runtime integration still need building.
+
 ## Build order
 
 Take one numbered pass at a time. Start each with the preceding accepted result, keep an independent fallback and compare the result before continuing. A later pass may expose a problem in an earlier one. Fix the earliest failing pass first.
