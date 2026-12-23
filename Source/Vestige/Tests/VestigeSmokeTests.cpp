@@ -40,7 +40,6 @@
 #include "GenericPlatform/GenericPlatformOutputDevices.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
-#include "Internationalization/Regex.h"
 #include "Internationalization/Text.h"
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Inventory/VestigeInventoryComponent.h"
@@ -199,23 +198,6 @@ namespace VestigeSmokeTests
 	const TCHAR* const BoundaryProfile = TEXT("VestigeBoundary");
 
 	using VestigeTestGame::FindGameWorld;
-
-	/** Match the verifier's unique game run, not merely a -userdir switch or a folder named AgentWork. No slot I/O. */
-	bool IsVerifierSaveDirectory()
-	{
-		const FString WorkDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Saved/AgentWork"));
-		const FString RunLogPath = FPaths::ConvertRelativePathToFull(FGenericPlatformOutputDevices::GetAbsoluteLogFilename());
-		if (!FPaths::IsUnderDirectory(RunLogPath, WorkDir))
-		{
-			return false;
-		}
-		// Tools/Verify-Vestige.ps1: <task>/<UTC timestamp>_<GUID>/game-tests.log, beside the disposable user directory.
-		const FRegexPattern RunLogPattern(TEXT("^[A-Za-z0-9_-]+/[0-9]{8}T[0-9]{9}Z_[0-9a-f]{32}/game-tests\\.log$"));
-		FRegexMatcher RunLog(RunLogPattern, RunLogPath.Mid(WorkDir.Len() + 1));
-		return RunLog.FindNext()
-			&& FPaths::IsSamePath(
-				FPaths::ProjectSavedDir() / TEXT("SaveGames"), FPaths::GetPath(RunLogPath) / TEXT("user/Saved/SaveGames"));
-	}
 
 	APlayerController* FindController()
 	{
@@ -921,7 +903,7 @@ namespace VestigeSmokeTests
 			IPlatformFeaturesModule& Platform = IPlatformFeaturesModule::Get();
 			ASSERT_THAT(IsTrue(Platform.GetSaveGameSystem() == Platform.IPlatformFeaturesModule::GetSaveGameSystem(),
 				TEXT("Refusing to run Smoke: the active save backend is not the generic file backend.")));
-			ASSERT_THAT(IsTrue(IsVerifierSaveDirectory(),
+			ASSERT_THAT(IsTrue(VestigeTestGame::IsVerifierSaveDirectory(),
 				TEXT("Refusing to run Smoke outside the verifier's isolated save directory. Use Tools/Verify-Vestige.ps1 -Game -Filter "
 					 "Vestige.Smoke.")));
 		}
