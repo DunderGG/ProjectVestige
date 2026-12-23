@@ -93,7 +93,7 @@ A bug fix still starts with its failing test. When the change touches a rule, th
 **What still needs the maintainer's yes** (@DunderGG's), however technical, because agents shouldn't approve changes to their own rules or take risks he can't see:
 
 - changes to what these hard rules, `Docs/CodingGuidelines.md`, this workflow or the agents' instructions require. Recording what the docs already ask agents to record isn't one: a new test pitfall, a known deviation with its roadmap item, the ownership table in `Docs/Architecture.md` section 13 kept in step with the code;
-- licensing, credit and anything legal (`LICENSING.md`, `CONTRIBUTING.md`, third-party or AI-made material);
+- licensing, credit and anything legal (`LICENSING.md`, `CONTRIBUTING.md`, third-party or AI-made material). The exception is AI-generated images made for the maintainer with a tool that `LICENSING.md`, "AI-generated images", already covers, on unchanged terms: using and recording them as it says needs no further yes (@DunderGG, 2026-12-23);
 - anything that costs money or adds an account or service;
 - anything that can't be undone: deleting assets or files without a copy, breaking save files once players have them, and pushing to the project's repository (he pushes himself).
 
