@@ -11,10 +11,16 @@ This folder contains project documentation for setting up, designing, building, 
 | [`DecisionLog.md`](DecisionLog.md) | Record every design decision with its reasons, newest first. |
 | [`Systems.md`](Systems.md) | Index of the system guides, one file per system in [`Systems/`](Systems/): implementation guidance for the game's systems and the Unreal Engine features they use. |
 | [`CodingGuidelines.md`](CodingGuidelines.md) | Define C++ conventions, asset naming, testing, and code review expectations. |
-| [`Controls.md`](Controls.md) | List the game's keyboard and mouse controls. |
+| [`TestStrategy.md`](TestStrategy.md) | Say which tests to write, at which level, and when to delete one. |
+| [`AgentWorkflow.md`](AgentWorkflow.md) | Give coordinators of AI agents the shared procedure for multi-role work. |
+| [`Controls.md`](Controls.md) | List the game's keyboard, mouse and gamepad controls. |
 | [`GameDesign.md`](GameDesign.md) | Describe the game's premise, intended experience, and gameplay design. |
+| [`HUDDesign.md`](HUDDesign.md) | Record the HUD's detailed composition, visuals and behavior. |
+| [`TitleScreenDesign.md`](TitleScreenDesign.md) | Describe the title screen's design and how to build it. |
+| [`CharacterCreation.md`](CharacterCreation.md) | Propose the character creation screen, which isn't approved yet. |
 | [`Roadmap.md`](Roadmap.md) | Track the open work and planned milestones. |
 | [`RoadmapArchive.md`](RoadmapArchive.md) | Keep the finished roadmap items, under the roadmap's headings. |
+| [`RoadmapSuggestions.md`](RoadmapSuggestions.md) | Collect ideas for the roadmap that are not approved items. |
 | [`PlayTest.md`](PlayTest.md) | List pending in-editor checks and the project's manual smoke test. |
 | [`PlayTestArchive.md`](PlayTestArchive.md) | Keep the play-test checks that have all passed, as the record of what was checked by hand. |
 | [`DayOneTest.md`](DayOneTest.md) | Run the day-one test with a first-time player, and record what they do on the observer's sheet. |
@@ -30,6 +36,8 @@ This folder contains project documentation for setting up, designing, building, 
 | [`Reviews/CodingGuidelinesAudit.md`](Reviews/CodingGuidelinesAudit.md) | Record findings from a coding-guidelines review. |
 | [`Reviews/GameDesignAudit.md`](Reviews/GameDesignAudit.md) | Record findings from a game-design review. |
 | [`Reviews/LicensingAudit.md`](Reviews/LicensingAudit.md) | Record findings from a licensing review. |
+| [`Reviews/VoiceActingReview.md`](Reviews/VoiceActingReview.md) | Record findings from a review of the voice acting tools and plans. |
+| [`Reviews/ResolvedFindingsArchive.md`](Reviews/ResolvedFindingsArchive.md) | Keep the details of resolved findings, grouped by review. |
 
 [`Spoilers/`](Spoilers/README.md) contains the world's lore, characters, factions, story timeline, flow diagrams, and dialogue drafts. Its contents reveal planned story details.
 
