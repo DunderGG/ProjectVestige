@@ -193,8 +193,8 @@ Seven topics can come up before day 16 (eight with a Bloom), so the designer's p
 | 3 | `Hob.Topic.SeasonEnd.Answer.OrderView` | HOB | As instructed. I count them anyway. If you're planting, turnips still have time. |
 | 3 | `Hob.Topic.SeasonEnd.Answer.Leave` | HOB | Of course. There'll be another spring. |
 
-- True only from day 19 to day 25 of spring (cabbage 10 nights, turnip 3, last turnip day 25). It is a planning thought, not the later "crops at risk" reminder, which names crops already in the ground.
-- `Answer.Order` promises only that Hob counts the days, not a reminder the slice doesn't have.
+- True only from day 19 to day 25 of spring (cabbage 10 nights, turnip 3, last turnip day 25). It is a planning thought, not the "crops at risk" reminder ([H-11](#h-11---crops-at-risk)), which is about crops already in the ground.
+- `Answer.Order` promises only that Hob counts the days. H-11 plays whichever reply was chosen.
 
 ## H-05 - Attentive (step 1)
 
@@ -292,7 +292,7 @@ Seven topics can come up before day 16 (eight with a Bloom), so the designer's p
 
 ## H-10 - Passing lines
 
-**When:** once per game each, shown as a caption with Hob's name while the player keeps working (no box, no reply), only within earshot of Hob, at most one a day, as the game designer's step 0 for "Hob's short lines on events" sets (`Saved/AgentWork/hob-event-lines/design-questions.md`, assumed until @DunderGG answers). They give no trust and are not a talk. Hob says them at any trust step, so they are in the dutiful voice that stays true after the steps too.
+**When:** once per game each (the season's captions in [H-11](#h-11---crops-at-risk) have their own rule), shown as a caption with Hob's name while the player keeps working (no box, no reply), only within earshot of Hob, at most one a day, as the game designer's step 0 for "Hob's short lines on events" sets (`Saved/AgentWork/hob-event-lines/design-questions.md`, assumed until @DunderGG answers). They give no trust and are not a talk. Hob says them at any trust step, so they are in the dutiful voice that stays true after the steps too.
 **For:** Hob notices the farm and the farmer in the moment, unasked; the topics and greetings do the talking later.
 
 | Event | Line ID | Speaker | Text |
@@ -306,9 +306,37 @@ Seven topics can come up before day 16 (eight with a Bloom), so the designer's p
 - **Stays true later the same day:** both farm lines read right if the player comes into earshot an hour after the event. `Bloom` must play only on the day of that harvest: on a later day "one of yours" points at nothing, so drop it then and let the Bloom topic carry the event, as the harvest line is dropped.
 - **For translators:** "had its own ideas about how to grow" personifies the plant: it grew differently from what was expected. Keep the gentle joke; don't make it sound like a fault. "Noted the time" means a note in Hob's records, not a look at a clock.
 
+## H-11 - Crops at risk
+
+**Status: Ready** (2026-12-23). Not part of the trust track: these lines sit here beside the passing lines and are the same at every trust step.
+**When:** days 22 to 27 of a season, once Hob has been met, as [GameDesign.md, section 8](../../GameDesign.md#talking) sets; what counts as at risk and lost is in [section 6](../../GameDesign.md#crops). No replies, no trust.
+**For:** Hob has been counting the days for the player and says so in time to help, or says kindly that a crop can be let go.
+
+Captions (said in passing, each at most once a season):
+
+| Event | Line ID | Speaker | Text |
+|---|---|---|---|
+| At least one crop at risk, days 22 to 25 | `Hob.Passing.CropsAtRisk` | HOB | Something in the rows can't spare a dry night now. |
+| At least one crop at risk, days 26 and 27 | `Hob.Passing.CropsLastNights` | HOB | Hardly any growing nights left, and something out there needs every one. |
+| At least one crop lost, days 22 to 27 | `Hob.Passing.CropsLost` | HOB | Not everything planted will ripen in time. It happens in good fields too. |
+
+Talks (one line, then the talk ends):
+
+| Pool | Line ID | Speaker | Text |
+|---|---|---|---|
+| At risk, in turn | `Hob.Crops.AtRisk.1` | HOB | Some of what you've planted can still ripen, but only just. Clean water every day until it does. |
+| At risk, in turn | `Hob.Crops.AtRisk.2` | HOB | A crop with no night to spare needs clean water daily until it's ripe. A second watering covers tomorrow too. |
+| Lost, once a season | `Hob.Crops.Lost.1` | HOB | Part of the field can't ripen before the season turns. Spend no more water on it, and spare your arms. |
+
+- **True for one crop or many, watered today or not:** "something", "some of what you've planted" and "part of the field" fit any number, and no line says a crop is dry or unwatered. Keep that in translation.
+- **"A second watering covers tomorrow too"** holds while a tile takes two steps of water and loses one a night (section 6, "Water level"). If either number changes, check this line. It plays on days 22 to 26 only: on day 27 one watering is enough, so `Hob.Crops.AtRisk.1` plays then, whichever text was due.
+- **No blame, no promise:** no line says why a crop is late or that Hob will water it.
+- **For translators:** "spare your arms" means "save yourself the work of carrying the can". "The season turns" means the next season begins.
+
 ## Length check and counts
 
-- Longest HOB lines: `Hob.Step.Wish.020` and `Hob.Step.Memory.Answer.Else`, 106 characters each; longest reply `Hob.Topic.Sinkwort.Reply.Order`, 36. All inside 110 and 40.
+- Longest HOB lines: `Hob.Step.Wish.020` and `Hob.Step.Memory.Answer.Else`, 106 characters each (H-11 is listed below); longest reply `Hob.Topic.Sinkwort.Reply.Order`, 36. All inside 110 and 40.
 - Passing lines (H-10) have their own limit of 80 characters (a caption of two short lines): `Hob.Passing.Harvest` 44, `Hob.Passing.Bloom` 49, `Hob.Passing.Late` 55.
-- Lines: H-04 69 (9 openings, 26 replies, 34 answers), H-05 5, H-06 7, H-07 11, H-08 11, H-09 3, H-10 3: **109 lines**.
+- Lines: H-04 69 (9 openings, 26 replies, 34 answers), H-05 5, H-06 7, H-07 11, H-08 11, H-09 3, H-10 3, H-11 6: **115 lines**.
+- Crops at risk (H-11): captions `Hob.Passing.CropsAtRisk` 50, `Hob.Passing.CropsLastNights` 72, `Hob.Passing.CropsLost` 73 (limit 80); talks `Hob.Crops.AtRisk.1` 96, `Hob.Crops.AtRisk.2` 109, `Hob.Crops.Lost.1` 102 (limit 110).
 - **For translators:** "It isn't going anywhere" (`Hob.Topic.Well`) means "it will still be there later"; "good for the spirits" means "cheering". "That's a new sentence for me" is Hob noticing their own words; keep it literal.
