@@ -44,7 +44,8 @@ You bring the farm back to life, help the town next door, and slowly push out in
 Project Vestige is an early prototype, not yet a game you can finish. The first milestone, a small field to till, plant, water and harvest through a day and night cycle, is done. The second, a **one-season vertical slice**, is in progress:
 
 - **Playable now, in the editor:** crops that grow through a season, a well with clean and dirty water, contaminated ground that can turn a crop strange, withering, a shipping bin, a seed shop, a sprinkler, a hotbar and bag, a night sky, and a first blockout of the home farm.
-- **Still to come for the slice:** the caretaker robot's first conversations and tutorial, the screens a first-time player needs, a title screen, and a play-test with people who haven't seen the game.
+- **Starting the game:** choose New game on the title screen or Continue to return to the last saved morning. A new farm saves its first morning before you sleep.
+- **Still to come for the slice:** the caretaker robot's tutorial and a play-test with people who haven't seen the game.
 
 The town, the wasteland, building, combat and the rest of the [game design](Docs/GameDesign.md) are plans for later milestones, not features yet. The [roadmap](Docs/Roadmap.md) has the details.
 

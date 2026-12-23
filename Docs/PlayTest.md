@@ -26,6 +26,12 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### Title screen, 2026-12-22
+
+**For the milestone 2 play-test.** The game opens on Continue, New game and Quit (`Add the Milestone 2 title screen`). Starting Play on the farm in the editor still skips the title.
+
+- [ ] **Choosing a farm with a gamepad** (why a person: first look and real hardware). With a saved farm, open `Content/Maps/L_Title` in the Content Browser and choose Standalone Game from the Play menu. Use the D-pad and A to choose New game. Is it clear which button has focus and what you would lose? Press B to cancel, then choose Continue. Judge whether moving through the choices feels responsive.
+
 <a id="hotbar-tiles-2026-12-18"></a>
 
 ### Movement and camera input, 2026-12-20
