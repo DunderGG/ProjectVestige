@@ -18,6 +18,7 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "PlatformFeatures.h"
 #include "Save/VestigeSaveGame.h"
@@ -366,6 +367,12 @@ namespace VestigeTitleTests
 		Morning.TimeOfDay = 6.f;
 		Save->Records.Add(TEXT("Base.Clock"), FVestigeSaveRecord::Write(Morning));
 		return UGameplayStatics::SaveGameToSlot(Save, Second, User) && UGameplayStatics::LoadDataFromSlot(Bytes, Second, User);
+	}
+
+	/** The first slot's file, for bytes the save system would not write. Only inside the verifier's disposable directory. */
+	FString FirstSlotFile()
+	{
+		return FPaths::ProjectSavedDir() / TEXT("SaveGames") / First + TEXT(".sav");
 	}
 
 	bool IsSettingsRowFocused(EVestigeSettingRowId Id)
@@ -898,6 +905,92 @@ namespace VestigeTitleTests
 						return IsSettingsRowFocused(EVestigeSettingRowId::EffectsVolume);
 					},
 					Timeout);
+		}
+
+		/** Puts Bytes in the first slot's file as they are. */
+		void WriteFarmFile(const TArray<uint8>& Bytes) { ASSERT_THAT(IsTrue(FFileHelper::SaveArrayToFile(Bytes, *FirstSlotFile()))); }
+
+		void CheckFarmFileHolds(const TArray<uint8>& Bytes)
+		{
+			TArray<uint8> Current;
+			// An empty file loads as no bytes, so also check it is still there.
+			ASSERT_THAT(IsTrue(UGameplayStatics::DoesSaveGameExist(First, User)));
+			FFileHelper::LoadFileToArray(Current, *FirstSlotFile(), FILEREAD_Silent);
+			ASSERT_THAT(IsTrue(Current == Bytes));
+		}
+
+		/** Reads the slots as the title does, with Bytes as the only farm, and expects a file that can't be loaded and is left alone. */
+		void CheckUnreadable(const TArray<uint8>& Bytes)
+		{
+			const UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(FindGameWorld());
+			ASSERT_THAT(IsNotNull(Saves));
+			WriteFarmFile(Bytes);
+			const FVestigeTitleSave Read = Saves->ProbeTitleSave();
+			const FString Size = FString::Printf(TEXT("a farm file of %d bytes"), Bytes.Num());
+			ASSERT_THAT(IsTrue(Read.Outcome == EVestigeLoadOutcome::RefuseUnreadable, *Size));
+			CheckFarmFileHolds(Bytes);
+		}
+
+		/** A whole farm file as the game writes it, seen to load from the first slot; leaves no slot behind. */
+		void MakeWholeFarm(TArray<uint8>& Bytes)
+		{
+			ASSERT_THAT(IsTrue(SeedFarm(Bytes)));
+			ASSERT_THAT(IsTrue(UGameplayStatics::DeleteGameInSlot(Second, User)));
+			WriteFarmFile(Bytes);
+			const UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(FindGameWorld());
+			ASSERT_THAT(IsNotNull(Saves));
+			ASSERT_THAT(IsTrue(Saves->ProbeTitleSave().Outcome == EVestigeLoadOutcome::Load));
+		}
+
+		static TArray<uint8> TextBytes()
+		{
+			const ANSICHAR Text[] = "not a farm";
+			return TArray<uint8>(reinterpret_cast<const uint8*>(Text), UE_ARRAY_COUNT(Text) - 1);
+		}
+
+		TEST_METHOD(AFarmFileOfTextShowsThatItCouldNotBeLoaded)
+		{
+			const TArray<uint8> Bytes = TextBytes();
+			WriteFarmFile(Bytes);
+			OpenTitle(TEXT("NewGameButton"));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(StatusLine(), FString(TEXT("This farm could not be loaded."))));
+					ASSERT_THAT(IsFalse(Button(TEXT("ContinueButton"))->GetIsEnabled()));
+				});
+			// A new game still asks first.
+			Press(EKeys::Enter, TEXT("CancelButton"));
+			TestCommandBuilder.Then(
+				[this, Bytes]()
+				{
+					CheckFarmFileHolds(Bytes);
+				});
+		}
+
+		TEST_METHOD(AnEmptyFarmFileIsUnreadable) { CheckUnreadable(TArray<uint8>()); }
+
+		TEST_METHOD(AVeryShortFarmFileIsUnreadable) { CheckUnreadable({'a', 'b', 'c'}); }
+
+		TEST_METHOD(AFarmFileCutOffInItsHeaderIsUnreadable)
+		{
+			TArray<uint8> Whole;
+			MakeWholeFarm(Whole);
+			for (const int32 Length : {4, 12, 64})
+			{
+				CheckUnreadable(TArray<uint8>(Whole.GetData(), Length));
+			}
+		}
+
+		TEST_METHOD(AFarmFileCutOffPartWayIsUnreadable)
+		{
+			TArray<uint8> Whole;
+			MakeWholeFarm(Whole);
+			// Half a file, and a file that only lost part of its records, which reads as a farm with things missing.
+			for (const int32 Length : {Whole.Num() / 2, Whole.Num() - 64, Whole.Num() - 16})
+			{
+				CheckUnreadable(TArray<uint8>(Whole.GetData(), Length));
+			}
 		}
 
 		TEST_METHOD(AChoiceReportsOnlyTheFocusThePlayerMoved)

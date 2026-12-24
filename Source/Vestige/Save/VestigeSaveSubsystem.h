@@ -95,6 +95,13 @@ public:
 	/** What DecideLoad decides for Slots and, for a save it would load, the day in it. Static and without side effects, as DecideLoad. */
 	static FVestigeTitleSave DescribeSave(TConstArrayView<FVestigeSaveSlotRead> Slots);
 
+	/**
+	 * The save in a slot file's Bytes, or nullptr when they aren't a whole one: another kind of file, or one cut off anywhere.
+	 * Used instead of the engine's LoadGameFromMemory, which crashes on some such files and returns what it could read of others.
+	 * Static and without side effects, as DecideLoad.
+	 */
+	static UVestigeSaveGame* ReadSave(const TArray<uint8>& Bytes);
+
 	/** The slot the next save goes to: whichever doesn't hold the newest good save (NewestSlot, or INDEX_NONE for none). */
 	static int32 GetSlotToWrite(int32 NewestSlot);
 

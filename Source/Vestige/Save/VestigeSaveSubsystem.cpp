@@ -11,12 +11,17 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/EngineVersion.h"
 #include "Misc/Guid.h"
 #include "PlatformFeatures.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Save/VestigeSaveGame.h"
 #include "SaveGameSystem.h"
+#include "Serialization/CustomVersion.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/ObjectAndNameAsStringProxyArchive.h"
 #include "Time/VestigeClockSubsystem.h"
+#include "UObject/ObjectVersion.h"
 #include "UObject/Package.h"
 
 namespace VestigeSaveTravel
@@ -27,6 +32,56 @@ namespace VestigeSaveTravel
 	FString GetMapPackage(const UWorld& World)
 	{
 		return UWorld::RemovePIEPrefix(World.GetPackage()->GetName());
+	}
+}
+
+namespace VestigeSaveFile
+{
+	/** What every save file starts with ("SAVG"), and the oldest engine save header this game's saves have. */
+	constexpr int32 FileTypeTag = 0x53415647;
+	constexpr int32 OldestHeaderVersion = 3;
+
+	/**
+	 * What every whole save file ends with, as UObject::Serialize writes it: the name None (its length, then its text) after the last
+	 * property, and a 4-byte false because a save object has no lazy pointer guid.
+	 * If a newer engine ends its saves differently, accept that ending as well as this one, or older saves become unreadable.
+	 */
+	constexpr uint8 Ending[] = {5, 0, 0, 0, 'N', 'o', 'n', 'e', 0, 0, 0, 0, 0};
+
+	/** As the engine reads and writes save games: persistent data, loading a referenced object that isn't in memory. */
+	constexpr bool bPersistent = true;
+	constexpr bool bLoadMissingObjects = true;
+
+	/**
+	 * Whether Bytes start as a save file does, up to the format of its custom versions. The engine's header reader asserts on an
+	 * unknown format, which is also what it finds in a file cut off before it, so this reads the same fields first.
+	 */
+	bool HasReadableHeader(const TArray<uint8>& Bytes)
+	{
+		FMemoryReader Reader(Bytes, bPersistent);
+		int32 FileType = 0;
+		int32 HeaderVersion = 0;
+		Reader << FileType;
+		Reader << HeaderVersion;
+		if (FileType != FileTypeTag || HeaderVersion < OldestHeaderVersion)
+		{
+			return false;
+		}
+
+		FPackageFileVersion PackageVersion;
+		FEngineVersion EngineVersion;
+		int32 CustomVersionFormat = 0;
+		Reader << PackageVersion;
+		Reader << EngineVersion;
+		Reader << CustomVersionFormat;
+		return !Reader.IsError() && CustomVersionFormat > static_cast<int32>(ECustomVersionSerializationFormat::Unknown)
+			&& CustomVersionFormat <= static_cast<int32>(ECustomVersionSerializationFormat::Latest);
+	}
+
+	bool HasWholeEnding(const TArray<uint8>& Bytes)
+	{
+		constexpr int32 EndingSize = UE_ARRAY_COUNT(Ending);
+		return Bytes.Num() >= EndingSize && FMemory::Memcmp(Bytes.GetData() + Bytes.Num() - EndingSize, Ending, EndingSize) == 0;
 	}
 }
 
@@ -45,9 +100,10 @@ namespace VestigeSaveSlots
 	{
 		FVestigeSaveSlotRead Read;
 		Read.bExists = !IsSlotAbsent(SlotName);
-		if (Read.bExists)
+		TArray<uint8> Bytes;
+		if (Read.bExists && UGameplayStatics::LoadDataFromSlot(Bytes, SlotName, UVestigeSaveGame::UserIndex))
 		{
-			Read.Save = Cast<UVestigeSaveGame>(UGameplayStatics::LoadGameFromSlot(SlotName, UVestigeSaveGame::UserIndex));
+			Read.Save = UVestigeSaveSubsystem::ReadSave(Bytes);
 		}
 		return Read;
 	}
@@ -131,6 +187,27 @@ FVestigeTitleSave UVestigeSaveSubsystem::DescribeSave(TConstArrayView<FVestigeSa
 		Result.SavedDay = UVestigeClockSubsystem::ReadSavedDay(Slots[Decision.Slot].Save->Records);
 	}
 	return Result;
+}
+
+UVestigeSaveGame* UVestigeSaveSubsystem::ReadSave(const TArray<uint8>& Bytes)
+{
+	// The engine asserts on a file cut off between a number's tag and its value, so a cut file must not reach Serialize.
+	if (!VestigeSaveFile::HasReadableHeader(Bytes) || !VestigeSaveFile::HasWholeEnding(Bytes))
+	{
+		return nullptr;
+	}
+	FMemoryReader Reader = UGameplayStatics::StripSaveGameHeader(Bytes);
+	if (Reader.IsError())
+	{
+		return nullptr;
+	}
+
+	UVestigeSaveGame* Save = NewObject<UVestigeSaveGame>(GetTransientPackage());
+	FObjectAndNameAsStringProxyArchive Archive(Reader, VestigeSaveFile::bLoadMissingObjects);
+	Save->Serialize(Archive);
+	// A cut could still end like a whole file inside a record's bytes. That reads without an assert, as a farm with things missing,
+	// and only the reader knows it ran past the end.
+	return Reader.IsError() ? nullptr : Save;
 }
 
 int32 UVestigeSaveSubsystem::GetSlotToWrite(int32 NewestSlot)

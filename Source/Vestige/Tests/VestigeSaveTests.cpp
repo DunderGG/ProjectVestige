@@ -10,6 +10,7 @@
 #include "Farming/FarmField.h"
 #include "Farming/FarmFieldSaveData.h"
 #include "Farming/FarmFieldSubsystem.h"
+#include "Kismet/GameplayStatics.h"
 #include "Save/VestigeSaveGame.h"
 #include "Save/VestigeSaveSubsystem.h"
 #include "Time/VestigeClockSaveData.h"
@@ -162,6 +163,58 @@ namespace VestigeSaveTests
 
 			ASSERT_THAT(IsTrue(Saved.Outcome == EVestigeLoadOutcome::Load));
 			ASSERT_THAT(IsFalse(Saved.SavedDay.IsSet()));
+		}
+
+		/** A small save file's bytes, as the game writes them. */
+		TArray<uint8> MakeSaveBytes()
+		{
+			UVestigeSaveGame& Save = Spawner.SpawnObject<UVestigeSaveGame>();
+			Save.SaveVersion = UVestigeSaveGame::CurrentVersion;
+			Save.SaveSequence = 9;
+			for (const int32 Day : {3, 12})
+			{
+				FVestigeClockSaveData Morning;
+				Morning.Day = Day;
+				Save.Records.Add(FName(TEXT("Test.Record"), Day), FVestigeSaveRecord::Write(Morning));
+			}
+			TArray<uint8> Bytes;
+			UGameplayStatics::SaveGameToMemory(&Save, Bytes);
+			return Bytes;
+		}
+
+		TEST_METHOD(AWholeSaveFileReadsAsItWasWritten)
+		{
+			const UVestigeSaveGame* Read = UVestigeSaveSubsystem::ReadSave(MakeSaveBytes());
+			ASSERT_THAT(IsNotNull(Read));
+			ASSERT_THAT(AreEqual(UVestigeSaveGame::CurrentVersion, Read->SaveVersion));
+			ASSERT_THAT(AreEqual(9, Read->SaveSequence));
+			ASSERT_THAT(AreEqual(2, Read->Records.Num()));
+			for (const int32 Day : {3, 12})
+			{
+				const FVestigeSaveRecord* Record = Read->Records.Find(FName(TEXT("Test.Record"), Day));
+				ASSERT_THAT(IsNotNull(Record));
+				FVestigeClockSaveData Morning;
+				ASSERT_THAT(IsTrue(Record->Read(Morning)));
+				ASSERT_THAT(AreEqual(Day, Morning.Day));
+			}
+		}
+
+		TEST_METHOD(ASaveFileCutOffAnywhereIsNotRead)
+		{
+			const TArray<uint8> Whole = MakeSaveBytes();
+			ASSERT_THAT(IsTrue(Whole.Num() > 0));
+			for (int32 Length = 0; Length < Whole.Num(); ++Length)
+			{
+				const FString Cut = FString::Printf(TEXT("the first %d of %d bytes"), Length, Whole.Num());
+				ASSERT_THAT(IsNull(UVestigeSaveSubsystem::ReadSave(TArray<uint8>(Whole.GetData(), Length)), *Cut));
+			}
+		}
+
+		TEST_METHOD(ATextFileIsNotReadAsASave)
+		{
+			const ANSICHAR Text[] = "not a farm";
+			const TArray<uint8> Bytes(reinterpret_cast<const uint8*>(Text), UE_ARRAY_COUNT(Text) - 1);
+			ASSERT_THAT(IsNull(UVestigeSaveSubsystem::ReadSave(Bytes)));
 		}
 
 		TEST_METHOD(TheNextSaveNeverOverwritesTheNewestOne)
