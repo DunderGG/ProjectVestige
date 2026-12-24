@@ -28,7 +28,7 @@ Read the large docs (`Docs/Architecture.md`, `Docs/GameDesign.md`) by section, n
 
 ## Art direction
 
-Follow the art direction in `Docs/GameDesign.md` section 12, including its scope-specific decisions. The existing low-poly meshes are the game's current direction and are improved in place, keeping their content IDs, sizes and pivots. The Landscape ground is currently approved for photoreal surface treatment (@DunderGG, 2026-12-11); don't extend that decision to meshes or other materials without their own art direction. Never make a second, alternative version of an asset for another build. Don't name other games in files, comments or reports.
+Follow the art direction in `Docs/GameDesign.md` section 12, including its scope-specific decisions. Flat colours and simple shapes were a first stage, not the style (@DunderGG, 2026-12-24): give an asset you improve finer modelling and textured, worn surfaces where players will see them, a step simpler than the concept art, and improve it in place, keeping its content ID, size and pivot. Never make a second, alternative version of an asset for another build. Don't name other games in files, comments or reports.
 
 ## Question what looks wrong
 

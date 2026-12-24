@@ -28,7 +28,7 @@ Contents
 | Area | Examples | Skills |
 |---|---|---|
 | **Gameplay code** | New tools, crops that need special rules, an inventory, shops, NPCs | C++, Unreal Engine |
-| **3D art** | Crops at each growth stage, tools, buildings, fences, trees, props | Blender, low-poly modeling |
+| **3D art** | Crops at each growth stage, tools, buildings, fences, trees, props | Blender, modeling and texturing for games |
 | **Materials and textures** | Soil, grass, wood, stylized materials | Unreal materials, texturing |
 | **Animation** | Tool swings, watering, harvesting | Blender or Unreal animation |
 | **UI** | HUD, inventory, menus, icons | Unreal UMG/Slate, 2D art |
@@ -91,7 +91,7 @@ Read these before making larger changes:
 
 ### Style
 
-The game's meshes use low-poly, stylized shapes. Materials are usually flat or lightly textured; a documented, scope-specific art direction may call for photoreal surface detail. The Landscape ground is the current approved example ([GameDesign.md, section 12](Docs/GameDesign.md#12-presentation)); don't extend that decision to another asset without its own art direction. Look at the existing crops and the watering can in `Content/Vestige/Meshes` for reference; they are the first pass of the mesh style and get improved in place. Readability from the game camera matters more than detail.
+The game's meshes have chunky, slightly exaggerated shapes with real, worn-looking surfaces, a step simpler than the concept art in `Images/ConceptArt/`. Many assets are still a first pass in flat colours; they get finer modelling and textures as they are improved ([GameDesign.md, section 12](Docs/GameDesign.md#12-presentation)). Look at the existing crops and the watering can in `Content/Vestige/Meshes` for reference; they show the shapes and sizes, and get improved in place. Readability from the game camera matters more than detail.
 
 ### From Blender to Unreal
 
