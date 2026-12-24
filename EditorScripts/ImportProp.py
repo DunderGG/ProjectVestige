@@ -35,7 +35,9 @@ import re
 import sys
 
 import unreal
-from EditorScripts import Shared
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the project folder, for the EditorScripts package
+from EditorScripts import Shared  # noqa: E402
 
 PROJECT_DIR = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 EXPORT_DIR = os.path.join(PROJECT_DIR, "Art", "Export")
