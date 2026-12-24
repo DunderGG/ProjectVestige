@@ -787,6 +787,19 @@ At the time of the original review, section 8 proposed low or negative robot att
 **Recommended change:** Define one relationship arc in the vertical slice: initial motivation, a player choice or action that changes trust, a visible response, and a payoff that is not only a resource unlock. Establish how boundaries and romance eligibility are communicated before expanding the cast.
 
 
+### G-12 Season transition rules can produce avoidable loss and unclear continuity
+
+**Severity: Medium**
+
+**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 4 now sets the timing (06:00 on the new season's first day) and makes the deadline visible: days to harvest on seeds, days left on the HUD, a warning when planting a crop that can't ripen in time, and a reminder from the caretaker robot. [Roadmap.md](../Roadmap.md) section 4.2 lists these for the vertical slice. The last of them, Hob's reminder of crops at risk, was built on 2026-12-23.
+
+At the time of the original review, the document said crops unsuited to a new season die, while multi-season and regrowing crops are deferred. It does not specify whether planted crops die at the exact transition, whether harvested crops remain available, how the player is warned, or whether each season belongs to a continuous calendar year.
+
+**Why it matters:** The rule can turn a calendar transition into an opaque crop wipe, particularly when a crop's growth time is longer than the remaining season. This compounds the “your pace” issue and makes crop planning difficult without complete crop data.
+
+**Recommended change:** Define transition timing and player notification, show expected days-to-maturity and the season boundary, and ensure crops offered early in a season can reach a reasonable harvest. Consider a grace or recovery mechanic before making seasonal crop loss a core source of challenge.
+
+
 ## Docs/Reviews/LicensingAudit.md
 
 ### LIC-01 CC BY-NC-SA directly restricts public commercial use of the game assets

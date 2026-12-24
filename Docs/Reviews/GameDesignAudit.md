@@ -12,7 +12,7 @@ Update this table when a finding changes status. The review below preserves the 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
 | [G-02 · The environmental feedback loop has no bounds or anti-runaway rules](#g-02--the-environmental-feedback-loop-has-no-bounds-or-anti-runaway-rules) | ⚠️ Partial | The limits are defined. The best- and worst-case season simulation is [pending](../Roadmap.md#energy-and-the-land). |
-| [G-12 · Season transition rules can produce avoidable loss and unclear continuity](#g-12--season-transition-rules-can-produce-avoidable-loss-and-unclear-continuity) | ⚠️ Partial | Withering and planting warnings are in place. The morning message gives the countdown. Hob’s [reminder](../Roadmap.md#42-farming-depth) is pending. |
+| [G-12 · Season transition rules can produce avoidable loss and unclear continuity](#g-12--season-transition-rules-can-produce-avoidable-loss-and-unclear-continuity) | ✅ Done | Archived: [resolved finding G-12](ResolvedFindingsArchive.md) |
 | [G-13 · Several terms and mechanics need a shared rules vocabulary](#g-13--several-terms-and-mechanics-need-a-shared-rules-vocabulary) | ⚠️ Partial | The glossary exists. Pollution storage and exposure from contaminated tiles remain [open questions](../GameDesign.md#15-open-questions). |
 | [G-01 · The vertical slice does not demonstrate every pillar as claimed](#g-01--the-vertical-slice-does-not-demonstrate-every-pillar-as-claimed) | ✅ Done | Archived: [resolved finding G-01](ResolvedFindingsArchive.md) |
 | [G-03 · “Your pace” conflicts with punitive late-night and seasonal consequences](#g-03--your-pace-conflicts-with-punitive-late-night-and-seasonal-consequences) | ✅ Done | Archived: [resolved finding G-03](ResolvedFindingsArchive.md) |
@@ -90,15 +90,7 @@ Archived as [resolved finding G-10](ResolvedFindingsArchive.md#g-10-multiplayer-
 Archived as [resolved finding G-11](ResolvedFindingsArchive.md#g-11-relationship-progression-is-feature-rich-but-emotionally-and-mechanically-underspecified).
 ### G-12 — Season transition rules can produce avoidable loss and unclear continuity
 
-**Severity: Medium**
-
-**Status: Resolved (2026-10-28).** [GameDesign.md](../GameDesign.md) section 4 now sets the timing (06:00 on the new season's first day) and makes the deadline visible: days to harvest on seeds, days left on the HUD, a warning when planting a crop that can't ripen in time, and a reminder from the caretaker robot. [Roadmap.md](../Roadmap.md) section 4.2 lists these for the vertical slice.
-
-At the time of the original review, the document said crops unsuited to a new season die, while multi-season and regrowing crops are deferred. It does not specify whether planted crops die at the exact transition, whether harvested crops remain available, how the player is warned, or whether each season belongs to a continuous calendar year.
-
-**Why it matters:** The rule can turn a calendar transition into an opaque crop wipe, particularly when a crop's growth time is longer than the remaining season. This compounds the “your pace” issue and makes crop planning difficult without complete crop data.
-
-**Recommended change:** Define transition timing and player notification, show expected days-to-maturity and the season boundary, and ensure crops offered early in a season can reach a reasonable harvest. Consider a grace or recovery mechanic before making seasonal crop loss a core source of challenge.
+Archived as [resolved finding G-12](ResolvedFindingsArchive.md#g-12-season-transition-rules-can-produce-avoidable-loss-and-unclear-continuity).
 
 ### G-13 — Several terms and mechanics need a shared rules vocabulary
 

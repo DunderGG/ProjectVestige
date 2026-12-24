@@ -9,7 +9,7 @@ Resolved finding details are collected in the [resolved findings archive](Resolv
 | [Lore audit (spoilers)](../Spoilers/LoreAudit.md#finding-status) | 23 | 12 | 0 | 23 | Story scope, character arcs, romance design, and continuity fixes. |
 | [Voice acting review](VoiceActingReview.md#finding-status) | 2 | 0 | 1 | 16 | Recovering the first audition and test import cleanup. |
 | [Architecture audit](ArchitectureAudit.md#finding-status) | 0 | 1 | 2 | 16 | The target-hardware benchmark shared with the code review, plus deferred content ID redirects and Blueprint hooks. |
-| [Game design audit](GameDesignAudit.md#finding-status) | 0 | 3 | 0 | 10 | A land-health simulation, Hob’s end-of-season reminder, and decisions on pollution and exposure. |
+| [Game design audit](GameDesignAudit.md#finding-status) | 0 | 2 | 0 | 11 | A land-health simulation and decisions on pollution and exposure. |
 | [Coding guidelines audit](CodingGuidelinesAudit.md#finding-status) | 0 | 0 | 0 | 18 | All findings are closed. |
 
 The [agent workflow audit](AgentWorkflowAudit.md) tracks fixes instead of findings, in its own [status table](AgentWorkflowAudit.md#implementation-status).
