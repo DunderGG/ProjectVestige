@@ -238,7 +238,7 @@ Planned when the slice play-test has been read, not before; until then this is t
 
 - [ ] Before planning it: settle the story's size for the first release ([LoreAudit.md](Spoilers/LoreAudit.md) L-57; a cut is proposed and needs @DunderGG's yes) and say in or out for each feature in [RoadmapSuggestions.md, item 18](RoadmapSuggestions.md#18-decide-in-or-out-on-common-genre-features), so nothing is written or designed that won't be in it
 - [ ] Two maps and the way between them: the farm and a first street of the town ([The robot town](#the-robot-town))
-- [ ] One resident with a daily schedule, gifts, one request and one personal event ([The robot town](#the-robot-town)), on shared calendar data that festivals and later residents use too ([item 5](RoadmapSuggestions.md#5-add-a-resident-calendar-and-availability-system))
+- [ ] One resident with a daily schedule, gifts, one request and one personal event ([The robot town](#the-robot-town)), on shared calendar data that festivals and later residents use too ([item 5](RoadmapSuggestions.md#5-add-a-resident-calendar-and-availability-system)). Their talk mentions at least two things the player has done ([item 27](RoadmapSuggestions.md#27-let-characters-remember-what-the-player-did))
 - [ ] A small objective model with a list the player can open ([item 3](RoadmapSuggestions.md#3-add-a-town-objective-and-journal-system)), and one facility repaired through it that visibly changes the town. This first repair asks for crops and coins, since materials come with gathering
 - [ ] The store building, which replaces the farm's dispensers ([The robot town](#the-robot-town))
 - [ ] Crops for a second season and one complete festival ([Seasons and weather](#seasons-and-weather), [item 10](RoadmapSuggestions.md#10-implement-one-complete-festival-before-expanding-seasons))
@@ -297,7 +297,7 @@ Not in it: weather, energy, land health, combat, survival needs and romance. The
 
 ### Progression
 
-- [ ] Skills that level up by doing: farming, engineering, scavenging, combat
+- [ ] Skills that level up by doing: farming, engineering, scavenging, combat. Design them together with the tech tree, once it is settled how much a skill lets the player choose ([GameDesign.md, section 15](GameDesign.md#15-open-questions); a few real choices are recommended, [RoadmapSuggestions.md, item 26](RoadmapSuggestions.md#26-give-each-skill-a-few-real-choices)). First settle whether tech tree nodes need engineering levels, since [GameDesign.md, section 9](GameDesign.md#9-progression) says both that they do and that skills are never a gate
 - [ ] Tool tiers: rusty, pre-war and high-tech, unlocked through the tech tree
 - [ ] The tech tree, as data assets, with branches for automation, tools, water and soil machines, energy and robot upgrades
 - [ ] Automation from sprinklers to robot farmhands to a fully automated farm
@@ -444,5 +444,6 @@ Collected from the other documents. Each one is settled in its own document and 
 - **Fishing:** out, after the first release, or part of the first release's gathering loop. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **The first release's size:** whether combat, survival needs and the wasteland zones are in it or follow in an update. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Common features of the genre:** crop quality, house upgrades, a mailbox, a time-pace setting and a photo mode, each in, later or out. ([RoadmapSuggestions.md, item 18](RoadmapSuggestions.md#18-decide-in-or-out-on-common-genre-features))
+- **Skills:** small bonuses only, a few real choices, or a full skill tree. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Names:** the game, the world, the town, the coin, the caretaker, the robot makers. ([Lore.md](Spoilers/Lore.md#14-open-questions))
 - **Story:** the sibling's survival path, role and whether the story ever says who struck first. ([Lore.md](Spoilers/Lore.md#14-open-questions))

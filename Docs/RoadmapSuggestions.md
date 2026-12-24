@@ -33,6 +33,10 @@ An item keeps its number and heading when it is taken up, since other documents 
 | 23 | Throw away or store what the bag can't hold | Open: with the second season's crops at the latest |
 | 24 | A radio in the farmhouse | Open: with the town or the forecast |
 | 25 | Helpers that offer to plan the day | Open: after the slice play-test |
+| 26 | A few real choices in each skill | Open: designed with the tech tree |
+| 27 | Characters who remember what the player did | Small first version in the milestone 3 plan |
+| 28 | Friendships that don't run dry | Open: before the second resident |
+| 29 | Saving seeds and raising new varieties | Open: after the second season's crops |
 
 ---
 
@@ -815,6 +819,90 @@ item in its milestone. The pet and fishing questions are prepared in
 **Risk:** a player who accepts everything has nothing left to do. The play-test question is whether they still feel the farm is theirs.
 
 **Good enough when:** some testers say yes and others say no, and both can explain why.
+
+---
+
+## 26. Give each skill a few real choices
+
+**When:** design it together with the tech tree ([Progression](Roadmap.md#progression)), after the town loop. The choice between the options is open in [GameDesign.md, section 15](GameDesign.md#15-open-questions).
+
+**Why:** the design has four skills that level up by doing, each level giving a small bonus ([GameDesign.md, section 9](GameDesign.md#9-progression)). A few percent more is something a player rarely feels, and reviews of games like this one often call trees full of such steps filler. The upgrades they praise change how the game is played. A second big tree isn't the answer either: the tech tree already is one, and two trees would compete for the same rewards.
+
+**The split:** the tech tree is about what the farm can do. Skills are about how this farmer works.
+
+**Keep it small:** four skills, and at two points in each the player picks one of two ways of working. That is eight choices in a whole game, each one easy to put into words. Scavenging and combat come with the wasteland, so a release with only the farm and the town has four. Examples to show the kind of choice, not decided content:
+
+| Skill | One way | The other way |
+|---|---|---|
+| Farming | See before planting how a crop will do in this soil | Now and then get a seed back from a harvest |
+| Engineering | Mend a broken machine on the spot with scrap | Fit one extra part to a machine |
+| Scavenging | Break finds down where they lie, so the bag lasts longer | Hostile robots notice the player later |
+| Combat | Hold ground: a hit doesn't interrupt the player | Hostile robots back off sooner once they are losing |
+
+**Rules:**
+
+- No choice opens or closes a story, a repair or a friendship, as decided on 2026-10-28.
+- A choice can be changed at home, overnight and for free (*Your pace*). Nobody should need a guide before picking.
+- No skill for talking or charm. Trust already grows from what the player does, and a number would turn friends into a lock to pick.
+- Work done by machines and helpers has to count for something, or the farming skill stops growing just when automation succeeds.
+- Each choice is data, so a mod can add one.
+- Whether the player's maximum stamina grows, and from what, is decided together with the skills. Players of the genre expect it, and nothing in the design says it yet.
+
+**Settle first:** section 9 says skills are never a gate, and a few lines later that tech tree nodes need engineering levels. Both can't hold. *Recommended:* drop the levels from the nodes' price and keep materials and coins.
+
+**Good enough when:** two testers pick differently, and both can say why without mentioning a number.
+
+---
+
+## 27. Let characters remember what the player did
+
+**When:** from the first town resident on ([milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop)), while the first town dialogue is written.
+
+**Why:** in a story-led game, growth is mostly how others come to see you. Most robots start out wary of the player, so a change in how they speak is a reward no bonus can match. It is also the cheapest growth feature here: the dialogue already has conditions, outcomes, and saved flags and milestones ([Systems/11-Dialogue.md](Systems/11-Dialogue.md)), so what is missing is mostly the deeds worth marking and the lines that use them.
+
+**What to do:** mark a small number of named deeds with those flags and milestones, one or two dozen in the first release: a promise kept, a repair paid for in a poor season, advice taken or turned down. A character mentions a deed once or twice, and now and then it opens a reply that another player wouldn't have had.
+
+**Rules:**
+
+- No good or evil meter and no number on screen.
+- A choice that will be remembered makes clear what the player is agreeing to. A refusal gets a different conversation, not a punishment.
+- Characters know only what they saw or could have heard.
+- The deeds are saved, so their names need the same care as content IDs.
+
+**Risk:** each branch costs writing and testing. Prefer one changed line to a separate scene, and settle the story's size first ([LoreAudit.md](Spoilers/LoreAudit.md) L-57).
+
+**Good enough when:** a tester can say what a resident thinks of them, and what they did to earn it.
+
+---
+
+## 28. Friendships that don't run dry
+
+**When:** plan it before the second resident is written, and before any romance.
+
+**Why:** two common complaints about life sims are that people repeat themselves and that a relationship stops at the wedding. The design covers how trust, dating and marriage begin ([GameDesign.md, section 8](GameDesign.md#relationships)) and says little about what comes after.
+
+**What to do:**
+
+- Give each resident a line budget before writing: enough everyday lines that none repeats within a week, with some for each season and each repaired facility.
+- Let residents talk about each other, and be seen together now and then. A town where everyone knows only the player feels like a row of shops.
+- After a commitment, keep going: a small shared moment each season, an opinion on the farm, a disagreement that can be talked through.
+- When there isn't time for all of it, cut a character instead of thinning out every one. Three romances that continue are worth more than six that stop.
+
+**Good enough when:** after a full season a tester still stops to talk to a resident they already know well.
+
+---
+
+## 29. Save seeds and raise new crop varieties
+
+**When:** after the second season's crops, before the crop list grows towards the first release's sixteen.
+
+**Why:** several farming games let the player cross plants, and here it does more than add content. It gives contaminated soil a second use besides the chance mutation, it turns the open question of what mutated crops are good for ([GameDesign.md, section 15](GameDesign.md#15-open-questions)) into something the player finds out by trying, and it serves *Bring the land back* directly.
+
+**Keep it small:** the player can choose to let a ripe plant go to seed instead of harvesting it, never by forgetting it, so saved seed costs a harvest and the shop still matters. Two different crops side by side in contaminated soil can give a cross. Four to six crosses, each made by hand as an ordinary crop, so saves, prices and mods work as they do now. No random stats on seeds. The crosses count towards the first release's crop limit ([GameDesign.md, section 13](GameDesign.md#first-release)), or come after it.
+
+**Rules:** never pure luck. The plants show that something is happening, and a cross is certain after a few tries. A cross that isn't safe to eat says so, like every crop. Found crosses are natural entries for the first collection ([item 9](#9-add-a-first-collection-or-museum-style-reward)).
+
+**Good enough when:** testers plan a corner of the field for trying things out, and tell each other what they found.
 
 ---
 
