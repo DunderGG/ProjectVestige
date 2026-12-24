@@ -14,6 +14,12 @@
 #include "Time/VestigeClockSettings.h"
 #include "Time/VestigeTimeLog.h"
 
+namespace VestigeClockSave
+{
+	/** The clock's record in a save. Never changes, or older saves lose their day. */
+	const FName Key(TEXT("Base.Clock"));
+}
+
 UVestigeClockSubsystem::UVestigeClockSubsystem() : FTickableGameObject(ETickableTickType::Never)
 {
 }
@@ -22,6 +28,17 @@ UVestigeClockSubsystem* UVestigeClockSubsystem::Get(const UWorld* World)
 {
 	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
 	return GameInstance ? GameInstance->GetSubsystem<UVestigeClockSubsystem>() : nullptr;
+}
+
+TOptional<int32> UVestigeClockSubsystem::ReadSavedDay(const TMap<FName, FVestigeSaveRecord>& Records)
+{
+	const FVestigeSaveRecord* Record = Records.Find(VestigeClockSave::Key);
+	FVestigeClockSaveData Data;
+	if (!Record || Record->GetVersion() != FVestigeClockSaveData::Version || !Record->Read(Data) || Data.Day < 1)
+	{
+		return {};
+	}
+	return Data.Day;
 }
 
 void UVestigeClockSubsystem::Initialize(FSubsystemCollectionBase& Collection)
@@ -105,8 +122,7 @@ void UVestigeClockSubsystem::StartNewGame()
 
 FName UVestigeClockSubsystem::GetSaveKey() const
 {
-	static const FName Key(TEXT("Base.Clock"));
-	return Key;
+	return VestigeClockSave::Key;
 }
 
 int32 UVestigeClockSubsystem::GetSaveVersion() const

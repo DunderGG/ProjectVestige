@@ -7,6 +7,7 @@
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "Engine/EngineBaseTypes.h"
 #include "Engine/World.h"
+#include "Misc/Optional.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "VestigeSaveSubsystem.generated.h"
 
@@ -57,6 +58,15 @@ struct FVestigeLoadDecision
 	int32 Slot = INDEX_NONE;
 };
 
+/** What the title says about the saved farm. */
+struct FVestigeTitleSave
+{
+	EVestigeLoadOutcome Outcome = EVestigeLoadOutcome::NewGame;
+
+	/** With Load, the day Continue opens. Unset when the save doesn't say, which never stops it from loading. */
+	TOptional<int32> SavedDay;
+};
+
 /**
  * The save files, following the rules in Architecture.md, section 6 and Systems.md, section 1. Applies the save on Continue
  * or when starting directly on a gameplay map and before any of its actors begins play, and hands its records to
@@ -82,6 +92,9 @@ public:
 	 */
 	static FVestigeLoadDecision DecideLoad(TConstArrayView<FVestigeSaveSlotRead> Slots);
 
+	/** What DecideLoad decides for Slots and, for a save it would load, the day in it. Static and without side effects, as DecideLoad. */
+	static FVestigeTitleSave DescribeSave(TConstArrayView<FVestigeSaveSlotRead> Slots);
+
 	/** The slot the next save goes to: whichever doesn't hold the newest good save (NewestSlot, or INDEX_NONE for none). */
 	static int32 GetSlotToWrite(int32 NewestSlot);
 
@@ -95,7 +108,7 @@ public:
 	void StartNewGame();
 
 	/** Reads both slots without applying anything. Only NewGame proves both are absent. */
-	EVestigeLoadOutcome ProbeTitleSave() const;
+	FVestigeTitleSave ProbeTitleSave() const;
 
 	/** Queues travel from the title. False if the request was stale or could not start. */
 	bool StartFromTitle(FName FarmMap, EVestigeTitleChoice Choice);

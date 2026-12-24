@@ -6,6 +6,7 @@
 #include "CoreMinimal.h"
 #include "Content/VestigeCalendar.h"
 #include "Core/VestigeSaveable.h"
+#include "Misc/Optional.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Tickable.h"
 #include "VestigeClockSubsystem.generated.h"
@@ -68,6 +69,12 @@ public:
 
 	/** The clock of World's game instance, or nullptr in a world without one (editor and preview worlds). */
 	static UVestigeClockSubsystem* Get(const UWorld* World);
+
+	/**
+	 * The day in Records, the parts of a save that isn't loaded: for the title, which names the morning Continue opens. Unset when
+	 * the clock's record is missing, damaged, of another version or holds a day before 1. Static, so the running clock is untouched.
+	 */
+	static TOptional<int32> ReadSavedDay(const TMap<FName, FVestigeSaveRecord>& Records);
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;

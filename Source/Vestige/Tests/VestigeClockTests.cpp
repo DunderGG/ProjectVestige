@@ -6,11 +6,15 @@
 #include "Components/ActorTestSpawner.h"
 #include "Content/VestigeCalendar.h"
 #include "Content/VestigeGameData.h"
+#include "Core/VestigeSaveRecord.h"
 #include "CQTest.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/MemoryWriter.h"
 #include "Tests/VestigeTestEventRecorder.h"
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSettings.h"
 #include "Time/VestigeClockSubsystem.h"
+#include "UObject/ObjectVersion.h"
 #include "UObject/StrongObjectPtr.h"
 
 #include <cmath>
@@ -195,6 +199,66 @@ namespace VestigeClockTests
 
 			ASSERT_THAT(IsTrue(GameClock->GetCurrentDay() == 4));
 			ASSERT_THAT(IsTrue(GameClock->GetTimeOfDay() == 13.5f));
+		}
+
+		/** A record as it comes out of a save file, with the header and bytes given. */
+		static FVestigeSaveRecord MakeRawRecord(int32 Version, int32 NewerEngine, TArray<uint8> Bytes)
+		{
+			TArray<uint8> Stored;
+			FMemoryWriter Writer(Stored);
+			int32 PackageVersionUE4 = GPackageFileUEVersion.FileVersionUE4;
+			int32 PackageVersionUE5 = GPackageFileUEVersion.FileVersionUE5 + NewerEngine;
+			FCustomVersionContainer CustomVersions;
+			Writer << Version << PackageVersionUE4 << PackageVersionUE5;
+			CustomVersions.Serialize(Writer);
+			Writer << Bytes;
+
+			FVestigeSaveRecord Record;
+			FMemoryReader Reader(Stored);
+			Record.Serialize(Reader);
+			return Record;
+		}
+
+		static TOptional<int32> ReadDayOf(const FVestigeSaveRecord& Record)
+		{
+			return UVestigeClockSubsystem::ReadSavedDay({{TEXT("Base.Clock"), Record}});
+		}
+
+		TEST_METHOD(ASavedDayIsReadWithoutChangingTheClock)
+		{
+			GameClock->RestoreFromSaveData(MakeClock(4, 13.5f));
+			int32 NewDays = 0;
+			CountBroadcasts(GameClock->OnNewDay, NewDays);
+
+			const TOptional<int32> Day = ReadDayOf(FVestigeSaveRecord::Write(MakeClock(9, 6.f)));
+
+			ASSERT_THAT(IsTrue(Day.IsSet() && *Day == 9));
+			ASSERT_THAT(IsTrue(GameClock->GetCurrentDay() == 4));
+			ASSERT_THAT(IsTrue(GameClock->GetTimeOfDay() == 13.5f));
+			ASSERT_THAT(IsTrue(NewDays == 0));
+		}
+
+		TEST_METHOD(ASavedDayNeedsAReadableRecordOfThisVersion)
+		{
+			ASSERT_THAT(IsFalse(UVestigeClockSubsystem::ReadSavedDay({}).IsSet()));
+			// Damaged (no bytes), from a newer engine, and a day no farm has.
+			ASSERT_THAT(IsFalse(ReadDayOf(MakeRawRecord(FVestigeClockSaveData::Version, 0, {})).IsSet()));
+			ASSERT_THAT(IsFalse(ReadDayOf(MakeRawRecord(FVestigeClockSaveData::Version, 1, {0})).IsSet()));
+			ASSERT_THAT(IsFalse(ReadDayOf(FVestigeSaveRecord::Write(MakeClock(0, 6.f))).IsSet()));
+
+			// A good record's bytes under another layout version, which the record stores first.
+			FVestigeSaveRecord Good = FVestigeSaveRecord::Write(MakeClock(5, 6.f));
+			TArray<uint8> Stored;
+			FMemoryWriter Writer(Stored);
+			Good.Serialize(Writer);
+			const int32 OtherVersion = FVestigeClockSaveData::Version + 1;
+			FMemory::Memcpy(Stored.GetData(), &OtherVersion, sizeof(OtherVersion));
+			FVestigeSaveRecord Other;
+			FMemoryReader Reader(Stored);
+			Other.Serialize(Reader);
+			ASSERT_THAT(IsTrue(ReadDayOf(Good).IsSet()));
+			ASSERT_THAT(IsTrue(Other.GetVersion() == OtherVersion));
+			ASSERT_THAT(IsFalse(ReadDayOf(Other).IsSet()));
 		}
 
 		TEST_METHOD(ANewGameStartsOnTheMorningOfDayOneWithoutBroadcasting)

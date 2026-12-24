@@ -75,7 +75,7 @@ void AVestigeTitleHUD::BeginPlay()
 		{
 			Screen.OnStartRequested.BindUObject(this, &AVestigeTitleHUD::RequestStart);
 			Screen.OnQuitRequested.BindUObject(this, &AVestigeTitleHUD::RequestQuit);
-			Screen.ShowChoices(Saves->ProbeTitleSave());
+			Screen.ShowChoices(Saves->ProbeTitleSave().Outcome);
 		});
 	if (GEngine)
 	{
@@ -149,7 +149,7 @@ void AVestigeTitleHUD::ShowFailure()
 	const UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(GetWorld());
 	if (Title && Saves)
 	{
-		Title->ShowChoices(Saves->ProbeTitleSave(), LOCTEXT("Failure", "Could not start the farm. Please try again."));
+		Title->ShowChoices(Saves->ProbeTitleSave().Outcome, LOCTEXT("Failure", "Could not start the farm. Please try again."));
 	}
 }
 

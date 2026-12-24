@@ -12,6 +12,7 @@
 #include "Farming/FarmFieldSubsystem.h"
 #include "Save/VestigeSaveGame.h"
 #include "Save/VestigeSaveSubsystem.h"
+#include "Time/VestigeClockSaveData.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeSaveTests
@@ -114,6 +115,53 @@ namespace VestigeSaveTests
 
 			ASSERT_THAT(IsTrue(Decision.Outcome == EVestigeLoadOutcome::Load));
 			ASSERT_THAT(IsTrue(Decision.Slot == 0));
+		}
+
+		/** A current save of this sequence number whose clock record holds Day. */
+		FVestigeSaveSlotRead MakeSlotOnDay(int32 Sequence, int32 Day)
+		{
+			const FVestigeSaveSlotRead Slot = MakeSlot(UVestigeSaveGame::CurrentVersion, Sequence);
+			FVestigeClockSaveData Morning;
+			Morning.Day = Day;
+			Slot.Save->Records.Add(TEXT("Base.Clock"), FVestigeSaveRecord::Write(Morning));
+			return Slot;
+		}
+
+		TEST_METHOD(TheTitleDescribesTheFarmContinueLoads)
+		{
+			// The later save wins, whichever file it is in and whichever day is further on.
+			const FVestigeSaveSlotRead Slots[] = {MakeSlotOnDay(5, 3), MakeSlotOnDay(4, 11)};
+			const FVestigeTitleSave FirstFile = UVestigeSaveSubsystem::DescribeSave(Slots);
+
+			ASSERT_THAT(IsTrue(FirstFile.Outcome == EVestigeLoadOutcome::Load));
+			ASSERT_THAT(IsTrue(FirstFile.SavedDay.IsSet() && *FirstFile.SavedDay == 3));
+
+			const FVestigeSaveSlotRead Swapped[] = {MakeSlotOnDay(4, 3), MakeSlotOnDay(5, 11)};
+			const FVestigeTitleSave SecondFile = UVestigeSaveSubsystem::DescribeSave(Swapped);
+			ASSERT_THAT(IsTrue(SecondFile.SavedDay.IsSet() && *SecondFile.SavedDay == 11));
+		}
+
+		TEST_METHOD(ARefusedSaveHasNoDay)
+		{
+			const FVestigeSaveSlotRead Unreadable[] = {MakeUnreadableSlot(), MakeEmptySlot()};
+			const FVestigeTitleSave Damaged = UVestigeSaveSubsystem::DescribeSave(Unreadable);
+			ASSERT_THAT(IsTrue(Damaged.Outcome == EVestigeLoadOutcome::RefuseUnreadable));
+			ASSERT_THAT(IsFalse(Damaged.SavedDay.IsSet()));
+
+			// A newer save refuses the load even beside a good one, whose day must not be shown.
+			const FVestigeSaveSlotRead Newer[] = {MakeSlotOnDay(9, 3), MakeSlot(UVestigeSaveGame::CurrentVersion + 1, 1)};
+			const FVestigeTitleSave Refused = UVestigeSaveSubsystem::DescribeSave(Newer);
+			ASSERT_THAT(IsTrue(Refused.Outcome == EVestigeLoadOutcome::RefuseNewer));
+			ASSERT_THAT(IsFalse(Refused.SavedDay.IsSet()));
+		}
+
+		TEST_METHOD(AFarmWithoutAClockRecordStillContinues)
+		{
+			const FVestigeSaveSlotRead Slots[] = {MakeSlot(UVestigeSaveGame::CurrentVersion, 2), MakeEmptySlot()};
+			const FVestigeTitleSave Saved = UVestigeSaveSubsystem::DescribeSave(Slots);
+
+			ASSERT_THAT(IsTrue(Saved.Outcome == EVestigeLoadOutcome::Load));
+			ASSERT_THAT(IsFalse(Saved.SavedDay.IsSet()));
 		}
 
 		TEST_METHOD(TheNextSaveNeverOverwritesTheNewestOne)

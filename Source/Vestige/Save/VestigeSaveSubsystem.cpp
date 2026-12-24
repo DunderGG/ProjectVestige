@@ -121,6 +121,18 @@ FVestigeLoadDecision UVestigeSaveSubsystem::DecideLoad(TConstArrayView<FVestigeS
 	return Decision;
 }
 
+FVestigeTitleSave UVestigeSaveSubsystem::DescribeSave(TConstArrayView<FVestigeSaveSlotRead> Slots)
+{
+	const FVestigeLoadDecision Decision = DecideLoad(Slots);
+	FVestigeTitleSave Result;
+	Result.Outcome = Decision.Outcome;
+	if (Decision.Outcome == EVestigeLoadOutcome::Load)
+	{
+		Result.SavedDay = UVestigeClockSubsystem::ReadSavedDay(Slots[Decision.Slot].Save->Records);
+	}
+	return Result;
+}
+
 int32 UVestigeSaveSubsystem::GetSlotToWrite(int32 NewestSlot)
 {
 	return NewestSlot == 0 ? 1 : 0;
@@ -163,9 +175,9 @@ void UVestigeSaveSubsystem::StartNewGame()
 	}
 }
 
-EVestigeLoadOutcome UVestigeSaveSubsystem::ProbeTitleSave() const
+FVestigeTitleSave UVestigeSaveSubsystem::ProbeTitleSave() const
 {
-	return DecideLoad(VestigeSaveSlots::ReadSlots()).Outcome;
+	return DescribeSave(VestigeSaveSlots::ReadSlots());
 }
 
 bool UVestigeSaveSubsystem::StartFromTitle(FName FarmMap, EVestigeTitleChoice Choice)
@@ -177,7 +189,7 @@ bool UVestigeSaveSubsystem::StartFromTitle(FName FarmMap, EVestigeTitleChoice Ch
 		return false;
 	}
 	if ((Choice == EVestigeTitleChoice::NewGame && !VestigeSaveSlots::AreSlotsAbsent())
-		|| (Choice == EVestigeTitleChoice::Continue && ProbeTitleSave() != EVestigeLoadOutcome::Load))
+		|| (Choice == EVestigeTitleChoice::Continue && ProbeTitleSave().Outcome != EVestigeLoadOutcome::Load))
 	{
 		return false;
 	}
