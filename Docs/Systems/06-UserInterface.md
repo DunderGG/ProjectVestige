@@ -135,7 +135,7 @@ The lower-corner cards keep the size `SetUpHudCards.py` gives them (above), with
 
 Settings sits between New game and Quit. The title HUD pushes the farm's `WBP_Settings` onto the same Menu stack, ignoring a request while it is open or while the farm is loading. The title remembers that Settings was chosen, so closing it by either key returns focus there. Don't turn on Common UI's `bAutoRestoreFocus` here: it overrides the focus target on every refresh, so the confirmation could no longer move focus to Cancel.
 
-A click that no button takes, such as one on the scenery, is the title widget's: it is hit-testable over the whole window and its reply names the choice that has the focus. A plain handled reply isn't enough. Slate then focuses the nearest focusable widget under the pointer, the game viewport, where the arrow keys and Enter no longer reach the choices.
+A click that no button takes, such as one on the scenery, is the title widget's: it is hit-testable over the whole window and its reply names the choice that has the focus. A plain handled reply isn't enough. Slate then focuses the nearest focusable widget under the pointer, the game viewport, where the arrow keys and Enter no longer reach the choices. The reply is `VestigeUI::KeepScreenFocus` (`VestigeScreenFocus.h`), which the settings screen uses too, for a click beside its panel.
 
 The status line shows one message: the replacement warning, then a failed start, then why a save is refused, then the season and day Continue opens, or that there is no farm yet. The date uses the farm HUD's format.
 

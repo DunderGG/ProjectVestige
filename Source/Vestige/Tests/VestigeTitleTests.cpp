@@ -7,6 +7,7 @@
 #include "Components/ActorTestSpawner.h"
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
+#include "Core/VestigeSettingsLocal.h"
 #include "CQTest.h"
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
@@ -26,6 +27,7 @@
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeSettingRow.h"
 #include "UI/VestigeSettingsWidget.h"
 #include "UI/VestigeTitleButton.h"
 #include "UI/VestigeTitleHUD.h"
@@ -364,6 +366,12 @@ namespace VestigeTitleTests
 		Morning.TimeOfDay = 6.f;
 		Save->Records.Add(TEXT("Base.Clock"), FVestigeSaveRecord::Write(Morning));
 		return UGameplayStatics::SaveGameToSlot(Save, Second, User) && UGameplayStatics::LoadDataFromSlot(Bytes, Second, User);
+	}
+
+	bool IsSettingsRowFocused(EVestigeSettingRowId Id)
+	{
+		const UVestigeSettingsWidget* Settings = OpenSettings();
+		return Settings && HasFocusOn(Settings->GetRowForTests(Id));
 	}
 
 	TEST_CLASS_WITH_FLAGS(TitleInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
@@ -832,6 +840,66 @@ namespace VestigeTitleTests
 		}
 
 		/** The menu sounds' trigger in the running game: the pointer and keys report, clicks and the game's own focus don't. */
+		TEST_METHOD(AClickOutsideTheSettingsPanelKeepsTheKeysWorking)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			Press(EKeys::Down, TEXT("SettingsButton"));
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Enter);
+					})
+				.Until(
+					TEXT("Settings is open and painted, with the focus on its first row"),
+					[]()
+					{
+						return IsSettingsRowFocused(EVestigeSettingRowId::MasterVolume)
+							&& OpenSettings()->GetCachedGeometry().GetLocalSize().X > 0.f;
+					},
+					Timeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Down);
+					})
+				.Until(
+					TEXT("Down reaches the music volume"),
+					[]()
+					{
+						return IsSettingsRowFocused(EVestigeSettingRowId::MusicVolume);
+					},
+					Timeout)
+				.Then(
+					[this]()
+					{
+						const UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get();
+						ASSERT_THAT(IsNotNull(Settings));
+						const int32 Effects = Settings->GetVolumePercent(EVestigeVolumeCategory::Effects);
+						const int32 Music = Settings->GetVolumePercent(EVestigeVolumeCategory::Music);
+						// On the dim beside the panel, where no row or button is.
+						const FVector2D Position = PointOn(OpenSettings(), 0.03, 0.5);
+						SendMouseDown(Position);
+						SendMouseUp(Position);
+						ASSERT_THAT(IsNotNull(OpenSettings()));
+						ASSERT_THAT(IsTrue(IsSettingsRowFocused(EVestigeSettingRowId::MusicVolume)));
+						ASSERT_THAT(IsTrue(Settings->GetVolumePercent(EVestigeVolumeCategory::Music) == Music));
+						ASSERT_THAT(IsTrue(Settings->GetVolumePercent(EVestigeVolumeCategory::Effects) == Effects));
+					})
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Down);
+					})
+				.Until(
+					TEXT("Down still moves on to the effects volume"),
+					[]()
+					{
+						return IsSettingsRowFocused(EVestigeSettingRowId::EffectsVolume);
+					},
+					Timeout);
+		}
+
 		TEST_METHOD(AChoiceReportsOnlyTheFocusThePlayerMoved)
 		{
 			OpenTitle(TEXT("NewGameButton"));

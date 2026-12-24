@@ -1160,6 +1160,95 @@ namespace VestigeSettingsInputTests
 
 		TEST_METHOD(EscapeRevertsDuringTheConfirmAndTheScreenStaysOpen) { ExpectKeyToRevert(EKeys::Escape); }
 
+		/** A left click on the dim beside the panel, where no row or button is. */
+		static void ClickOutsideThePanel() { ClickWidget(FindSettings(), 0.03f); }
+
+		TEST_METHOD(AClickOutsideThePanelKeepsTheRowsFocus)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					TestSettings = MakeTestSettings();
+					FindSettings()->UseSettingsForTests(TestSettings);
+					// Back to the keyboard now: the change of input type asks for the desired focus again, which is the first row.
+					SendKey(EKeys::LeftShift);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					FocusRow(EVestigeSettingRowId::MusicVolume);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindFocusedRow() == EVestigeSettingRowId::MusicVolume));
+					ClickOutsideThePanel();
+				});
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(IsSettingsOpen()));
+						ASSERT_THAT(IsTrue(FindFocusedRow() == EVestigeSettingRowId::MusicVolume));
+						ASSERT_THAT(IsTrue(TestSettings->GetVolumePercent(EVestigeVolumeCategory::Music) == 100));
+						ASSERT_THAT(IsFalse(FindSettings()->HasPendingDisplay()));
+						SendKey(EKeys::Down);
+					})
+				.Until(
+					TEXT("Down moves on to the effects volume"),
+					[]()
+					{
+						return FindFocusedRow() == EVestigeSettingRowId::EffectsVolume;
+					},
+					KeyTimeout);
+		}
+
+		TEST_METHOD(AClickOutsideThePanelKeepsTheConfirmsFocus)
+		{
+			ExpectKeyToApply(EKeys::F);
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					ClickOutsideThePanel();
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsSettingsOpen()));
+					ASSERT_THAT(IsTrue(FindSettings()->IsConfirmingDisplay()));
+					ASSERT_THAT(IsTrue(IsFocused(FindSettings()->GetKeepButtonForTests())));
+					ASSERT_THAT(IsTrue(TestSettings->GetFullscreenMode() == EWindowMode::Windowed));
+					ASSERT_THAT(IsTrue(TestSettings->DisplayApplyCount == 1));
+					SendKeyDown(EKeys::Enter);
+				});
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKeyUp(EKeys::Enter);
+					})
+				.Until(
+					TEXT("Enter still reaches Keep"),
+					[]()
+					{
+						return !FindSettings()->IsConfirmingDisplay();
+					},
+					KeyTimeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsFalse(TestSettings->HasUnkeptDisplay()));
+					});
+		}
+
 		TEST_METHOD(TheDpadDownReachesApplyWhileAChangeIsPending)
 		{
 			OpenWithAPendingDisplay();

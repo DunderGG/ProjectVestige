@@ -20,6 +20,7 @@
 #include "InputMappingContext.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeScreenFocus.h"
 #include "UI/VestigeSettingButton.h"
 #include "UI/VestigeSettingRow.h"
 
@@ -279,6 +280,11 @@ UWidget* UVestigeSettingsWidget::NativeGetDesiredFocusTarget() const
 		return Rows[WindowModeIndex];
 	}
 	return Rows.IsEmpty() ? nullptr : Rows[0].Get();
+}
+
+FReply UVestigeSettingsWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	return VestigeUI::KeepScreenFocus(*this, InMouseEvent);
 }
 
 void UVestigeSettingsWidget::BuildRows()

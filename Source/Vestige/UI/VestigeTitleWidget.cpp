@@ -4,13 +4,13 @@
 #include "UI/VestigeTitleWidget.h"
 
 #include "Components/TextBlock.h"
-#include "Framework/Application/SlateApplication.h"
 #include "Input/CommonUIInputTypes.h"
 #include "InputAction.h"
 #include "Kismet/GameplayStatics.h"
 #include "Save/VestigeSaveSubsystem.h"
 #include "Sound/SoundBase.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeScreenFocus.h"
 #include "UI/VestigeSettingButton.h"
 
 #define LOCTEXT_NAMESPACE "VestigeTitleWidget"
@@ -107,20 +107,7 @@ UWidget* UVestigeTitleWidget::NativeGetDesiredFocusTarget() const
 
 FReply UVestigeTitleWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-	TSharedPtr<SWidget> FocusedWidget;
-	if (HasFocusedDescendants())
-	{
-		FocusedWidget = FSlateApplication::Get().GetUserFocusedWidget(InMouseEvent.GetUserIndex());
-	}
-	else if (const UWidget* FocusTarget = NativeGetDesiredFocusTarget())
-	{
-		FocusedWidget = FocusTarget->GetCachedWidget();
-	}
-
-	// Slate focuses the nearest focusable widget under a click whose reply names none, even a handled one. Here that is the game
-	// viewport, where the keys no longer reach the choices.
-	FReply Reply = FReply::Handled();
-	return FocusedWidget ? Reply.SetUserFocus(FocusedWidget.ToSharedRef(), EFocusCause::Mouse) : Reply;
+	return VestigeUI::KeepScreenFocus(*this, InMouseEvent);
 }
 
 void UVestigeTitleWidget::ShowChoices(EVestigeLoadOutcome Outcome, const FText& SavedMorning, const FText& Error)

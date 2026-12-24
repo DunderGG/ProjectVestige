@@ -153,6 +153,9 @@ protected:
 	/** The Keep button during the confirm, the Window mode row right after it, else the master volume row. */
 	virtual UWidget* NativeGetDesiredFocusTarget() const override;
 
+	/** Takes every click no row or button took, such as one beside the panel, and keeps the focus where it is. */
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+
 private:
 	UVestigeSettingsLocal* FindSettings() const;
 
