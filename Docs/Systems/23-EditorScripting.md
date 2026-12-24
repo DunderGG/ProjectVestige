@@ -2,7 +2,7 @@
 
 One of the [system guides](../Systems.md); read [How to use this document](../Systems.md#how-to-use-this-document) first.
 
-**Status:** partly built (the generic, read-only survey script and pure-Python helper tests exist; embedded-Editor validation remains pending; roadmap 4.1).
+**Status:** partly built (the generic, read-only survey script and pure-Python helper tests exist; embedded-Editor validation remains pending, in [Roadmap.md, The robot town](../Roadmap.md#the-robot-town)).
 
 **References:**
 
