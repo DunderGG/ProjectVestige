@@ -72,7 +72,7 @@ The guides, one file each in [`Systems/`](Systems/). The numbered headings below
 
 ## 14. Audio
 
-[Systems/14-Audio.md](Systems/14-Audio.md), with the list of the game's sounds in [Systems/14-AudioSounds.md](Systems/14-AudioSounds.md)
+[Systems/14-Audio.md](Systems/14-Audio.md), with the list of the game's sounds in [Systems/14-AudioSounds.md](Systems/14-AudioSounds.md) and the design of its music in [MusicDesign.md](MusicDesign.md)
 
 ## 15. Visual effects and feedback
 

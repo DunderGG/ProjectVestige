@@ -180,13 +180,15 @@ The shared bird voice starts robin calls after 4 to 9 seconds at full volume, wi
 
 ## Making music
 
+What the music should sound like, the pieces so far and the steps for a new one are in [MusicDesign.md](../MusicDesign.md). This section is the technique.
+
 Music is written as a score in a Python script and played on recordings of real instruments, not on calculated tones: @DunderGG compared both by ear on 2026-12-24 and chose the recordings. Each piece is one script, `Art/Audio/make_<piece>_music.py`, holding the notes, the arrangement and the levels. `Art/Audio/vestige_audio/sampled_instruments.py` does the rest: `play` gives one note of an instrument, `Mix` gathers the notes into parts and adds a room, and `run` checks the piece and writes its WAV.
 
 - **The recordings** are single notes from Versilian Studios' two CC0 libraries, [VCSL](https://github.com/sgossner/VCSL) (grand piano, harp, vibraphone) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (cellos, violas, violins, double bass, clarinet). `samples.json` lists every note a score may use, with its pitch, its tuning error and its SHA-256 at a fixed commit of the library.
 - **The recordings aren't in the repository.** The notes for the title theme alone are about 150 MB, too much for Git LFS when only the finished minute ships. The script downloads a note from the library's GitHub repository the first time a score needs it, checks its SHA-256 and keeps it in `Saved/AudioSamples/`, which Git ignores. If a library ever disappears, the WAVs in `Art/Export/` are still the finished pieces, and CC0 lets anyone host the notes again.
 - **These scripts need numpy and scipy** (`pip install numpy scipy`), unlike the scripts for other sounds: mixing minutes of stereo in the standard library alone would take far longer. The seeds are fixed, so a rerun gives the same file with the same library versions. Another numpy or scipy version may change the last bit of a few samples.
 - **A new instrument** gets its notes in `samples.json`. Measure the pitch of each: VSCO 2 and VCSL's vibraphone name their files an octave below what they sound. `play` refuses a note more than three semitones from a recording.
-- **Levels:** the peak is at most -3 dBFS, as for every sound. The title theme is at -21.5 LUFS.
+- **Levels:** the peak is at most -3 dBFS, as for every sound. How loud a piece should be, and how loud each one is, is in [MusicDesign.md](../MusicDesign.md#pieces).
 - **A loop** wraps every note and echo that runs past the end around to the start, and the check fails if the waveform bends more sharply across the seam than around it, which is what a click is.
 
 ## Farm music

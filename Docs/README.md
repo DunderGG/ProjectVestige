@@ -17,6 +17,7 @@ This folder contains project documentation for setting up, designing, building, 
 | [`GameDesign.md`](GameDesign.md) | Describe the game's premise, intended experience, and gameplay design. |
 | [`HUDDesign.md`](HUDDesign.md) | Record the HUD's detailed composition, visuals and behavior. |
 | [`TitleScreenDesign.md`](TitleScreenDesign.md) | Describe the title screen's design and how to build it. |
+| [`MusicDesign.md`](MusicDesign.md) | Set the direction for the game's music, list its pieces and say how a new one is made. |
 | [`CharacterCreation.md`](CharacterCreation.md) | Propose the character creation screen, which isn't approved yet. |
 | [`Roadmap.md`](Roadmap.md) | Track the open work and planned milestones. |
 | [`RoadmapArchive.md`](RoadmapArchive.md) | Keep the finished roadmap items, under the roadmap's headings. |
