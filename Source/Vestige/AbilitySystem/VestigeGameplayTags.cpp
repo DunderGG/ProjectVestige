@@ -158,6 +158,9 @@ namespace VestigeGameplayTags
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_UseTool, "Vestige.Input.UseTool", "Input: use the item in hand while held.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Interact, "Vestige.Input.Interact", "Input: use the focused interactable.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_StepNext, "Vestige.Input.StepNext", "Input: step the focused interactable to its next offer.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		Input_StepPrevious, "Vestige.Input.StepPrevious", "Input: step the focused interactable to its previous offer.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_DialogueNext, "Vestige.Input.DialogueNext", "Input: advance the dialogue box.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_DialogueEnd, "Vestige.Input.DialogueEnd", "Input: end the talk early.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Bag, "Vestige.Input.Bag", "Input: open the bag screen, and close it from the screen.");

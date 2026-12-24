@@ -46,6 +46,25 @@ void AVestigeTestInteractable::MoveOffersTo(const FVector& Location)
 	}
 }
 
+void AVestigeTestInteractable::SetStepText(const FText& StepText)
+{
+	for (FVestigeInteractionOption& Option : OfferedOptions)
+	{
+		Option.StepText = StepText;
+	}
+}
+
+void AVestigeTestInteractable::Step_Implementation(AActor* Interactor, int32 Direction)
+{
+	Steps.Add(Direction);
+	if (OfferedOptions.Num() > 1)
+	{
+		const FVestigeInteractionOption Moved = Direction > 0 ? OfferedOptions[0] : OfferedOptions.Last();
+		OfferedOptions.RemoveAt(Direction > 0 ? 0 : OfferedOptions.Num() - 1);
+		OfferedOptions.Insert(Moved, Direction > 0 ? OfferedOptions.Num() : 0);
+	}
+}
+
 void AVestigeTestInteractable::GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const
 {
 	OutOptions.Append(OfferedOptions);

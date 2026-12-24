@@ -5,6 +5,7 @@
 
 #include "Blueprint/UserWidget.h"
 #include "CoreMinimal.h"
+#include "Player/VestigeKeyHints.h"
 #include "UI/VestigeItemIconLoader.h"
 #include "VestigeTargetCardWidget.generated.h"
 
@@ -12,16 +13,15 @@ class UImage;
 class UTextBlock;
 class UVestigeItemData;
 class UVestigeGrowthMeterWidget;
-struct FVestigeKeyHint;
 struct FVestigeTargetCardView;
 
 /**
  * The target card: the base of WBP_TargetCard (Content/Vestige/UI), placed in WBP_Hud (Systems.md, section 6). It owns the
  * card's frame and everything on it: the picture, the name with its rule, the state, the growth meter, the note, the contamination
- * line and the prompt as a key cap and a verb. It only shows what it is given: AVestigeHUD builds the view and pushes it through
- * UVestigeHudWidget, which places the card. It never reads the game, has no bindings and no tick, and takes no input. The one thing
- * it loads is the picture's icon, asynchronously through its own icon loader; the picture stays hidden while the icon loads, so the
- * text doesn't jump, and collapses with no item or no icon, so the text takes the full width.
+ * line, the prompt as a key cap and a verb, and the step hint in the same form. It only shows what it is given: AVestigeHUD builds
+ * the view and pushes it through UVestigeHudWidget, which places the card. It never reads the game, has no bindings and no tick, and
+ * takes no input. The one thing it loads is the picture's icon, asynchronously through its own icon loader; the picture stays hidden
+ * while the icon loads, so the text doesn't jump, and collapses with no item or no icon, so the text takes the full width.
  */
 UCLASS(Abstract, meta = (DisableNativeTick))
 class UVestigeTargetCardWidget : public UUserWidget
@@ -40,10 +40,16 @@ public:
 	/** Shows Text as the idle note, under the name "Field notes"; empty text shows no name. */
 	void SetIdleText(const FText& Text);
 
-	/** The prompt as a key cap and a verb; an empty hint collapses it. */
-	void SetPrompt(const FVestigeKeyHint& Hint);
+	/**
+	 * The prompt as a key cap and a verb, and under it the step hint of a target the player can step through; an empty hint collapses
+	 * its row. A step hint needs a key: without one there is nothing to press.
+	 */
+	void SetPrompt(const FVestigeKeyHint& Hint, const FVestigeKeyHint& StepHint = {});
 
-	/** Hides the prompt while a talk, the bag or the settings hold the screen, and gives it back, if it has a text, when they let go. */
+	/**
+	 * Hides the prompt and the step hint while a talk, the bag or the settings hold the screen, and gives back each that has a text
+	 * when they let go.
+	 */
 	void SetPromptHidden(bool bHidden);
 
 	/** The name of a contamination level: level 1 is the first entry and levels past the list repeat its last. Empty for a clean tile. */
@@ -120,6 +126,16 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> PromptActionText;
 
+	/** The step hint's row under the prompt, collapsed while the hint is empty or held. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> StepBox;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> StepKeyText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> StepActionText;
+
 	/** Keeps the picture's icon in memory while it shows. */
 	FVestigeItemIconLoader IconLoader;
 
@@ -133,6 +149,9 @@ private:
 	/** Whether the prompt has a text to show, kept so a hold can hide the box and give it back. */
 	bool bPromptHasText = false;
 
-	/** Whether a talk or a screen holds the prompt hidden. */
+	/** Whether the step hint has a key to show, kept for the same reason. */
+	bool bStepHasKey = false;
+
+	/** Whether a talk or a screen holds the prompt and the step hint hidden. */
 	bool bPromptHidden = false;
 };

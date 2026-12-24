@@ -5,6 +5,7 @@
 
 #include "CommonActivatableWidget.h"
 #include "CoreMinimal.h"
+#include "Player/VestigeKeyHints.h"
 #include "Styling/SlateColor.h"
 #include "UObject/SoftObjectPtr.h"
 #include "VestigeHudWidget.generated.h"
@@ -26,7 +27,6 @@ class UVestigeHudMessageWidget;
 class UVestigeZoneData;
 class UVestigeSettingsLocal;
 struct FVestigeHudMessage;
-struct FVestigeKeyHint;
 struct FVestigeTargetCardView;
 
 /**
@@ -63,8 +63,11 @@ public:
 	 */
 	void SetStamina(const FText& Text, int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted);
 
-	/** The target card's prompt, a key cap and a verb ("F", "Sleep"); an empty hint collapses it. Fires OnPromptChanged. */
-	void SetPrompt(const FVestigeKeyHint& Hint);
+	/**
+	 * The target card's prompt, a key cap and a verb ("F", "Sleep"), and the step hint under it ("Q / R", "Change"); an empty hint
+	 * collapses its row. Fires OnPromptChanged for the prompt.
+	 */
+	void SetPrompt(const FVestigeKeyHint& Hint, const FVestigeKeyHint& StepHint = {});
 
 	/** Show the target card's picture, name, state, growth meter and contamination line. */
 	void SetTargetCard(const FVestigeTargetCardView& View);

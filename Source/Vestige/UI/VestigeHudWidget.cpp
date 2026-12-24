@@ -21,7 +21,6 @@
 #include "Engine/World.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/Texture2D.h"
-#include "Player/VestigeKeyHints.h"
 #include "Slate/SceneViewport.h"
 #include "UnrealClient.h"
 #include "UI/VestigeCompassWidget.h"
@@ -273,9 +272,9 @@ void UVestigeHudWidget::UpdateStaminaPulse()
 	}
 }
 
-void UVestigeHudWidget::SetPrompt(const FVestigeKeyHint& Hint)
+void UVestigeHudWidget::SetPrompt(const FVestigeKeyHint& Hint, const FVestigeKeyHint& StepHint)
 {
-	TargetCard->SetPrompt(Hint);
+	TargetCard->SetPrompt(Hint, StepHint);
 	OnPromptChanged(!Hint.Key.IsEmpty() || !Hint.Action.IsEmpty());
 }
 

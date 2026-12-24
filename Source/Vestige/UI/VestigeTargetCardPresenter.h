@@ -29,7 +29,7 @@ struct FVestigeTargetCardTarget
 	/** True when Focus is the targeting component's grid, which the tile describes. */
 	bool bFocusIsGrid = false;
 
-	/** Finds the item behind a crop's picture. Without one, a crop has no picture. */
+	/** Finds the item behind a crop's picture or the option's ItemId. Without one, the card has no picture. */
 	const UVestigeContentCatalog* Catalog = nullptr;
 };
 
@@ -42,7 +42,7 @@ struct FVestigeTargetCardPresenter
 	/**
 	 * The view for Target: the focused actor's own text, else the tile's, else a plain grid tile. Unset when nothing is targeted.
 	 * Details stay empty when the target has nothing to add to its name (or only repeats the option's text, as the well does): the
-	 * card decides whether its prompt makes that enough.
+	 * card decides whether its prompt makes that enough. A focused actor's picture is its option's item, when the option names one.
 	 */
 	TOptional<FVestigeTargetCardView> Present(const FVestigeTargetCardTarget& Target) const;
 

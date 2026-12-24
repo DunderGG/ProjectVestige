@@ -535,28 +535,24 @@ namespace VestigeLevelTests
 	/** What the main map holds, read from the saved level without playing it. */
 	TEST_CLASS(Level, "Vestige")
 	{
-		TEST_METHOD(TheFarmHasOneDispenserForEachSeedAndTheSprinkler)
+		TEST_METHOD(TheFarmHasOneSeedDispenserAndOneMachineDispenser)
 		{
 			const UWorld* Map = LoadObject<UWorld>(nullptr, FarmMapPath);
 			ASSERT_THAT(IsTrue(Map && Map->PersistentLevel));
-			const FPrimaryAssetId FarmShopId(UVestigeShopData::AssetType, TEXT("Base.FarmShop"));
-			TSet<FPrimaryAssetId> Items;
-			int32 DispenserCount = 0;
+			TArray<FString> Shops;
 			for (const AActor* Actor : Map->PersistentLevel->Actors)
 			{
-				if (const AFarmShopDispenser* Dispenser = Cast<AFarmShopDispenser>(Actor);
-					Dispenser && Dispenser->GetShopId() == FarmShopId)
+				if (const AFarmShopDispenser* Dispenser = Cast<AFarmShopDispenser>(Actor))
 				{
-					Items.Add(Dispenser->GetItemId());
-					++DispenserCount;
+					Shops.Add(Dispenser->GetShopId().ToString());
+					// The Blueprints carry the cabinets' meshes; a bare C++ actor would be invisible.
+					ASSERT_THAT(IsTrue(Dispenser->GetClass()->HasAnyClassFlags(CLASS_CompiledFromBlueprint)));
 				}
 			}
-			ASSERT_THAT(AreEqual(DispenserCount, 5));
-			for (const TCHAR* ItemName : {TEXT("Base.TurnipSeeds"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds"),
-					 TEXT("Base.CleanupCropSeeds"), TEXT("Base.Sprinkler")})
-			{
-				ASSERT_THAT(IsTrue(Items.Contains(FPrimaryAssetId(UVestigeItemData::AssetType, ItemName)), ItemName));
-			}
+			Shops.Sort();
+			ASSERT_THAT(AreEqual(Shops.Num(), 2));
+			ASSERT_THAT(AreEqual(Shops[0], FString(TEXT("VestigeShop:Base.FarmMachineShop"))));
+			ASSERT_THAT(AreEqual(Shops[1], FString(TEXT("VestigeShop:Base.FarmShop"))));
 		}
 
 		/**

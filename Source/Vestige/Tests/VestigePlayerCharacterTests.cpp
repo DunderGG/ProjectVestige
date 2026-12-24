@@ -21,6 +21,7 @@
 #include "Inventory/VestigeInventoryComponent.h"
 #include "Inventory/VestigeInventorySaveData.h"
 #include "Player/VestigeCharacterMovementComponent.h"
+#include "Player/VestigeKeyHints.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
 
@@ -183,6 +184,27 @@ namespace VestigePlayerCharacterTests
 			ASSERT_THAT(IsTrue(Next.ToString() == TEXT("RB")));
 		}
 
+		/** The step hint under the prompt: both keys as one text, or "D-pad" for the D-pad's left and right. */
+		TEST_METHOD(TheStepKeysAreQAndROrTheDPad)
+		{
+			AVestigePlayerCharacter& Farmer = SpawnBlueprintFarmer();
+
+			ASSERT_THAT(AreEqual(Farmer.GetStepKeys(EVestigeHintDevice::KeyboardAndMouse).ToString(), FString(TEXT("Q / R"))));
+			ASSERT_THAT(AreEqual(Farmer.GetStepKeys(EVestigeHintDevice::Gamepad).ToString(), FString(TEXT("D-pad"))));
+		}
+
+		TEST_METHOD(AKeyPairNameNeedsBothKeys)
+		{
+			ASSERT_THAT(AreEqual(VestigeKeyHints::GetKeyPairName(EKeys::Q, EKeys::R).ToString(), FString(TEXT("Q / R"))));
+			ASSERT_THAT(AreEqual(
+				VestigeKeyHints::GetKeyPairName(EKeys::Gamepad_DPad_Left, EKeys::Gamepad_DPad_Right).ToString(), FString(TEXT("D-pad"))));
+			// Other pad keys are named one by one.
+			ASSERT_THAT(AreEqual(VestigeKeyHints::GetKeyPairName(EKeys::Gamepad_LeftShoulder, EKeys::Gamepad_RightShoulder).ToString(),
+				FString(TEXT("LB / RB"))));
+			ASSERT_THAT(IsTrue(VestigeKeyHints::GetKeyPairName(FKey(), EKeys::R).IsEmpty()));
+			ASSERT_THAT(IsTrue(VestigeKeyHints::GetKeyPairName(EKeys::Q, FKey()).IsEmpty()));
+		}
+
 		TEST_METHOD(WithoutAnInputConfigTheHintsAreEmpty)
 		{
 			// The native class names no input config; asking for hints is quiet (an error here would fail the test).
@@ -201,6 +223,7 @@ namespace VestigePlayerCharacterTests
 					ASSERT_THAT(IsTrue(Key.IsEmpty()));
 				}
 				ASSERT_THAT(IsTrue(Farmer.GetInteractKey(Device).IsEmpty()));
+				ASSERT_THAT(IsTrue(Farmer.GetStepKeys(Device).IsEmpty()));
 			}
 		}
 

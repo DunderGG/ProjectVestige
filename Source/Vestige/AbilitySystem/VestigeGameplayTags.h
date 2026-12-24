@@ -282,6 +282,12 @@ namespace VestigeGameplayTags
 	/** Uses the focused interactable (F). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_Interact);
 
+	/** Steps the focused interactable to its next offer (R, gamepad D-pad right). */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_StepNext);
+
+	/** Steps the focused interactable to its previous offer (Q, gamepad D-pad left). */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_StepPrevious);
+
 	/**
 	 * Advances the dialogue box (F, Space, Enter; gamepad A and B). The name of the dialogue's action in the key settings. Not in the
 	 * input config: the box binds the action itself, in its own mapping context (Systems.md, section 6).

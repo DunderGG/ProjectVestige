@@ -16,10 +16,12 @@
 #include "Content/FarmCropData.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
+#include "Content/VestigeShopData.h"
 #include "Core/VestigeSaveRegistry.h"
 #include "Core/VestigeSettingsLocal.h"
 #include "CQTest.h"
 #include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Farming/FarmField.h"
@@ -32,6 +34,7 @@
 #include "Farming/FarmTileState.h"
 #include "Farming/FarmingComponent.h"
 #include "Farming/VestigeBed.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Game/VestigePlayerController.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
@@ -712,19 +715,48 @@ namespace VestigeSmokeTests
 		return false;
 	}
 
-	/** The seed dispenser that sells ItemId, as the level places it. */
+	/** The dispenser of the level whose shop offers ItemId, whichever offer it shows now. */
 	const AFarmShopDispenser* FindDispenser(const TCHAR* ItemId)
 	{
 		const UWorld* World = FindGameWorld();
+		const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(World);
 		const FPrimaryAssetId Id(UVestigeItemData::AssetType, ItemId);
-		for (TActorIterator<AFarmShopDispenser> It(World); World && It; ++It)
+		for (TActorIterator<AFarmShopDispenser> It(World); World && Catalog && It; ++It)
 		{
-			if (It->GetItemId() == Id)
+			const UVestigeShopData* Shop = Catalog->Find<UVestigeShopData>(It->GetShopId());
+			if (Shop && Shop->FindOffer(Id))
 			{
 				return *It;
 			}
 		}
 		return nullptr;
+	}
+
+	/** Presses or releases Key through Slate, as the keyboard or the pad does. */
+	void SendKey(const FKey& Key, bool bDown)
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		if (!LocalPlayer || !FSlateApplication::IsInitialized())
+		{
+			return;
+		}
+		const FKeyEvent Event(Key, FModifierKeysState(), LocalPlayer->GetControllerId(), false, 0, 0);
+		if (bDown)
+		{
+			FSlateApplication::Get().ProcessKeyDownEvent(Event);
+		}
+		else
+		{
+			FSlateApplication::Get().ProcessKeyUpEvent(Event);
+		}
+	}
+
+	/** The step hint under the prompt, "Q / R Change", or " " when it is empty. */
+	FString StepLine()
+	{
+		const UVestigeHudWidget* Hud = FindWidget<UVestigeHudWidget>();
+		return ReadHudText(Hud, TEXT("StepKeyText")).ToString() + TEXT(" ") + ReadHudText(Hud, TEXT("StepActionText")).ToString();
 	}
 
 	/** The money line of the HUD, "Coins 250". */
@@ -1931,7 +1963,69 @@ namespace VestigeSmokeTests
 				});
 		}
 
-		/** Walks up to the dispenser that sells ItemId, waits for its prompt, and presses the interact key. */
+		/**
+		 * Holds Key for a few frames, as a finger does: a press and a release in one frame can be missed.
+		 * PressWhen says, at the time the step runs, whether to press at all.
+		 */
+		void TapKey(
+			const FKey& Key,
+			TFunction<bool()> PressWhen =
+				[]()
+			{
+				return true;
+			})
+		{
+			const TSharedRef<bool> bPressed = MakeShared<bool>(false);
+			const TSharedRef<int32> Frames = MakeShared<int32>(0);
+			TestCommandBuilder
+				.Then(
+					[Key, PressWhen, bPressed]()
+					{
+						*bPressed = PressWhen();
+						if (*bPressed)
+						{
+							SendKey(Key, true);
+						}
+					})
+				.Until(
+					TEXT("the key has been held a few frames"),
+					[bPressed, Frames]()
+					{
+						return !*bPressed || ++*Frames >= 3;
+					},
+					StepTimeout)
+				.Then(
+					[Key, bPressed, Frames]()
+					{
+						if (*bPressed)
+						{
+							SendKey(Key, false);
+						}
+						*Frames = 0;
+					})
+				.Until(
+					TEXT("the game has seen the key"),
+					[Frames]()
+					{
+						return ++*Frames >= 3;
+					},
+					StepTimeout);
+		}
+
+		/** Presses R until the prompt has Part in it, at most once per offer of a four seed shop. */
+		void StepUntilThePromptSays(const FString& Part)
+		{
+			for (int32 Press = 0; Press < 3; ++Press)
+			{
+				TapKey(EKeys::R,
+					[Part]()
+					{
+						return !PromptLine().Contains(Part);
+					});
+			}
+		}
+
+		/** Walks up to the dispenser that sells ItemId, steps to its offer, and presses the interact key. */
 		void BuyAtTheDispenser(const FString& ItemId, const FString& Prompt)
 		{
 			WalkUpTo(
@@ -1939,6 +2033,8 @@ namespace VestigeSmokeTests
 				{
 					return FindDispenser(*ItemId);
 				});
+			ExpectPrompt(TEXT("Buy "));
+			StepUntilThePromptSays(Prompt);
 			ExpectPrompt(Prompt);
 			PressInteract();
 		}
@@ -2155,6 +2251,88 @@ namespace VestigeSmokeTests
 					ASSERT_THAT(AreEqual(ShortCoins, CoinsOfFarmer()));
 					ASSERT_THAT(AreEqual(StartingCabbageSeeds, CountInBag(TEXT("Base.CabbageSeeds"))));
 				});
+		}
+
+		/** Waits until the prompt and the step hint under it read exactly so. */
+		void ExpectPromptAndHint(const FString& Prompt, const FString& Hint)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the prompt and the step hint read as expected"),
+				[Prompt, Hint]()
+				{
+					return PromptLine().Contains(Prompt) && StepLine() == Hint;
+				},
+				StepTimeout);
+		}
+
+		/**
+		 * R and Q, and the D-pad's right and left, step the dispenser the farmer faces through the seeds, with the hint naming the
+		 * device's keys, and do nothing while the bag is open.
+		 */
+		TEST_METHOD(TheStepKeysAndTheDPadStepTheSeedDispenser)
+		{
+			const FString Turnip = FString::Printf(TEXT("Buy Turnip Seeds (%d)"), TurnipSeedsPrice);
+			const FString Cabbage = FString::Printf(TEXT("Buy Cabbage Seeds (%d)"), CabbageSeedsPrice);
+			StartANewGame();
+			WalkUpTo(
+				[]()
+				{
+					return FindDispenser(TEXT("Base.TurnipSeeds"));
+				});
+			ExpectPrompt(Turnip);
+			TapKey(EKeys::R);
+			ExpectPromptAndHint(TEXT("Buy Potato Seeds"), TEXT("Q / R Change"));
+			TapKey(EKeys::Q);
+			ExpectPromptAndHint(Turnip, TEXT("Q / R Change"));
+			// Wrapping backwards to the last seed.
+			TapKey(EKeys::Q);
+			ExpectPromptAndHint(TEXT("Buy Sinkwort Seeds"), TEXT("Q / R Change"));
+			TapKey(EKeys::Gamepad_DPad_Right);
+			ExpectPromptAndHint(Turnip, TEXT("D-pad Change"));
+			TapKey(EKeys::Gamepad_DPad_Right);
+			TapKey(EKeys::Gamepad_DPad_Right);
+			ExpectPromptAndHint(Cabbage, TEXT("D-pad Change"));
+			TapKey(EKeys::Gamepad_DPad_Left);
+			ExpectPromptAndHint(TEXT("Buy Potato Seeds"), TEXT("D-pad Change"));
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						AVestigePlayerCharacter* Farmer = FindFarmer();
+						ASSERT_THAT(IsNotNull(Farmer));
+						Farmer->RequestBag();
+					})
+				.Until(
+					TEXT("the bag is open"),
+					[]()
+					{
+						return IsBagOpen();
+					},
+					StepTimeout);
+			TapKey(EKeys::R);
+			TapKey(EKeys::Gamepad_DPad_Right);
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						const AFarmShopDispenser* Dispenser = FindDispenser(TEXT("Base.PotatoSeeds"));
+						ASSERT_THAT(IsNotNull(Dispenser));
+						ASSERT_THAT(AreEqual(Dispenser->GetItemId().PrimaryAssetName.ToString(), FString(TEXT("Base.PotatoSeeds"))));
+						UVestigeBagWidget* Bag = FindWidget<UVestigeBagWidget>();
+						ASSERT_THAT(IsNotNull(Bag));
+						Bag->PressBack();
+					})
+				.Until(
+					TEXT("the bag is closed"),
+					[]()
+					{
+						return !IsBagOpen() && !IsClockHeld();
+					},
+					StepTimeout);
+			ExpectPrompt(TEXT("Buy Potato Seeds"));
+			// The keyboard works again once the screen is gone.
+			TapKey(EKeys::R);
+			ExpectPromptAndHint(Cabbage, TEXT("Q / R Change"));
 		}
 
 		/** Step 14: the field's far columns start heavily contaminated, the middle ones lightly, and facing a tile the HUD says which. */

@@ -39,6 +39,12 @@ namespace VestigeKeyHints
 	FText GetKeyName(const FKey& Key);
 
 	/**
+	 * One short name for the two keys that step back and forward, as a hint shows them: "Q / R", or "D-pad" for the D-pad's left and
+	 * right. Empty when either key is invalid.
+	 */
+	FText GetKeyPairName(const FKey& Previous, const FKey& Next);
+
+	/**
 	 * The first key on Device that Action is mapped to in Context (its default mappings), or an invalid key: a gamepad key for
 	 * the gamepad, and for the keyboard a key that is neither a gamepad, touch nor gesture key. With rebinding, this asks Enhanced
 	 * Input for the player's current key instead (Roadmap.md, the settings item).

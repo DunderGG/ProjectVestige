@@ -38,6 +38,12 @@ public:
 	 */
 	bool InteractWithFocus();
 
+	/**
+	 * Steps the focused interactable to its next (Direction 1) or previous (-1) offer, after looking again so the focus is current.
+	 * Does nothing when nothing is focused or its option has no StepText.
+	 */
+	void StepFocus(int32 Direction);
+
 	/** Looks for interactables in range and focuses the nearest faced one with options. Runs every ScanSeconds. */
 	void Scan();
 
@@ -47,7 +53,7 @@ public:
 	/** The option interacting would use: the focused interactable's first. Empty while nothing is focused. */
 	const FVestigeInteractionOption& GetFocusedOption() const { return FocusedOption; }
 
-	/** Broadcast when the focused interactable, or the action or text of the option it offers first, changes. */
+	/** Broadcast when the focused interactable, or the action, a text or the item of the option it offers first, changes. */
 	FOnVestigeInteractionFocusChanged OnFocusChanged;
 
 	/**
@@ -62,8 +68,8 @@ protected:
 
 private:
 	/**
-	 * Focuses Actor with Option, keeping the latest option, and tells listeners if the actor or the option's action or text
-	 * changed. A null Actor clears the focus.
+	 * Focuses Actor with Option, keeping the latest option, and tells listeners if the actor or what the option shows
+	 * (FVestigeInteractionOption::IsSameAs) changed. A null Actor clears the focus.
 	 */
 	void SetFocus(AActor* Actor, const FVestigeInteractionOption& Option);
 

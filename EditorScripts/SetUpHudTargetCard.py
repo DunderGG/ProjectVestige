@@ -7,8 +7,9 @@ This script only loads the textures SetUpHudArt.py imported and WBP_GrowthMeter 
 changes one. It creates WBP_TargetCard (parent UVestigeTargetCardWidget) when it is missing and states its whole tree: it
 removes what is under CardRoot and builds the tree again, so running it twice gives the same tree (the log lists it). The card
 is T_HUD_CardFrame nine-sliced, with the picture (the mound and an icon image) at the left and, beside it, the name over a rule,
-the state, the growth meter, the note, the contamination line and the prompt (a key cap and a verb) at the bottom. It also sets
-the card's class defaults: the three Style colours. The contamination level names are LOCTEXT defaults in C++, so the asset keeps none of its own.
+the state, the growth meter, the note and the contamination line. Below them, over the card's whole width, are the prompt (a key
+cap and a verb, which wraps) and the step hint in the same form. It also sets the card's class defaults: the three Style colours.
+The contamination level names are LOCTEXT defaults in C++, so the asset keeps none of its own.
 The card is an overlay (CardRoot) with the frame as a border around the content, so its height is its content's and the card grows
 upward in its SizeBox when a translation needs more lines; the lamp images sit over the frame's right edge. The green corner plate
 (decoration) lies on the frame's lower left corner, under the content.
@@ -17,6 +18,7 @@ removed and one WBP_TargetCard instance named TargetCard takes the old canvas's 
 against the C++ that binds TargetCard (the class needs the instance), and with the editor closed:
 UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash.
+The run ends with exit code 1 even when it works; "Target card saved and placed." in the log is the sign of success.
 """
 
 import os
@@ -61,6 +63,7 @@ KEY_CAP_MARGIN = (0.3, 0.3, 0.3, 0.3)
 KEY_CAP_PADDING = (7, 1, 7, 1)
 PROMPT_ACTION_LEFT_PADDING = 8
 PROMPT_TOP_PADDING = 4
+FILL = unreal.SlateChildSize(1.0, unreal.SlateSizeRule.FILL)
 # The lamp: 36 wide and 92 high, centred on the right edge, 12 units in.
 LAMP_SIZE = (36, 92)
 LAMP_EDGE_PADDING = 12
@@ -155,6 +158,24 @@ def corner_plate(blueprint, parent, texture):
     widget.slot.set_padding(unreal.Margin(PLATE_INSET, 0, 0, PLATE_INSET))
 
 
+def key_row(blueprint, prefix, parent, key_texture):
+    """A hint's row, <prefix>Box: a key cap and what the key does, which wraps in the rest of the row. Collapsed until it has a text."""
+    box = make(blueprint, unreal.HorizontalBox, prefix + "Box", parent)
+    box.set_visibility(unreal.SlateVisibility.COLLAPSED)
+    box.slot.set_padding(unreal.Margin(0, PROMPT_TOP_PADDING, 0, 0))
+    key_cap = make(blueprint, unreal.Border, prefix + "KeyCap", box)
+    key_cap.set_brush(image_brush(key_texture, KEY_CAP_TEXTURE_SIZE, unreal.SlateBrushDrawType.BOX, KEY_CAP_MARGIN))
+    key_cap.set_brush_color(unreal.LinearColor(1, 1, 1, 1))
+    key_cap.set_padding(unreal.Margin(*KEY_CAP_PADDING))
+    key_cap.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
+    key_text = text(blueprint, prefix + "KeyText", key_cap, "", False)
+    key_text.set_editor_property("justification", unreal.TextJustify.CENTER)
+    action = text(blueprint, prefix + "ActionText", box, "", True)
+    action.slot.set_size(FILL)
+    action.slot.set_padding(unreal.Margin(PROMPT_ACTION_LEFT_PADDING, 0, 0, 0))
+    action.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
+
+
 def create_or_load_card():
     if unreal.EditorAssetLibrary.does_asset_exist(CARD):
         return unreal.load_asset(CARD)
@@ -222,13 +243,17 @@ def build_card():
     card_layers.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
     card_layers.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_FILL)
     corner_plate(blueprint, card_layers, load_texture("T_HUD_CornerPlate"))
-    content = make(blueprint, unreal.HorizontalBox, "TargetContent", card_layers)
+    content = make(blueprint, unreal.VerticalBox, "TargetContent", card_layers)
     content.slot.set_padding(unreal.Margin(*CONTENT_PADDING))
     content.slot.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
     content.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_FILL)
 
+    # The picture and the lines beside it take the height the hints below them leave.
+    details = make(blueprint, unreal.HorizontalBox, "TargetDetailsBox", content)
+    details.slot.set_size(FILL)
+
     # The picture: a mound with the icon standing on it. Hidden while the icon loads, collapsed without one (C++ decides).
-    picture = make(blueprint, unreal.SizeBox, "PictureBox", content)
+    picture = make(blueprint, unreal.SizeBox, "PictureBox", details)
     picture.set_width_override(PICTURE_SIZE[0])
     picture.set_height_override(PICTURE_SIZE[1])
     picture.set_visibility(unreal.SlateVisibility.COLLAPSED)
@@ -245,8 +270,8 @@ def build_card():
     icon.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_BOTTOM)
     icon.slot.set_padding(unreal.Margin(0, 0, 0, ICON_BOTTOM_PADDING))
 
-    lines = make(blueprint, unreal.VerticalBox, "TargetLines", content)
-    lines.slot.set_size(unreal.SlateChildSize(1.0, unreal.SlateSizeRule.FILL))
+    lines = make(blueprint, unreal.VerticalBox, "TargetLines", details)
+    lines.slot.set_size(FILL)
     text(blueprint, "TargetNameText", lines, "", True)
     rule = make(blueprint, unreal.Image, "TargetRule", lines)
     rule.set_brush(image_brush(rule_texture, RULE_TEXTURE_SIZE))
@@ -259,23 +284,10 @@ def build_card():
     text(blueprint, "TargetNoteText", lines, "", True)
     contamination = text(blueprint, "TileText", lines, "", True, color=CONTAMINATED_COLOR)
     contamination.set_visibility(unreal.SlateVisibility.COLLAPSED)
-    spacer = make(blueprint, unreal.Spacer, "TargetSpacer", lines)
-    spacer.slot.set_size(unreal.SlateChildSize(1.0, unreal.SlateSizeRule.FILL))
 
-    # The prompt, always the last row: a key cap and its verb. The cap collapses when the hint has no key.
-    prompt_box = make(blueprint, unreal.HorizontalBox, "PromptBox", lines)
-    prompt_box.set_visibility(unreal.SlateVisibility.COLLAPSED)
-    prompt_box.slot.set_padding(unreal.Margin(0, PROMPT_TOP_PADDING, 0, 0))
-    key_cap = make(blueprint, unreal.Border, "PromptKeyCap", prompt_box)
-    key_cap.set_brush(image_brush(key_texture, KEY_CAP_TEXTURE_SIZE, unreal.SlateBrushDrawType.BOX, KEY_CAP_MARGIN))
-    key_cap.set_brush_color(unreal.LinearColor(1, 1, 1, 1))
-    key_cap.set_padding(unreal.Margin(*KEY_CAP_PADDING))
-    key_cap.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
-    key_text = text(blueprint, "PromptKeyText", key_cap, "", False)
-    key_text.set_editor_property("justification", unreal.TextJustify.CENTER)
-    action = text(blueprint, "PromptActionText", prompt_box, "", False)
-    action.slot.set_padding(unreal.Margin(PROMPT_ACTION_LEFT_PADDING, 0, 0, 0))
-    action.slot.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
+    # The hints, always the last rows, the prompt first. C++ collapses the prompt's cap when the hint has no key.
+    key_row(blueprint, "Prompt", content, key_texture)
+    key_row(blueprint, "Step", content, key_texture)
 
     lamp_image(blueprint, "TargetFrameLampBezel", root, bezel_texture, unreal.SlateVisibility.HIT_TEST_INVISIBLE)
     lamp_image(blueprint, "TargetFrameLampGlow", root, glow_texture, unreal.SlateVisibility.HIT_TEST_INVISIBLE)

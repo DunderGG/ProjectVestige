@@ -77,7 +77,9 @@ Since 2026-12-16 the compass panorama is assembled from these images, as @Dunder
 | Withered crop | None | `Withered`, `F Clear` |
 | Grass or tilled soil | None | The water level |
 | Shipping bin | None | `Pays 250 in the morning.` while it holds something that sells, then its prompt |
-| Bed, well, dispenser, Hob | None | Its prompt |
+| Seed dispenser | The seed's icon, with the seed's name as the title | `Grows in spring. 10 days to ripen.`, its prompt, then the step hint `Q / R Change` |
+| Machine dispenser | The machine's icon, with its name as the title | Its prompt |
+| Bed, well, Hob | None | Its prompt |
 | No target | None | `Field notes` as the title, then the note |
 
 - A contaminated tile adds its level on a line of its own in the contamination colour. A clean tile adds nothing.

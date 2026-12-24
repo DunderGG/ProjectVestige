@@ -78,6 +78,12 @@ public:
 	bool GetHotbarStepKeys(EVestigeHintDevice Device, FText& OutPrevious, FText& OutNext) const;
 
 	/**
+	 * The keys that step the focused interactable through its offers on Device, as one text: "Q / R", or "D-pad". Empty when Device
+	 * lacks either key or there is no input config.
+	 */
+	FText GetStepKeys(EVestigeHintDevice Device) const;
+
+	/**
 	 * The short key name on Device of the input action registered under InputTag in the input config (Input_UseTool, Input_Bag,
 	 * Input_Interact...), from the mapping contexts. Empty without an input config, an action for the tag, or a key on Device.
 	 */
@@ -168,6 +174,13 @@ private:
 	 * gamepad key for the gamepad, and for the keyboard a key that is neither a gamepad, touch nor gesture key.
 	 */
 	FKey FindHintKey(const UInputAction* Action, EVestigeHintDevice Device) const;
+
+	/**
+	 * The keys on Device of the actions registered under PreviousTag and NextTag. Returns false when either action has no key there;
+	 * its key is then invalid.
+	 */
+	bool FindHintKeyPair(
+		const FGameplayTag& PreviousTag, const FGameplayTag& NextTag, EVestigeHintDevice Device, FKey& OutPrevious, FKey& OutNext) const;
 
 	/** The input config's action for Tag, or nullptr, without logging: hints simply leave it out. */
 	const UInputAction* FindActionForHint(const FGameplayTag& Tag) const;

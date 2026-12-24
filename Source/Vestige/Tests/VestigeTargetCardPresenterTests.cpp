@@ -106,6 +106,38 @@ namespace VestigeTargetCardPresenterTests
 			ASSERT_THAT(IsTrue(View->Details.IsEmpty()));
 		}
 
+		/** A focused interactable's picture is the item its option is about. */
+		TEST_METHOD(AnOptionsItemIsTheCardsPicture)
+		{
+			Spawner.InitializeGameSubsystems();
+			UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			ASSERT_THAT(IsNotNull(Catalog));
+			UVestigeItemData& Item = Spawner.SpawnObject<UVestigeItemData>();
+			Item.SetContentIdForTests(TEXT("Test.Offered"));
+			Catalog->AddForTests(Item);
+			AVestigeTestInteractable& Offered = Spawner.SpawnActor<AVestigeTestInteractable>();
+			FVestigeInteractionOption Option;
+			Option.ItemId = Item.GetPrimaryAssetId();
+			FVestigeTargetCardTarget Target;
+			Target.Focus = &Offered;
+			Target.Option = &Option;
+			Target.Catalog = Catalog;
+			const auto Picture = [&Target]()
+			{
+				return FVestigeTargetCardPresenter().Present(Target)->PictureItem.Get();
+			};
+
+			ASSERT_THAT(IsTrue(Picture() == &Item));
+			// No item, an unknown one or no catalogue: no picture.
+			Target.Catalog = nullptr;
+			ASSERT_THAT(IsNull(Picture()));
+			Target.Catalog = Catalog;
+			Option.ItemId = FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Gone.Item"));
+			ASSERT_THAT(IsNull(Picture()));
+			Option.ItemId = FPrimaryAssetId();
+			ASSERT_THAT(IsNull(Picture()));
+		}
+
 		TEST_METHOD(NothingTargetedGivesNoView)
 		{
 			ASSERT_THAT(IsFalse(FVestigeTargetCardPresenter().Present(FVestigeTargetCardTarget()).IsSet()));

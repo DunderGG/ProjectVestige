@@ -9,36 +9,47 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
         -script="%CD:\=/%/EditorScripts/SetUpSeedShop.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-1. DA_Shop_Farm (/Game/Vestige/Shops): makes it if missing, adds missing starter seed offers, and sets the sprinkler
-   offer to 500 coins. Keeps existing offers for other items.
+Needs the two cabinet meshes: run ImportProp.py for SM_ShopDispenser_SureSprout and SM_ShopDispenser_Hearthwell first.
+
+1. DA_Shop_Farm (the seeds) and DA_Shop_FarmMachines (the machines) in /Game/Vestige/Shops: makes a missing one and sets its
+   ContentId, display name and offers, in order and at the prices below. Keeps offers it doesn't know, after its own, but takes
+   out an item that another of these shops sells.
 2. DA_FeedbackResponses: adds missing shop responses and updates the original seed-only refusal to cover all offers.
    The update keeps the text key and the response's sound.
-3. BP_ShopDispenser (/Game/Vestige/Blueprints, parent AFarmShopDispenser): makes it if missing, sets ShopId to
-   VestigeShop:Base.FarmShop and DispenserMesh to SM_ShopDispenser at scale 1 and location 0 when that mesh exists, otherwise
-   to the stand-in /Engine/BasicShapes/Cube at scale (0.9, 0.9, 1.5) and location Z 75 (the cube is 100 cm with its pivot at
-   its centre). Then its children for turnip seeds, potato seeds, cabbage seeds and the sprinkler, each with its ItemId and the
-   same mesh settings, so a rerun after the real mesh is imported reaches them too.
-4. L_Farm: places missing dispensers at X 1880, Y 900 / 1000 / 1100 / 1300, Z 0, yaw 180. Keeps existing
-   dispensers, including the separately authored cleanup crop offer at Y 1200.
+3. The step keys (Docs/Systems/05-Input.md): makes IA_StepNext and IA_StepPrevious, maps their keys in IMC_Farming and adds
+   their entries to DA_InputConfig_Player.
+4. BP_ShopDispenser_Seeds and BP_ShopDispenser_Machines (/Game/Vestige/Blueprints, parent AFarmShopDispenser): makes a missing
+   one and sets its ShopId and its brand's mesh.
+5. L_Farm: ends with exactly one of each at X 1880, Y 900 and 1000, Z 0, yaw 180. Removes every other dispenser, places a
+   missing one and puts back one that was moved.
 
-It changes and saves those assets and the map, and nothing else. Run it again at any time, and after SM_ShopDispenser is
-imported: it only writes what differs. Every line it prints starts with "SetUpSeedShop:".
+It changes and saves those assets and the map, and nothing else. Run it again at any time: it only writes what differs.
+Every line it prints starts with "SetUpSeedShop:".
 """
 
+import os
+import sys
+
 import unreal
-from EditorScripts import Shared
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the project folder, for the EditorScripts package
+from EditorScripts import Shared  # noqa: E402
 
 SHOP_FOLDER = "/Game/Vestige/Shops"
-SHOP_NAME = "DA_Shop_Farm"
-SHOP_CONTENT_ID = "Base.FarmShop"
-SHOP_DISPLAY_NAME = "Farm Shop"
-SPRINKLER_ITEM = "Base.Sprinkler"
-# The prices: the game designer's (Docs/GameDesign.md, section 6 and section 9, Economy), in the order a shop screen shows.
-OFFERS = [
-    ("Base.TurnipSeeds", 10),
-    ("Base.PotatoSeeds", 20),
-    ("Base.CabbageSeeds", 40),
-    (SPRINKLER_ITEM, 500),
+# Each shop: asset name, ContentId, display name and offers. The prices are the game designer's (Docs/GameDesign.md, section 6 and
+# section 9, Economy). The order is the one a dispenser steps through, so the first offer is the one it starts on.
+SEED_SHOP_ID = "Base.FarmShop"
+MACHINE_SHOP_ID = "Base.FarmMachineShop"
+SHOPS = [
+    ("DA_Shop_Farm", SEED_SHOP_ID, "Farm Shop", [
+        ("Base.TurnipSeeds", 10),
+        ("Base.PotatoSeeds", 20),
+        ("Base.CabbageSeeds", 40),
+        ("Base.CleanupCropSeeds", 15),
+    ]),
+    ("DA_Shop_FarmMachines", MACHINE_SHOP_ID, "Farm Machine Shop", [
+        ("Base.Sprinkler", 500),
+    ]),
 ]
 
 FEEDBACK_RESPONSES = "/Game/Vestige/UI/DA_FeedbackResponses"
@@ -51,26 +62,27 @@ FEEDBACK_ROWS = {
     REFUSAL_TAG: "Not enough coins. This costs {Price}.",
 }
 
-BLUEPRINT_FOLDER = "/Game/Vestige/Blueprints"
-BLUEPRINT_NAME = "BP_ShopDispenser"
-# Each child: its name suffix, the item it sells and its place in L_Farm (Y, at X 1880, Z 0, yaw 180).
-CHILDREN = [
-    ("TurnipSeeds", "Base.TurnipSeeds", 900.0),
-    ("PotatoSeeds", "Base.PotatoSeeds", 1000.0),
-    ("CabbageSeeds", "Base.CabbageSeeds", 1100.0),
-    ("Sprinkler", SPRINKLER_ITEM, 1300.0),
+INPUT_FOLDER = "/Game/Vestige/Input/"
+STEP_CONTEXT = INPUT_FOLDER + "IMC_Farming"
+INPUT_CONFIG = INPUT_FOLDER + "DA_InputConfig_Player"
+# Each step action: asset name, input tag (also its mapping name), player-facing name, and its keyboard and gamepad key.
+STEP_ACTIONS = [
+    ("IA_StepNext", "Vestige.Input.StepNext", "Next offer", ["R", "Gamepad_DPad_Right"]),
+    ("IA_StepPrevious", "Vestige.Input.StepPrevious", "Previous offer", ["Q", "Gamepad_DPad_Left"]),
 ]
-MESH_PATH = "/Game/Vestige/Meshes/SM_ShopDispenser"
-STAND_IN_PATH = "/Engine/BasicShapes/Cube"
-# The stand-in cube is 100 cm with its pivot at its centre; this fills the 0.9 by 0.9 by 1.5 m floor-pivot cabinet.
-STAND_IN_SCALE = unreal.Vector(0.9, 0.9, 1.5)
-STAND_IN_LOCATION = unreal.Vector(0.0, 0.0, 75.0)
-MESH_SCALE = unreal.Vector(1.0, 1.0, 1.0)
-MESH_LOCATION = unreal.Vector(0.0, 0.0, 0.0)
+
+BLUEPRINT_FOLDER = "/Game/Vestige/Blueprints"
+MESH_FOLDER = "/Game/Vestige/Meshes/"
+# Each dispenser: its Blueprint, the shop it sells, its cabinet's mesh and its place in L_Farm.
+DISPENSERS = [
+    ("BP_ShopDispenser_Seeds", SEED_SHOP_ID, "SM_ShopDispenser_SureSprout", unreal.Vector(1880.0, 900.0, 0.0)),
+    ("BP_ShopDispenser_Machines", MACHINE_SHOP_ID, "SM_ShopDispenser_Hearthwell", unreal.Vector(1880.0, 1000.0, 0.0)),
+]
 
 MAP_PATH = "/Game/Maps/L_Farm"
-ROW_X = 1880.0
-ROW_ROTATION = unreal.Rotator(0.0, 0.0, 180.0)
+YAW = 180.0
+# How far a placed cabinet may be from its place, in cm and degrees, before it is put back.
+PLACE_TOLERANCE = 0.1
 
 
 def log(message):
@@ -114,56 +126,47 @@ def offers_text(offers):
                      for offer in offers)
 
 
-def set_up_shop():
-    path = SHOP_FOLDER + "/" + SHOP_NAME
+def set_up_shop(name, content_id, display_name, stated_offers):
+    path = SHOP_FOLDER + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         shop = load(path)
         log(path + " exists")
     else:
         factory = unreal.DataAssetFactory()
         factory.set_editor_property("data_asset_class", unreal.VestigeShopData)
-        shop = unreal.AssetToolsHelpers.get_asset_tools().create_asset(SHOP_NAME, SHOP_FOLDER, unreal.VestigeShopData, factory)
+        shop = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, SHOP_FOLDER, unreal.VestigeShopData, factory)
         if shop is None:
             fail("Can't create " + path)
         log("created " + path)
 
     changed = False
-    if str(shop.get_editor_property("content_id")) != SHOP_CONTENT_ID:
-        shop.modify()
-        shop.set_editor_property("content_id", SHOP_CONTENT_ID)
-        log("set the ContentId to " + SHOP_CONTENT_ID)
-        changed = True
-    if str(shop.get_editor_property("display_name")) != SHOP_DISPLAY_NAME:
-        shop.modify()
-        shop.set_editor_property("display_name", SHOP_DISPLAY_NAME)
-        log("set the display name to " + SHOP_DISPLAY_NAME)
-        changed = True
+    for property_name, value in (("content_id", content_id), ("display_name", display_name)):
+        if str(shop.get_editor_property(property_name)) != value:
+            shop.modify()
+            shop.set_editor_property(property_name, value)
+            log("set {0} {1} to {2}".format(name, property_name, value))
+            changed = True
 
-    offers = list(shop.get_editor_property("offers"))
-    by_id = {id_text(offer.get_editor_property("item_id")): offer for offer in offers}
-    offers_changed = False
-    for item_name, price in OFFERS:
-        item_id = make_id("VestigeItem", item_name)
-        offer = by_id.get(id_text(item_id))
-        if offer is None:
-            offer = unreal.VestigeShopOffer()
-            offer.set_editor_property("item_id", item_id)
-            offer.set_editor_property("price", price)
-            offers.append(offer)
-            offers_changed = True
-        elif item_name == SPRINKLER_ITEM and offer.get_editor_property("price") != price:
-            offer.set_editor_property("price", price)
-            offers_changed = True
-    if offers_changed:
+    old_offers = list(shop.get_editor_property("offers"))
+    offers = []
+    for item_name, price in stated_offers:
+        offer = unreal.VestigeShopOffer()
+        offer.set_editor_property("item_id", make_id("VestigeItem", item_name))
+        offer.set_editor_property("price", price)
+        offers.append(offer)
+    # This shop's own items are stated above, and an item of another shop here belongs to that shop alone.
+    stated_ids = {id_text(make_id("VestigeItem", item_name)) for _, _, _, shop_offers in SHOPS for item_name, _ in shop_offers}
+    offers += [offer for offer in old_offers if id_text(offer.get_editor_property("item_id")) not in stated_ids]
+    if offers_text(offers) != offers_text(old_offers):
         shop.modify()
         shop.set_editor_property("offers", offers)
-        log("set the offers to " + offers_text(offers))
+        log("set the offers of {0} to {1} (they were: {2})".format(name, offers_text(offers), offers_text(old_offers) or "none"))
         changed = True
 
     if changed:
         save(shop)
     else:
-        log(SHOP_NAME + " already has its ID, name and offers")
+        log(name + " already has its ID, name and offers")
 
 
 def add_feedback_rows():
@@ -206,27 +209,68 @@ def add_feedback_rows():
     save(asset)
 
 
-def find_or_create_blueprint(name, parent_class):
+def has_mapping(context, action, key_name):
+    for mapping in context.get_editor_property("default_key_mappings").get_editor_property("mappings"):
+        key = mapping.get_editor_property("key").get_editor_property("key_name")
+        if mapping.get_editor_property("action") == action and str(key) == key_name:
+            return True
+    return False
+
+
+def config_entries(config):
+    """The input config's entries as {tag name: action}."""
+    return {str(unreal.GameplayTagLibrary.get_tag_name(entry.get_editor_property("input_tag"))): entry.get_editor_property("input_action")
+            for entry in config.get_editor_property("native_input_actions")}
+
+
+def set_up_step_input():
+    def log_parts(*parts):
+        log(" ".join(str(part) for part in parts))
+
+    context = load(STEP_CONTEXT)
+    config = load(INPUT_CONFIG)
+    actions = {}
+    context_changed = False
+    for name, tag_name, display_name, key_names in STEP_ACTIONS:
+        action = Shared.make_input_action(name, INPUT_FOLDER, tag_name, display_name, display_name, log_parts, save)
+        actions[tag_name] = action
+        context_changed = Shared.map_input_keys(context, action, key_names, has_mapping, Shared.make_key, log_parts) or context_changed
+    if context_changed:
+        save(context)
+
+    known = config_entries(config)
+    entries = list(config.get_editor_property("native_input_actions"))
+    missing = [tag_name for tag_name in actions if tag_name not in known]
+    for tag_name in missing:
+        make_tag(tag_name)  # fails when the C++ that defines the tag isn't built
+        # The entry's fields are EditDefaultsOnly, which Python refuses to set on a struct of its own; importing the whole struct works.
+        entry = unreal.VestigeInputAction()
+        entry.import_text('(InputAction="{0}",InputTag=(TagName="{1}"))'.format(actions[tag_name].get_path_name(), tag_name))
+        entries.append(entry)
+    if missing:
+        config.modify()
+        config.set_editor_property("native_input_actions", entries)
+        log("added {0} to {1}".format(", ".join(missing), INPUT_CONFIG))
+    known = config_entries(config)
+    for tag_name, action in actions.items():
+        if known.get(tag_name) != action:
+            fail("{0} names {1} for {2}, not {3}".format(INPUT_CONFIG, known.get(tag_name), tag_name, action.get_path_name()))
+    if missing:
+        save(config)
+
+
+def find_or_create_blueprint(name):
     path = BLUEPRINT_FOLDER + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         log(path + " exists")
         return load(path)
     factory = unreal.BlueprintFactory()
-    factory.set_editor_property("parent_class", parent_class)
+    factory.set_editor_property("parent_class", unreal.FarmShopDispenser)
     blueprint = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, BLUEPRINT_FOLDER, unreal.Blueprint, factory)
     if blueprint is None:
         fail("Can't create " + path)
     log("created " + path)
     return blueprint
-
-
-def pick_mesh():
-    """The real mesh at scale 1 and location 0 when it is imported, otherwise the stand-in cube."""
-    if unreal.EditorAssetLibrary.does_asset_exist(MESH_PATH):
-        log("using " + MESH_PATH)
-        return load(MESH_PATH), MESH_SCALE, MESH_LOCATION
-    log("no " + MESH_PATH + " yet, so the stand-in " + STAND_IN_PATH + " is used")
-    return load(STAND_IN_PATH), STAND_IN_SCALE, STAND_IN_LOCATION
 
 
 def set_property(target, name, value, label):
@@ -236,17 +280,6 @@ def set_property(target, name, value, label):
     target.set_editor_property(name, value)
     log("set {0} {1} to {2}".format(label, name, value))
     return True
-
-
-def set_up_mesh(blueprint, label, mesh, scale, location):
-    dispenser = unreal.get_default_object(blueprint.generated_class())
-    component = dispenser.get_editor_property("dispenser_mesh")
-    if component is None:
-        fail(label + "'s class has no DispenserMesh component")
-    changed = set_property(component, "static_mesh", mesh, label)
-    changed = set_property(component, "relative_scale3d", scale, label) or changed
-    changed = set_property(component, "relative_location", location, label) or changed
-    return changed
 
 
 def set_up_id(blueprint, label, property_name, asset_id):
@@ -265,69 +298,91 @@ def compile_and_save(blueprint):
 
 
 def set_up_blueprints():
-    mesh, scale, location = pick_mesh()
-    parent = find_or_create_blueprint(BLUEPRINT_NAME, unreal.FarmShopDispenser)
-    changed = set_up_id(parent, BLUEPRINT_NAME, "shop_id", make_id("VestigeShop", SHOP_CONTENT_ID))
-    changed = set_up_mesh(parent, BLUEPRINT_NAME, mesh, scale, location) or changed
-    if changed:
-        compile_and_save(parent)
-
-    children = []
-    for suffix, item_name, y in CHILDREN:
-        name = BLUEPRINT_NAME + "_" + suffix
-        child = find_or_create_blueprint(name, parent.generated_class())
-        changed = set_up_id(child, name, "item_id", make_id("VestigeItem", item_name))
-        # Set on each child too: an inherited component's value isn't always carried to an existing child by a script.
-        changed = set_up_mesh(child, name, mesh, scale, location) or changed
+    """Returns each dispenser's Blueprint by its name."""
+    meshes = {mesh_name: load(MESH_FOLDER + mesh_name) for _, _, mesh_name, _ in DISPENSERS}
+    blueprints = {}
+    for name, shop_id, mesh_name, _ in DISPENSERS:
+        blueprint = find_or_create_blueprint(name)
+        component = unreal.get_default_object(blueprint.generated_class()).get_editor_property("dispenser_mesh")
+        if component is None:
+            fail(name + "'s class has no DispenserMesh component")
+        changed = set_up_id(blueprint, name, "shop_id", make_id("VestigeShop", shop_id))
+        changed = set_property(component, "static_mesh", meshes[mesh_name], name) or changed
         if changed:
-            compile_and_save(child)
-        children.append((name, child, item_name, y))
-    return children
+            compile_and_save(blueprint)
+        blueprints[name] = blueprint
+    return blueprints
 
 
-def place_dispensers(children):
+def is_in_place(actor, location):
+    offset = actor.get_actor_location() - location
+    turn = (actor.get_actor_rotation().yaw - YAW + 180.0) % 360.0 - 180.0
+    return offset.length() <= PLACE_TOLERANCE and abs(turn) <= PLACE_TOLERANCE
+
+
+def place_dispensers(blueprints):
     if not unreal.EditorLoadingAndSavingUtils.load_map(MAP_PATH):
         fail("Can't load " + MAP_PATH)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    farm_shop = id_text(make_id("VestigeShop", SHOP_CONTENT_ID))
-    offered = {id_text(actor.get_editor_property("item_id")) for actor in actors.get_all_level_actors()
-               if isinstance(actor, unreal.FarmShopDispenser) and id_text(actor.get_editor_property("shop_id")) == farm_shop}
+    placed = [actor for actor in actors.get_all_level_actors() if isinstance(actor, unreal.FarmShopDispenser)]
+    rotation = unreal.Rotator(0.0, 0.0, YAW)
     changed = False
-    for name, child, item_name, y in children:
-        if id_text(make_id("VestigeItem", item_name)) in offered:
-            continue
-        dispenser = actors.spawn_actor_from_class(child.generated_class(), unreal.Vector(ROW_X, y, 0.0), ROW_ROTATION)
-        if dispenser is None:
-            fail("Can't spawn " + name)
-        dispenser.set_actor_label(name)
-        log("placed {0} at {1}".format(name, dispenser.get_actor_location()))
+    for name, _, _, location in DISPENSERS:
+        dispenser_class = blueprints[name].generated_class()
+        kept = next((actor for actor in placed if actor.get_class() == dispenser_class), None)
+        if kept is None:
+            kept = actors.spawn_actor_from_class(dispenser_class, location, rotation)
+            if kept is None:
+                fail("Can't spawn " + name)
+            kept.set_actor_label(name)
+            log("placed {0} at {1}".format(name, location))
+            changed = True
+        else:
+            placed.remove(kept)
+            if not is_in_place(kept, location):
+                log("moved {0} from {1} back to {2}".format(name, kept.get_actor_location(), location))
+                kept.modify()
+                kept.set_actor_location_and_rotation(location, rotation, False, False)
+                changed = True
+
+    # What is left is of another class, or a second one of these.
+    for actor in placed:
+        log("removed {0} ({1})".format(actor.get_actor_label(), actor.get_class().get_name()))
+        if not actors.destroy_actor(actor):
+            fail("Can't remove a dispenser from " + MAP_PATH)
         changed = True
     if not changed:
-        log("L_Farm already has every configured dispenser")
+        log("L_Farm already has its two dispensers in place")
         return
     if not unreal.EditorLoadingAndSavingUtils.save_current_level():
         fail("Can't save " + MAP_PATH)
     log("saved " + MAP_PATH)
 
 
-def print_facts(children):
-    shop = load(SHOP_FOLDER + "/" + SHOP_NAME)
-    log("fact: {0} content_id = {1}, display_name = {2}, offers = {3}".format(
-        SHOP_NAME, shop.get_editor_property("content_id"), shop.get_editor_property("display_name"),
-        offers_text(shop.get_editor_property("offers"))))
+def print_facts(blueprints):
+    for name, _, _, _ in SHOPS:
+        shop = load(SHOP_FOLDER + "/" + name)
+        log("fact: {0} content_id = {1}, display_name = {2}, offers = {3}".format(
+            name, shop.get_editor_property("content_id"), shop.get_editor_property("display_name"),
+            offers_text(shop.get_editor_property("offers"))))
     responses = load(FEEDBACK_RESPONSES).get_editor_property("responses")
     for tag, response in responses.items():
         name = str(unreal.GameplayTagLibrary.get_tag_name(tag))
         if name in FEEDBACK_ROWS:
             log("fact: DA_FeedbackResponses {0} = {1}".format(name, response.export_text()))
-    for name, child, _, _ in children:
-        dispenser = unreal.get_default_object(child.generated_class())
+    for tag_name, action in config_entries(load(INPUT_CONFIG)).items():
+        log("fact: DA_InputConfig_Player {0} = {1}".format(tag_name, action.get_path_name() if action else "None"))
+    for mapping in load(STEP_CONTEXT).get_editor_property("default_key_mappings").get_editor_property("mappings"):
+        action = mapping.get_editor_property("action")
+        log("fact: IMC_Farming {0} = {1}".format(
+            mapping.get_editor_property("key").get_editor_property("key_name"), action.get_name() if action else "None"))
+    for name, blueprint in blueprints.items():
+        dispenser = unreal.get_default_object(blueprint.generated_class())
         component = dispenser.get_editor_property("dispenser_mesh")
         mesh = component.get_editor_property("static_mesh")
-        log("fact: {0} shop_id = {1}, item_id = {2}, mesh = {3}, scale = {4}, location = {5}".format(
-            name, id_text(dispenser.get_editor_property("shop_id")), id_text(dispenser.get_editor_property("item_id")),
-            mesh.get_path_name() if mesh else "None", component.get_editor_property("relative_scale3d"),
-            component.get_editor_property("relative_location")))
+        log("fact: {0} shop_id = {1}, mesh = {2}, scale = {3}, location = {4}".format(
+            name, id_text(dispenser.get_editor_property("shop_id")), mesh.get_path_name() if mesh else "None",
+            component.get_editor_property("relative_scale3d"), component.get_editor_property("relative_location")))
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     for actor in actors.get_all_level_actors():
         if isinstance(actor, unreal.FarmShopDispenser):
@@ -337,11 +392,13 @@ def print_facts(children):
 
 
 def main():
-    set_up_shop()
+    for name, content_id, display_name, offers in SHOPS:
+        set_up_shop(name, content_id, display_name, offers)
     add_feedback_rows()
-    children = set_up_blueprints()
-    place_dispensers(children)
-    print_facts(children)
+    set_up_step_input()
+    blueprints = set_up_blueprints()
+    place_dispensers(blueprints)
+    print_facts(blueprints)
     log("done")
 
 

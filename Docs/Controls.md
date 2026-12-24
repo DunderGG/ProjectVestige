@@ -7,6 +7,7 @@
 | Jump | Space | A |
 | Use the item in hand, such as a tool, seeds or a sprinkler, on the tile in front of you | E | X |
 | Interact: harvest a ripe crop, clear a withered one, talk, or use the bed, well, shipping bin or a dispenser | F | B |
+| Show a dispenser's next or previous item | R or Q | D-pad right or left |
 | Choose a hotbar slot | 1 to 9, or the mouse wheel | LB and RB |
 | Open or close the bag | Tab | Y |
 | Open or close the settings | Escape | Menu |

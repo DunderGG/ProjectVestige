@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1300" height="720" viewBox="0 0 1300 720" role="img" aria-labelledby="t d">
 <title id="t">Home farm layout, top-down</title>
-<desc id="d">North-up plan of the 60 by 35 metre slice of L_Farm. The house plot and the 10 by 10 metre farmhouse are west of the field. The bed is in the north-west corner of the room and the 1.5 metre doorway faces east. The service yard to the east has a well, a shipping bin and five seed dispensers. The dirty-water spring is north-east of the field. Coordinates are relative to the field's north-west corner.</desc>
+<desc id="d">North-up plan of the 60 by 35 metre slice of L_Farm. The house plot and the 10 by 10 metre farmhouse are west of the field. The bed is in the north-west corner of the room and the 1.5 metre doorway faces east. The service yard to the east has a well, a shipping bin, a seed dispenser and a machine dispenser. The dirty-water spring is north-east of the field. Coordinates are relative to the field's north-west corner.</desc>
 <style>text{font-family:"Segoe UI",Arial,sans-serif;fill:#263638}.h{font-size:26px;font-weight:700}.s{font-size:15px;fill:#4a5a5c}.l{font-size:15px;font-weight:700}.n{font-size:13px}.m{font-size:12px;fill:#4a5a5c}</style>
 <defs>
 <pattern id="grid" x="60" y="110" width="80" height="80" patternUnits="userSpaceOnUse">
@@ -64,12 +64,9 @@
 <g id="dispensers" fill="#2f7f7a" stroke="#173f3c">
 <rect x="806" y="430.4" width="12" height="12"/>
 <rect x="806" y="446.4" width="12" height="12"/>
-<rect x="806" y="462.4" width="12" height="12"/>
-<rect x="806" y="478.4" width="12" height="12"/>
-<rect x="806" y="494.4" width="12" height="12"/>
 </g>
-<text class="n" x="831" y="465">Five seed dispensers</text>
-<text class="m" x="831" y="484">1 m apart</text>
+<text class="n" x="831" y="441">Seed dispenser</text>
+<text class="n" x="831" y="457">Machine dispenser</text>
 <path d="M970 581V555" stroke="#263638" stroke-width="2"/>
 <path d="M964 557l6-10 6 10z" fill="#263638"/>
 <text class="l" x="970" y="603" text-anchor="middle">N</text>

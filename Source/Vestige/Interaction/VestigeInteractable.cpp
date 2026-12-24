@@ -8,8 +8,13 @@ void IVestigeInteractable::GetTargetCardInfo_Implementation(
 {
 }
 
+void IVestigeInteractable::Step_Implementation(AActor* Interactor, int32 Direction)
+{
+}
+
 bool FVestigeInteractionOption::IsSameAs(const FVestigeInteractionOption& Other) const
 {
 	// Compares the shown strings rather than the texts' identity, because an interactable builds a new FText for each scan.
-	return Action == Other.Action && Text.ToString().Equals(Other.Text.ToString(), ESearchCase::CaseSensitive);
+	return Action == Other.Action && ItemId == Other.ItemId && Text.ToString().Equals(Other.Text.ToString(), ESearchCase::CaseSensitive)
+		&& StepText.ToString().Equals(Other.StepText.ToString(), ESearchCase::CaseSensitive);
 }

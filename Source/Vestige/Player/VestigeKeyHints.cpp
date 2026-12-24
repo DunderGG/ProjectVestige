@@ -53,6 +53,20 @@ namespace VestigeKeyHints
 		return Key.GetDisplayName(false);
 	}
 
+	FText GetKeyPairName(const FKey& Previous, const FKey& Next)
+	{
+		if (!Previous.IsValid() || !Next.IsValid())
+		{
+			return FText::GetEmpty();
+		}
+		if (Previous == EKeys::Gamepad_DPad_Left && Next == EKeys::Gamepad_DPad_Right)
+		{
+			return LOCTEXT("DPad", "D-pad");
+		}
+		return FText::FormatNamed(
+			LOCTEXT("KeyPair", "{Previous} / {Next}"), TEXT("Previous"), GetKeyName(Previous), TEXT("Next"), GetKeyName(Next));
+	}
+
 	FKey FindHintKey(const UInputMappingContext& Context, const UInputAction& Action, EVestigeHintDevice Device)
 	{
 		for (const FEnhancedActionKeyMapping& Mapping : Context.GetMappings())

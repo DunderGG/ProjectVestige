@@ -195,7 +195,7 @@ namespace VestigeTargetCardWidgetTests
 			// Building the widget runs its pre-construct, as the designer preview and the game do.
 			Card->TakeWidget();
 			for (const TCHAR* PartName : {TEXT("TargetNameText"), TEXT("TargetDetailsText"), TEXT("TargetNoteText"), TEXT("PromptKeyText"),
-					 TEXT("PromptActionText")})
+					 TEXT("PromptActionText"), TEXT("StepKeyText"), TEXT("StepActionText")})
 			{
 				ASSERT_THAT(IsNotNull(Text(PartName)));
 				ASSERT_THAT(IsTrue(Text(PartName)->GetColorAndOpacity().GetSpecifiedColor() == Sentinel, PartName));
@@ -218,6 +218,41 @@ namespace VestigeTargetCardWidgetTests
 			ASSERT_THAT(AreEqual(FVestigeTargetCardPresenter::FormatWater(0).ToString(), FString(TEXT("Dry"))));
 			ASSERT_THAT(AreEqual(FVestigeTargetCardPresenter::FormatWater(-1).ToString(), FString(TEXT("Dry"))));
 			ASSERT_THAT(AreEqual(FVestigeTargetCardPresenter::FormatWater(3).ToString(), FString(TEXT("Water 3"))));
+		}
+
+		TEST_METHOD(TheStepHintShowsUnderThePromptAndCollapsesWithoutAKey)
+		{
+			const UWidget* StepBox = Part(TEXT("StepBox"));
+			ASSERT_THAT(IsNotNull(StepBox));
+			const FVestigeKeyHint Buy{FText::FromString(TEXT("F")), FText::FromString(TEXT("Buy"))};
+
+			Card->SetPrompt(Buy, {FText::FromString(TEXT("Q / R")), FText::FromString(TEXT("Change"))});
+			ASSERT_THAT(IsTrue(StepBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			ASSERT_THAT(AreEqual(Text(TEXT("StepKeyText"))->GetText().ToString(), FString(TEXT("Q / R"))));
+			ASSERT_THAT(AreEqual(Text(TEXT("StepActionText"))->GetText().ToString(), FString(TEXT("Change"))));
+
+			// The next target has nothing to step through.
+			Card->SetPrompt(Buy);
+			ASSERT_THAT(IsTrue(StepBox->GetVisibility() == ESlateVisibility::Collapsed));
+			// With no key there is nothing to press.
+			Card->SetPrompt(Buy, {FText(), FText::FromString(TEXT("Change"))});
+			ASSERT_THAT(IsTrue(StepBox->GetVisibility() == ESlateVisibility::Collapsed));
+		}
+
+		TEST_METHOD(TheStepHintIsHeldWithThePrompt)
+		{
+			const UWidget* StepBox = Part(TEXT("StepBox"));
+			ASSERT_THAT(IsNotNull(StepBox));
+			const FVestigeKeyHint Buy{FText::FromString(TEXT("F")), FText::FromString(TEXT("Buy"))};
+			const FVestigeKeyHint Change{FText::FromString(TEXT("Q / R")), FText::FromString(TEXT("Change"))};
+
+			Card->SetPromptHidden(true);
+			Card->SetPrompt(Buy, Change);
+			ASSERT_THAT(IsTrue(StepBox->GetVisibility() == ESlateVisibility::Collapsed));
+			Card->SetPromptHidden(false);
+			ASSERT_THAT(IsTrue(StepBox->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			Card->SetPromptHidden(true);
+			ASSERT_THAT(IsTrue(StepBox->GetVisibility() == ESlateVisibility::Collapsed));
 		}
 
 		TEST_METHOD(ThePromptShowsOnlyWithATextAndNoHold)
@@ -277,8 +312,10 @@ namespace VestigeTargetCardWidgetTests
 			View.Contamination = 2;
 			Hud->SetTargetCard(View);
 			ASSERT_THAT(AreEqual(Text(TEXT("TileText"))->GetText().ToString(), FString(TEXT("Heavy contamination"))));
-			Hud->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Open"))});
+			Hud->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Open"))},
+				{FText::FromString(TEXT("Q / R")), FText::FromString(TEXT("Change"))});
 			ASSERT_THAT(AreEqual(Text(TEXT("PromptActionText"))->GetText().ToString(), FString(TEXT("Open"))));
+			ASSERT_THAT(AreEqual(Text(TEXT("StepActionText"))->GetText().ToString(), FString(TEXT("Change"))));
 		}
 	};
 }

@@ -34,6 +34,14 @@ struct FVestigeInteractionOption
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
 	FName Action;
 
+	/** The item the option is about, whose icon the target card shows. Empty for an option about no item. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
+	FPrimaryAssetId ItemId;
+
+	/** What stepping to another offer is called in the prompt's hint: "Change". Empty when there is nothing to step through. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
+	FText StepText;
+
 	/**
 	 * Whether Location is set: the option is somewhere else than its actor's location (a tile of a large actor). The player
 	 * must face that location to be offered it. Without one, the player must face the actor's interaction shape.
@@ -45,7 +53,7 @@ struct FVestigeInteractionOption
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction", meta = (EditCondition = "bHasLocation"))
 	FVector Location = FVector::ZeroVector;
 
-	/** Whether Other is the same option with the same text, so a prompt showing this one needn't change. */
+	/** Whether Other is the same option with the same texts and item, so a prompt and a card showing this one needn't change. */
 	bool IsSameAs(const FVestigeInteractionOption& Other) const;
 };
 
@@ -84,4 +92,13 @@ public:
 	/** Extension point: Interactor does Option, one of the options this offered. */
 	UFUNCTION(BlueprintNativeEvent, Category = "Interaction")
 	void Interact(AActor* Interactor, const FVestigeInteractionOption& Option);
+
+	/**
+	 * Extension point: Interactor steps this to its next (Direction 1) or previous (-1) offer. Asked only while the option it offers
+	 * has a StepText. The interactable owns the list, its order and wrapping, and changes the option it offers. Free and instant;
+	 * never does what Interact does. Does nothing by default.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category = "Interaction")
+	void Step(AActor* Interactor, int32 Direction);
+	virtual void Step_Implementation(AActor* Interactor, int32 Direction);
 };

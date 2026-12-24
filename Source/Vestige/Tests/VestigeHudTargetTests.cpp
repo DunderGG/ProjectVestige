@@ -13,7 +13,6 @@
 #include "Farming/FarmField.h"
 #include "Farming/FarmGrid.h"
 #include "Farming/FarmShippingBin.h"
-#include "Farming/FarmShopDispenser.h"
 #include "Farming/FarmTargetingComponent.h"
 #include "Farming/FarmTileState.h"
 #include "Farming/FarmWell.h"
@@ -118,11 +117,11 @@ namespace VestigeHudTargetTests
 			Property->SetPropertyValue_InContainer(&Actor, Name);
 		}
 
-		TEST_METHOD(AnEditedNameShowsOnTheCardOfTheBedWellBinAndDispenser)
+		TEST_METHOD(AnEditedNameShowsOnTheCardOfTheBedWellAndBin)
 		{
-			AActor* Actors[] = {&Spawner.SpawnActor<AVestigeBed>(), &Spawner.SpawnActor<AFarmWell>(), &Spawner.SpawnActor<AFarmShippingBin>(),
-				&Spawner.SpawnActor<AFarmShopDispenser>()};
-			const TCHAR* const Defaults[] = {TEXT("Bed"), TEXT("Well"), TEXT("Shipping bin"), TEXT("Seed dispenser")};
+			AActor* Actors[] = {
+				&Spawner.SpawnActor<AVestigeBed>(), &Spawner.SpawnActor<AFarmWell>(), &Spawner.SpawnActor<AFarmShippingBin>()};
+			const TCHAR* const Defaults[] = {TEXT("Bed"), TEXT("Well"), TEXT("Shipping bin")};
 			for (int32 Index = 0; Index < UE_ARRAY_COUNT(Actors); ++Index)
 			{
 				AActor& Actor = *Actors[Index];

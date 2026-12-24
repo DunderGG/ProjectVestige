@@ -31,6 +31,10 @@ TOptional<FVestigeTargetCardView> FVestigeTargetCardPresenter::Present(const FVe
 			// Only a fallback: the prompt already says it, and an interactable shouldn't repeat it.
 			View.Details = FText::GetEmpty();
 		}
+		if (Target.Catalog && Target.Option)
+		{
+			View.PictureItem = Target.Catalog->Find<UVestigeItemData>(Target.Option->ItemId);
+		}
 		return View;
 	}
 	if (Target.Tile)

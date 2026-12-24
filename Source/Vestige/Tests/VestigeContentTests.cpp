@@ -193,23 +193,17 @@ namespace VestigeContentTests
 			}
 		}
 
-		/**
-		 * The farm shop offers four seeds and the sprinkler in display order at positive configured prices.
-		 */
-		TEST_METHOD(TheFarmShopStocksTheFourSeedsAndTheSprinkler)
+		/** A shop offers exactly these items, in this order, each at a positive price and found by its item. */
+		void CheckShopStock(const TCHAR* ShopName, const TArray<const TCHAR*>& ExpectedItems)
 		{
 			Spawner.InitializeGameSubsystems();
 			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
-			const UVestigeShopData* Shop =
-				Catalog->Find<UVestigeShopData>(FPrimaryAssetId(UVestigeShopData::AssetType, TEXT("Base.FarmShop")));
-			ASSERT_THAT(IsNotNull(Shop));
+			const UVestigeShopData* Shop = Catalog->Find<UVestigeShopData>(FPrimaryAssetId(UVestigeShopData::AssetType, ShopName));
+			ASSERT_THAT(IsNotNull(Shop, ShopName));
 
-			const TCHAR* const ExpectedItems[] = {TEXT("Base.TurnipSeeds"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds"),
-				TEXT("Base.CleanupCropSeeds"), TEXT("Base.Sprinkler")};
-			const int32 ExpectedCount = UE_ARRAY_COUNT(ExpectedItems);
 			const TArray<FVestigeShopOffer>& Offers = Shop->GetOffers();
-			ASSERT_THAT(AreEqual(Offers.Num(), ExpectedCount));
-			for (int32 Index = 0; Index < ExpectedCount; ++Index)
+			ASSERT_THAT(AreEqual(Offers.Num(), ExpectedItems.Num()));
+			for (int32 Index = 0; Index < ExpectedItems.Num(); ++Index)
 			{
 				const TCHAR* Name = ExpectedItems[Index];
 				const FPrimaryAssetId ItemId(UVestigeItemData::AssetType, Name);
@@ -222,29 +216,100 @@ namespace VestigeContentTests
 			ASSERT_THAT(IsNull(Shop->FindOffer(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Turnip")))));
 		}
 
-		/** Each dispenser Blueprint names the farm shop and one item, and has a mesh. */
-		TEST_METHOD(TheDispenserBlueprintsOfferTheFourSeedsAndTheSprinkler)
+		/** The turnip is first: the seed dispenser starts on it. */
+		TEST_METHOD(TheFarmShopStocksTheFourSeeds)
 		{
-			const FPrimaryAssetId FarmShop(UVestigeShopData::AssetType, TEXT("Base.FarmShop"));
-			const TPair<const TCHAR*, const TCHAR*> Expected[] = {
-				{TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_TurnipSeeds.BP_ShopDispenser_TurnipSeeds_C"), TEXT("Base.TurnipSeeds")},
-				{TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_PotatoSeeds.BP_ShopDispenser_PotatoSeeds_C"), TEXT("Base.PotatoSeeds")},
-				{TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_CabbageSeeds.BP_ShopDispenser_CabbageSeeds_C"), TEXT("Base.CabbageSeeds")},
-				{TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_CleanupCropSeeds.BP_ShopDispenser_CleanupCropSeeds_C"),
-					TEXT("Base.CleanupCropSeeds")},
-				{TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_Sprinkler.BP_ShopDispenser_Sprinkler_C"), TEXT("Base.Sprinkler")}};
-			for (const TPair<const TCHAR*, const TCHAR*>& Entry : Expected)
-			{
-				const UClass* DispenserClass = LoadClass<AFarmShopDispenser>(nullptr, Entry.Key);
-				ASSERT_THAT(IsNotNull(DispenserClass, Entry.Key));
-				const AFarmShopDispenser* Dispenser = GetDefault<AFarmShopDispenser>(DispenserClass);
+			CheckShopStock(TEXT("Base.FarmShop"),
+				{TEXT("Base.TurnipSeeds"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds"), TEXT("Base.CleanupCropSeeds")});
+		}
 
-				ASSERT_THAT(IsTrue(Dispenser->GetShopId() == FarmShop, Entry.Key));
-				ASSERT_THAT(IsTrue(Dispenser->GetItemId() == FPrimaryAssetId(UVestigeItemData::AssetType, Entry.Value), Entry.Key));
-				const UStaticMeshComponent* Mesh = Dispenser->FindComponentByClass<UStaticMeshComponent>();
-				ASSERT_THAT(IsNotNull(Mesh, Entry.Key));
-				ASSERT_THAT(IsNotNull(Mesh->GetStaticMesh().Get(), Entry.Key));
+		TEST_METHOD(TheFarmMachineShopStocksTheSprinkler) { CheckShopStock(TEXT("Base.FarmMachineShop"), {TEXT("Base.Sprinkler")}); }
+
+		static constexpr const TCHAR* SeedDispenserPath = TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_Seeds.BP_ShopDispenser_Seeds_C");
+		static constexpr const TCHAR* MachineDispenserPath =
+			TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_Machines.BP_ShopDispenser_Machines_C");
+
+		/** Each of the two dispenser Blueprints names its shop and wears its brand's cabinet. */
+		TEST_METHOD(TheDispenserBlueprintsNameTheirShopAndCabinet)
+		{
+			const struct
+			{
+				const TCHAR* Path;
+				const TCHAR* Shop;
+				const TCHAR* Cabinet;
+			} Expected[] = {{SeedDispenserPath, TEXT("Base.FarmShop"), TEXT("SM_ShopDispenser_SureSprout")},
+				{MachineDispenserPath, TEXT("Base.FarmMachineShop"), TEXT("SM_ShopDispenser_Hearthwell")}};
+			for (const auto& Entry : Expected)
+			{
+				UClass* DispenserClass = LoadClass<AFarmShopDispenser>(nullptr, Entry.Path);
+				ASSERT_THAT(IsNotNull(DispenserClass, Entry.Path));
+				AFarmShopDispenser* Dispenser = GetMutableDefault<AFarmShopDispenser>(DispenserClass);
+
+				ASSERT_THAT(IsTrue(Dispenser->GetShopId() == FPrimaryAssetId(UVestigeShopData::AssetType, Entry.Shop), Entry.Path));
+				// The actor has two mesh components; the cabinet is found by its name.
+				const UStaticMeshComponent* Cabinet =
+					Cast<UStaticMeshComponent>(Dispenser->GetDefaultSubobjectByName(TEXT("DispenserMesh")));
+				ASSERT_THAT(IsNotNull(Cabinet, Entry.Path));
+				ASSERT_THAT(IsNotNull(Cabinet->GetStaticMesh().Get(), Entry.Path));
+				ASSERT_THAT(AreEqual(Cabinet->GetStaticMesh()->GetName(), FString(Entry.Cabinet)));
 			}
+		}
+
+		AFarmShopDispenser& SpawnDispenser(const TCHAR* Path)
+		{
+			UClass* DispenserClass = LoadClass<AFarmShopDispenser>(nullptr, Path);
+			check(DispenserClass);
+			AFarmShopDispenser& Dispenser = Spawner.SpawnActor<AFarmShopDispenser>(FActorSpawnParameters(), DispenserClass);
+			Dispenser.DispatchBeginPlay();
+			return Dispenser;
+		}
+
+		/** Everything the farm's shops sell stands in its cabinet's window, inside it: 44 deep, 58 wide, 29 high. */
+		TEST_METHOD(EveryOfferOfTheFarmsShopsShowsInTheWindow)
+		{
+			Spawner.InitializeGameSubsystems();
+			const UVestigeContentCatalog* Catalog = UVestigeContentCatalog::Get(&Spawner.GetWorld());
+			for (const TCHAR* Path : {SeedDispenserPath, MachineDispenserPath})
+			{
+				AFarmShopDispenser& Dispenser = SpawnDispenser(Path);
+				const UVestigeShopData* Shop = Catalog->Find<UVestigeShopData>(Dispenser.GetShopId());
+				ASSERT_THAT(IsNotNull(Shop, Path));
+				const UStaticMeshComponent* Window = nullptr;
+				TInlineComponentArray<UStaticMeshComponent*> Meshes(&Dispenser);
+				for (const UStaticMeshComponent* Mesh : Meshes)
+				{
+					Window = Mesh->GetFName() == TEXT("DisplayItem") ? Mesh : Window;
+				}
+				ASSERT_THAT(IsNotNull(Window, Path));
+
+				for (int32 Index = 0; Index < Shop->GetOffers().Num(); ++Index)
+				{
+					const FString Offer = Dispenser.GetItemId().ToString();
+					ASSERT_THAT(IsNotNull(Window->GetStaticMesh().Get(), *Offer));
+					const FBox Bounds = Window->GetStaticMesh()->GetBoundingBox();
+					const double Scale = Window->GetRelativeScale3D().X;
+					ASSERT_THAT(IsTrue(2.0 * Scale * FMath::Max(-Bounds.Min.X, Bounds.Max.X) <= 44.01, *Offer));
+					ASSERT_THAT(IsTrue(2.0 * Scale * FMath::Max(-Bounds.Min.Y, Bounds.Max.Y) <= 58.01, *Offer));
+					ASSERT_THAT(IsTrue(Scale * Bounds.Max.Z <= 29.01, *Offer));
+					IVestigeInteractable::Execute_Step(&Dispenser, nullptr, 1);
+				}
+			}
+		}
+
+		/** The sprinkler's cabinet is not called what the seed cabinet is called: each card is titled with what is on offer. */
+		TEST_METHOD(TheTwoCabinetsCardsHaveDifferentTitles)
+		{
+			Spawner.InitializeGameSubsystems();
+			TArray<FString> Titles;
+			for (const TCHAR* Path : {SeedDispenserPath, MachineDispenserPath})
+			{
+				FText Name;
+				FText Details;
+				IVestigeInteractable::Execute_GetTargetCardInfo(&SpawnDispenser(Path), nullptr, FVestigeInteractionOption(), Name, Details);
+				Titles.Add(Name.ToString());
+			}
+			ASSERT_THAT(AreEqual(Titles[0], FString(TEXT("Turnip Seeds"))));
+			ASSERT_THAT(AreEqual(Titles[1], FString(TEXT("Sprinkler"))));
 		}
 
 		/** The tool meets the soil after the use starts and before it ends, so there is a wind-up and a follow-through. */

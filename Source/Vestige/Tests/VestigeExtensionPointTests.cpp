@@ -52,6 +52,7 @@ namespace VestigeExtensionPointTests
 			const FExtensionPoint Functions[] = {
 				{UVestigeInteractable::StaticClass(), GET_FUNCTION_NAME_CHECKED(IVestigeInteractable, GetInteractionOptions)},
 				{UVestigeInteractable::StaticClass(), GET_FUNCTION_NAME_CHECKED(IVestigeInteractable, Interact)},
+				{UVestigeInteractable::StaticClass(), GET_FUNCTION_NAME_CHECKED(IVestigeInteractable, Step)},
 				{UVestigeDialogueCondition::StaticClass(), GET_FUNCTION_NAME_CHECKED(UVestigeDialogueCondition, IsMet)},
 				{UVestigeDialogueOutcome::StaticClass(), GET_FUNCTION_NAME_CHECKED(UVestigeDialogueOutcome, Apply)},
 			};

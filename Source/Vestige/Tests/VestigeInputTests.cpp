@@ -87,7 +87,7 @@ namespace VestigeInputTests
 			TArray<FGameplayTag> Tags = {VestigeGameplayTags::Input_Move, VestigeGameplayTags::Input_Look,
 				VestigeGameplayTags::Input_MouseLook, VestigeGameplayTags::Input_Jump, VestigeGameplayTags::Input_UseTool,
 				VestigeGameplayTags::Input_Interact, VestigeGameplayTags::Input_HotbarNext, VestigeGameplayTags::Input_HotbarPrevious,
-				VestigeGameplayTags::Input_Bag};
+				VestigeGameplayTags::Input_Bag, VestigeGameplayTags::Input_StepNext, VestigeGameplayTags::Input_StepPrevious};
 			for (const FNativeGameplayTag* SlotTag : VestigeGameplayTags::Input_HotbarSlots)
 			{
 				Tags.Add(SlotTag->GetTag());

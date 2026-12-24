@@ -64,6 +64,22 @@ bool UVestigeInteractionComponent::InteractWithFocus()
 	return true;
 }
 
+void UVestigeInteractionComponent::StepFocus(int32 Direction)
+{
+	// As in InteractWithFocus, the last scan may be out of date.
+	Scan();
+
+	AActor* Focus = FocusedActor.Get();
+	if (!Focus || FocusedOption.StepText.IsEmpty())
+	{
+		return;
+	}
+	IVestigeInteractable::Execute_Step(Focus, GetOwner(), Direction);
+
+	// The step changed what is offered, so the prompt and the card follow at once.
+	Scan();
+}
+
 void UVestigeInteractionComponent::Scan()
 {
 	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeInteractionComponent::Scan);

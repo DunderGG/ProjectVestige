@@ -3,17 +3,20 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "AbilitySystem/VestigeGameplayTags.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "CQTest.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
+#include "EnhancedInputComponent.h"
 #include "Farming/VestigeBed.h"
 #include "Farming/VestigeRestComponent.h"
 #include "Game/VestigeGameMode.h"
 #include "Interaction/VestigeInteractable.h"
 #include "Interaction/VestigeInteractionComponent.h"
+#include "Player/VestigeInputConfig.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
 #include "Tests/VestigeTestInteractable.h"
@@ -142,6 +145,119 @@ namespace VestigeInteractionTests
 
 			ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
 			ASSERT_THAT(IsTrue(Interactable.GetInteractions().IsEmpty()));
+		}
+
+		/** An interactable within reach with two options to step through. */
+		AVestigeTestInteractable& MakeSteppable()
+		{
+			AVestigeTestInteractable& Interactable = MakeInteractable(40.f, Open);
+			Interactable.Offer(FText::FromName(Take), Take);
+			Interactable.SetStepText(LOCTEXT("Change", "Change"));
+			return Interactable;
+		}
+
+		TEST_METHOD(StepFocusStepsTheFocusedInteractable)
+		{
+			UVestigeInteractionComponent& Interaction = MakeInteractor();
+			AVestigeTestInteractable& Interactable = MakeSteppable();
+
+			// No scan first: the step looks for itself, as interacting does.
+			Interaction.StepFocus(1);
+			Interaction.StepFocus(-1);
+
+			ASSERT_THAT(IsTrue(Interactable.GetSteps() == TArray<int32>({1, -1})));
+			// A step never does what the interact key does.
+			ASSERT_THAT(IsTrue(Interactable.GetInteractions().IsEmpty()));
+		}
+
+		TEST_METHOD(StepFocusDoesNothingWithoutAStepText)
+		{
+			UVestigeInteractionComponent& Interaction = MakeInteractor();
+			AVestigeTestInteractable& Interactable = MakeInteractable(40.f, Open);
+
+			Interaction.StepFocus(1);
+
+			ASSERT_THAT(IsTrue(Interactable.GetSteps().IsEmpty()));
+		}
+
+		TEST_METHOD(StepFocusWithNothingInRangeDoesNothing)
+		{
+			UVestigeInteractionComponent& Interaction = MakeInteractor();
+			AVestigeTestInteractable& Interactable = MakeSteppable();
+			Interactable.SetActorLocation(FVector(500.f, 0.f, 0.f));
+
+			Interaction.StepFocus(1);
+
+			ASSERT_THAT(IsTrue(Interactable.GetSteps().IsEmpty()));
+		}
+
+		TEST_METHOD(AStepBroadcastsTheNewOption)
+		{
+			UVestigeInteractionComponent& Interaction = MakeInteractor();
+			MakeSteppable();
+			Interaction.Scan();
+			int32 Changes = 0;
+			Interaction.OnFocusChanged.AddLambda(
+				[&Changes]()
+				{
+					++Changes;
+				});
+
+			Interaction.StepFocus(1);
+
+			// At once, without waiting for the next scan.
+			ASSERT_THAT(AreEqual(Changes, 1));
+			ASSERT_THAT(IsTrue(Interaction.GetFocusedOption().Action == Take));
+		}
+
+		/** The prompt and the card are rebuilt when only the item or the step hint differs, as two offers of one name would. */
+		TEST_METHOD(OptionsForDifferentItemsAreNotTheSame)
+		{
+			FVestigeInteractionOption First;
+			First.Action = Open;
+			First.Text = LOCTEXT("Buy", "Buy");
+			FVestigeInteractionOption Second = First;
+			ASSERT_THAT(IsTrue(First.IsSameAs(Second)));
+
+			Second.ItemId = FPrimaryAssetId(FPrimaryAssetType(TEXT("VestigeItem")), TEXT("Test.Other"));
+			ASSERT_THAT(IsFalse(First.IsSameAs(Second)));
+
+			Second = First;
+			Second.StepText = LOCTEXT("Change", "Change");
+			ASSERT_THAT(IsFalse(First.IsSameAs(Second)));
+		}
+
+		/** The bindings themselves: R (next) steps forward and Q (previous) steps back. */
+		TEST_METHOD(TheStepActionsStepForwardAndBack)
+		{
+			UClass* CharacterClass =
+				LoadClass<AVestigePlayerCharacter>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_PlayerCharacter.BP_PlayerCharacter_C"));
+			ASSERT_THAT(IsNotNull(CharacterClass));
+			AVestigePlayerCharacter& Character = Spawner.SpawnActor<AVestigePlayerCharacter>(FActorSpawnParameters(), CharacterClass);
+			UEnhancedInputComponent* Input = NewObject<UEnhancedInputComponent>(&Character);
+			Character.SetupPlayerInputComponentForTests(*Input);
+			const UVestigeInputConfig* Config = Character.GetInputConfigForTests();
+			ASSERT_THAT(IsNotNull(Config));
+			AVestigeTestInteractable& Interactable = MakeSteppable();
+			Interactable.SetActorLocation(Character.GetActorLocation() + FVector(40.f, 0.f, 0.f));
+			Interactable.Offer(LOCTEXT("Third", "Third"), Take);
+			Interactable.SetStepText(LOCTEXT("Change", "Change"));
+
+			for (const FGameplayTag& Tag : {VestigeGameplayTags::Input_StepNext.GetTag(), VestigeGameplayTags::Input_StepNext.GetTag(),
+					 VestigeGameplayTags::Input_StepPrevious.GetTag()})
+			{
+				const UInputAction* Action = Config->FindNativeInputActionForTag(Tag, true);
+				ASSERT_THAT(IsNotNull(Action));
+				for (const TUniquePtr<FEnhancedInputActionEventBinding>& Binding : Input->GetActionEventBindings())
+				{
+					if (Binding->GetAction() == Action)
+					{
+						Binding->Execute(FInputActionInstance());
+					}
+				}
+			}
+
+			ASSERT_THAT(IsTrue(Interactable.GetSteps() == TArray<int32>({1, 1, -1})));
 		}
 
 		TEST_METHOD(TheInteractKeyGoesThroughThePlayersAbility)

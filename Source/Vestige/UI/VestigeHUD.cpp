@@ -596,7 +596,10 @@ void AVestigeHUD::RefreshPromptText()
 		HudWidget->SetPrompt(FVestigeKeyHint());
 		return;
 	}
-	HudWidget->SetPrompt({CurrentFarmer->GetInteractKey(HintDevice), CurrentInteraction->GetFocusedOption().Text});
+	const FVestigeInteractionOption& Option = CurrentInteraction->GetFocusedOption();
+	const FVestigeKeyHint StepHint =
+		Option.StepText.IsEmpty() ? FVestigeKeyHint() : FVestigeKeyHint{CurrentFarmer->GetStepKeys(HintDevice), Option.StepText};
+	HudWidget->SetPrompt({CurrentFarmer->GetInteractKey(HintDevice), Option.Text}, StepHint);
 }
 
 void AVestigeHUD::FollowConversation()

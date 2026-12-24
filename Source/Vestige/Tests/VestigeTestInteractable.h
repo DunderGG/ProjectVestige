@@ -44,6 +44,12 @@ public:
 	}
 	void ClearOffers() { OfferedOptions.Reset(); }
 
+	/** Gives every option it offers this step text. Stepping then moves the first option to the end (1) or the last to the front (-1). */
+	void SetStepText(const FText& StepText);
+
+	/** The directions it was stepped, oldest first. */
+	const TArray<int32>& GetSteps() const { return Steps; }
+
 	/** The actions of the options it was asked to do, oldest first. */
 	const TArray<FName>& GetInteractions() const { return Interactions; }
 
@@ -51,6 +57,7 @@ public:
 	virtual void GetTargetCardInfo_Implementation(AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName,
 		FText& OutDetails) const override;
 	virtual void Interact_Implementation(AActor* Interactor, const FVestigeInteractionOption& Option) override;
+	virtual void Step_Implementation(AActor* Interactor, int32 Direction) override;
 
 private:
 	UPROPERTY()
@@ -60,6 +67,7 @@ private:
 	bool bDescribeOptions = false;
 	bool bEmptyDetails = false;
 	TArray<FName> Interactions;
+	TArray<int32> Steps;
 };
 
 #endif

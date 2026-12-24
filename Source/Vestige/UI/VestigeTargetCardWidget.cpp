@@ -7,7 +7,6 @@
 #include "Components/TextBlock.h"
 #include "Content/VestigeItemData.h"
 #include "Engine/Texture2D.h"
-#include "Player/VestigeKeyHints.h"
 #include "UI/VestigeGrowthMeterWidget.h"
 #include "UI/VestigeItemSlotWidget.h"
 #include "UI/VestigeTargetCardView.h"
@@ -24,8 +23,8 @@ UVestigeTargetCardWidget::UVestigeTargetCardWidget(const FObjectInitializer& Obj
 void UVestigeTargetCardWidget::NativePreConstruct()
 {
 	Super::NativePreConstruct();
-	for (UTextBlock* Text :
-		{TargetNameText.Get(), TargetDetailsText.Get(), TargetNoteText.Get(), PromptKeyText.Get(), PromptActionText.Get()})
+	for (UTextBlock* Text : {TargetNameText.Get(), TargetDetailsText.Get(), TargetNoteText.Get(), PromptKeyText.Get(),
+			 PromptActionText.Get(), StepKeyText.Get(), StepActionText.Get()})
 	{
 		if (Text)
 		{
@@ -151,7 +150,7 @@ void UVestigeTargetCardWidget::ApplyPicture()
 	}
 }
 
-void UVestigeTargetCardWidget::SetPrompt(const FVestigeKeyHint& Hint)
+void UVestigeTargetCardWidget::SetPrompt(const FVestigeKeyHint& Hint, const FVestigeKeyHint& StepHint)
 {
 	bPromptHasText = !Hint.Key.IsEmpty() || !Hint.Action.IsEmpty();
 	PromptKeyText->SetText(Hint.Key);
@@ -159,6 +158,16 @@ void UVestigeTargetCardWidget::SetPrompt(const FVestigeKeyHint& Hint)
 	if (PromptKeyCap)
 	{
 		PromptKeyCap->SetVisibility(Hint.Key.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+
+	bStepHasKey = !StepHint.Key.IsEmpty();
+	if (StepKeyText)
+	{
+		StepKeyText->SetText(StepHint.Key);
+	}
+	if (StepActionText)
+	{
+		StepActionText->SetText(StepHint.Action);
 	}
 	ApplyPromptVisibility();
 	ApplyDetails();
@@ -174,6 +183,11 @@ void UVestigeTargetCardWidget::ApplyPromptVisibility()
 {
 	const bool bShown = bPromptHasText && !bPromptHidden;
 	PromptBox->SetVisibility(bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (StepBox)
+	{
+		const bool bStepShown = bStepHasKey && !bPromptHidden;
+		StepBox->SetVisibility(bStepShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

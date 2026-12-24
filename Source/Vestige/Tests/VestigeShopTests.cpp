@@ -5,11 +5,16 @@
 
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "Components/ActorTestSpawner.h"
+#include "Components/StaticMeshComponent.h"
+#include "Content/FarmCropData.h"
+#include "Content/FarmSeedFragment.h"
+#include "Content/VestigeCalendar.h"
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
 #include "Content/VestigeShopData.h"
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "CQTest.h"
+#include "Engine/StaticMesh.h"
 #include "Farming/FarmGrid.h"
 #include "Farming/FarmShopDispenser.h"
 #include "Farming/FarmTargetingComponent.h"
@@ -23,6 +28,7 @@
 #include "Inventory/VestigeWalletComponent.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
+#include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeFeedbackResponses.h"
 #include "UI/VestigeHUD.h"
 
@@ -33,7 +39,7 @@ namespace VestigeShopTests
 	const TCHAR* const FarmerPath = TEXT("/Game/Vestige/Blueprints/BP_PlayerCharacter.BP_PlayerCharacter_C");
 	const TCHAR* const GameModePath = TEXT("/Game/Vestige/Blueprints/BP_GameMode.BP_GameMode_C");
 
-	/** The buying rule (VestigeShop::Buy) and the seed dispenser that uses it. */
+	/** The buying rule (VestigeShop::Buy), the dispenser that steps through its shop and sells through it, and its card's texts. */
 	TEST_CLASS(Shop, "Vestige")
 	{
 		FActorTestSpawner Spawner;
@@ -320,29 +326,110 @@ namespace VestigeShopTests
 		}
 
 		static FPrimaryAssetId FarmShopId() { return FPrimaryAssetId(UVestigeShopData::AssetType, TEXT("Base.FarmShop")); }
+		static FPrimaryAssetId MachineShopId() { return FPrimaryAssetId(UVestigeShopData::AssetType, TEXT("Base.FarmMachineShop")); }
 		static FPrimaryAssetId ItemId(const TCHAR* ContentId) { return FPrimaryAssetId(UVestigeItemData::AssetType, ContentId); }
 
-		int32 GetFarmShopPrice(const FPrimaryAssetId& OfferedItem) const
+		int32 GetShopPrice(const FPrimaryAssetId& OfferedItem, const FPrimaryAssetId& ShopOfItem = FarmShopId()) const
 		{
-			const UVestigeShopData* ShopData = Catalog->Find<UVestigeShopData>(FarmShopId());
+			const UVestigeShopData* ShopData = Catalog->Find<UVestigeShopData>(ShopOfItem);
 			const FVestigeShopOffer* Offer = ShopData ? ShopData->FindOffer(OfferedItem) : nullptr;
 			if (!Offer || Offer->Price < 1)
 			{
-				TestRunner->AddError(FString::Printf(TEXT("Missing or invalid farm shop price for %s"), *OfferedItem.ToString()));
+				TestRunner->AddError(FString::Printf(TEXT("Missing or invalid shop price for %s"), *OfferedItem.ToString()));
 				return 1;
 			}
 			return Offer->Price;
 		}
 
-		/** A dispenser of the C++ class selling ItemOfShop of ShopOfDispenser, in play at Location facing -X, as in L_Farm. */
-		AFarmShopDispenser& PlaceDispenser(const FPrimaryAssetId& ItemOfShop, const FVector& Location = FVector(1880.f, 900.f, 0.f),
-			const FPrimaryAssetId& ShopOfDispenser = FarmShopId())
+		/** A test item in the catalogue with a name the prompt and the card can show. */
+		const UVestigeItemData& MakeNamedItem(FName ContentId, const TCHAR* Name)
+		{
+			UVestigeItemData& Item = Spawner.SpawnObject<UVestigeItemData>();
+			Item.SetContentIdForTests(ContentId);
+			Item.SetDisplayNameForTests(FText::FromString(Name));
+			Catalog->AddForTests(Item);
+			return Item;
+		}
+
+		/** A test shop in the catalogue with these offers, in this order. */
+		FPrimaryAssetId MakeShop(FName ContentId, const TArray<FVestigeShopOffer>& Offers)
+		{
+			UVestigeShopData& Shop = Spawner.SpawnObject<UVestigeShopData>();
+			Shop.SetContentIdForTests(ContentId);
+			for (const FVestigeShopOffer& Offer : Offers)
+			{
+				Shop.AddOfferForTests(Offer);
+			}
+			Catalog->AddForTests(Shop);
+			return Shop.GetPrimaryAssetId();
+		}
+
+		/** A shop of three test items: Alpha for 3, Beta for 5 and Gamma for 7. */
+		FPrimaryAssetId MakeThreeOfferShop()
+		{
+			return MakeShop(TEXT("Test.Shop"),
+				{MakeOffer(MakeNamedItem(TEXT("Test.Alpha"), TEXT("Alpha")), 3),
+					MakeOffer(MakeNamedItem(TEXT("Test.Beta"), TEXT("Beta")), 5),
+					MakeOffer(MakeNamedItem(TEXT("Test.Gamma"), TEXT("Gamma")), 7)});
+		}
+
+		/** A dispenser of the C++ class selling ShopOfDispenser, in play at Location facing -X, as in L_Farm. */
+		AFarmShopDispenser& PlaceDispenser(
+			const FPrimaryAssetId& ShopOfDispenser = FarmShopId(), const FVector& Location = FVector(1880.f, 900.f, 0.f))
 		{
 			AFarmShopDispenser& Dispenser = Spawner.SpawnActor<AFarmShopDispenser>();
-			Dispenser.SetOfferForTests(ShopOfDispenser, ItemOfShop);
+			Dispenser.SetShopForTests(ShopOfDispenser);
 			Dispenser.SetActorLocationAndRotation(Location, FRotator(0.f, 180.f, 0.f));
 			Dispenser.DispatchBeginPlay();
 			return Dispenser;
+		}
+
+		/** The component that shows the item in the cabinet's window. */
+		static const UStaticMeshComponent* FindWindow(const AFarmShopDispenser& Dispenser)
+		{
+			TInlineComponentArray<UStaticMeshComponent*> Meshes(&Dispenser);
+			for (const UStaticMeshComponent* Mesh : Meshes)
+			{
+				if (Mesh->GetFName() == TEXT("DisplayItem"))
+				{
+					return Mesh;
+				}
+			}
+			return nullptr;
+		}
+
+		static void Step(AFarmShopDispenser& Dispenser, int32 Direction)
+		{
+			IVestigeInteractable::Execute_Step(&Dispenser, nullptr, Direction);
+		}
+
+		/** The prompt of the dispenser's one option, or "" when it offers nothing. */
+		FString Prompt(AFarmShopDispenser& Dispenser) const
+		{
+			const TArray<FVestigeInteractionOption> Options = GetOptions(Dispenser, Farmer);
+			return Options.Num() == 1 ? Options[0].Text.ToString() : FString();
+		}
+
+		static FString CardName(AFarmShopDispenser& Dispenser)
+		{
+			FText Name;
+			FText Details;
+			IVestigeInteractable::Execute_GetTargetCardInfo(&Dispenser, nullptr, FVestigeInteractionOption(), Name, Details);
+			return Name.ToString();
+		}
+
+		static FString CardDetails(AFarmShopDispenser& Dispenser)
+		{
+			FText Name;
+			FText Details;
+			IVestigeInteractable::Execute_GetTargetCardInfo(&Dispenser, nullptr, FVestigeInteractionOption(), Name, Details);
+			return Details.ToString();
+		}
+
+		/** The crop the seed item plants, from the catalogue. */
+		const UFarmCropData* CropOfSeed(const TCHAR* SeedId) const
+		{
+			return UFarmSeedFragment::FindCropOf(Catalog->Find<UVestigeItemData>(ItemId(SeedId)), Catalog);
 		}
 
 		static TArray<FVestigeInteractionOption> GetOptions(AFarmShopDispenser& Dispenser, AActor* Interactor)
@@ -411,8 +498,8 @@ namespace VestigeShopTests
 		TEST_METHOD(TheDispenserOffersBuyWithTheItemAndPrice)
 		{
 			SetUpPlayer();
-			AFarmShopDispenser& Dispenser = PlaceDispenser(ItemId(TEXT("Base.TurnipSeeds")));
-			const int32 Price = GetFarmShopPrice(ItemId(TEXT("Base.TurnipSeeds")));
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
+			const int32 Price = GetShopPrice(ItemId(TEXT("Base.TurnipSeeds")));
 			// Offered whatever the purse holds, so a press can say why nothing is bought.
 			SetMoney(0);
 
@@ -423,11 +510,14 @@ namespace VestigeShopTests
 			ASSERT_THAT(IsFalse(Options[0].bHasLocation));
 			ASSERT_THAT(
 				AreEqual(Options[0].Text.ToString(), FString::Printf(TEXT("Buy Turnip Seeds (%s)"), *FText::AsNumber(Price).ToString())));
+			// The card shows the item on offer and the hint under the prompt says what stepping does.
+			ASSERT_THAT(IsTrue(Options[0].ItemId == ItemId(TEXT("Base.TurnipSeeds"))));
+			ASSERT_THAT(AreEqual(Options[0].StepText.ToString(), FString(TEXT("Change"))));
 		}
 
 		TEST_METHOD(TheDispenserOffersNothingWithoutABagOrAWallet)
 		{
-			AFarmShopDispenser& Dispenser = PlaceDispenser(ItemId(TEXT("Base.TurnipSeeds")));
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
 
 			ASSERT_THAT(IsTrue(GetOptions(Dispenser, &Spawner.SpawnActor<AActor>()).IsEmpty()));
 			ASSERT_THAT(IsTrue(GetOptions(Dispenser, nullptr).IsEmpty()));
@@ -435,37 +525,270 @@ namespace VestigeShopTests
 			ASSERT_THAT(IsTrue(GetOptions(Dispenser, &Spawner.SpawnActor<APawn>()).IsEmpty()));
 		}
 
-		TEST_METHOD(ADispenserWithoutItsOfferOffersNothingAndWarns)
+		TEST_METHOD(TheDispenserStartsOnItsShopsFirstOffer)
+		{
+			SetUpPlayer();
+
+			AFarmShopDispenser& Dispenser = PlaceDispenser(MakeThreeOfferShop());
+
+			ASSERT_THAT(IsTrue(Dispenser.GetItemId() == ItemId(TEXT("Test.Alpha"))));
+			ASSERT_THAT(AreEqual(Prompt(Dispenser), FString(TEXT("Buy Alpha (3)"))));
+			ASSERT_THAT(AreEqual(CardName(Dispenser), FString(TEXT("Alpha"))));
+		}
+
+		TEST_METHOD(SteppingShowsTheNextAndPreviousOfferAndWraps)
+		{
+			SetUpPlayer();
+			AFarmShopDispenser& Dispenser = PlaceDispenser(MakeThreeOfferShop());
+			const int32 Money = Wallet->GetMoney();
+
+			// Forwards past the last offer to the first, then backwards past the first to the last.
+			const TPair<int32, const TCHAR*> Steps[] = {{1, TEXT("Buy Beta (5)")}, {1, TEXT("Buy Gamma (7)")}, {1, TEXT("Buy Alpha (3)")},
+				{-1, TEXT("Buy Gamma (7)")}, {-1, TEXT("Buy Beta (5)")}, {-1, TEXT("Buy Alpha (3)")}};
+			for (const TPair<int32, const TCHAR*>& Entry : Steps)
+			{
+				Step(Dispenser, Entry.Key);
+				ASSERT_THAT(AreEqual(Prompt(Dispenser), FString(Entry.Value)));
+			}
+
+			// Stepping costs nothing and says nothing.
+			ASSERT_THAT(AreEqual(Wallet->GetMoney(), Money));
+			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+		}
+
+		TEST_METHOD(AStepChangesThePromptTheCardAndTheWindow)
+		{
+			SetUpPlayer();
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
+			const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(&Spawner.GetWorld());
+			const UFarmCropData* Turnip = CropOfSeed(TEXT("Base.TurnipSeeds"));
+			const UFarmCropData* Potato = CropOfSeed(TEXT("Base.PotatoSeeds"));
+			const UStaticMeshComponent* Window = FindWindow(Dispenser);
+			ASSERT_THAT(IsTrue(Clock && Turnip && Potato && Window));
+			UStaticMesh* RipeTurnip = Turnip->GetGrowthLook(Turnip->GetDaysToMature()).Mesh;
+			UStaticMesh* RipePotato = Potato->GetGrowthLook(Potato->GetDaysToMature()).Mesh;
+			ASSERT_THAT(IsTrue(RipeTurnip && RipePotato && RipeTurnip != RipePotato));
+			ASSERT_THAT(IsTrue(Window->GetStaticMesh() == RipeTurnip));
+
+			Step(Dispenser, 1);
+
+			const int32 Price = GetShopPrice(ItemId(TEXT("Base.PotatoSeeds")));
+			ASSERT_THAT(AreEqual(Prompt(Dispenser), FString::Printf(TEXT("Buy Potato Seeds (%s)"), *FText::AsNumber(Price).ToString())));
+			ASSERT_THAT(IsTrue(GetOptions(Dispenser, Farmer)[0].ItemId == ItemId(TEXT("Base.PotatoSeeds"))));
+			ASSERT_THAT(AreEqual(CardName(Dispenser), FString(TEXT("Potato Seeds"))));
+			ASSERT_THAT(AreEqual(CardDetails(Dispenser), AFarmShopDispenser::FormatGrowingLine(*Potato, Clock->GetCalendar()).ToString()));
+			ASSERT_THAT(IsTrue(CardDetails(Dispenser).StartsWith(TEXT("Grows "))));
+			// The window: the ripe crop, standing on the window's floor at the scale that fits it, with nothing to bump into.
+			ASSERT_THAT(IsTrue(Window->GetStaticMesh() == RipePotato));
+			ASSERT_THAT(IsNear(Window->GetRelativeScale3D().X,
+				static_cast<double>(AFarmShopDispenser::GetDisplayScale(RipePotato->GetBoundingBox())), 0.001));
+			ASSERT_THAT(IsTrue(Window->GetRelativeLocation().Equals(FVector(17.0, 0.0, 71.5))));
+			ASSERT_THAT(IsTrue(Window->GetCollisionEnabled() == ECollisionEnabled::NoCollision));
+		}
+
+		TEST_METHOD(ABuyAfterAStepBuysTheOfferShown)
+		{
+			SetUpPlayer();
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
+			SetBag({});
+			const FPrimaryAssetId Cabbage = ItemId(TEXT("Base.CabbageSeeds"));
+			const int32 Price = GetShopPrice(Cabbage);
+			SetMoney(Price);
+
+			Step(Dispenser, 1);
+			Step(Dispenser, 1);
+			Press(Dispenser);
+
+			ASSERT_THAT(AreEqual(Inventory->GetItemCount(Cabbage), 1));
+			ASSERT_THAT(AreEqual(Inventory->GetItemCount(ItemId(TEXT("Base.TurnipSeeds"))), 0));
+			ASSERT_THAT(AreEqual(Wallet->GetMoney(), 0));
+		}
+
+		TEST_METHOD(ADispenserWithOneOfferHasNoStep)
+		{
+			SetUpPlayer();
+			const UVestigeItemData& Only = MakeNamedItem(TEXT("Test.Only"), TEXT("Only"));
+			AFarmShopDispenser& Dispenser = PlaceDispenser(MakeShop(TEXT("Test.Shop"), {MakeOffer(Only, 4)}));
+
+			Step(Dispenser, 1);
+			Step(Dispenser, -1);
+
+			const TArray<FVestigeInteractionOption> Options = GetOptions(Dispenser, Farmer);
+			ASSERT_THAT(AreEqual(Options.Num(), 1));
+			ASSERT_THAT(IsTrue(Options[0].StepText.IsEmpty()));
+			ASSERT_THAT(AreEqual(Options[0].Text.ToString(), FString(TEXT("Buy Only (4)"))));
+		}
+
+		TEST_METHOD(AnOfferWithAnUnknownItemIsLeftOutAndWarns)
+		{
+			SetUpPlayer();
+			TestRunner->AddExpectedMessagePlain(TEXT("offers the unknown item"), ELogVerbosity::Warning);
+			FVestigeShopOffer Gone;
+			Gone.ItemId = ItemId(TEXT("Gone.Seeds"));
+			Gone.Price = 1;
+			AFarmShopDispenser& Dispenser = PlaceDispenser(MakeShop(TEXT("Test.Shop"),
+				{Gone, MakeOffer(MakeNamedItem(TEXT("Test.Beta"), TEXT("Beta")), 5),
+					MakeOffer(MakeNamedItem(TEXT("Test.Gamma"), TEXT("Gamma")), 7)}));
+
+			for (const TCHAR* Expected : {TEXT("Buy Beta (5)"), TEXT("Buy Gamma (7)"), TEXT("Buy Beta (5)")})
+			{
+				ASSERT_THAT(AreEqual(Prompt(Dispenser), FString(Expected)));
+				Step(Dispenser, 1);
+			}
+		}
+
+		TEST_METHOD(ADispenserWithNothingToSellOffersNothingAndWarns)
 		{
 			SetUpPlayer();
 			TestRunner->AddExpectedMessagePlain(
-				TEXT("so it sells nothing"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
+				TEXT("so the dispenser sells nothing"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
+			TestRunner->AddExpectedMessagePlain(TEXT("offers the unknown item"), ELogVerbosity::Warning);
+			FVestigeShopOffer Gone;
+			Gone.ItemId = ItemId(TEXT("Gone.Seeds"));
+			Gone.Price = 1;
 
-			// The shop doesn't offer the crop; the shop doesn't exist; the item doesn't exist.
-			AFarmShopDispenser& NotOffered = PlaceDispenser(ItemId(TEXT("Base.Turnip")));
-			AFarmShopDispenser& NoShop = PlaceDispenser(ItemId(TEXT("Base.TurnipSeeds")), FVector(1880.f, 900.f, 0.f),
-				FPrimaryAssetId(UVestigeShopData::AssetType, TEXT("Gone.Shop")));
-			AFarmShopDispenser& NoItem = PlaceDispenser(ItemId(TEXT("Gone.Seeds")));
+			// The shop doesn't exist; it offers nothing; all it offers is unknown.
+			AFarmShopDispenser& NoShop = PlaceDispenser(FPrimaryAssetId(UVestigeShopData::AssetType, TEXT("Gone.Shop")));
+			AFarmShopDispenser& Empty = PlaceDispenser(MakeShop(TEXT("Test.Empty"), {}));
+			AFarmShopDispenser& AllGone = PlaceDispenser(MakeShop(TEXT("Test.AllGone"), {Gone}));
 			const int32 Before = Wallet->GetMoney();
 
-			for (AFarmShopDispenser* Dispenser : {&NotOffered, &NoShop, &NoItem})
+			for (AFarmShopDispenser* Dispenser : {&NoShop, &Empty, &AllGone})
 			{
 				ASSERT_THAT(IsTrue(GetOptions(*Dispenser, Farmer).IsEmpty()));
-				// A missing offer is never free: pressing anyway buys nothing and says nothing.
+				ASSERT_THAT(IsFalse(Dispenser->GetItemId().IsValid()));
+				ASSERT_THAT(IsTrue(CardName(*Dispenser).IsEmpty()));
+				// Stepping and pressing anyway do nothing, and a missing offer is never free.
+				Step(*Dispenser, 1);
 				Press(*Dispenser);
 			}
 			ASSERT_THAT(AreEqual(Wallet->GetMoney(), Before));
 			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
-			ASSERT_THAT(AreEqual(Inventory->GetItemCount(ItemId(TEXT("Base.Turnip"))), 0));
+		}
+
+		/** A seed added to a shop's data is sold by its dispenser with no Blueprint or map change. */
+		TEST_METHOD(ANewOfferInTheShopJoinsTheDispenser)
+		{
+			SetUpPlayer();
+			const FPrimaryAssetId ShopWithAnExtraOffer = MakeShop(TEXT("Test.Shop"),
+				{MakeOffer(*Catalog->Find<UVestigeItemData>(ItemId(TEXT("Base.TurnipSeeds"))), 10),
+					MakeOffer(MakeNamedItem(TEXT("Mod.Seeds"), TEXT("Moonflower Seeds")), 12)});
+			AFarmShopDispenser& Dispenser = PlaceDispenser(ShopWithAnExtraOffer);
+
+			Step(Dispenser, 1);
+
+			ASSERT_THAT(AreEqual(Prompt(Dispenser), FString(TEXT("Buy Moonflower Seeds (12)"))));
+		}
+
+		TEST_METHOD(AnItemWithoutAMeshLeavesTheWindowEmpty)
+		{
+			const FPrimaryAssetId Mixed = MakeShop(TEXT("Test.Shop"),
+				{MakeOffer(*Catalog->Find<UVestigeItemData>(ItemId(TEXT("Base.TurnipSeeds"))), 10),
+					MakeOffer(MakeNamedItem(TEXT("Test.Plain"), TEXT("Plain")), 1)});
+			AFarmShopDispenser& Dispenser = PlaceDispenser(Mixed);
+			const UStaticMeshComponent* Window = FindWindow(Dispenser);
+			ASSERT_THAT(IsNotNull(Window));
+			const UStaticMesh* Turnip = Window->GetStaticMesh();
+			ASSERT_THAT(IsNotNull(Turnip));
+
+			Step(Dispenser, 1);
+
+			ASSERT_THAT(IsNull(Window->GetStaticMesh().Get()));
+			// And an item with no crop has no growing line.
+			ASSERT_THAT(IsTrue(CardDetails(Dispenser).IsEmpty()));
+
+			Step(Dispenser, 1);
+
+			ASSERT_THAT(IsTrue(Window->GetStaticMesh() == Turnip));
+		}
+
+		TEST_METHOD(TheDisplayScaleIsTheLargestThatFitsAndAtMostTheMaximum)
+		{
+			// The window is 44 deep, 58 wide and 29 high, and the item stands on its origin in the middle of the floor.
+			const auto Scale = [](const FVector& Min, const FVector& Max)
+			{
+				return AFarmShopDispenser::GetDisplayScale(FBox(Min, Max));
+			};
+
+			// Small: enlarged, but no further than 1.25.
+			ASSERT_THAT(IsNear(Scale({-10, -10, 0}, {10, 10, 10}), 1.25f, 0.001f));
+			// Each of depth, width and height can be what limits it.
+			ASSERT_THAT(IsNear(Scale({-44, -10, 0}, {44, 10, 10}), 0.5f, 0.001f));
+			ASSERT_THAT(IsNear(Scale({-10, -58, 0}, {10, 58, 10}), 0.5f, 0.001f));
+			ASSERT_THAT(IsNear(Scale({-10, -10, 0}, {10, 10, 58}), 0.5f, 0.001f));
+			// An off-centre mesh is measured by its furthest reach from the origin.
+			ASSERT_THAT(IsNear(Scale({-44, -10, 0}, {10, 10, 10}), 0.5f, 0.001f));
+			ASSERT_THAT(IsNear(Scale({-10, -10, 0}, {10, 58, 10}), 0.5f, 0.001f));
+			// What is below the origin sinks into the base and doesn't count.
+			ASSERT_THAT(IsNear(Scale({-22, -29, -100}, {22, 29, 29}), 1.f, 0.001f));
+			// A mesh with no size is not divided by.
+			ASSERT_THAT(IsNear(Scale({0, 0, 0}, {0, 0, 0}), 1.25f, 0.001f));
+		}
+
+		// ---- The growing line ----
+
+		static constexpr const TCHAR* Spring = TEXT("Vestige.Season.Spring");
+		static constexpr const TCHAR* Summer = TEXT("Vestige.Season.Summer");
+		static constexpr const TCHAR* Autumn = TEXT("Vestige.Season.Autumn");
+		static constexpr const TCHAR* Winter = TEXT("Vestige.Season.Winter");
+
+		static FVestigeSeason MakeSeason(const TCHAR* TagName, const TCHAR* Name)
+		{
+			FVestigeSeason Season;
+			Season.Tag = FGameplayTag::RequestGameplayTag(FName(TagName));
+			Season.DisplayName = FText::FromString(Name);
+			Season.NameInSentence = FText::FromString(FString(Name).ToLower());
+			return Season;
+		}
+
+		/** The growing line of a crop of these seasons and days, in a calendar of four seasons named Alpha to Delta. */
+		FString GrowingLine(int32 Days, std::initializer_list<const TCHAR*> SeasonTags)
+		{
+			const FVestigeCalendar Calendar = FVestigeCalendar::MakeForTests(10,
+				{MakeSeason(Spring, TEXT("Alpha")), MakeSeason(Summer, TEXT("Beta")), MakeSeason(Autumn, TEXT("Gamma")),
+					MakeSeason(Winter, TEXT("Delta"))});
+			UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+			Crop.SetDaysToMatureForTests(Days);
+			FGameplayTagContainer Listed;
+			for (const TCHAR* SeasonTag : SeasonTags)
+			{
+				Listed.AddTag(FGameplayTag::RequestGameplayTag(FName(SeasonTag)));
+			}
+			Crop.SetSeasonsForTests(Listed);
+			return AFarmShopDispenser::FormatGrowingLine(Crop, Calendar).ToString();
+		}
+
+		TEST_METHOD(TheGrowingLineNamesOneSeason)
+		{
+			ASSERT_THAT(AreEqual(GrowingLine(10, {Spring}), FString(TEXT("Grows in alpha. 10\u00A0days to ripen."))));
+		}
+
+		TEST_METHOD(TheGrowingLineNamesSeveralSeasonsInCalendarOrder)
+		{
+			ASSERT_THAT(AreEqual(GrowingLine(4, {Summer, Spring}), FString(TEXT("Grows in alpha and beta. 4\u00A0days to ripen."))));
+			ASSERT_THAT(
+				AreEqual(GrowingLine(4, {Winter, Autumn, Spring}), FString(TEXT("Grows in alpha, gamma and delta. 4\u00A0days to ripen."))));
+		}
+
+		TEST_METHOD(TheGrowingLineSaysAllYearForEverySeason)
+		{
+			ASSERT_THAT(AreEqual(GrowingLine(5, {Spring, Summer, Autumn, Winter}), FString(TEXT("Grows all year. 5\u00A0days to ripen."))));
+		}
+
+		TEST_METHOD(TheGrowingLineCountsOneDay)
+		{
+			ASSERT_THAT(AreEqual(GrowingLine(1, {Spring}), FString(TEXT("Grows in alpha. 1\u00A0day to ripen."))));
+			ASSERT_THAT(AreEqual(GrowingLine(1, {Spring, Summer, Autumn, Winter}), FString(TEXT("Grows all year. 1\u00A0day to ripen."))));
 		}
 
 		TEST_METHOD(BuyingIntoTheHotbarReportsTheItemCountAndPrice)
 		{
 			SetUpPlayer();
 			const FPrimaryAssetId PotatoSeeds = ItemId(TEXT("Base.PotatoSeeds"));
-			AFarmShopDispenser& Dispenser = PlaceDispenser(PotatoSeeds, FVector(1880.f, 1000.f, 0.f));
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
+			Step(Dispenser, 1);
 			SetBag({});
-			const int32 Price = GetFarmShopPrice(PotatoSeeds);
+			const int32 Price = GetShopPrice(PotatoSeeds);
 			SetMoney(Price);
 
 			Press(Dispenser);
@@ -488,9 +811,11 @@ namespace VestigeShopTests
 		TEST_METHOD(AShortPurseReportsThePrice)
 		{
 			SetUpPlayer();
-			AFarmShopDispenser& Dispenser = PlaceDispenser(ItemId(TEXT("Base.CabbageSeeds")), FVector(1880.f, 1100.f, 0.f));
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
+			Step(Dispenser, -1);
+			Step(Dispenser, -1);
 			SetBag({});
-			const int32 Price = GetFarmShopPrice(ItemId(TEXT("Base.CabbageSeeds")));
+			const int32 Price = GetShopPrice(ItemId(TEXT("Base.CabbageSeeds")));
 			SetMoney(Price - 1);
 
 			Press(Dispenser);
@@ -506,18 +831,23 @@ namespace VestigeShopTests
 		{
 			SetUpPlayer();
 			UClass* DispenserClass = LoadClass<AFarmShopDispenser>(
-				nullptr, TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_Sprinkler.BP_ShopDispenser_Sprinkler_C"));
+				nullptr, TEXT("/Game/Vestige/Blueprints/BP_ShopDispenser_Machines.BP_ShopDispenser_Machines_C"));
 			ASSERT_THAT(IsNotNull(DispenserClass));
 			AFarmShopDispenser& Dispenser = Spawner.SpawnActor<AFarmShopDispenser>(FActorSpawnParameters(), DispenserClass);
 			Dispenser.DispatchBeginPlay();
 			const FPrimaryAssetId SprinklerId = ItemId(TEXT("Base.Sprinkler"));
 			SetBag({});
-			const int32 Price = GetFarmShopPrice(SprinklerId);
+			const int32 Price = GetShopPrice(SprinklerId, MachineShopId());
 			SetMoney(Price);
 			const TArray<FVestigeInteractionOption> Options = GetOptions(Dispenser, Farmer);
 			ASSERT_THAT(AreEqual(Options.Num(), 1));
 			ASSERT_THAT(
 				AreEqual(Options[0].Text.ToString(), FString::Printf(TEXT("Buy Sprinkler (%s)"), *FText::AsNumber(Price).ToString())));
+			// One thing on offer: no step hint, and the card is titled with the item, with no growing line.
+			ASSERT_THAT(IsTrue(Options[0].StepText.IsEmpty()));
+			ASSERT_THAT(AreEqual(CardName(Dispenser), FString(TEXT("Sprinkler"))));
+			ASSERT_THAT(IsTrue(CardDetails(Dispenser).IsEmpty()));
+			ASSERT_THAT(IsNotNull(FindWindow(Dispenser)->GetStaticMesh().Get()));
 
 			Press(Dispenser);
 
@@ -541,7 +871,7 @@ namespace VestigeShopTests
 		TEST_METHOD(AFullBagReportsNoRoom)
 		{
 			SetUpPlayer();
-			AFarmShopDispenser& Dispenser = PlaceDispenser(ItemId(TEXT("Base.TurnipSeeds")));
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
 			FillBag();
 			// A short purse too: the bag is what the player is told about.
 			SetMoney(0);
@@ -557,9 +887,9 @@ namespace VestigeShopTests
 		TEST_METHOD(TheShopMessagesReadAsDesigned)
 		{
 			SetUpPlayer();
-			AFarmShopDispenser& Dispenser = PlaceDispenser(ItemId(TEXT("Base.TurnipSeeds")));
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
 			SetBag({});
-			const int32 Price = GetFarmShopPrice(ItemId(TEXT("Base.TurnipSeeds")));
+			const int32 Price = GetShopPrice(ItemId(TEXT("Base.TurnipSeeds")));
 			SetMoney(Price);
 			Press(Dispenser);
 			Press(Dispenser);
@@ -587,7 +917,7 @@ namespace VestigeShopTests
 		TEST_METHOD(AnotherActionAtTheDispenserDoesNothing)
 		{
 			SetUpPlayer();
-			AFarmShopDispenser& Dispenser = PlaceDispenser(ItemId(TEXT("Base.TurnipSeeds")));
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
 			SetBag({});
 			SetMoney(100);
 
@@ -601,13 +931,8 @@ namespace VestigeShopTests
 		TEST_METHOD(AFarmerFacingADispenserFocusesItNotItsNeighbour)
 		{
 			SetUpPlayer();
-			// The row in L_Farm: X 1880, Y 900, 1000 and 1100, fronts towards -X.
-			const TCHAR* const Seeds[] = {TEXT("Base.TurnipSeeds"), TEXT("Base.PotatoSeeds"), TEXT("Base.CabbageSeeds")};
-			TArray<AFarmShopDispenser*> Row;
-			for (int32 Index = 0; Index < 3; ++Index)
-			{
-				Row.Add(&PlaceDispenser(ItemId(Seeds[Index]), FVector(1880.f, 900.f + 100.f * Index, 0.f)));
-			}
+			// As in L_Farm: X 1880, the seed cabinet at Y 900 and the machine one at Y 1000, fronts towards -X.
+			const TArray<AFarmShopDispenser*> Row = {&PlaceDispenser(), &PlaceDispenser(MachineShopId(), FVector(1880.f, 1000.f, 0.f))};
 			const UVestigeInteractionComponent& Interaction = *Farmer->FindComponentByClass<UVestigeInteractionComponent>();
 			UFarmTargetingComponent& Targeting = *Farmer->FindComponentByClass<UFarmTargetingComponent>();
 
@@ -619,7 +944,7 @@ namespace VestigeShopTests
 				Farmer->FindComponentByClass<UVestigeInteractionComponent>()->Scan();
 			};
 
-			for (int32 Index = 0; Index < 3; ++Index)
+			for (int32 Index = 0; Index < Row.Num(); ++Index)
 			{
 				const FString Where = FString::Printf(TEXT("in front of dispenser %d"), Index);
 				StandInFrontAt(900.f + 100.f * Index);
@@ -627,20 +952,17 @@ namespace VestigeShopTests
 				ASSERT_THAT(IsTrue(Interaction.GetFocusedOption().Action == AFarmShopDispenser::BuyAction, Where));
 			}
 
-			// Centred on a gap between two: neither, never the wrong one.
-			for (const float GapY : {950.f, 1050.f})
-			{
-				StandInFrontAt(GapY);
-				ASSERT_THAT(IsNull(Interaction.GetFocusedActor(), FString::Printf(TEXT("at the gap at Y %.0f"), GapY)));
-			}
+			// Centred on the gap between them: neither, never the wrong one.
+			StandInFrontAt(950.f);
+			ASSERT_THAT(IsNull(Interaction.GetFocusedActor()));
 		}
 
 		TEST_METHOD(ABuyIntoTheBagSaysItInOneMessage)
 		{
 			SetUpPlayer();
-			AFarmShopDispenser& Dispenser = PlaceDispenser(ItemId(TEXT("Base.TurnipSeeds")));
+			AFarmShopDispenser& Dispenser = PlaceDispenser();
 			FillTheHotbar();
-			const int32 Price = GetFarmShopPrice(ItemId(TEXT("Base.TurnipSeeds")));
+			const int32 Price = GetShopPrice(ItemId(TEXT("Base.TurnipSeeds")));
 			SetMoney(Price);
 
 			Press(Dispenser);

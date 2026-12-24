@@ -41,6 +41,10 @@ namespace FarmerInput
 	/** The direction StepHotbarSlot takes for the hotbar's next and previous actions. */
 	constexpr int32 NextSlot = 1;
 	constexpr int32 PreviousSlot = -1;
+
+	/** The direction StepFocus takes for the next and previous offer. */
+	constexpr int32 NextOffer = 1;
+	constexpr int32 PreviousOffer = -1;
 }
 
 namespace FarmerDefaults
@@ -183,6 +187,16 @@ void AVestigePlayerCharacter::BindNativeActions(UEnhancedInputComponent& Enhance
 	if (const UInputAction* InteractAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_Interact, true))
 	{
 		EnhancedInput.BindAction(InteractAction, ETriggerEvent::Started, Interaction.Get(), &UVestigeInteractionComponent::Interact);
+	}
+	if (const UInputAction* StepNextAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_StepNext, true))
+	{
+		EnhancedInput.BindAction(
+			StepNextAction, ETriggerEvent::Started, Interaction.Get(), &UVestigeInteractionComponent::StepFocus, FarmerInput::NextOffer);
+	}
+	if (const UInputAction* StepPreviousAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_StepPrevious, true))
+	{
+		EnhancedInput.BindAction(StepPreviousAction, ETriggerEvent::Started, Interaction.Get(), &UVestigeInteractionComponent::StepFocus,
+			FarmerInput::PreviousOffer);
 	}
 	for (int32 Slot = 0; Slot < static_cast<int32>(UE_ARRAY_COUNT(VestigeGameplayTags::Input_HotbarSlots)); ++Slot)
 	{
@@ -380,15 +394,24 @@ bool AVestigePlayerCharacter::GetHotbarStepKeys(EVestigeHintDevice Device, FText
 {
 	OutPrevious = FText::GetEmpty();
 	OutNext = FText::GetEmpty();
-	const FKey PreviousKey = FindHintKey(FindActionForHint(VestigeGameplayTags::Input_HotbarPrevious), Device);
-	const FKey NextKey = FindHintKey(FindActionForHint(VestigeGameplayTags::Input_HotbarNext), Device);
-	if (!PreviousKey.IsValid() || !NextKey.IsValid())
+	FKey PreviousKey;
+	FKey NextKey;
+	if (!FindHintKeyPair(VestigeGameplayTags::Input_HotbarPrevious, VestigeGameplayTags::Input_HotbarNext, Device, PreviousKey, NextKey))
 	{
 		return false;
 	}
 	OutPrevious = VestigeKeyHints::GetKeyName(PreviousKey);
 	OutNext = VestigeKeyHints::GetKeyName(NextKey);
 	return true;
+}
+
+FText AVestigePlayerCharacter::GetStepKeys(EVestigeHintDevice Device) const
+{
+	FKey PreviousKey;
+	FKey NextKey;
+	return FindHintKeyPair(VestigeGameplayTags::Input_StepPrevious, VestigeGameplayTags::Input_StepNext, Device, PreviousKey, NextKey)
+		? VestigeKeyHints::GetKeyPairName(PreviousKey, NextKey)
+		: FText::GetEmpty();
 }
 
 FText AVestigePlayerCharacter::GetBagKey(EVestigeHintDevice Device) const
@@ -448,6 +471,14 @@ FText AVestigePlayerCharacter::GetInteractKey(EVestigeHintDevice Device) const
 const UInputAction* AVestigePlayerCharacter::FindActionForHint(const FGameplayTag& Tag) const
 {
 	return InputConfig ? InputConfig->FindNativeInputActionForTag(Tag, false) : nullptr;
+}
+
+bool AVestigePlayerCharacter::FindHintKeyPair(
+	const FGameplayTag& PreviousTag, const FGameplayTag& NextTag, EVestigeHintDevice Device, FKey& OutPrevious, FKey& OutNext) const
+{
+	OutPrevious = FindHintKey(FindActionForHint(PreviousTag), Device);
+	OutNext = FindHintKey(FindActionForHint(NextTag), Device);
+	return OutPrevious.IsValid() && OutNext.IsValid();
 }
 
 FKey AVestigePlayerCharacter::FindHintKey(const UInputAction* Action, EVestigeHintDevice Device) const
