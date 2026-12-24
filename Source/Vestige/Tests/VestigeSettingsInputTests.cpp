@@ -16,6 +16,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Farming/FarmingComponent.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
 #include "Game/VestigePlayerController.h"
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
@@ -246,6 +247,22 @@ namespace VestigeSettingsInputTests
 		const TSharedPtr<SWidget> Cached = Widget ? Widget->GetCachedWidget() : nullptr;
 		return LocalPlayer && Cached && FSlateApplication::IsInitialized()
 			&& FSlateApplication::Get().SetUserFocus(LocalPlayer->GetControllerId(), Cached);
+	}
+
+	/**
+	 * Whether the pad's cursor is on the widget. On the pad, Common UI turns the accept button into a click at the cursor, which
+	 * follows the focus and the layout a frame later, so a test waits for it before pressing.
+	 */
+	bool IsPadCursorOn(const UWidget* Widget)
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		if (!Widget || !LocalPlayer || !FSlateApplication::IsInitialized())
+		{
+			return false;
+		}
+		const TSharedPtr<FSlateUser> SlateUser = FSlateApplication::Get().GetUser(LocalPlayer->GetControllerId());
+		return SlateUser && Widget->GetCachedGeometry().IsUnderLocation(SlateUser->GetCursorPosition());
 	}
 
 	/** Sends a real Slate mouse click at a fraction of a widget's width. */
@@ -975,10 +992,11 @@ namespace VestigeSettingsInputTests
 						FSlateApplication::Get().SetUserFocus(LocalPlayer->GetControllerId(), Reset->GetCachedWidget());
 					})
 				.Until(
-					TEXT("reset has focus"),
+					TEXT("reset has focus and the pad's cursor"),
 					[]()
 					{
-						return IsFocused(FindSettings()->GetResetUIScaleButtonForTests());
+						const UWidget* Reset = FindSettings()->GetResetUIScaleButtonForTests();
+						return IsFocused(Reset) && IsPadCursorOn(Reset);
 					},
 					KeyTimeout)
 				.Then(
