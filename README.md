@@ -102,7 +102,7 @@ Start with the [game design](Docs/GameDesign.md), the [roadmap](Docs/Roadmap.md)
 
 ## 🤝 Contributing
 
-Contributions are welcome: gameplay code, 3D art, audio, testing, documentation and mods. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and open an issue to say what you'd like to work on.
+**Pull requests with code, art, audio or other game content are paused for now**, until the project has moved to Unreal Engine 5.9 and its contributor terms have had a second look. Bug reports, ideas and questions are welcome in the meantime: [open an issue](https://github.com/DunderGG/ProjectVestige/issues). [CONTRIBUTING.md](CONTRIBUTING.md) has the details, and explains how contributing works once the pause is over.
 
 ## 👤 Author
 

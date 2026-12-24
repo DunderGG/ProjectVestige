@@ -2,6 +2,8 @@
 
 Thanks for wanting to help. Project Vestige is a cozy 3D farming and life-sim game, built with Unreal Engine 5 and Blender. It is an early prototype made by one developer, so there is plenty to do and plenty of room to shape it.
 
+> **Paused for now (since 2026-12-24):** pull requests with code, art, audio or other game content aren't merged until the project has moved to Unreal Engine 5.9, which comes with a new engine license, and the [contributor terms](#contributor-terms) have been checked against it. Please don't start on one yet, so your work doesn't sit waiting. [Bug reports, ideas and questions](#8-ideas-bugs-and-feedback) are as welcome as ever, and so are reports of mistakes in the docs, as an issue. Apart from section 8, the rest of this guide describes how contributing works once the pause is over.
+
 This guide covers how to get the project running, how it is organized, and how to contribute code, art, audio and ideas.
 
 > **Licensing in short:** code is GPL-3.0-or-later with a permission for Unreal Engine, assets are CC BY-NC-SA 4.0 (no commercial use except by the maintainer), and the maintainer (David, [@DunderGG](https://github.com/DunderGG)) sells official builds of the game whose code stays under the GPL. Contributors are credited. Read [Licensing and credit](#11-licensing-and-credit) before your first contribution.
@@ -38,7 +40,7 @@ Contents
 | **Documentation** | Fixing unclear docs, writing how-tos | Writing |
 | **Mods** | Building content as a mod, to test that the game is moddable | Unreal editor, Blueprints |
 
-Not sure where you fit? Open an issue and say what you'd like to do.
+Code, art, audio and other game content are [paused for now](#contributing-to-project-vestige). Not sure where you fit? Open an issue and say what you'd like to do.
 
 ## 2. Getting set up
 
