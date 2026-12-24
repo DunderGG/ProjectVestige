@@ -22,7 +22,7 @@ namespace VestigeNpc
 /**
  * The body of a named character, robot or human, that the player can talk to (Systems.md, section 10): which character it is,
  * offering "Talk to Hob" and starting the talk, turning to the player through its engine AI controller's focus and back to its
- * placed facing when the talk ends. BP_Hob (Content/Vestige/Characters) is Hob, with a placeholder body of engine shapes, and
+ * placed facing when the talk ends. BP_Hob (Content/Vestige/Characters) is Hob, with the mesh SM_Hob as its body, and
  * the one placed in L_Farm is where Hob stands. It knows nothing of what is said (the conversation component's) or how the
  * player stands with it (the relationship component's).
  */

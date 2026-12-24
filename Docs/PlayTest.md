@@ -25,6 +25,13 @@ The one place for what to check by hand in the editor.
 **The rule for manual checks** (@DunderGG, 2026-11-27): anything a test can check gets an automated test, never a manual check; a manual check covers only feel and looks, at most three per feature; and they are played together in one batched play-test at the end of each milestone, not after every feature, so each new heading says which milestone's play-test it is for. Editor steps a change can't do without a person are asked for in the agent's reply, not listed here.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
+
+### Hob's real body, 2026-12-24
+
+**For the milestone 2 play-test.** Hob's placeholder cubes are now his textured model, with the same cyan eyes (`Give Hob his real body`). That the model and eye material are on him, with no collision, is automated (`Vestige.Robots.HobsBodyIsTheImportedModelWithNoCollision`, `Vestige.Robots.HobsEyeSlotGlows`). Press Play on the farm; Hob stands by the farmhouse door.
+
+- [ ] **Hob in the game's light** (why a person: looks and first look): walk up to Hob by day and again late at night (type `SkipToTime 2300` in the console), from the Player Start and then at talking distance. Does he look like someone you would talk to, and can you still make him out at night, or are only his eyes left?
+
 ### One seed dispenser, 2026-12-24
 
 **For the milestone 2 play-test.** One Sure-Sprout cabinet now sells every seed: R and Q, or the D-pad, step through them, the seed's ripe plant stands in the window, and the card says when it grows. The sprinkler has a Hearthwell cabinet beside it (`Sell every seed from one dispenser`). Stepping, the keys, the hints, buying, the card's texts and that the item fits the window are automated (`Vestige.Shop.*`, `Vestige.Interaction.*`, `Vestige.Smoke.*`). Press Play on the farm; the cabinets stand next to the shipping bin.

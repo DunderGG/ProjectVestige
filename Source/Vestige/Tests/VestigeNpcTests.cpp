@@ -10,10 +10,12 @@
 #include "Characters/VestigeWateringHelpComponent.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Content/FarmCropData.h"
 #include "Content/VestigeCharacterData.h"
 #include "Content/VestigeContentCatalog.h"
 #include "CQTest.h"
+#include "Engine/StaticMesh.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmFieldSaveData.h"
 #include "Farming/FarmFieldSubsystem.h"
@@ -24,6 +26,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameplayTagContainer.h"
 #include "Interaction/VestigeInteractable.h"
+#include "Materials/MaterialInterface.h"
 #include "Player/VestigePlayerState.h"
 #include "Time/VestigeClockSubsystem.h"
 
@@ -143,6 +146,34 @@ namespace VestigeNpcTests
 		{
 			ASSERT_THAT(IsTrue(Hob->GetCapsuleComponent()->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block));
 			ASSERT_THAT(IsTrue(Hob->GetCapsuleComponent()->GetCollisionEnabled() == ECollisionEnabled::QueryAndPhysics));
+		}
+
+		/** Hob's only static mesh component: the placeholder's loose shapes would make it one of several. */
+		UStaticMeshComponent* FindBody() const
+		{
+			TInlineComponentArray<UStaticMeshComponent*> Meshes(Hob);
+			return Meshes.Num() == 1 ? Meshes[0] : nullptr;
+		}
+
+		TEST_METHOD(HobsBodyIsTheImportedModelWithNoCollision)
+		{
+			const UStaticMeshComponent* Body = FindBody();
+			ASSERT_THAT(IsNotNull(Body));
+			ASSERT_THAT(IsNotNull(Body->GetStaticMesh().Get()));
+			ASSERT_THAT(IsTrue(Body->GetStaticMesh()->GetName() == TEXT("SM_Hob")));
+			// The capsule is what the player bumps into.
+			ASSERT_THAT(IsTrue(Body->GetCollisionEnabled() == ECollisionEnabled::NoCollision));
+		}
+
+		TEST_METHOD(HobsEyeSlotGlows)
+		{
+			const UStaticMeshComponent* Body = FindBody();
+			ASSERT_THAT(IsNotNull(Body));
+			const int32 EyeSlot = Body->GetMaterialIndex(TEXT("MI_Prop_HobEyes"));
+			ASSERT_THAT(IsTrue(EyeSlot != INDEX_NONE));
+			const UMaterialInterface* Eyes = Body->GetMaterial(EyeSlot);
+			ASSERT_THAT(IsNotNull(Eyes));
+			ASSERT_THAT(IsTrue(Eyes->GetName() == TEXT("M_HobEyes")));
 		}
 
 		TEST_METHOD(AnUnknownCharacterOffersNothing)

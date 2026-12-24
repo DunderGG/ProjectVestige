@@ -1,66 +1,59 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-r"""Set up Hob's placeholder body and place Hob (Docs/Systems/10-Robots.md), headless, with the editor closed and VestigeEditor built.
+r"""Set up Hob's body and place Hob (Docs/Systems/10-Robots.md), headless, with the editor closed and VestigeEditor built.
+Import SM_Hob with ImportProp.py first.
 
 From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
 
     UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
         -script="%CD:\=/%/EditorScripts/SetUpHobBody.py" ^
-        -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
+        -EnablePlugins=PythonScriptPlugin -unattended -nopause -AllowCommandletRendering -nosplash
+
+(With -nullrhi no material compiles, so the check of M_HobEyes fails and nothing is saved.)
 
 1. M_HobEyes (/Game/Vestige/Materials): an emissive cyan that blinks, driven by the material's time (no tick), so Hob is found
-   (parameters EyeColor, EyeStrength and BlinkPeriod, set on every run; the eyes cast no shadow),
-   after dark. The cyan is @DunderGG's choice (2026-11-25), visibly greener than water's azure 58AEFF.
-2. MI_Hob_Cream and MI_Hob_Olive: instances of M_Prop, the paint and the panels.
-3. BP_Hob (/Game/Vestige/Characters, parent AVestigeNpcCharacter): CharacterId VestigeCharacter:Base.Hob, and the body from engine
-   basic shapes: a body block with an olive band, a boxy head with a dark face screen and two eyes, about 1.45 m tall. Each part is found by its name and its
-   shape, place and material set on every run, so a rerun fixes a part that was placed wrong.
-4. L_Farm: places one BP_Hob at X 500, Y -350 (off the field, north of its middle, 6 m from the Player Start, 35 degrees off its
-   facing), turned toward the Player Start, if the map has none, and saves the map. Not yet the farmhouse side of the plan: the
-   map has no house, and a spot west of the field would be behind the camera (Docs/Systems/10-Robots.md).
+   after dark (parameters EyeColor, EyeStrength and BlinkPeriod, set on every run). Used with Nanite, which SM_Hob is: without
+   that flag a packaged build draws the eyes in the engine's default material, and the editor hides it.
+   The cyan is @DunderGG's choice (2026-11-25), visibly greener than water's azure 58AEFF.
+2. BP_Hob (/Game/Vestige/Characters, parent AVestigeNpcCharacter): CharacterId VestigeCharacter:Base.Hob, and one component,
+   Body, with SM_Hob, no collision (the capsule is what the player bumps into) and M_HobEyes on the slot MI_Prop_HobEyes,
+   set on every run.
+3. L_Farm: places one BP_Hob if the map has none, and saves the map. The spot, beside the farmhouse door and facing the Player
+   Start, is BuildHomeFarmBlockout.py's: that script owns it, and moves a Hob who is already there.
 
-It changes and saves those assets and the map, and nothing else. Every line it prints starts with "SetUpHobBody:".
+It changes those assets, and the map only when it places Hob, and nothing else. Every line it prints starts with "SetUpHobBody:".
 """
 
-import math
+import os
+import sys
 
 import unreal
-from EditorScripts import Shared
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the project folder, for the EditorScripts package
+from EditorScripts import BuildHomeFarmBlockout, Shared  # noqa: E402
 
 MATERIAL_FOLDER = "/Game/Vestige/Materials"
 CHARACTER_FOLDER = "/Game/Vestige/Characters"
 BLUEPRINT_NAME = "BP_Hob"
 MAP_PATH = "/Game/Maps/L_Farm"
-HOB_LOCATION = unreal.Vector(500.0, -350.0, 80.0)
-PLAYER_START = unreal.Vector(0.0, 0.0, 0.0)
 
-# Linear colours: cream paint F2E6C8 and olive panels 6B7A3A, as the concept art.
-CREAM = unreal.LinearColor(0.89, 0.79, 0.58, 1.0)
-OLIVE = unreal.LinearColor(0.147, 0.195, 0.042, 1.0)
 # A cyan with more green than water's azure (58AEFF): about 00E6C8, as emissive light.
 EYE_COLOR = unreal.LinearColor(0.0, 0.8, 0.6, 1.0)
 # Low enough that the cyan shows: the centre of a brighter eye reads white, and whiter still at night.
 EYE_STRENGTH = 2.5
 BLINK_PERIOD_SECONDS = 4.0
 EYE_PARAMETERS = {"EyeColor": EYE_COLOR, "EyeStrength": EYE_STRENGTH, "BlinkPeriod": BLINK_PERIOD_SECONDS}
-# Small lit parts that glow; they cast no shadow on the face.
-NO_SHADOW_PARTS = ("EyeLeft", "EyeRight")
 BLINK_FRACTION = 0.04
 
-CUBE = "/Engine/BasicShapes/Cube.Cube"
-DARK_METAL = MATERIAL_FOLDER + "/MI_Prop_DarkMetal"
-
-# Relative to the capsule (35 by 75 half height), whose centre is 75 cm above the ground, so z = -75 is the ground. The cube is 100 cm.
-PARTS = [
-    # name, scale, location, material
-    ("Body", (0.5, 0.45, 1.0), (0.0, 0.0, -25.0), MATERIAL_FOLDER + "/MI_Hob_Cream"),
-    ("Band", (0.52, 0.47, 0.25), (0.0, 0.0, -35.0), MATERIAL_FOLDER + "/MI_Hob_Olive"),
-    ("Head", (0.45, 0.4, 0.45), (0.0, 0.0, 47.5), MATERIAL_FOLDER + "/MI_Hob_Cream"),
-    ("FaceScreen", (0.02, 0.34, 0.3), (23.5, 0.0, 47.5), DARK_METAL),
-    ("EyeLeft", (0.01, 0.08, 0.04), (25.0, -9.0, 53.0), MATERIAL_FOLDER + "/M_HobEyes"),
-    ("EyeRight", (0.01, 0.08, 0.04), (25.0, 9.0, 53.0), MATERIAL_FOLDER + "/M_HobEyes"),
-]
+EYE_MATERIAL = MATERIAL_FOLDER + "/M_HobEyes"
+BODY = "Body"
+BODY_MESH = "/Game/Vestige/Meshes/SM_Hob"
+# Relative to the capsule's centre; the mesh's pivot is between the soles. The capsule's half height is 75 cm, but a standing
+# character floats 1.9 to 2.4 cm over the floor (the engine's floor gap), so its centre is about 77 cm above the ground.
+BODY_LOCATION = unreal.Vector(0.0, 0.0, -77.0)
+# The mesh's stand-in slot for the eyes (Art/README.md, "Importing into Unreal").
+EYE_SLOT = "MI_Prop_HobEyes"
 
 
 def log(message):
@@ -80,7 +73,7 @@ def save(asset):
 
 
 def set_up_eyes():
-    path = MATERIAL_FOLDER + "/M_HobEyes"
+    path = EYE_MATERIAL
     lib = unreal.MaterialEditingLibrary
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         material = load(path)
@@ -100,7 +93,8 @@ def set_up_eyes():
         if name in EYE_PARAMETERS:
             expression.set_editor_property("default_value", EYE_PARAMETERS[name])
             log("set " + name + " = " + str(expression.get_editor_property("default_value")))
-    lib.recompile_material(material)
+    lib.set_base_material_usage(material, unreal.MaterialUsage.MATUSAGE_NANITE, True)
+    Shared.check_material_compiles(material, fail)
     save(material)
 
 
@@ -142,22 +136,6 @@ def build_eyes(material):
     lib.connect_material_property(lit, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
 
-def set_up_paint(name, color):
-    path = MATERIAL_FOLDER + "/" + name
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        log(path + " exists")
-        return
-    factory = unreal.MaterialInstanceConstantFactoryNew()
-    instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, MATERIAL_FOLDER, unreal.MaterialInstanceConstant, factory)
-    if instance is None:
-        fail("Can't create " + path)
-    unreal.MaterialEditingLibrary.set_material_instance_parent(instance, load(MATERIAL_FOLDER + "/M_Prop"))
-    unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(instance, "BaseColor", color)
-    unreal.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(instance, "Roughness", 0.5)
-    log("made " + path)
-    save(instance)
-
-
 def get_blueprint():
     path = CHARACTER_FOLDER + "/" + BLUEPRINT_NAME
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -172,42 +150,57 @@ def get_blueprint():
     return blueprint
 
 
-def build_body(blueprint):
+def static_mesh_parts(blueprint):
+    """The Blueprint's capsule handle, and its static mesh components by name."""
     subsystem = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     library = unreal.SubobjectDataBlueprintFunctionLibrary
     capsule_handle = None
-    existing = {}
+    parts = {}
     for handle in subsystem.k2_gather_subobject_data_for_blueprint(blueprint):
         obj = library.get_associated_object(subsystem.k2_find_subobject_data_from_handle(handle))
         if isinstance(obj, unreal.CapsuleComponent):
             capsule_handle = handle
         elif isinstance(obj, unreal.StaticMeshComponent):
-            existing[obj.get_name().split("_GEN_VARIABLE")[0]] = obj
+            parts[obj.get_name().split("_GEN_VARIABLE")[0]] = obj
     if capsule_handle is None:
         fail("BP_Hob has no capsule to attach the body to")
+    return capsule_handle, parts
 
-    cube = load(CUBE)
-    for name, scale, location, material_path in PARTS:
-        component = existing.get(name)
-        if component is None:
-            params = unreal.AddNewSubobjectParams(parent_handle=capsule_handle, new_class=unreal.StaticMeshComponent,
-                                                  blueprint_context=blueprint)
-            handle, reason = subsystem.add_new_subobject(params)
-            if not library.is_handle_valid(handle):
-                fail("Can't add " + name + ": " + str(reason))
-            subsystem.rename_subobject(handle, name)
-            component = library.get_associated_object(subsystem.k2_find_subobject_data_from_handle(handle))
-            log("added " + name)
-        # Set every run, so a rerun fixes a part that was placed wrong.
-        component.set_editor_property("static_mesh", cube)
-        component.set_editor_property("relative_scale3d", unreal.Vector(*scale))
-        component.set_editor_property("relative_location", unreal.Vector(*location))
-        component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
-        component.set_editor_property("cast_shadow", name not in NO_SHADOW_PARTS)
-        component.set_material(0, load(material_path))
-        log("fact: {0} at {1} scale {2} material {3}".format(
-            name, component.get_editor_property("relative_location"), component.get_editor_property("relative_scale3d"),
-            component.get_material(0).get_name()))
+
+def add_body(blueprint, capsule_handle):
+    subsystem = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+    library = unreal.SubobjectDataBlueprintFunctionLibrary
+    params = unreal.AddNewSubobjectParams(parent_handle=capsule_handle, new_class=unreal.StaticMeshComponent,
+                                          blueprint_context=blueprint)
+    handle, reason = subsystem.add_new_subobject(params)
+    if not library.is_handle_valid(handle):
+        fail("Can't add " + BODY + ": " + str(reason))
+    subsystem.rename_subobject(handle, BODY)
+    log("added " + BODY)
+    return library.get_associated_object(subsystem.k2_find_subobject_data_from_handle(handle))
+
+
+def build_body(blueprint):
+    capsule_handle, parts = static_mesh_parts(blueprint)
+    body = parts[BODY] if BODY in parts else add_body(blueprint, capsule_handle)
+
+    mesh = load(BODY_MESH)
+    slots = [str(slot.get_editor_property("material_slot_name")) for slot in mesh.get_editor_property("static_materials")]
+    if EYE_SLOT not in slots:
+        fail("%s has no slot %s (it has %s)" % (BODY_MESH, EYE_SLOT, slots))
+    eyes = load(EYE_MATERIAL)
+    # Set every run, so a rerun fixes a body that was changed by hand.
+    body.set_editor_property("static_mesh", mesh)
+    body.set_editor_property("relative_scale3d", unreal.Vector(1.0, 1.0, 1.0))
+    body.set_editor_property("relative_location", BODY_LOCATION)
+    body.set_editor_property("relative_rotation", unreal.Rotator(0.0, 0.0, 0.0))
+    body.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    body.set_editor_property("cast_shadow", True)
+    # The whole list, so no override is left on the other slot, which keeps the mesh's own material.
+    body.set_editor_property("override_materials", [eyes if slot == EYE_SLOT else None for slot in slots])
+    log("fact: {0} is {1} at {2}, materials {3}".format(
+        BODY, body.get_editor_property("static_mesh").get_name(), body.get_editor_property("relative_location"),
+        ["%s -> %s" % (slot, body.get_material(index).get_name()) for index, slot in enumerate(slots)]))
 
 
 def set_up_blueprint():
@@ -224,12 +217,17 @@ def place_hob(blueprint):
     if not unreal.EditorLoadingAndSavingUtils.load_map(MAP_PATH):
         fail("Can't load " + MAP_PATH)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    if [actor for actor in actors.get_all_level_actors() if isinstance(actor, unreal.VestigeNpcCharacter)]:
+    all_actors = actors.get_all_level_actors()
+    if [actor for actor in all_actors if isinstance(actor, unreal.VestigeNpcCharacter)]:
         log("L_Farm already has a character, none placed")
         return
-    to_start = PLAYER_START - HOB_LOCATION
-    yaw = math.degrees(math.atan2(to_start.y, to_start.x))
-    hob = actors.spawn_actor_from_class(blueprint.generated_class(), HOB_LOCATION, unreal.Rotator(0.0, 0.0, yaw))
+    grids = [actor for actor in all_actors if isinstance(actor, unreal.FarmGrid)]
+    if len(grids) != 1:
+        fail("L_Farm has %d farm grids, not the one Hob's spot is measured from" % len(grids))
+    origin = grids[0].get_actor_location()
+    location, yaw = BuildHomeFarmBlockout.plan_moves((origin.x, origin.y, origin.z))["hob"]
+    hob = actors.spawn_actor_from_class(blueprint.generated_class(), unreal.Vector(*location),
+                                        unreal.Rotator(0.0, 0.0, yaw))
     if hob is None:
         fail("Can't spawn BP_Hob")
     hob.set_actor_label(BLUEPRINT_NAME)
@@ -241,9 +239,8 @@ def place_hob(blueprint):
 
 def main():
     set_up_eyes()
-    set_up_paint("MI_Hob_Cream", CREAM)
-    set_up_paint("MI_Hob_Olive", OLIVE)
-    place_hob(set_up_blueprint())
+    blueprint = set_up_blueprint()
+    place_hob(blueprint)
     log("done")
 
 

@@ -4,6 +4,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "CQTest.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
@@ -17,6 +18,17 @@ namespace HobEyesTests
 		static constexpr float MaxStrength = 4.0f;
 
 		const UMaterialInterface* LoadEyes() const { return LoadObject<UMaterialInterface>(nullptr, MaterialPath); }
+
+		/** A packaged game draws a Nanite mesh in the default material without the flag, and the editor hides it. */
+		TEST_METHOD(HobsMaterialsAreUsableWithNanite)
+		{
+			for (const TCHAR* Path : {MaterialPath, TEXT("/Game/Vestige/Materials/M_PropTextured.M_PropTextured")})
+			{
+				const UMaterial* Material = LoadObject<UMaterial>(nullptr, Path);
+				ASSERT_THAT(IsNotNull(Material));
+				ASSERT_THAT(IsTrue(Material->GetUsageByFlag(MATUSAGE_Nanite)));
+			}
+		}
 
 		TEST_METHOD(EyeStrengthIsSavedAndVisible)
 		{
