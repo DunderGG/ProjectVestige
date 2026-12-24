@@ -453,6 +453,12 @@ When working nearby:
 - [x] Place one-tile objects on the farm grid (2026-12-04). The sprinkler is the first placeable. Its preview shows the selected tile and coverage, and the placement persists in the farm save. See the [placement guide](Systems/16-PlacingAndBuilding.md).
 - [x] A sprinkler that waters nearby tiles each morning from the farm's water store
    - Provisional tuning on 2026-12-04. It costs 500 coins at the farm shop and waters the eight neighboring tiles in a 3 by 3 square. See [GameDesign.md, section 9](GameDesign.md#economy) and the [milestone play-test](PlayTestArchive.md#sprinkler-2026-12-04).
+- [x] One seed dispenser that steps through every seed and shows the ripe plant in its window (done 2026-12-24; asked for by @DunderGG, 2026-12-23; [GameDesign.md, section 9](GameDesign.md#economy)). It replaces the four seed dispensers; the sprinkler keeps a cabinet of its own. A new design (architect and design review), since it changes the dispenser's data, the interactable interface and the input:
+   - Next and previous actions (R and Q, D-pad right and left) that reach the focused interactable, with key hints beside the prompt; the wheel and the shoulder buttons stay the hotbar's
+   - The offers a dispenser steps through come from the shop's data, so a seed added to that data joins without a Blueprint or a map change (a mod adding one to our shop waits for [mod support](Roadmap.md#later-still))
+   - The window shows the crop's ripe mesh, already loaded with the crop, or the sprinkler's, fitted to the display as the docstring of `Art/Blender/make_shop_dispenser.py` says; it changes only on a step. The farmer hides the window from a camera straight behind (art review, 2026-12-23), so the target card shows the item's icon and name as well
+   - The seed dispenser's card has a detail line with the crop's seasons and days to ripen, from the crop's data ("Grows in spring. 10 days to ripen."), with tests for one season, several and every season. The selling price stays off it
+   - `EditorScripts/SetUpSeedShop.py` leaves two cabinets in `L_Farm`, each with its brand's mesh; the shop's tests, [Systems.md, section 26](Systems/26-Shops.md), and the [home farm plan](Levels/HomeFarm/README.md) follow, and Hob's dialogue asset gets the new text of `Hob.Topic.Dispensers.Open` ([Hob-Trust.md](Spoilers/Dialogue/Hob-Trust.md#dispensers))
 
 ### 4.6 Interface and input
 

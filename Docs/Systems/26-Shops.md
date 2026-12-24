@@ -2,7 +2,7 @@
 
 One of the [system guides](../Systems.md); read [How to use this document](../Systems.md#how-to-use-this-document) first.
 
-**Status:** the stock and the buying rule were built 2026-11-22; the dispenser that steps through its shop was designed and built 2026-12-24, for [Roadmap.md, 4.5](../Roadmap.md#45-automation-and-selling), from [GameDesign.md, section 9](../GameDesign.md#economy) ("Buying at the farm shop"). Money is the wallet's ([section 25](25-Selling.md)); this guide adds spending to it. Stepping is the interaction system's ([section 7](07-Interaction.md)), its keys the input guide's ([section 5](05-Input.md)) and the card the UI guide's ([section 6](06-UserInterface.md)).
+**Status:** the stock and the buying rule were built 2026-11-22; the dispenser that steps through its shop was designed and built 2026-12-24, for [RoadmapArchive.md, 4.5](../RoadmapArchive.md#45-automation-and-selling), from [GameDesign.md, section 9](../GameDesign.md#economy) ("Buying at the farm shop"). Money is the wallet's ([section 25](25-Selling.md)); this guide adds spending to it. Stepping is the interaction system's ([section 7](07-Interaction.md)), its keys the input guide's ([section 5](05-Input.md)) and the card the UI guide's ([section 6](06-UserInterface.md)).
 
 **References:**
 

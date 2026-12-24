@@ -31,7 +31,7 @@ Contents
 - **Done:** milestone 1, the playable prototype, and nearly all of milestone 2's features: the season with its crops, water, contamination and withering, selling, the seed shop, the sprinkler, stamina and late nights, Hob with dialogue and trust, the HUD, the bag, the title screen and the home farm's layout.
 - **Now:** getting the slice in front of people. What is left of milestone 2 is teaching the first days, the art the camera sees most, and two play-tests.
 - **Next up**, in order (reviewed 2026-12-24, [decision log](DecisionLog.md); the order before it is in the [2026-11-26 entry](DecisionLog.md)):
-  1. The one seed dispenser ([4.5](#45-automation-and-selling)), then Hob's model ([4.4](#44-the-caretaker-robot)). Both meshes are made and wait for Unreal. The day-one test has one tester who can see the game for the first time only once, so they should see the real shop and the real Hob.
+  1. Hob's model ([4.4](#44-the-caretaker-robot)). The mesh is made and waits for Unreal; the one seed dispenser that goes with it is done. The day-one test has one tester who can see the game for the first time only once, so they should see the real shop and the real Hob.
   2. What would spoil the day-one test: a dry crop that reads as dry, and the dialogue box and captions ([4.6](#46-interface-and-input)).
   3. The day-one test, on @DunderGG's own PC ([4.7](#47-starting-and-testing-the-slice)).
   4. The move to Unreal Engine 5.9 ([4.7](#47-starting-and-testing-the-slice)). It comes before anyone is given a copy, and before the performance captures and most of the new art, so those are made once.
@@ -175,13 +175,6 @@ The code changes that content depends on, so that adding a crop, tool or item la
    - A new game opens with a fade-in on the farm and a few lines from Hob, not the cryo-pod scene, which stays in [Story](#story): a level, a sequence and writing for one minute is too much before the slice play-test (2026-11-26)
 
 ### 4.5 Automation and selling
-
-- [ ] One seed dispenser that steps through every seed and shows the ripe plant in its window (@DunderGG, 2026-12-23; [GameDesign.md, section 9](GameDesign.md#economy)). It replaces the four seed dispensers; the sprinkler keeps a cabinet of its own. A new design (architect and design review), since it changes the dispenser's data, the interactable interface and the input:
-   - Next and previous actions (R and Q, D-pad right and left) that reach the focused interactable, with key hints beside the prompt; the wheel and the shoulder buttons stay the hotbar's
-   - The offers a dispenser steps through come from the shop's data, so a seed added to that data joins without a Blueprint or a map change (a mod adding one to our shop waits for [mod support](#later-still))
-   - The window shows the crop's ripe mesh, already loaded with the crop, or the sprinkler's, fitted to the display as the docstring of `Art/Blender/make_shop_dispenser.py` says; it changes only on a step. The farmer hides the window from a camera straight behind (art review, 2026-12-23), so the target card shows the item's icon and name as well
-   - The seed dispenser's card has a detail line with the crop's seasons and days to ripen, from the crop's data ("Grows in spring. 10 days to ripen."), with tests for one season, several and every season. The selling price stays off it
-   - `EditorScripts/SetUpSeedShop.py` leaves two cabinets in `L_Farm`, each with its brand's mesh; the shop's tests, [Systems.md, section 26](Systems/26-Shops.md), and the [home farm plan](Levels/HomeFarm/README.md) follow, and Hob's dialogue asset gets the new text of `Hob.Topic.Dispensers.Open` ([Hob-Trust.md](Spoilers/Dialogue/Hob-Trust.md#dispensers))
 
 ### 4.6 Interface and input
 
