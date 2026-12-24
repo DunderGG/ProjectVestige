@@ -16,6 +16,7 @@ What it checks (the rules are in CONTRIBUTING.md, section 5):
   flipped face next to a neighbour, no edge shared by more than two faces, no closed piece that is
   inside out;
 - material slots: every one has a material named MI_..., and every one is used;
+- a textured mesh has exactly one UV map, inside the texture;
 - collision: UCX_<Mesh>_NN shapes, convex, closed, simple, no material, identity transform, the
   highest one reaching 0.46 m so the farmer can't step onto it (and none if the script says the
   player walks through the asset).
@@ -255,6 +256,11 @@ def validate_asset(asset, kind, size=None, size_tol=0.01, pivot_tol=0.02, collis
         problems.append("faces use a material slot that does not exist")
     report["slots"] = slots
     report["uv_layers"] = [layer.name for layer in mesh.uv_layers]
+    if asset.textures:
+        if len(mesh.uv_layers) != 1:
+            problems.append(f"a textured mesh needs exactly one UV map, not {len(mesh.uv_layers)}")
+        elif any(not -1e-4 <= c <= 1 + 1e-4 for loop in mesh.uv_layers[0].uv for c in loop.vector):
+            problems.append("the UV map leaves the texture (0 to 1)")
     shaded_flat = sum(1 for p in mesh.polygons if not p.use_smooth)
     report["flat_polys"], report["smooth_polys"] = shaded_flat, len(mesh.polygons) - shaded_flat
 

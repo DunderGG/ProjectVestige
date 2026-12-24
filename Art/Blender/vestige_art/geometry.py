@@ -17,6 +17,7 @@ every polygon is a triangle, so what the render shows is what Unreal imports.
 """
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import bmesh
@@ -315,6 +316,8 @@ class Asset:
     collection: bpy.types.Collection
     smooth_type: str  # the FBX exporter's mesh_smooth_type: "FACE" for flat shading, "EDGE" otherwise
     collision: list = field(default_factory=list)
+    bake: Callable = None    # for a textured asset: bake(quick) makes `textures` (surfaces.py); quick for a check only
+    textures: dict = field(default_factory=dict)    # texture name: the picture, not written yet
 
     @property
     def objects(self):

@@ -3,8 +3,8 @@
 
 """run(): the whole job of an asset script, in the order that keeps it safe.
 
-    parse the command line -> empty scene -> build -> validate -> (check-only: stop) -> export the
-    FBX -> save the .blend if asked -> render previews if asked
+    parse the command line -> empty scene -> build -> bake the textures if it has any -> validate ->
+    (check-only: stop) -> export the FBX and the textures -> save the .blend if asked -> render previews if asked
 
 Any error stops the run with exit status 1 (a bad command line with 2), as long as Blender was
 started with --python-exit-code 1; run() also exits with 1 itself, so a failed run never looks
@@ -44,11 +44,14 @@ def run(name, build, kind, **checks):
         asset = build()
         if asset.main.name != name:
             raise validate.ValidationError(f"the script builds {asset.main.name} but is run as {name}")
+        if asset.bake:
+            asset.textures = asset.bake(args.check_only)
         validate.validate_asset(asset, kind, **checks)
         if args.check_only:
             print(f"[run] {name}: checked, nothing written (--check-only)")
             return
         export.export_fbx(asset, args.export_dir)
+        export.export_textures(asset, args.export_dir)
         if args.save_blend:
             export.save_blend(args.save_blend)
         if args.preview_dir:

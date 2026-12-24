@@ -55,7 +55,9 @@ if IN_BLENDER:
     sys.path.insert(0, ART)
     from vestige_art import geometry as geo  # noqa: E402
     from vestige_art import materials  # noqa: E402
+    from vestige_art.plates import Part, Skin, circle, facet, join  # noqa: E402
     from vestige_art.run import run  # noqa: E402
+    from vestige_art.surfaces import SURFACES, Surfaces, bake  # noqa: E402
 
     def good(name="SM_Test", slot_keys=("PaintTeal",), collision=True, mutate=None, collision_top=0.5):
         """A 0.6 x 0.6 x 0.4 chamfered box with a collision box. mutate(bm, slots) may add or break things first."""
@@ -192,6 +194,43 @@ if IN_BLENDER:
             geo.finish_object("SM_Test", bm, slots)
         raise AssertionError(f"{case}: the primitive accepted arguments it must refuse")
 
+    def textured(defect=None):
+        """One of everything in plates.py, in every surface, with tiny textures."""
+        slots = Surfaces(SURFACES, [materials.palette_material("Brass")])
+        skin = Skin(facet(), [(0.02, 0.20, 0.20), (0.50, 0.15, 0.15)])
+        body = Part(slots)
+        body.plate(skin, "Cream", (-60, 60), inside="Metal", step=0.1)
+        body.paint(lambda place: 1.5 - (place - Vector((0.2, 0.0, 0.2))).length / 0.05)
+        body.bolts(skin, [(-40, 0.1), (40, 0.1)])
+        body.plate(skin, "Orange", (62, 180), low=lambda angle: 0.1 if angle > 120 else 0.05)
+        carved = Part(slots)
+        carved.wrap(Skin(circle(16), [(0.0, 0.1, 0.1), (0.4, 0.1, 0.1)]), "Slate", cap=(True, True))
+        hole = Part(slots)
+        hole.rod((-0.3, 0, 0.3), (0.3, 0, 0.3), 0.04, "Metal")
+        carved.carve(hole)
+        rest = Part(slots)
+        rest.block((-0.05, -0.05, 0.42), (0.05, 0.05, 0.47), "Olive")
+        for number, name in enumerate(("Bronze", "Bolt", "Glass", "Rubber")):
+            y = 0.1 * number - 0.15
+            rest.cable([(0.3, y, 0.1), (0.3, y, 0.2), (0.32, y, 0.3)], 0.02, name)
+        for number, name in enumerate(("Leather", "Rag", "Drape")):
+            rest.cloth(lambda u, v, y=0.15 * number - 0.2: (0.25, y + 0.1 * u, 0.4 - 0.2 * v), 0.1, 0.2, 4, 4, name)
+        right = Part(slots)
+        right.block((-0.1, 0.25, 0.0), (0.1, 0.35, 0.1), "MI_Prop_Brass")
+        right.mirrored()
+        collection = geo.new_collection("SM_Test")
+        asset = geo.Asset(join("SM_Test", [body, carved, rest, right], slots, collection), collection, "EDGE")
+
+        def bake_tiny(_quick):
+            pictures = bake(asset.main, slots, "Test", 256, 1)   # smaller has no room for the gaps between the pieces
+            if defect == "two_uv_maps":
+                asset.main.data.uv_layers.new(name="Second")
+            elif defect == "uv_outside":
+                asset.main.data.uv_layers[0].uv[0].vector = (1.5, 0.5)
+            return pictures
+        asset.bake = bake_tiny
+        return asset
+
     CASE = os.environ["VESTIGE_CASE"]
     if CASE == "ok_helpers":
         run("SM_Test", ok_helpers, "prop")
@@ -215,6 +254,10 @@ if IN_BLENDER:
         run("SM_Test", lambda: good(collision_top=0.46), "prop")   # 1 cm over the farmer's step: enough
     elif CASE == "ok_no_collision":
         run("SM_Test", lambda: good(collision=False), "prop", collision=False)   # walked through: no step rule
+    elif CASE == "ok_textured":
+        run("SM_Test", textured, "prop", pivot_tol=0.15, collision=False, budget_reason="a test")
+    elif CASE.startswith("bad_textured_"):
+        run("SM_Test", lambda: textured(CASE[len("bad_textured_"):]), "prop", pivot_tol=0.15, collision=False, budget_reason="a test")
     elif CASE == "bad_wrong_name":
         run("SM_Other", good, "prop")
     elif CASE == "bad_kind_tool":
@@ -251,7 +294,9 @@ ARGUMENT_CASES = ("box_bevel_too_big", "box_taper_too_big", "box_skip_leaning_si
 PREVIEW_TRAP = os.path.join(ART, "_selftest_previews_must_not_exist")
 # name: (expected exit status, FBX expected, extra command line after the temp export dir)
 CASES = {name: (0, True, []) for name in ("ok_helpers", "ok_plain", "ok_hull", "ok_budget_reason", "ok_building",
-                                          "ok_collision_top_at_limit", "ok_no_collision")}
+                                          "ok_collision_top_at_limit", "ok_no_collision", "ok_textured")}
+CASES.update({f"bad_textured_{d}": (1, False, []) for d in ("two_uv_maps", "uv_outside")})
+TEXTURES = {f"T_Test_{kind}.png" for kind in ("BaseColor", "ARM", "Normal")}   # what a textured asset writes beside its FBX
 CASES.update({"bad_wrong_name": (1, False, []), "bad_kind_tool": (1, False, []), "bad_size": (1, False, []),
               "bad_collision_forbidden": (1, False, []), "bad_name_not_sm": (1, False, [])})
 CASES.update({f"bad_defect_{d}": (1, False, []) for d in DEFECTS})
@@ -270,6 +315,8 @@ MESSAGES = {
     "bad_defect_ucx_open": "must be a closed solid",
     "bad_defect_not_triangulated": "not every polygon is a triangle",
     "bad_defect_no_slot": "has no material slot",
+    "bad_textured_two_uv_maps": "needs exactly one UV map",
+    "bad_textured_uv_outside": "the UV map leaves the texture",
 }
 
 
@@ -284,12 +331,16 @@ def run_case(name):
                    os.path.abspath(__file__), "--", *args, *extra]
         done = subprocess.run(command, env=env, capture_output=True, text=True, errors="replace")
         wrote = [f for f in os.listdir(tmp) if f.endswith(".fbx")]
+        folder = os.path.join(tmp, "Test")
+        textures = set(os.listdir(folder)) if os.path.isdir(folder) else set()
     output = done.stdout + done.stderr
     problems = []
     if done.returncode != status:
         problems.append(f"exit status {done.returncode}, wanted {status}")
     if bool(wrote) != fbx:
         problems.append(f"FBX written: {bool(wrote)}, wanted {fbx}")
+    if textures != (TEXTURES if name == "ok_textured" else set()):
+        problems.append(f"textures written: {sorted(textures) or 'none'}")
     if MESSAGES.get(name, "") not in output:
         problems.append(f"the output does not say {MESSAGES[name]!r}")
     if name == "cli_preview_inside_repo" and os.path.exists(PREVIEW_TRAP):

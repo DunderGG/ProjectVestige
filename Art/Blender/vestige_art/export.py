@@ -50,6 +50,19 @@ def export_fbx(asset, export_dir):
     return path
 
 
+def export_textures(asset, export_dir):
+    """Writes a textured asset's pictures to <export_dir>/<Name>/, Name being the mesh's without SM_. Returns the paths."""
+    folder = os.path.join(export_dir, asset.main.name.removeprefix("SM_"))
+    paths = []
+    for name, picture in asset.textures.items():
+        os.makedirs(folder, exist_ok=True)
+        picture.filepath_raw, picture.file_format = os.path.join(folder, name + ".png"), "PNG"
+        picture.save()
+        paths.append(picture.filepath_raw)
+        print(f"[export] wrote {paths[-1]} ({os.path.getsize(paths[-1])} bytes)")
+    return paths
+
+
 def save_blend(path):
     """Saves the scene as a .blend file. Only called when --save-blend is given."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
