@@ -83,7 +83,7 @@ Seven topics can come up before day 16 (eight with a Bloom), so the designer's p
 
 | Order | Line ID | Speaker | Text |
 |---|---|---|---|
-| 1 | `Hob.Topic.Dispensers.Open` | HOB | The seed dispensers are old Civitas machines. They still take coins. Nobody has told them to stop. |
+| 1 | `Hob.Topic.Dispensers.Open` | HOB | The dispensers are old Civitas machines under the paint. They still take coins. Nobody has told them to stop. |
 | 2a | `Hob.Topic.Dispensers.Reply.Ask` | PLAYER | Which seeds would you buy? |
 | 2b | `Hob.Topic.Dispensers.Reply.Leave` | PLAYER | I'll have a look myself. |
 | 2c | `Hob.Topic.Dispensers.Reply.Order` | PLAYER | Keep an eye on them for me. |
@@ -92,6 +92,7 @@ Seven topics can come up before day 16 (eight with a Bloom), so the designer's p
 | 3 | `Hob.Topic.Dispensers.Answer.OrderView` | HOB | As instructed. If you're buying, I'd start with turnips. A quick crop is good for the spirits. |
 | 3 | `Hob.Topic.Dispensers.Answer.Leave` | HOB | Of course. They're very patient machines. |
 
+- **The dispensers** are one for seeds, in Sure-Sprout's colours, and one for machines, in Hearthwell's; Civitas built both cabinets ([Brands.md](../Brands.md#civitas-automata-working-name)). "Under the paint" is literal: keep it so in translation. The opening line changed on 2026-12-23 (it said "The seed dispensers"); the other lines stay true.
 - "Turnips come up quickest" is true of the slice's three food crops (3 nights against 6 and 10); Sinkwort (5) isn't food and isn't meant.
 
 ### Planting
@@ -335,7 +336,7 @@ Talks (one line, then the talk ends):
 
 ## Length check and counts
 
-- Longest HOB lines: `Hob.Step.Wish.020` and `Hob.Step.Memory.Answer.Else`, 106 characters each (H-11 is listed below); longest reply `Hob.Topic.Sinkwort.Reply.Order`, 36. All inside 110 and 40.
+- Longest HOB lines: `Hob.Topic.Dispensers.Open`, 109 characters, then `Hob.Step.Wish.020` and `Hob.Step.Memory.Answer.Else`, 106 each (H-11 is listed below); longest reply `Hob.Topic.Sinkwort.Reply.Order`, 36. All inside 110 and 40.
 - Passing lines (H-10) have their own limit of 80 characters (a caption of two short lines): `Hob.Passing.Harvest` 44, `Hob.Passing.Bloom` 49, `Hob.Passing.Late` 55.
 - Lines: H-04 69 (9 openings, 26 replies, 34 answers), H-05 5, H-06 7, H-07 11, H-08 11, H-09 3, H-10 3, H-11 6: **115 lines**.
 - Crops at risk (H-11): captions `Hob.Passing.CropsAtRisk` 50, `Hob.Passing.CropsLastNights` 72, `Hob.Passing.CropsLost` 73 (limit 80); talks `Hob.Crops.AtRisk.1` 96, `Hob.Crops.AtRisk.2` 109, `Hob.Crops.Lost.1` 102 (limit 110).

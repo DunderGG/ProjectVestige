@@ -35,8 +35,10 @@ Contents
 | SnugSleep *(working name)* | The home cryo pod | "Shelter for the whole family!" (small print: additional pods sold separately, delivery times may vary) | [Lore.md, section 9](Lore.md#why-the-sleeper-was-in-the-pod) |
 | Home thinking machines | Household advice and decisions | "Why think when Hearthwell thinks for you?" | [Lore.md, section 3](Lore.md#thinking-machines) |
 | Engineered livestock | "Self-shearing" sheep, "low-maintenance" hens | none yet | [Lore.md, section 11](Lore.md#11-smaller-hooks) |
+| Farm machines, sold by dispenser | The sprinkler today, more later. The cabinet itself is a leased Civitas one in Hearthwell's paint | none yet | [GameDesign.md, section 9, "Economy"](../GameDesign.md#economy), [Items/Farm.md](Items/Farm.md) |
 
-- **Where it appears:** Hob names the model in the slice's first meeting ([H-01](Dialogue/Hob-Everyday.md#h-01---first-meeting-slice)); the farm is "a small, isolated Hearthwell system" ([Hob.md](Characters/Hob.md)); the Hearthwell maintenance shed on the farm ([Engineer.md](Characters/Engineer.md), [E-04](Dialogue/Phase-02-Early.md)); Hearthwell Day, the spring festival ([Lore.md, section 11](Lore.md#11-smaller-hooks), and the festival lines in the [archivist](Characters/Archivist.md), [engineer](Characters/Engineer.md) and [nomad](Characters/Nomad.md) sheets). Not yet in a devlog piece.
+- **Emblem and colours:** a copper gear around a cream house front with a copper roof and a brass chimney, and a hearth flame inside it. Cream enamel, copper and brass. On a small object, keep the gear, the house and the flame.
+- **Where it appears:** the farm's machine dispenser, by emblem and colours only (no lettering); Hob names the model in the slice's first meeting ([H-01](Dialogue/Hob-Everyday.md#h-01---first-meeting-slice)); the farm is "a small, isolated Hearthwell system" ([Hob.md](Characters/Hob.md)); the Hearthwell maintenance shed on the farm ([Engineer.md](Characters/Engineer.md), [E-04](Dialogue/Phase-02-Early.md)); Hearthwell Day, the spring festival ([Lore.md, section 11](Lore.md#11-smaller-hooks), and the festival lines in the [archivist](Characters/Archivist.md), [engineer](Characters/Engineer.md) and [nomad](Characters/Nomad.md) sheets). Not yet in a devlog piece.
 - **Voice in print:** warm, homely and a little smug. Speaks to the family at the kitchen table, promises comfort and fewer worries, and hides its catches in small print. Exclamation marks are allowed.
 - **Guardrails:**
   - The SnugSleep stays a product, never the family's story: no hint that only one pod came, of who was in it, or of the all-clear that never sounded. A pre-war pod ad may exist; the family's own paperwork is late-game material ([StoryTimeline.md](StoryTimeline.md)).
@@ -56,11 +58,12 @@ Contents
 | Salus CS-310 | Clinic attendant (Sal) | "Care Without the Wait!" | [ClinicRobot.md](Characters/ClinicRobot.md), [E-12](Dialogue/Phase-02-Early.md#e-12---the-waiting-room) |
 | Lexis CL-840 | Cataloger and records attendant (Cleo) | "Preserving Yesterday for a Better Tomorrow!" | [Archivist.md](Characters/Archivist.md) |
 | Pinions *(working name)* | Brass company scrip, gear-shaped | none yet | [Lore.md, section 8](Lore.md#8-the-currency) |
-| Vending machines and seed dispensers | Coin machines that still take pinions | none yet | [GameDesign.md, section 9, "Economy"](../GameDesign.md#economy) (the dispensers' Lore hook), [Hob-Trust.md](Dialogue/Hob-Trust.md#dispensers) (`Hob.Topic.Dispensers.Open`) |
+| Vending machines and dispensers | Coin machines that still take pinions. Civitas built the cabinet and the coin works and leased them to other brands, painted in the brand's own emblem and colours: the farm has a Sure-Sprout one and a Hearthwell one | none yet | [GameDesign.md, section 9, "Economy"](../GameDesign.md#economy) (the dispensers' Lore hook), [Hob-Trust.md](Dialogue/Hob-Trust.md#dispensers) (`Hob.Topic.Dispensers.Open`) |
 | Soil Reclamation Schedule *(working name)* | A printed rate per sealed pod, never revised | none | [Items/Contamination.md](Items/Contamination.md), [Lore.md, section 11](Lore.md#11-smaller-hooks) |
 | Municipal schematics | The pump's pre-war plans, and its own thread pitch | none | [E-04](Dialogue/Phase-02-Early.md), [Engineer.md](Characters/Engineer.md), [Archivist.md](Characters/Archivist.md) |
 
-- **Where it appears:** Hob's dispenser line in the slice; the town's robots, the administrator and Sunny the weather broadcaster ([Lore.md, sections 10 and 11](Lore.md#10-characters)); Sal and Cleo. Not yet in a devlog piece.
+- **Emblem and colours:** two columns and an arch in an eight-sided frame, with meshing gears between them. Aged brass and blue-green patina. A leased cabinet doesn't carry it; the shared cabinet shape and the gear-shaped coin are what give Civitas away.
+- **Where it appears:** Hob's dispenser line in the slice, and under the paint of both farm dispensers; the town's robots, the administrator and Sunny the weather broadcaster ([Lore.md, sections 10 and 11](Lore.md#10-characters)); Sal and Cleo. Not yet in a devlog piece.
 - **Voice in print:** civic, upright and numbered. Forms, schedules, notices "by order of", reference codes and polite instructions. The humour is bureaucratic: a rule kept perfectly long after its reason is gone.
 - **Guardrails:**
   - The clinic register, its "transferred" lines and anything near the trials stay out of Civitas print; a Salus piece may be the slogan and the waiting room, nothing more ([Lore.md decision log, 2026-11-15](Lore.md#13-decision-log)). The trials' euphemisms are never used for jokes.
@@ -90,11 +93,12 @@ Contents
 
 <p align="center"><img src="../../Images/ConceptArt/SureSprout-GMN.jpg" alt="Sure-Sprout concept art" width="50%"></p>
 
-- **What it sold:** garden seed, by catalogue, to households with a home robot. Its promise was that the garden would look like it was growing.
-- **Era and status:** pre-war. Who made it, and whether it belonged to one of the makers, is not settled; leave it open.
-- **Where it appears:** the devlog post "Hello from the farm" (2026-11-27): a seed advertisement still pinned inside the barn door, voice `sure-sprout`, stamp "Spring catalogue, page 12." Source: `../vestige-devlog/content/posts/2026-11-27-hello-from-the-farm/index.md` in the devlog repository; listed in [Devlog.md](Devlog.md#published-pieces). Not yet in the game.
+- **What it sold:** garden seed, by catalogue and from leased Civitas dispensers, to households with a home robot. Its promise was that the garden would look like it was growing.
+- **Era and status:** pre-war. Who made it, and whether it belonged to one of the makers, is not settled; leave it open. A Civitas cabinet is no hint: Civitas leased them to anyone.
+- **Emblem and colours:** a half gear in worn amber behind a three-leaf sprout growing from a squat, riveted pot. Sage green with amber. On a small object, keep the half gear, the three leaves and the pot.
+- **Where it appears:** the farm's seed dispenser, by emblem and colours only (no lettering); the devlog post "Hello from the farm" (2026-11-27): a seed advertisement still pinned inside the barn door, voice `sure-sprout`, stamp "Spring catalogue, page 12." Source: `../vestige-devlog/content/posts/2026-11-27-hello-from-the-farm/index.md` in the devlog repository; listed in [Devlog.md](Devlog.md#published-pieces). None of its print is in the game yet.
 - **Voice in print:** opens on a worry, then waves it away ("Stop worrying!"); a bright promise with an asterisk, and the footnote takes it back. The home robot does the work so the customer never has to. Tagline from that ad: "Sure-Sprout. Because a garden should look like it's trying." Its seeds are "grown to be seen".
 - **Guardrails:**
   - Already public, so its name, tagline and footnote habit are fixed by that piece; a later piece keeps them.
   - The joke is cosmetic growth and small print. Never Cinderium, contamination, mutation or anything glowing: Sure-Sprout's promises are about looks, not safety.
-  - Keep its crops to ordinary garden vegetables.
+  - Keep its crops to ordinary garden vegetables. The farm's dispenser also sells Sinkwort, but that isn't Sure-Sprout's: Wellspring's waterworks fills a column that stood empty after the brand was gone ([Items/Contamination.md](Items/Contamination.md)). No Sure-Sprout ad, label or jingle ever mentions it.
