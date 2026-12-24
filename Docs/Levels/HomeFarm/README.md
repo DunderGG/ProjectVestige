@@ -187,7 +187,7 @@ What is a stand-in today, and what replaces it. Each is made by the artist as a 
 | Farmhouse boxes | a small modular kit on a 50 cm grid: wall, wall with the doorway, wall with the window, corner, floor, roof pieces; walls 3 m and 25 cm thick, as the metrics say. A kit, not one mesh, because the robot town reuses it | the blockout |
 | Boundary edge | a broken fence line and a low ridge, one kit piece repeated as instances | the blockout |
 | Blockout floor and everything past the boundary | a Landscape (see below) | the blockout |
-| Seed dispenser cubes | `SM_ShopDispenser` (already in the screenshot art pass) | nothing |
+| Seed dispenser cubes | `SM_ShopDispenser_SureSprout` and `SM_ShopDispenser_Hearthwell` (already in the screenshot art pass) | nothing |
 | Dirty-water spring | dress the rock-lined pool where the blockout places it, soften the feeder ribbon and blend the water's edge into the rocks | the blockout spring |
 | Already final for the slice | `SM_Well`, `SM_ShippingBin`, `SM_Bed`, `SM_Sprinkler`, Hob's body | |
 
