@@ -245,7 +245,21 @@ What the slice's "done when" needs besides its features: a player who can start 
 
 ## 5. Milestone 3 and later
 
-Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-milestones). Each group becomes its own milestone with a short plan when we get to it.
+Milestone 3 has its plan below. After it, the groups are roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-milestones), and each becomes a milestone with a short plan when we get to it.
+
+### Milestone 3 plan: one town loop
+
+Planned when the slice play-test has been read, not before; until then this is the intended shape (2026-12-24, from [RoadmapSuggestions.md, item 4](RoadmapSuggestions.md#4-reorder-milestone-3-around-a-complete-town-loop)). It proves that a town is worth walking to, with one of everything instead of the whole cast. The items marked with a group are parts of that group's larger items, which stay open there.
+
+- [ ] Before planning it: settle the story's size for the first release ([LoreAudit.md](Spoilers/LoreAudit.md) L-57; a cut is proposed and needs @DunderGG's yes) and say in or out for each feature in [RoadmapSuggestions.md, item 18](RoadmapSuggestions.md#18-decide-in-or-out-on-common-genre-features), so nothing is written or designed that won't be in it
+- [ ] Two maps and the way between them: the farm and a first street of the town ([The robot town](#the-robot-town))
+- [ ] One resident with a daily schedule, gifts, one request and one personal event ([The robot town](#the-robot-town)), on shared calendar data that festivals and later residents use too ([item 5](RoadmapSuggestions.md#5-add-a-resident-calendar-and-availability-system))
+- [ ] A small objective model with a list the player can open ([item 3](RoadmapSuggestions.md#3-add-a-town-objective-and-journal-system)), and one facility repaired through it that visibly changes the town. This first repair asks for crops and coins, since materials come with gathering
+- [ ] The store building, which replaces the farm's dispensers ([The robot town](#the-robot-town))
+- [ ] Crops for a second season and one complete festival ([Seasons and weather](#seasons-and-weather), [item 10](RoadmapSuggestions.md#10-implement-one-complete-festival-before-expanding-seasons))
+- [ ] A play-test of the loop: is the walk pleasant, is the resident worth seeking out, does the repair feel like progress
+
+Not in it: weather, energy, land health, combat, survival needs and romance. The player's own character model and [character creation](#the-farmer) are a separate job for the artist that can run beside it, and it doesn't wait for them. Right after it come one gathering loop ([item 7](RoadmapSuggestions.md#7-add-one-first-release-gathering-loop)) and storage with one processing step ([item 8](RoadmapSuggestions.md#8-add-shared-storage-and-a-small-processing-loop)), since larger repairs and crafting need materials.
 
 ### The farmer
 
@@ -282,6 +296,7 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 ### The robot town
 
 - [ ] Separate maps with loading between them: the farm, the town, later the wasteland zones. Opened with `OpenLevel` as [Architecture.md, section 2](Architecture.md#2-unreals-gameplay-framework-where-things-go) decides: an owner for travel in the game instance, zones and hubs as data assets naming their maps, and a loading screen
+   - Partly built: the title screen travels to the farm through `OpenLevel`, and a zone is a data asset that names its map (`UVestigeZoneData`, `DA_Zone_Farm`). Still to do: the owner for travel, the town's zone asset and the loading screen (2026-12-24)
 - [ ] The robot town map
 - [ ] Validate the read-only level survey (`EditorScripts/SurveyLevel.py`, written with its helper tests on 2026-11-21) in the editor, on `L_Farm` and on a structurally different or empty map. The technical design is in [Systems.md, section 23](Systems.md#23-editor-scripting); the deferred tools are in [Docs/Levels/Scripts/README.md](Levels/Scripts/README.md).
 - [ ] Decide what to do with `Content/Maps/L_TestMapEmpty.umap` (added for manual `SurveyLevel.py` testing, unreferenced in code, scripts or docs): keep it as an explicit test map excluded from packaged builds, or remove it once the open `SurveyLevel.py` validation item above is closed (found in codebase review, 2026-12-05)
@@ -442,5 +457,7 @@ Collected from the other documents. Each one is settled in its own document and 
 - **Multiplayer:** shared farm or separate farms, shared clock and sleep. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **A pet:** whether there is one, and whether it is a robot or a mutated animal. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Fishing:** out, after the first release, or part of the first release's gathering loop. ([GameDesign.md](GameDesign.md#15-open-questions))
+- **The first release's size:** whether combat, survival needs and the wasteland zones are in it or follow in an update. ([GameDesign.md](GameDesign.md#15-open-questions))
+- **Common features of the genre:** crop quality, house upgrades, a mailbox, a time-pace setting and a photo mode, each in, later or out. ([RoadmapSuggestions.md, item 18](RoadmapSuggestions.md#18-decide-in-or-out-on-common-genre-features))
 - **Names:** the game, the world, the town, the coin, the caretaker, the robot makers. ([Lore.md](Spoilers/Lore.md#14-open-questions))
 - **Story:** the sibling's survival path, role and whether the story ever says who struck first. ([Lore.md](Spoilers/Lore.md#14-open-questions))
