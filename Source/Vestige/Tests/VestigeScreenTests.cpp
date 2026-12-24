@@ -16,6 +16,7 @@
 #include "Inventory/VestigeInventoryComponent.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Tests/VestigeTestSettingsLocal.h"
+#include "Tests/VestigeTestTitleWidget.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeBagWidget.h"
 #include "UI/VestigeDialogueWidget.h"
@@ -156,7 +157,9 @@ namespace VestigeScreenTests
 			GetDerivedClasses(UCommonActivatableWidget::StaticClass(), Natives, true);
 			for (const UClass* Native : Natives)
 			{
-				if (Native->GetOutermost()->GetName() != TEXT("/Script/Vestige") || Native->HasAnyClassFlags(CLASS_Abstract))
+				// The tests' stand-in for the title menu borrows WBP_Title's widgets and needs no Blueprint of its own.
+				if (Native->GetOutermost()->GetName() != TEXT("/Script/Vestige") || Native->HasAnyClassFlags(CLASS_Abstract)
+					|| Native == UVestigeTestTitleWidget::StaticClass())
 				{
 					continue;
 				}

@@ -7,7 +7,9 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Input/CommonUIInputTypes.h"
 #include "InputAction.h"
+#include "Kismet/GameplayStatics.h"
 #include "Save/VestigeSaveSubsystem.h"
+#include "Sound/SoundBase.h"
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeSettingButton.h"
 
@@ -62,11 +64,26 @@ void UVestigeTitleWidget::NativeOnInitialized()
 	QuitButton->OnClicked().AddUObject(this, &UVestigeTitleWidget::PressQuit);
 	CancelButton->OnClicked().AddUObject(this, &UVestigeTitleWidget::PressCancel);
 	ReplaceButton->OnClicked().AddUObject(this, &UVestigeTitleWidget::PressReplace);
+	for (UVestigeSettingButton* Button :
+		{ContinueButton.Get(), NewGameButton.Get(), SettingsButton.Get(), QuitButton.Get(), CancelButton.Get(), ReplaceButton.Get()})
+	{
+		Button->OnPlayerFocused().AddUObject(this, &UVestigeTitleWidget::PlayNavigateSound);
+	}
 	if (BackAction)
 	{
 		constexpr bool bShowInActionBar = false;
 		RegisterUIActionBinding(
 			FBindUIActionArgs(BackAction.Get(), bShowInActionBar, FSimpleDelegate::CreateUObject(this, &UVestigeTitleWidget::PressCancel)));
+	}
+}
+
+void UVestigeTitleWidget::NativeOnActivated()
+{
+	Super::NativeOnActivated();
+	// Only Settings covers the title, and choosing it is what puts the focus there, so it has just closed.
+	if (FocusedChoice == EVestigeTitleFocus::Settings)
+	{
+		PlayMenuSound(BackSound);
 	}
 }
 
@@ -115,6 +132,10 @@ void UVestigeTitleWidget::ShowChoices(EVestigeLoadOutcome Outcome, const FText& 
 	bStarting = false;
 	SaveMessage = Error.IsEmpty() ? VestigeTitleStatus::DescribeSave(Outcome, SavedMorning) : Error;
 	UpdateChoices();
+	if (!Error.IsEmpty())
+	{
+		PlayMenuSound(RefusedSound);
+	}
 }
 
 void UVestigeTitleWidget::ShowLoading()
@@ -150,10 +171,29 @@ void UVestigeTitleWidget::UpdateChoices()
 	}
 }
 
+void UVestigeTitleWidget::PlayMenuSound(USoundBase* Sound)
+{
+	if (Sound)
+	{
+		UGameplayStatics::PlaySound2D(this, Sound);
+	}
+}
+
+void UVestigeTitleWidget::PlayNavigateSound()
+{
+	// The focus can still move after an accepted start, which ignores everything.
+	if (bStarting)
+	{
+		return;
+	}
+	PlayMenuSound(NavigateSound);
+}
+
 void UVestigeTitleWidget::PressContinue()
 {
 	if (bCanContinue && !bConfirming && !bStarting)
 	{
+		PlayMenuSound(ConfirmSound);
 		OnStartRequested.ExecuteIfBound(EVestigeTitleChoice::Continue);
 	}
 }
@@ -164,6 +204,7 @@ void UVestigeTitleWidget::PressNewGame()
 	{
 		return;
 	}
+	PlayMenuSound(ConfirmSound);
 	if (bNeedsConfirmation)
 	{
 		bConfirming = true;
@@ -177,6 +218,7 @@ void UVestigeTitleWidget::PressSettings()
 {
 	if (!bConfirming && !bStarting)
 	{
+		PlayMenuSound(ConfirmSound);
 		// Closing Settings activates the title again, which asks for this focus.
 		FocusedChoice = EVestigeTitleFocus::Settings;
 		OnSettingsRequested.ExecuteIfBound();
@@ -187,6 +229,7 @@ void UVestigeTitleWidget::PressQuit()
 {
 	if (!bConfirming && !bStarting)
 	{
+		PlayMenuSound(ConfirmSound);
 		OnQuitRequested.ExecuteIfBound();
 	}
 }
@@ -195,6 +238,7 @@ void UVestigeTitleWidget::PressCancel()
 {
 	if (bConfirming && !bStarting)
 	{
+		PlayMenuSound(BackSound);
 		bConfirming = false;
 		FocusedChoice = EVestigeTitleFocus::NewGame;
 		UpdateChoices();
@@ -205,6 +249,7 @@ void UVestigeTitleWidget::PressReplace()
 {
 	if (bConfirming && !bStarting)
 	{
+		PlayMenuSound(ConfirmSound);
 		OnStartRequested.ExecuteIfBound(EVestigeTitleChoice::Replace);
 	}
 }

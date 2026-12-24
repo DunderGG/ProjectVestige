@@ -34,6 +34,8 @@ FReply UVestigeSettingButton::NativeOnMouseMove(const FGeometry& InGeometry, con
 {
 	if (!InMouseEvent.IsTouchEvent() && !InMouseEvent.GetCursorDelta().IsZero() && !HasKeyboardFocus() && !HasFocusedDescendants())
 	{
+		// SetFocus looks like the game's own focus to NativeOnAddedToFocusPath, so the pointer is reported here.
+		PlayerFocusedEvent.Broadcast();
 		SetFocus();
 	}
 	return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
@@ -52,6 +54,10 @@ void UVestigeSettingButton::NativeOnAddedToFocusPath(const FFocusEvent& InFocusE
 {
 	Super::NativeOnAddedToFocusPath(InFocusEvent);
 	ShowFocusLook(true);
+	if (InFocusEvent.GetCause() == EFocusCause::Navigation)
+	{
+		PlayerFocusedEvent.Broadcast();
+	}
 }
 
 void UVestigeSettingButton::NativeOnRemovedFromFocusPath(const FFocusEvent& InFocusEvent)

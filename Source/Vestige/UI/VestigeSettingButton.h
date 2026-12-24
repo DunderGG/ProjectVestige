@@ -24,6 +24,12 @@ public:
 
 	FText GetLabel() const;
 
+	/**
+	 * The player moved the focus here, with a key, the pad or the pointer. Focus the game sets itself, as when a screen opens, and
+	 * a click, which has a result of its own, don't broadcast.
+	 */
+	FSimpleMulticastDelegate& OnPlayerFocused() { return PlayerFocusedEvent; }
+
 protected:
 	virtual void NativeOnInitialized() override;
 
@@ -45,6 +51,8 @@ protected:
 	TObjectPtr<UBorder> Highlight;
 
 private:
+	FSimpleMulticastDelegate PlayerFocusedEvent;
+
 	/** The highlight's colour while the button has the focus. Not used by a subclass that replaces ShowFocusLook. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
 	FLinearColor FocusedColor = FLinearColor(0.85f, 0.6f, 0.15f, 0.55f);

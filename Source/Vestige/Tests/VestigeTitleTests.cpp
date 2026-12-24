@@ -305,6 +305,17 @@ namespace VestigeTitleTests
 		}
 	}
 
+	/** The pointer moves from one point to another without a button. */
+	void SendMouseMove(const FVector2D& From, const FVector2D& To)
+	{
+		const ULocalPlayer* Player = LocalPlayer();
+		if (Player && FSlateApplication::IsInitialized())
+		{
+			const FPointerEvent Move(Player->GetControllerId(), 0, To, From, TSet<FKey>(), EKeys::Invalid, 0.f, FModifierKeysState());
+			FSlateApplication::Get().ProcessMouseMoveEvent(Move);
+		}
+	}
+
 	void SendMouseUp(const FVector2D& Position, const FKey& MouseButton = EKeys::LeftMouseButton)
 	{
 		const ULocalPlayer* Player = LocalPlayer();
@@ -818,6 +829,84 @@ namespace VestigeTitleTests
 					ASSERT_THAT(IsTrue(HasFocus(TEXT("ReplaceButton"))));
 				});
 			WaitForFarm(1);
+		}
+
+		/** The menu sounds' trigger in the running game: the pointer and keys report, clicks and the game's own focus don't. */
+		TEST_METHOD(AChoiceReportsOnlyTheFocusThePlayerMoved)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			WaitForPainted(TEXT("SettingsButton"));
+			const TSharedRef<TMap<FName, int32>> Reports = MakeShared<TMap<FName, int32>>();
+			TestCommandBuilder
+				.Then(
+					[this, Reports]()
+					{
+						for (const FName Name : {FName(TEXT("ContinueButton")), FName(TEXT("NewGameButton")), FName(TEXT("SettingsButton")),
+								 FName(TEXT("QuitButton"))})
+						{
+							UVestigeSettingButton* Choice = Cast<UVestigeSettingButton>(Button(Name));
+							ASSERT_THAT(IsNotNull(Choice));
+							Reports->Add(Name, 0);
+							Choice->OnPlayerFocused().AddLambda(
+								[Reports, Name]()
+								{
+									++Reports->FindChecked(Name);
+								});
+						}
+
+						// Onto Settings, then about on it.
+						const UWidget* Settings = Button(TEXT("SettingsButton"));
+						SendMouseMove(PointOn(Settings, -1.0, 0.5), PointOn(Settings, 0.4, 0.5));
+						SendMouseMove(PointOn(Settings, 0.4, 0.5), PointOn(Settings, 0.6, 0.5));
+						ASSERT_THAT(IsTrue(Reports->FindChecked(TEXT("SettingsButton")) == 1));
+						SendMouseDown(PointOn(Settings, 0.6, 0.5));
+						SendMouseUp(PointOn(Settings, 0.6, 0.5));
+					})
+				.Until(
+					TEXT("the click opens Settings"),
+					[]()
+					{
+						return OpenSettings() && HasFocusOn(OpenSettings());
+					},
+					Timeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Escape);
+					})
+				.Until(
+					TEXT("Settings is closed"),
+					[]()
+					{
+						return !OpenSettings() && HasFocus(TEXT("SettingsButton"));
+					},
+					Timeout)
+				.Then(
+					[this, Reports]()
+					{
+						// Neither the click nor the focus coming back.
+						ASSERT_THAT(IsTrue(Reports->FindChecked(TEXT("SettingsButton")) == 1));
+
+						// The disabled Continue of a first launch, under a moving pointer.
+						const UWidget* Continue = Button(TEXT("ContinueButton"));
+						SendMouseMove(PointOn(Continue, -1.0, 0.5), PointOn(Continue, 0.4, 0.5));
+						SendMouseMove(PointOn(Continue, 0.4, 0.5), PointOn(Continue, 0.6, 0.5));
+						ASSERT_THAT(IsTrue(Reports->FindChecked(TEXT("ContinueButton")) == 0));
+						SendKey(EKeys::Down);
+					})
+				.Until(
+					TEXT("the key moves the focus to Quit"),
+					[]()
+					{
+						return HasFocus(TEXT("QuitButton"));
+					},
+					Timeout)
+				.Then(
+					[this, Reports]()
+					{
+						ASSERT_THAT(IsTrue(Reports->FindChecked(TEXT("QuitButton")) == 1));
+						ASSERT_THAT(IsTrue(Reports->FindChecked(TEXT("NewGameButton")) == 0));
+					});
 		}
 
 		TEST_METHOD(TheShownMorningIsTheDayTheFarmOpensOn)

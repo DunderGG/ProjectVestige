@@ -10,13 +10,19 @@ Run headless with the editor closed and VestigeEditor built, from the project fo
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 Makes CB_Volume_Master, CB_Volume_Music, CB_Volume_Effects and CB_Volume_Voice in /Game/Vestige/Audio/Mix on the plugin's Volume
-parameter, and sets the Modulation > Volume > Modulators of each sound class: SCL_Overall {Master}; SCL_Effects and SCL_Ambience
-{Master, Effects}; SCL_Voice {Master, Voice}; SCL_Music {Master, Music}. A class lists the master bus and its category's bus because
+parameter, and sets the Modulation > Volume > Modulators of each sound class: SCL_Overall {Master}; SCL_Effects, SCL_Ambience and
+SCL_UI {Master, Effects}; SCL_Voice {Master, Voice}; SCL_Music {Master, Music}. A class lists the master bus and its category's bus because
 a sound takes the modulation of its own class only, not of its parents'. Safe to run again: it writes only what differs.
-It never makes a sound class: SetUpAudio.py, SetUpDaytimeAmbience.py and SetUpFarmMusic.py own them, and a missing one stops the script.
+It never makes a sound class: SetUpAudio.py, SetUpDaytimeAmbience.py, SetUpFarmMusic.py, SetUpVoices.py and SetUpTitleAudio.py own
+them, and a missing one stops the script.
 """
 
+import os
+import sys
+
 import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from EditorScripts import Shared
 
 
@@ -35,6 +41,7 @@ CLASS_BUSES = {
     "SCL_Overall": ("Master",),
     "SCL_Effects": ("Master", "Effects"),
     "SCL_Ambience": ("Master", "Effects"),
+    "SCL_UI": ("Master", "Effects"),
     "SCL_Voice": ("Master", "Voice"),
     "SCL_Music": ("Master", "Music"),
 }

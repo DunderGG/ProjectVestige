@@ -6,7 +6,7 @@
 WBP_TitleScene is the picture. The painting fills the window in one group laid out in the painting's own pixels
 (PaintingCanvas), so everything placed on it shares its scale and crop. WBP_Title is the menu in front of it: the logo and the
 choices form a column at the right. BP_TitleHUD names both, and the farm's WBP_Settings. Run SetUpTitleArt.py and then
-SetUpTitleMotion.py and SetUpTitleButton.py first.
+SetUpTitleMotion.py and SetUpTitleButton.py first, and SetUpTitleAudio.py for the menu sounds.
 
 Run after building VestigeEditor with -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi.
 """
@@ -62,6 +62,14 @@ MESSAGE_GAP = 8
 # never less than what they need.
 MESSAGE_LINE = 40
 MAIN_CHOICES = ("ContinueButton", "NewGameButton", "SettingsButton", "QuitButton")
+
+# WBP_Title's menu sounds, made by SetUpTitleAudio.py. They are set here because rebuilding the menu loses them.
+MENU_SOUNDS = {
+    "navigate_sound": "/Game/Vestige/Audio/UI/S_UI_Navigate",
+    "confirm_sound": "/Game/Vestige/Audio/UI/S_UI_Confirm",
+    "back_sound": "/Game/Vestige/Audio/UI/S_UI_Back",
+    "refused_sound": "/Game/Vestige/Audio/UI/S_UI_Refused",
+}
 
 # Colours as sRGB hex, from the mockup (Docs/TitleScreenDesign.md, "First style study").
 BACKDROP = "1A2B29"
@@ -226,6 +234,17 @@ def make_title_scene():
     return set_defaults(blueprint)
 
 
+def load_menu_sounds():
+    """The menu sounds that are imported. A menu without them is silent, not broken."""
+    sounds = {}
+    for name, path in MENU_SOUNDS.items():
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            sounds[name] = Shared.load(path)
+        else:
+            unreal.log_warning("SetUpTitle: " + path + " is missing; run SetUpTitleAudio.py first")
+    return sounds
+
+
 def make_title(back, context):
     blueprint, make = start_widget("WBP_Title", unreal.VestigeTitleWidget, unreal.CommonActivatableWidget)
 
@@ -300,7 +319,7 @@ def make_title(back, context):
     for name in ("CancelButton", "ReplaceButton"):
         choice(name)
     unreal.BlueprintEditorLibrary.reparent_blueprint(blueprint, unreal.VestigeTitleWidget)
-    return set_defaults(blueprint, input_mapping=context, back_action=back)
+    return set_defaults(blueprint, input_mapping=context, back_action=back, **load_menu_sounds())
 
 
 def make_blueprint(name, parent, **properties):

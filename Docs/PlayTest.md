@@ -26,6 +26,12 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### The title's music and menu sounds, 2026-12-24
+
+**For the milestone 2 play-test.** (`Play a theme on the title`, `Give the title menu its sounds`). Start in Standalone Game on `L_Title`.
+
+- [ ] **Pleasant to stay with** (why a person: listening): stay for three loops (the theme repeats every minute), move through the choices and enter the farm. Can you hear the loop point at 1:00, do the menu sounds grow tiring, and does the change to the farm sound natural?
+
 ### The title's buttons and Settings, 2026-12-23
 
 **For the milestone 2 play-test.** (`Give the title its enamel buttons and Settings`). Start in Standalone Game on `L_Title` with a saved farm.

@@ -28,6 +28,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | `S_Ambience_Owl_01`–`05` | Night in `L_Farm` | Soft, distant tawny owl calls with long quiet gaps | Four calls cut from Elanor1995's CC0 recording and one from Cinetony's CC0 recording. In-game listening check passed |
 | `S_Music_FarmMorning` | Once per eligible morning in `L_Farm`, after a four-second delay | Sparse, quietly hopeful instrumental with a natural ending | Approved 35-second sketch at the quieter level. In-game listening check pending |
 | `S_Music_Title` | The title screen, its Settings and its confirmation, until a farm starts | Quiet, simple melody that loops without a gap | One minute on recorded CC0 instruments, chosen by @DunderGG on 2026-12-24. In-game listening check pending |
+| `S_UI_Navigate`, `S_UI_Confirm`, `S_UI_Back`, `S_UI_Refused` | On the title's menu, the player moves the focus, accepts a choice, goes back, or a farm can't start | A dry switch, two soft rising tones, two falling tones, two muffled thuds; quieter than the feedback cues | Script-made, in `SCL_UI`. Drafts approved by @DunderGG on 2026-12-23. In-game listening check pending |
 
 ## Todo
 
@@ -42,7 +43,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Contamination | Cleaning contamination, or a mutation | A very light accent, only if it helps players notice | Farming and interaction cues | |
 | Dialogue with Hob | Talk start, optional page or response advance, close | Quiet; text-led, no beep on every line. Only a handful of Hob's short barks and greetings are voiced, in his locked voice ([VoiceActing.md](../VoiceActing.md)); every other line stays text (@DunderGG, 2026-12-02, [GameDesign.md](../GameDesign.md) section 12) | Farming and interaction cues | |
 | Hob moving and idle | Hob's movement and idling | Restrained, as Hob's character direction asks | Farming and interaction cues | |
-| Menus | Navigate, confirm, back and error on the title, settings and pause screens | Interface sounds in a UI class of their own | Later | |
+| Menus | Navigate, confirm, back and error on the settings and pause screens | The title's `S_UI_*` sounds, in `SCL_UI` | Later | The title's menu has them. The settings rows and the pause screen need a design first |
 | Doors and props | Doors and props with an audible action, as the farmhouse and town are built | Only sounds tied to an action, never decorative props | Later | |
 | Crop ripening | A crop ripens near the player | Only if heard from nearby and not noisy | Later | |
 | Weather, wildlife, robots, building | Weather impacts, wildlife, more robots and characters, placing and dismantling, once those systems exist | To plan with each system | Later | |

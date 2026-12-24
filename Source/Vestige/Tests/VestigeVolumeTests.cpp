@@ -24,6 +24,7 @@ namespace VestigeVolumeTests
 	const TCHAR* const AmbienceClassPath = TEXT("/Game/Vestige/Audio/Mix/SCL_Ambience.SCL_Ambience");
 	const TCHAR* const VoiceClassPath = TEXT("/Game/Vestige/Audio/Mix/SCL_Voice.SCL_Voice");
 	const TCHAR* const MusicClassPath = TEXT("/Game/Vestige/Audio/Mix/SCL_Music.SCL_Music");
+	const TCHAR* const UIClassPath = TEXT("/Game/Vestige/Audio/Mix/SCL_UI.SCL_UI");
 
 	/** The buses a sound class's volume modulation lists, as asset names. */
 	TSet<FString> GetVolumeBusNames(const USoundClass& SoundClass)
@@ -124,7 +125,8 @@ namespace VestigeVolumeTests
 				{EffectsClassPath, {TEXT("CB_Volume_Master"), TEXT("CB_Volume_Effects")}},
 				{AmbienceClassPath, {TEXT("CB_Volume_Master"), TEXT("CB_Volume_Effects")}},
 				{VoiceClassPath, {TEXT("CB_Volume_Master"), TEXT("CB_Volume_Voice")}},
-				{MusicClassPath, {TEXT("CB_Volume_Master"), TEXT("CB_Volume_Music")}}};
+				{MusicClassPath, {TEXT("CB_Volume_Master"), TEXT("CB_Volume_Music")}},
+				{UIClassPath, {TEXT("CB_Volume_Master"), TEXT("CB_Volume_Effects")}}};
 
 			for (const FRouting& Routing : Routings)
 			{
