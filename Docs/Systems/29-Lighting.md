@@ -108,7 +108,7 @@ The darkening in creases and under objects, and the only thing besides Lumen tha
 
 - **What it is.** Unreal's virtualized geometry: it draws meshes in small clusters, culls what isn't seen at the cluster level and picks the detail per pixel.
 - **Ours: on for every static mesh, low-poly props included** (already the rule in [Architecture.md, Content rules](../Architecture.md#content-rules)). A low-poly mesh doesn't need Nanite's detail, which is the reason it is often called useless for stylized games; but that is not why we use it. With virtual shadow maps, a non-Nanite mesh is drawn into every shadow page it touches with far less culling, so it costs much more in the shadow pass, and Nanite draws all our instances (the field's tiles and crops) together in a handful of draw calls (measured 2026-11-05: about 100 draw calls for 3,600 tiles). Turning it off would make the shadows, our second-largest cost, more expensive.
-- **Not Nanite:** skinned meshes (the farmer, Hob, robots), translucent materials, and the sky dome. Nanite tessellation and displacement: off (detail the style doesn't use).
+- **Not Nanite:** skinned meshes (the farmer, and robots that walk; Hob's first model is a static mesh and is Nanite), translucent materials, and the sky dome. Nanite tessellation and displacement: off (detail the style doesn't use).
 
 ### Exposure
 

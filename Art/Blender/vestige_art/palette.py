@@ -15,7 +15,7 @@ worn teal paint is one instance in the game. A colour only one asset uses is nam
 PREFIX = "MI_Prop_"
 
 # key: (sRGB hex, roughness). Colours are flat: no textures. Wear and rust are big shapes made
-# of their own faces, in these materials, not painted detail (GameDesign.md, section 12).
+# of their own faces, in these materials. An asset that gets textures uses surfaces.py instead (Art/README.md).
 PALETTE = {
     # Shared by the machines and furniture.
     "PaintTeal": ("2F7F7A", 0.45),   # painted metal; the watering can's body colour
@@ -29,6 +29,9 @@ PALETTE = {
     "Water": ("58AEFF", 0.15),
     # Reserved, not added until a mesh shows it: the contamination cue, raspberry-magenta D63A9C
     # (GameDesign.md, section 15). It too is used for nothing else.
+    # Hob's body has textures (surfaces.py has its colours); only the eyes are a flat colour.
+    # The eyes' slot in a preview. In the game BP_Hob puts M_HobEyes on it, which glows and blinks.
+    "HobEyes": ("00E6C8", 0.40),
     # The bed.
     "BedSheet": ("E9DEC4", 0.90),
     "BedBlanket": ("C8803A", 0.90),
