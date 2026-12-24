@@ -61,6 +61,8 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 | `AVestigeFarmMusic` | Actor in `Audio/`, placed in `L_Farm` | Schedules one cue per eligible Farm morning |
 | `SCL_Music` | Sound class, `Content/Vestige/Audio/Mix/` | Volume category for music under `SCL_Overall` |
 | `S_Music_FarmMorning` | Sound wave, `Content/Vestige/Audio/Music/` | The 35-second Farm morning piece |
+| `Art/Audio/vestige_audio/sampled_instruments.py`, `samples.json` | Shared Python module and its list of recordings, outside the engine | Playing a written score on recorded notes of real instruments, for the music scripts (below, [Making music](#making-music)) |
+| `Art/Audio/make_title_music.py` | Python script, outside the engine | Making `Art/Export/S_Music_Title.wav`, the one-minute title theme loop |
 | `EditorScripts/SetUpFarmMusic.py` | Editor script | Imports the wave, sets its music class and assigns it to the placed actor |
 
 **Morning cue edits:** the original OpenGameArt `Bell Arpeggio 24` is CC0 and optionally credited to cynicmusic. `S_Morning_StayedUp` is the source downmixed to mono, resampled to 48 kHz and lowered by 6 dB. `S_Morning_Slept` uses a +1-semitone resample (`asetrate=44100*1.059463`), a 150 Hz high-pass, a -2 dB bell at 260 Hz and +2 dB at 3.2 kHz (both Q=1), then the same mono/48 kHz format and 6 dB reduction. Both are retained one-shots in `SCL_Effects`; no Runway credits or AI generation are involved.
@@ -105,7 +107,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 
 **Making a sound with a script:**
 
-- Synthesize a sound in `Art/Audio/make_<sound>.py` with standard-library Python 3 (`wave`, `struct`, `math`, `random`). Shared helpers move to `Art/Audio/vestige_audio/` when the second script needs them. Scripts write `Art/Export/S_<Name>.wav` (Git LFS), next to the meshes the import reads.
+- Synthesize a sound in `Art/Audio/make_<sound>.py` with standard-library Python 3 (`wave`, `struct`, `math`, `random`); music is made [another way](#making-music). Shared helpers move to `Art/Audio/vestige_audio/` when the second script needs them. Scripts write `Art/Export/S_<Name>.wav` (Git LFS), next to the meshes the import reads.
 - The output is the same on every run: the random generator has a fixed seed in the script, so a rerun that changes nothing gives the same file and a diff of the WAV means the script changed.
 - Format: 48 kHz (the project's `AudioSampleRate`), 16-bit PCM, mono for a one-shot (a 2D sound plays in both ears; a mono source is what a world sound needs anyway).
 - The script checks its sound before writing it and stops with an error and a failing exit status otherwise: the length within the range it states, the peak at most -3 dBFS, no DC offset, and a sound that starts and ends at silence (a short fade), so it never clicks. `--check-only` runs the check without writing.
@@ -175,6 +177,17 @@ One `AVestigeFarmAmbience` lives in `L_Farm`. Its placed instance names the wind
 Wind and birds use one world one-shot timer and one reusable 2D game audio component each. The first delay is random, then each timer waits for the selected take's duration plus a random quiet gap. Wind starts after 1.5 to 4 seconds when the actor starts or the day resets. Each new breeze reads the clock for its volume and the gap it schedules. Daytime wind uses full volume and 5 to 10 seconds of quiet. Night wind uses a 0.56 volume multiplier (about 5 dB quieter) and 12 to 20 seconds of quiet.
 
 The shared bird voice starts robin calls after 4 to 9 seconds at full volume, with 8 to 17 seconds between calls. It starts owl calls after 8 to 14 seconds at 0.75 gain, with 24 to 40 seconds between calls. Each pool excludes its last index whenever another take is available. A call can fall in a quiet gap or over a breeze. Callbacks allocate no audio components, load no assets synchronously and make no world search. Both timers and playback pause with the game. A missing clock or empty pool is silent.
+
+## Making music
+
+Music is written as a score in a Python script and played on recordings of real instruments, not on calculated tones: @DunderGG compared both by ear on 2026-12-24 and chose the recordings. Each piece is one script, `Art/Audio/make_<piece>_music.py`, holding the notes, the arrangement and the levels. `Art/Audio/vestige_audio/sampled_instruments.py` does the rest: `play` gives one note of an instrument, `Mix` gathers the notes into parts and adds a room, and `run` checks the piece and writes its WAV.
+
+- **The recordings** are single notes from Versilian Studios' two CC0 libraries, [VCSL](https://github.com/sgossner/VCSL) (grand piano, harp, vibraphone) and [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (cellos, violas, violins, double bass, clarinet). `samples.json` lists every note a score may use, with its pitch, its tuning error and its SHA-256 at a fixed commit of the library.
+- **The recordings aren't in the repository.** The notes for the title theme alone are about 150 MB, too much for Git LFS when only the finished minute ships. The script downloads a note from the library's GitHub repository the first time a score needs it, checks its SHA-256 and keeps it in `Saved/AudioSamples/`, which Git ignores. If a library ever disappears, the WAVs in `Art/Export/` are still the finished pieces, and CC0 lets anyone host the notes again.
+- **These scripts need numpy and scipy** (`pip install numpy scipy`), unlike the scripts for other sounds: mixing minutes of stereo in the standard library alone would take far longer. The seeds are fixed, so a rerun gives the same file with the same library versions. Another numpy or scipy version may change the last bit of a few samples.
+- **A new instrument** gets its notes in `samples.json`. Measure the pitch of each: VSCO 2 and VCSL's vibraphone name their files an octave below what they sound. `play` refuses a note more than three semitones from a recording.
+- **Levels:** the peak is at most -3 dBFS, as for every sound. The title theme is at -21.5 LUFS.
+- **A loop** wraps every note and echo that runs past the end around to the start, and the check fails if the waveform bends more sharply across the seam than around it, which is what a click is.
 
 ## Farm music
 

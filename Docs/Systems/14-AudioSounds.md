@@ -45,5 +45,5 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Doors and props | Doors and props with an audible action, as the farmhouse and town are built | Only sounds tied to an action, never decorative props | Later | |
 | Crop ripening | A crop ripens near the player | Only if heard from nearby and not noisy | Later | |
 | Weather, wildlife, robots, building | Weather impacts, wildlife, more robots and characters, placing and dismantling, once those systems exist | To plan with each system | Later | |
-| Title theme | Title screen and its Settings screen | Quiet, simple melody with a seamless loop | Later | [Title screen polish](../Roadmap.md#title-screen-polish). Fade out before the farm music starts |
+| Title theme | Title screen and its Settings screen | Quiet, simple melody with a seamless loop | Later | The one-minute loop `Art/Export/S_Music_Title.wav` is ready to import, on recorded instruments; @DunderGG chose it on 2026-12-24. [Title screen polish](../Roadmap.md#title-screen-polish). Fade out before the farm music starts |
 | Remaining score | Across the game | Planned separately from the one-shots | Later | First Farm morning cue is in the slice |

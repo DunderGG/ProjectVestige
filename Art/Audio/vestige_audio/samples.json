@@ -1,0 +1,180 @@
+{
+	"libraries": {
+		"VCSL": {"url": "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/"},
+		"VSCO-2-CE": {"url": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/"}
+	},
+	"instruments": {
+		"piano": {
+			"library": "VCSL",
+			"samples": [
+				{"pitch": 22, "cents": -14, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_A#0_vl2_rr1.wav", "sha256": "4122ff60f4a8f7d2b2de87304cf67f5e11464d8375d50607495fbd67c78b9c1e"},
+				{"pitch": 34, "cents": -4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_A#1_vl2_rr1.wav", "sha256": "b4a5d68d122056f41299686b2422f3d4af66919629fc248fe9d94ffc74377316"},
+				{"pitch": 46, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_A#2_vl2_rr1.wav", "sha256": "557dfde33238e4c545f18b49aede282cd8f99459391d0084be8c1c3ec4e8e505"},
+				{"pitch": 58, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_A#3_vl2_rr1.wav", "sha256": "fd825809d7b14e39ecd9c52804947ac79b2ecc7f6098048f8320a417d128bd1b"},
+				{"pitch": 70, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_A#4_vl2_rr1.wav", "sha256": "90cd801d71632c66de69da4b7483e292264c734e0af24be9c48bcfb2b97b7ad8"},
+				{"pitch": 82, "cents": 2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_A#5_vl2_rr1.wav", "sha256": "6441ad24da5e4ffb6093516fd576dd2ccee019083a747eb8b50d6cb0b9a3d701"},
+				{"pitch": 94, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_A#6_vl2_rr1.wav", "sha256": "13854c8b43b472e89759ad8a071957cc033fbf686e66c35a7180d6d3d178346b"},
+				{"pitch": 24, "cents": -12, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C1_vl2_rr1.wav", "sha256": "27f5f3243d6a6bb9997309b285f9da0e214698df61a7b585fed504ac1a38c7be"},
+				{"pitch": 36, "cents": -4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C2_vl2_rr1.wav", "sha256": "3a4dd3fb33db802db7ec63e559a7fd715e5ff4b4f3134480b4df0272a04d3194"},
+				{"pitch": 48, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C3_vl2_rr1.wav", "sha256": "8659d6dfde71a5644ba52b648fa4df12cb6aad62905df1d057ed74075e2cf3fc"},
+				{"pitch": 60, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C4_vl2_rr1.wav", "sha256": "63a1eabb40bc288d310e68b399ffcd3558c41e628fe45733c120248efdff1e9d"},
+				{"pitch": 72, "cents": -6, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C5_vl2_rr1.wav", "sha256": "f53297008efdec0753c8eedd90a8f97d5d4363ffd897ce06b0dd48de009d1dae"},
+				{"pitch": 84, "cents": 4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C6_vl2_rr1.wav", "sha256": "54e543e7cc23701f0abc36099ad27a974426bbb7910a9367dac92115d7b2524e"},
+				{"pitch": 96, "cents": 14, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_C7_vl2_rr1.wav", "sha256": "eb212f49ca0f5c68989cdb6f349bd653a51b5772f36a4f19d1ed2998e2fe887c"},
+				{"pitch": 26, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_D1_vl2_rr1.wav", "sha256": "c20fe653bf8ed93a9c5c266e0b53c50b5be09d56e5c725bc9953a4cee28b97c2"},
+				{"pitch": 38, "cents": -4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_D2_vl2_rr1.wav", "sha256": "fff1d04b046a6c21b3c0dbc6fe2696b205eb0b1fe2a51be334e26b0980278aea"},
+				{"pitch": 50, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_D3_vl2_rr1.wav", "sha256": "75182e2390f558d0e5150237c741e17d1bdffff3f0c596e948d9b3a360c13231"},
+				{"pitch": 62, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_D4_vl2_rr1.wav", "sha256": "645cd3f6f657659b8fb6fa78aff8bbb3e5003d82cdb02687078a861dd48fb913"},
+				{"pitch": 74, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_D5_vl2_rr1.wav", "sha256": "814072dc61808e5bab55c5973a9050df49fc11c770a7ac8cfdc801c674ae44aa"},
+				{"pitch": 86, "cents": 2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_D6_vl2_rr1.wav", "sha256": "dff09a446f574b11662ab900ca28366fcf4a2398773fdbeb0f40e47a6d2d8242"},
+				{"pitch": 98, "cents": 12, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_D7_vl2_rr1.wav", "sha256": "9b4da1ebad1204c8eb4062a33c9fcf26e25ad530d07aff49a438009a38c11406"},
+				{"pitch": 28, "cents": -8, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E1_vl2_rr1.wav", "sha256": "2aecbfafdb9e2b2c3fe536a63b99e4fbd1354d98d3dc5cbba785b34b7ac8ee27"},
+				{"pitch": 40, "cents": -4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E2_vl2_rr1.wav", "sha256": "12553b088d5322638bec391c3a118add253faadc32f24cf88c5689f5b90bc687"},
+				{"pitch": 52, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E3_vl2_rr1.wav", "sha256": "52e28ebe55cdcf9202c3f753a60862cc59a4d417c03a55500f36812b1fd90d7c"},
+				{"pitch": 64, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E4_vl2_rr1.wav", "sha256": "5f67a30325b3dc46123abc024616f4bc7f3e9b78e2a12112b2ca19f7c7dfa7e3"},
+				{"pitch": 76, "cents": 2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E5_vl2_rr1.wav", "sha256": "b240ef85e7199960cb9104651e82cde24aef00ab2efcad7d552ec508ef2d3c93"},
+				{"pitch": 88, "cents": 0, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E6_vl2_rr1.wav", "sha256": "49522e664b22afc5ff016db62c4e1ca0ea984d568a2ea8ca55db583214986652"},
+				{"pitch": 100, "cents": 14, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_E7_vl2_rr1.wav", "sha256": "76b455f8ff60eef8304931bb77e3964765a696a8b54d5dac00dafab68315c99c"},
+				{"pitch": 30, "cents": -4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#1_vl2_rr1.wav", "sha256": "7d73d05ed3f74702e74ab73f17e405b30c60d55884bf3f780af5275f3f8010c3"},
+				{"pitch": 42, "cents": 0, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#2_vl2_rr1.wav", "sha256": "70d2fc9948a95686c5e31b93844eda9fb4aa833a6b74bea2793161b3ffa8d1af"},
+				{"pitch": 54, "cents": -4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#3_vl2_rr1.wav", "sha256": "95a7f90813206645c7fa4a2b39703f1a74d7fd4d4db2992b8fd222da0fbb360d"},
+				{"pitch": 66, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#4_vl2_rr1.wav", "sha256": "0e55a62e4f21c9cf765785d598e6df4dd696f7703721bf916e7d23bb59b058c1"},
+				{"pitch": 78, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#5_vl2_rr1.wav", "sha256": "6efc03e12629ce9175276bb1c4bfa55f45fd143ee5b291c147c6c066d3fe84bd"},
+				{"pitch": 90, "cents": -4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#6_vl2_rr1.wav", "sha256": "6bd98411743f0b2cafe495b60774466b349782a155d8d8d3628df6d24abe379e"},
+				{"pitch": 102, "cents": 10, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_F#7_vl2_rr1.wav", "sha256": "7865ac856329c1b0186881920be591952d65542fe2a9ec86b96b501abc96566c"},
+				{"pitch": 32, "cents": -4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#1_vl2_rr1.wav", "sha256": "1fbcf7773c3121a6c42db4fa5f694aa2aea082f20072b7520d961091cf2f07ba"},
+				{"pitch": 44, "cents": 0, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#2_vl2_rr1.wav", "sha256": "0358484d55a9ce5c1b60345f6a1f26686f047635954b2e038486cbf1036c3aec"},
+				{"pitch": 56, "cents": -2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#3_vl2_rr1.wav", "sha256": "e9f010da4ce3333e6f9ce05ee1d7b8498a5b321fcef684c196b3ec97f9b81415"},
+				{"pitch": 68, "cents": 2, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#4_vl2_rr1.wav", "sha256": "67789ba22e2831a15ec967773b87ff3f659425effd8edd8862c4795ac6cf4fa1"},
+				{"pitch": 80, "cents": -4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#5_vl2_rr1.wav", "sha256": "586dbc660203723e95ac64e19606421fa676a37a4efddf835826973e584dce7a"},
+				{"pitch": 92, "cents": 4, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#6_vl2_rr1.wav", "sha256": "65f847b229ee41aa7cf03255438f3d67f00b415570b17deee99770c93c0d6282"},
+				{"pitch": 104, "cents": 8, "file": "Chordophones/Zithers/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_G#7_vl2_rr1.wav", "sha256": "93263eca374eaa0064a319813c9019b8dc361e4ee80fd4369d83aa1e04f056de"}
+			]
+		},
+		"harp": {
+			"library": "VCSL",
+			"samples": [
+				{"pitch": 45, "cents": -4, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_A2_mf1.wav", "sha256": "1df9f4d138ca3931fcb458bcdf01304cadf2e5f4eef67bbc17b0e42c0e60fce6"},
+				{"pitch": 69, "cents": -12, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_A4_mf1.wav", "sha256": "3665f3975cad4a33f46784aa4f896f4b4319ba2b7831e892d975bc38c9f09f23"},
+				{"pitch": 93, "cents": -20, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_A6_mf1.wav", "sha256": "4605355d22fae6f58190bf0d033d2ebdd745d63e2e43204d6f41ad27e4f09af0"},
+				{"pitch": 35, "cents": -16, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_B1_mf1.wav", "sha256": "284034807efbb429cb63f6fb744834b18e6281a4914e6460de0a5818b5d0d0e6"},
+				{"pitch": 59, "cents": -14, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_B3_mf1.wav", "sha256": "f6f71be8c640822ef48a448b245585659acdfcc7ed5774e10f37be2fc02fcab4"},
+				{"pitch": 83, "cents": -8, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_B5_mf1.wav", "sha256": "f2757b674c6b7301bed52e17a1ae3e3d34d628b3f7edc5773ebb25798d2541f7"},
+				{"pitch": 95, "cents": -10, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_B6_mf1.wav", "sha256": "720e56b99f84d4ef1b9bc8cd3c217170320f523edb68488af3da76d2217e16f7"},
+				{"pitch": 48, "cents": -2, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_C3_mf3.wav", "sha256": "18e6222e8fc11a8106e8d7a875d208835eb5b45598f010b21c786b1482e09869"},
+				{"pitch": 72, "cents": -12, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_C5_mf1.wav", "sha256": "7c8b862f6fd3f1442ed87537af976d84bda8c05a5b4900e8907d570b5202a517"},
+				{"pitch": 38, "cents": -6, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_D2_mf1.wav", "sha256": "b9cbdc08e43fc0b28ac70246df991cb390f5cbd7f31519b3cc7f70d283b70566"},
+				{"pitch": 62, "cents": -14, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_D4_mf1.wav", "sha256": "ebfde8aab4411019e37e3426f4dd88d6a52a38c2d0261d7f10ec63d8ff584dc7"},
+				{"pitch": 86, "cents": -8, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_D6_mf1.wav", "sha256": "b040b61fb279efa1a9b9c60dcbd8626a37f57ffb30f3b50747a2123ee4db5bd2"},
+				{"pitch": 52, "cents": -4, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_E3_mf1.wav", "sha256": "aafa9d41ec0f77da8f2891055af8b3f9557e0ba1f1df93d53ae6e1fda07afae5"},
+				{"pitch": 76, "cents": -10, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_E5_mf1.wav", "sha256": "95dd9ddb0bd15bee7687906e00f25aafcaa43020cc9501f0e8b6cabf0e9a53ec"},
+				{"pitch": 41, "cents": -8, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_F2_mf1.wav", "sha256": "d5c0fb42c176af334fd6f6d1b97858556619c51e177efb5b0c6c23bc19ce6dad"},
+				{"pitch": 65, "cents": 0, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_F4_mf1.wav", "sha256": "db27ebbb37334c10e06f2ae63f4d9ff555e4d11704fcc6f0bcf503863867e577"},
+				{"pitch": 89, "cents": -6, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_F6_mf1.wav", "sha256": "7cf4c012542df737be39900af262fdd980681956e734f43af106718184f34213"},
+				{"pitch": 55, "cents": -8, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_G3_mf1.wav", "sha256": "62600eb1b37bc2829ca65351f7ca7e506c9ae472abd5bea0765a8b8fa7df2772"},
+				{"pitch": 79, "cents": -4, "file": "Chordophones/Composite Chordophones/Concert Harp/KSHarp_G5_mf1.wav", "sha256": "f2004dfc617997fbabc6f849add2af06f4f859361c44a8fca0f993dc7f999540"}
+			]
+		},
+		"vibraphone": {
+			"library": "VCSL",
+			"samples": [
+				{"pitch": 57, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_A2_v1_rr1_Main.wav", "sha256": "b6e23a94322107d0ab884d7c38e51be538eb45f613c6a24e980c2261151bed75"},
+				{"pitch": 81, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_A4_v1_rr1_Main.wav", "sha256": "48e942290a982768d7a0038e28a76a99cb666673518b29ebdc55de5e1491025f"},
+				{"pitch": 71, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_B3_v1_rr1_Main.wav", "sha256": "7edfbd70f93781d2cbb17c2fc8befe474de9987c6353db2358af4e13a0269345"},
+				{"pitch": 60, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_C3_v1_rr2_Main.wav", "sha256": "1dda9a4c3205c365345d66dcb68c8e09c0dca76a310b8fe8108e43c7e8c1cd0a"},
+				{"pitch": 84, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_C5_v1_rr1_Main.wav", "sha256": "be995c1164dcbbcf83688d095864a4abd0feaa68b71d1d2e78c35f62461fc03b"},
+				{"pitch": 74, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_D4_v1_rr1_Main.wav", "sha256": "daedf613863d4de0a383d66b2db6ab9ffd8dc492d16ff7d735cf3b3107046a26"},
+				{"pitch": 64, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_E3_v1_rr2_Main.wav", "sha256": "620a241017d0de0e6cb789c97d439401f25d659d08f753746690632e71de8f0b"},
+				{"pitch": 88, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_E5_v1_rr1_Main.wav", "sha256": "d2a9412550115bfdc4e1087cad3cd6e9d8146c1f4a91bf47f60aa7936c5f5dbe"},
+				{"pitch": 53, "cents": -4, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_F2_v1_rr1_Main.wav", "sha256": "df5cfcc72af80fac2191300d09922474c4ac25c5cbc43ff387953d607f7c1320"},
+				{"pitch": 77, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_F4_v1_rr1_Main.wav", "sha256": "95b7d6eeb71d77cce607c0c52b0a6dfd23d0eeedc2eb393fb9a6c5a5768f4aa5"},
+				{"pitch": 67, "cents": 0, "file": "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/Vibes_soft_G3_v1_rr1_Main.wav", "sha256": "9b479e4c84fb1caafba8c1c106a8922cea20bba81c37d65f93afae339626767f"}
+			]
+		},
+		"cellos": {
+			"library": "VSCO-2-CE",
+			"samples": [
+				{"pitch": 57, "cents": 0, "file": "Strings/Cello Section/susvib/susvib_A2_v1_1.wav", "sha256": "c97a003184fdcb153d6b6c0bae8d82a90592a1b04b06bd7caaeda8b9776d5284"},
+				{"pitch": 47, "cents": 2, "file": "Strings/Cello Section/susvib/susvib_B1_v1_1.wav", "sha256": "4f95c087c4b8d87ee591e9d39c3c9caf085c6f1b9125eac3ca9e4e637da628ee"},
+				{"pitch": 71, "cents": -4, "file": "Strings/Cello Section/susvib/susvib_B3_v1_1.wav", "sha256": "bd25d66c1c4e73f5827bf3b931244e51ec8388594d8004529a762be81258097f"},
+				{"pitch": 36, "cents": -4, "file": "Strings/Cello Section/susvib/susvib_C1_v1_1.wav", "sha256": "abdcea431f384e135c469b0f3e4ac2a437f282f521dc5bcbe22abc221536e8de"},
+				{"pitch": 60, "cents": 0, "file": "Strings/Cello Section/susvib/susvib_C3_v1_1.wav", "sha256": "a614ee7ca821b44660236e47b89620cf914ec6ad27a99bc0d9764f47dbe512e1"},
+				{"pitch": 50, "cents": 4, "file": "Strings/Cello Section/susvib/susvib_D2_v1_1.wav", "sha256": "e8640dec9febc6e39fcf06b19d2c95a85d5ff8c38f13c9879e69f551eaf38ab8"},
+				{"pitch": 74, "cents": -4, "file": "Strings/Cello Section/susvib/susvib_D4_v1_1.wav", "sha256": "b4aa3a7fec1f0e783fa560f493868c17045feb271738e3d6834d1b00594b1c38"},
+				{"pitch": 40, "cents": -10, "file": "Strings/Cello Section/susvib/susvib_E1_v1_1.wav", "sha256": "de31a61b02d4e1d5a79b8bc432b0f35fe2e434290ad34402cc0f2dd7dc278cde"},
+				{"pitch": 64, "cents": -8, "file": "Strings/Cello Section/susvib/susvib_E3_v1_1.wav", "sha256": "d2f961e30bf64021cf4acbd88e0e7a1fd1840943ae78c62a711bcce3d109216e"},
+				{"pitch": 53, "cents": 0, "file": "Strings/Cello Section/susvib/susvib_F2_v1_1.wav", "sha256": "162054eab4ba118924f8f8986cf1b17ccfd65211d1945743ffbae30b4953f901"},
+				{"pitch": 77, "cents": 8, "file": "Strings/Cello Section/susvib/susvib_F4_v1_1.wav", "sha256": "a9888547b4b684c7649a882e693d61964848f18401a18e4646a8449b40c08bad"},
+				{"pitch": 43, "cents": -2, "file": "Strings/Cello Section/susvib/susvib_G1_v1_1.wav", "sha256": "9e5d24e8e28d6c7f650f9bb2b33d43c13e341a8bd33124c64e23881378b181ba"},
+				{"pitch": 67, "cents": 0, "file": "Strings/Cello Section/susvib/susvib_G3_v1_1.wav", "sha256": "8d658346b8d2054fd534b3222b5d7a23196d22a83a68c3a04ffb76b21853a3db"}
+			]
+		},
+		"violas": {
+			"library": "VSCO-2-CE",
+			"samples": [
+				{"pitch": 69, "cents": 2, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_A3_v1_1.wav", "sha256": "7cea6482a8f67536e3108f01b688d54d198e5820ffcd0ac5a49652d38f6ec065"},
+				{"pitch": 59, "cents": -2, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_B2_v1_1.wav", "sha256": "ad96d747c5125adec8f069c49091ee3ba937efd4a5b909d3c4938f17e3c8513d"},
+				{"pitch": 83, "cents": 0, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_B4_v1_1.wav", "sha256": "abb1fe57a4a3175e1e243ceba0c0c0052ec5af5c3061e4f446266b9c832d6d02"},
+				{"pitch": 48, "cents": 0, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_C2_v1_1.wav", "sha256": "8b4e0e0985d245ac9ddc39cdd06cec5bd74fa80056c074736d6eb38fdccfe636"},
+				{"pitch": 72, "cents": -6, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_C4_v1_1.wav", "sha256": "144ec7666be1b3b4da50937db4b1fc3675ca34bc2e871264707d83b8a0d526e6"},
+				{"pitch": 50, "cents": -2, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_D2_v1_1.wav", "sha256": "49b09bcaec177f67382644913da5ca5582fe1d1d74a9f097edb6e0b5db43d35f"},
+				{"pitch": 62, "cents": -4, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav", "sha256": "61ab4cfc0ea90c683433a7c50b3bb4fa86a81c9d4854589562707d54ed028349"},
+				{"pitch": 86, "cents": -4, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_D5_v1_1.wav", "sha256": "801bcea9c53c2521900cbbbe70ff2fe4f66a1c182f26744f608144905ec5f880"},
+				{"pitch": 52, "cents": -2, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_E2_v1_1.wav", "sha256": "5c4c636583ce43b694583e8cbf7a14d1f3efcb0e871fe7dedff8a6b354c432bf"},
+				{"pitch": 76, "cents": 6, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_E4_v1_1.wav", "sha256": "b70d7b94014a9fc40f0e8cc12542fa85e0304386fe411ef4305b55b7f194afcb"},
+				{"pitch": 65, "cents": -2, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_F3_v1_1.wav", "sha256": "7a37f00ecb58fcaa5c32427a5ffb30950787b40c247409a8e18cfe0880955fd8"},
+				{"pitch": 55, "cents": 0, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_G2_v1_1.wav", "sha256": "557c2e033951015c30765bf18266bce0dd0412e3ca646dd1a225c32422c60662"},
+				{"pitch": 79, "cents": 4, "file": "Strings/Viola Section/susvib/ViolaEns_susvib_G4_v1_1.wav", "sha256": "624a70ef842744cb7847a07fba3115ace5689746a107da91f237bf2534d42b03"}
+			]
+		},
+		"violins": {
+			"library": "VSCO-2-CE",
+			"samples": [
+				{"pitch": 57, "cents": 4, "file": "Strings/Violin Section/susVib/VlnEns_susVib_A2_v1.wav", "sha256": "5b3ff9f991642a6dc2fdad56a7d94f581077d2c4082cc1ed89156737716ff22c"},
+				{"pitch": 69, "cents": -6, "file": "Strings/Violin Section/susVib/VlnEns_susVib_A3_v1.wav", "sha256": "72817a53dfd2eb61eca94658c14e1cab6017629ca2f27bab8e394c6675bfaad7"},
+				{"pitch": 59, "cents": -6, "file": "Strings/Violin Section/susVib/VlnEns_susVib_B2_v1.wav", "sha256": "1a873970a86da78ed8c9aa068303958496c34eee6fa94fcab39d499dbdfb7826"},
+				{"pitch": 83, "cents": 2, "file": "Strings/Violin Section/susVib/VlnEns_susVib_B4_v1.wav", "sha256": "ec4cea41ac77f251bf5f4158fe9cbeeae13755e3785106e505808de18fdddc0d"},
+				{"pitch": 72, "cents": 4, "file": "Strings/Violin Section/susVib/VlnEns_susVib_C4_v1.wav", "sha256": "c07edd5b2119fa1da2207aba996961b50dd616f69bbcf2300ab271bc6c16239f"},
+				{"pitch": 62, "cents": 2, "file": "Strings/Violin Section/susVib/VlnEns_susVib_D3_v1.wav", "sha256": "583e660bc5daa4e094aef5fc014fbb92751040be8741ed7a16847306a1fe0a99"},
+				{"pitch": 86, "cents": 2, "file": "Strings/Violin Section/susVib/VlnEns_susVib_D5_v1.wav", "sha256": "f8d870457826c94270b9c3ead8e8ec02cb7e6c4a3481cded055641b7fab7df62"},
+				{"pitch": 76, "cents": 4, "file": "Strings/Violin Section/susVib/VlnEns_susVib_E4_v1.wav", "sha256": "787fb4bcfb47d5c88ee1573c8db15f32d345386301be4a8eea6a825847413ae2"},
+				{"pitch": 66, "cents": -2, "file": "Strings/Violin Section/susVib/VlnEns_susVib_F#3_v1.wav", "sha256": "8dc13d197373f0d1fe1b0744de57796800bde372906d3667398c55d473a383ea"},
+				{"pitch": 55, "cents": -4, "file": "Strings/Violin Section/susVib/VlnEns_susVib_G2_v1.wav", "sha256": "feb96c5064fbef43087c495d61a9cab9f70ff1be5b22905147c1f86d5f89547c"},
+				{"pitch": 79, "cents": 0, "file": "Strings/Violin Section/susVib/VlnEns_susVib_G4_v1.wav", "sha256": "ed2a89cf254432d2af073699fa43ebfa16cfbc5552c7fc964a184fc434eaaa39"}
+			]
+		},
+		"double_bass": {
+			"library": "VSCO-2-CE",
+			"samples": [
+				{"pitch": 34, "cents": 0, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_A#0_v1_rr1.wav", "sha256": "bfed36e434e4f8a10abecf9ef8875a409ed32a698ab0faad7e253337c7bc6bf6"},
+				{"pitch": 45, "cents": 0, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_A1_v1_rr1.wav", "sha256": "c1594db9e43851d429e34086cf16944b5a9f5e48d544d10ebd17a4f682d376e1"},
+				{"pitch": 59, "cents": -2, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_B2_v1_rr1.wav", "sha256": "c7d2fcd4794786c654c930b86909cf3ae3e09df37ec1120e13d13a8fbee23f9f"},
+				{"pitch": 49, "cents": 0, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_C#2_v1_rr1.wav", "sha256": "083751a59f87ed5ded98d073226ea975441748ee5a2a1647784029cb60cb4570"},
+				{"pitch": 36, "cents": 0, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_C1_v1_rr1.wav", "sha256": "35031ed9356f18b2ad4de86fff3192fe0cbcf79d5d63c079285246b51472f280"},
+				{"pitch": 38, "cents": 2, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_D1_v1_rr1.wav", "sha256": "02aafdc953cd07649f4e0be571a5569c80665cf61ac6062b6bae22c302289d2f"},
+				{"pitch": 40, "cents": 0, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_E1_v1_rr1.wav", "sha256": "ffe06f830d10a24f04beb4683d5aae7516810d27c38dba3cc7a55d1c785840cd"},
+				{"pitch": 52, "cents": 0, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_E2_v1_rr1.wav", "sha256": "1f4f7b8718c3e3562f4dd851981ceccf2200741573adc24d3f8bfe9fc3087123"},
+				{"pitch": 30, "cents": 0, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_F#0_v1_rr1.wav", "sha256": "b965551477a816f38305f65b4cfa4595ca5c0d38e92c8b6128f070eb768671b5"},
+				{"pitch": 42, "cents": -2, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_F#1_v1_rr1.wav", "sha256": "dbf26625b7e12392fb8222f75b82fc2e48d3121cbb9b7b7ebe6361225b9a2313"},
+				{"pitch": 44, "cents": 0, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_G#1_v1_rr1.wav", "sha256": "601eda5755db1d15efa3203d457a8c43eb26f85ffe19455bf4efa895ed54adc6"},
+				{"pitch": 56, "cents": 2, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_G#2_v1_rr1.wav", "sha256": "ddde6da7902a3b00d5086bce6604ce1c4b6b6a45e81cff8ea2225420ab3d397d"},
+				{"pitch": 31, "cents": -4, "file": "Strings/Solo Contrabass/SusVib/BKCtbss_SusVib_G0_v1_rr1.wav", "sha256": "b73fed4cfd524f10eb2879032a44e079346d3b88ed6e5a7f776bc2a11103daab"}
+			]
+		},
+		"clarinet": {
+			"library": "VSCO-2-CE",
+			"samples": [
+				{"pitch": 58, "cents": 6, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#2_v1_rr1_sum.wav", "sha256": "f4e51e4addda4e87e84b0a57b1de21cb447adff0a2c1aa5c71b5d3ef5618a93e"},
+				{"pitch": 70, "cents": 4, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#3_v1_rr1_sum.wav", "sha256": "c314aa26ec148ffa30afe988d7f4f178941a38ca401f487ea2633ce635e78d3f"},
+				{"pitch": 82, "cents": 6, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_A#4_v1_rr1_sum.wav", "sha256": "9669ede565f46af967a1ff72cb106a14736e0325680aa3b62ee148f8750efd88"},
+				{"pitch": 50, "cents": 0, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_D2_v1_rr1_sum.wav", "sha256": "359344f125ee42ea30b1143ef7ad3ea0d8a19f871d400a07bf784bd691b1a72a"},
+				{"pitch": 62, "cents": 4, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_D3_v1_rr1_sum.wav", "sha256": "74ba0ec6cb0698f314b07cee2f63cd309d5fd30db262d10d1f69e6aec9cd5896"},
+				{"pitch": 74, "cents": 4, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_D4_v1_rr1_sum.wav", "sha256": "61ff877d4b500c2e1b6b51f693cd1ea8df05c7473c2ea458a207b1450495e430"},
+				{"pitch": 86, "cents": 2, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_D5_v1_rr1_sum.wav", "sha256": "0ed79db13dc312c9f5adaf11492f6fd871a5619a9e452434043c33d7a1608697"},
+				{"pitch": 53, "cents": 2, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_F2_v1_rr1_sum.wav", "sha256": "008d2f0894c90e912f8315639ff8ed2687454195be14054e5fadee8e0db3b559"},
+				{"pitch": 65, "cents": 0, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v1_rr1_sum.wav", "sha256": "0677787afa8d1fdc99e267a1518a49dacf3f1899dc27239c1fbe93568fda2222"},
+				{"pitch": 77, "cents": 2, "file": "Woodwinds/Clarinet/susLong/DCClar_susLong_F4_v1_rr1_sum.wav", "sha256": "e7b54b1ac626a6c54db3fa320a38acd3f099c33c936fca0d82259f9f9641e4f3"}
+			]
+		}
+	}
+}
