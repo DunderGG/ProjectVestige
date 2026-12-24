@@ -25,7 +25,7 @@ An item keeps its number and heading when it is taken up, since other documents 
 | 15 | What to defer or cut | A standing list |
 | 16 | The game's hook in the slice | Decided |
 | 17 | The feel of the core actions | Done |
-| 18 | In or out on common features | Due before milestone 3 is planned |
+| 18 | In or out on common features | Has a recommended answer for each; due before milestone 3 is planned |
 | 19 | Handheld and languages | Decided |
 | 20 | A free demo of the slice | Open: decide after the slice play-test |
 | 21 | One small mod that proves modding works | Open: early in milestone 3 |
@@ -718,21 +718,30 @@ passing. Each needs an explicit in, later or out, so that a gap is a choice rath
 oversight. [Item 15](#15-defer-or-cut-the-following) defers building some of them; this item asks
 only for the decisions.
 
-| Feature | Where it stands | Notes |
+The last column is a recommendation for the first release, made on 2026-12-24 after a look at what players of farming, life-sim and story-led role-playing games praise and miss. The planning of milestone 3 starts from it. "In" means small and only as described. If the first release becomes the farm and the town only ([GameDesign.md, section 15](GameDesign.md#15-open-questions)), the companion moves to the wasteland update. If time runs short, cut the pet first, then the clothes, then the extra room.
+
+| Feature | Where it stands | Recommended |
 |---|---|---|
-| Character creator | In, after the slice ([The farmer](Roadmap.md#the-farmer), [CharacterCreationDesign.md](CharacterCreationDesign.md)) | |
-| A pet | No design or roadmap item; an open question in [GameDesign.md, section 15](GameDesign.md#15-open-questions) | One creature on the farm with a petting interaction and a name and no products, so far cheaper than livestock (item 12) |
-| Fishing | No design or roadmap item; an open question in [GameDesign.md, section 15](GameDesign.md#15-open-questions) | Could be, or follow, the gathering loop of item 7 |
-| Crop quality, with fertilizer | Fertilizer is in [GameDesign.md, section 6](GameDesign.md#tiles) with no roadmap item; quality is nowhere | The farming loop's main depth lever and a natural link to soil and land health; touches crop data and saves |
-| Farmhouse interior and upgrades | The [HomeFarm plan](Levels/HomeFarm/README.md) reserves a farmhouse zone and leaves its rooms undesigned; the bed stands by the field until then | House upgrades are a long-term goal in the genre and the place for decorating |
-| A mailbox | Not planned | A channel for requests (item 3), hints and letters, filled by the mail carrier already planned among the townsfolk ([The robot town](Roadmap.md#the-robot-town)) |
-| A time-pace setting | Not planned | Day length, or time stopping indoors or in menus; fits *Your pace* ([GameDesign.md, section 2](GameDesign.md#2-pillars)) and changes a clock rule, so it needs tests |
-| Photo mode | Not planned | A free camera, a hidden HUD, a paused world and a high-resolution screenshot; Unreal has no built-in one. After the slice |
+| Character creator | Proposed for after the slice ([The farmer](Roadmap.md#the-farmer), [CharacterCreationDesign.md](CharacterCreationDesign.md)) | **In**, as planned |
+| Clothes to change into | Left out of the character creator's first version | **In**, a few outfits found or bought, looks only. Clothes with bonuses make players wear what they don't like |
+| A pet | Open in [GameDesign.md, section 15](GameDesign.md#15-open-questions) | **In**, as recommended there: a small robot critter that stays on the farm and gives nothing but its company |
+| Farmhouse interior and upgrades | One small room is built; the [HomeFarm plan](Levels/HomeFarm/README.md) keeps land for more | **In**: furniture to place and one extra room. A home that becomes the player's own is a long-term goal few other systems give |
+| A mailbox | Not planned | **In**, with milestone 3: the way requests, invitations and letters reach the farm, filled by the mail carrier once they are in town. It makes a request board unnecessary |
+| A time-pace setting | Not planned | **In**, soon after the slice play-test: a longer day as a setting. It fits *Your pace* and changes a clock rule, so it needs tests |
+| A companion in the field | In [GameDesign.md, section 8](GameDesign.md#robots); in the roadmap since 2026-12-24 ([Combat and the wasteland](Roadmap.md#combat-and-the-wasteland)) | **In**, together with the wasteland, one companion at a time |
+| Playing on after the story | Not written down | **In**: the farm goes on, and the town keeps its seasons and festivals. Settle it with the story's size, so no ending closes the game |
+| Fertilizer | In [GameDesign.md, section 6](GameDesign.md#tiles), with no roadmap item | **In**, with land health, as a way to care for the soil |
+| Crop quality grades | Nowhere | **Later.** Grades split every crop into several stacks in the bag, and new varieties ([item 29](#29-save-seeds-and-raise-new-crop-varieties)) add more depth for less clutter |
+| Fishing | Open in [GameDesign.md, section 15](GameDesign.md#15-open-questions) | **Later**, as recommended there: a whole loop of its own, in a world with poisoned water |
+| A vehicle | Nowhere | **Later**, a restored pre-war one, if walking turns out to be tedious. It would answer the fast travel question ([item 13](#13-do-not-assume-fast-travel-is-required)) |
+| Photo mode | Not planned | **Later.** Unreal has no built-in one; it needs a free camera, a hidden HUD and a paused world |
+| Children | Nowhere | **Out.** They would need their own growth, care and story, in a world where a human child would be the biggest event there is |
 
 ### Recommendation
 
-Record each decision in GameDesign.md with its reason, and give each feature that is in a roadmap
-item in its milestone. The pet and fishing questions are prepared in
+Confirm or change the table's last column when milestone 3 is planned. Then record each decision in
+GameDesign.md with its reason, and give each feature that is in a roadmap item in its milestone. The
+pet and fishing questions are prepared in
 [GameDesign.md, section 15](GameDesign.md#15-open-questions) with options and a recommendation.
 
 ### Acceptance criteria
