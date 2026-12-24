@@ -1,4 +1,4 @@
-# Character creation
+# Character creation design
 
 **Status:** a design proposal, not approved and not slice work. It belongs to [Roadmap.md, section 5, "The farmer"](Roadmap.md#the-farmer), after the slice play-test: the vertical slice ([GameDesign.md, section 13](GameDesign.md#next-vertical-slice)) keeps the template mannequin and starts a new game from the title screen with no creator. When the item starts, it runs the full flow (Lane C: new classes, new data asset types and a new save record): the game designer settles section 1, the writer the texts, the architect turns section 2 into a system guide in `Docs/Systems/` with its decision log entries, and the reviewer approves that guide before any code. The art in section 3 goes through the artist and the art reviewer.
 
