@@ -165,7 +165,7 @@ def make_scene(make, parent):
         image.slot.set_position(unreal.Vector2D(*position))
         image.slot.set_size(unreal.Vector2D(*size))
 
-    place("SceneArt", "T_Title_Scene", (0, 0), PAINTING_SIZE)
+    place("SceneArt", "M_Title_Scene", (0, 0), PAINTING_SIZE)
     place("BirdsArt", "M_Title_Birds", BIRDS_POSITION, BIRDS_SIZE)
     # The wheel is not painted on its tower.
     place("RotorArt", "M_Title_Rotor", (ROTOR_AXLE[0] - ROTOR_SIZE / 2, ROTOR_AXLE[1] - ROTOR_SIZE / 2),

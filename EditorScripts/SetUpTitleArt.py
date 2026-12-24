@@ -4,8 +4,9 @@
 """Import the title screen's textures from Art/Export/Title into /Game/Vestige/UI/Title.
 
 Rerunnable: an existing texture is reimported under the same name, so references to it keep working. Only the textures
-the title draws today are listed; a later step adds names to TEXTURES. All are UI textures: sRGB, clamped, never
-streamed, "UserInterface2D" (uncompressed). The painting is drawn about 1:1 or enlarged, so it has no mipmaps. It stays
+the title draws today are listed; a later step adds names to TEXTURES. All are UI textures: clamped, never
+streamed, "UserInterface2D" (uncompressed) and sRGB, except the wind mask: its channels are weights for the painting's
+material, not colours. The painting is drawn about 1:1 or enlarged, so it has no mipmaps. It stays
 uncompressed (about 6 MiB, loaded only while the title is up): block compression needs sides divisible by 4, so its 941
 rows would have to be resampled, and its sunset sky is where compression bands would show. The logo, the wheel, the
 birds, the plants, the two button faces and the two lamps are drawn far below their source size, so they have
@@ -28,9 +29,12 @@ from EditorScripts import Shared
 SOURCE = os.path.join(PROJECT, "Art", "Export", "Title")
 DESTINATION = "/Game/Vestige/UI/Title"
 NO_SIZE_CAP = 0
+# Textures that hold numbers, imported without the sRGB curve.
+LINEAR_TEXTURES = ("T_Title_WindMask",)
 # Name: (mipmaps, largest side the built texture keeps).
 TEXTURES = {
     "T_Title_Scene": (False, NO_SIZE_CAP),
+    "T_Title_WindMask": (False, NO_SIZE_CAP),
     "T_Title_Logo": (True, 1024),
     "T_Title_Rotor": (True, 1024),
     "T_Title_Birds": (True, 1024),
@@ -69,7 +73,7 @@ def import_texture(name, has_mips, max_size):
         ("mip_gen_settings", mips),
         ("max_texture_size", max_size),
         ("never_stream", True),
-        ("srgb", True),
+        ("srgb", name not in LINEAR_TEXTURES),
         ("address_x", unreal.TextureAddress.TA_CLAMP),
         ("address_y", unreal.TextureAddress.TA_CLAMP),
     ):

@@ -1,11 +1,12 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-"""Build the materials that move the title picture's windmill wheel, birds and nearest plants.
+"""Build the materials that move the title picture: the windmill wheel, birds and nearest plants, and the wind in the painted
+crops and the farmer's ponytail.
 
-M_Title_Rotor, M_Title_Sway (with MI_Title_Grass and MI_Title_Flowers) and M_Title_Birds, in /Game/Vestige/UI/Title. All are
-translucent UI materials on the material's own time, so they move while the game clock is held and cost the game thread
-nothing. Each has a scalar Motion, 0 at rest and by default, which UVestigeTitleSceneWidget sets from reduced motion.
+M_Title_Scene (the painting), M_Title_Rotor, M_Title_Sway (with MI_Title_Grass and MI_Title_Flowers) and
+M_Title_Birds, in /Game/Vestige/UI/Title. All are translucent UI materials on the material's own time,
+so they move while the game clock is held and cost the game thread nothing. Each has a scalar Motion, 0 at rest and by default, which UVestigeTitleSceneWidget sets from reduced motion.
 Distances and sizes are in the painting's pixels, as SetUpTitle.py places them.
 
 Run after SetUpTitleArt.py and before SetUpTitle.py. Rerunnable: each material's graph is built anew. Headless, with the
@@ -51,6 +52,43 @@ BIRD_SIZE = 32.0
 BIRD_FLIGHT = 6.5
 BIRD_CYCLE = 34.0
 BIRD_MAX_DELAY = 18.0
+
+# The wind in the painting. T_Title_WindMask (Art/Title/make_title_wind_mask.py) says what moves: red the crop field,
+# green the farmer's ponytail. The amplitudes are the furthest a point moves, in the painting's pixels; 0 stops that one.
+CROP_AMPLITUDE = 3.0
+HAIR_AMPLITUDE = 3.0
+# Where the ponytail is tied, also HAIR_TIE in make_title_wind_mask.py.
+HAIR_TIE = (402.0, 337.0)
+PAINTING_SIZE = (1672.0, 941.0)
+# Seconds. A gust crosses the field, leaves rustle in it at two rates, and the hair swings at two more.
+GUST_PERIOD = 7.3
+RUSTLE_PERIODS = (5.0, 3.5)
+HAIR_PERIODS = (2.7, 1.7)
+# Seconds the ponytail answers a gust late.
+HAIR_DELAY = 0.4
+
+# Each pixel is read from where the wind has carried it from. The waves' lengths (the divisors of P and R) are in pixels.
+SCENE_CODE = """
+const float Turn = 6.28318530718;
+float2 P = UV * float2(Width, Height);
+// The wind blows right to left, the way the painted ponytail streams. A gust front crosses with it, calm between.
+float Gust = 0.25 + 0.75 * pow(saturate(sin(Turn * (frac(Time / GustPeriod) + P.x / 620 - P.y / 900))), 1.5);
+// Waves several plants wide, travelling with the gust.
+float Rustle = 0.65 * sin(Turn * (frac(Time / RustleA) + P.x / 220 - P.y / 160))
+    + 0.35 * sin(Turn * (frac(Time / RustleB) + P.x / 140 - P.y / 110));
+// Bent downwind, hardly ever the other way.
+float Lean = CropAmplitude * Mask.r * Gust * (0.5 + 0.5 * Rustle);
+float2 Offset = float2(-Lean, 0.1 * Lean);
+// The ponytail swings about the tie in the same gust, a moment later, the loose ends trailing a little.
+float HairGust = 0.35 + 0.65 * pow(saturate(sin(Turn * (frac((Time - HairDelay) / GustPeriod)
+    + TieX / 620 - TieY / 900))), 1.5);
+float2 FromTie = P - float2(TieX, TieY);
+float R = max(length(FromTie), 1);
+float Swing = HairAmplitude * Mask.g * HairGust * (0.75 * sin(Turn * (frac(Time / HairA) - R / 400))
+    + 0.25 * sin(Turn * (frac(Time / HairB) - R / 250)));
+Offset += Swing * float2(-FromTie.y, FromTie.x) / R;
+return UV - Motion * Offset / float2(Width, Height);
+"""
 
 ROTOR_CODE = """
 float Angle = Motion * frac(Time / Period) * 6.28318530718;
@@ -183,6 +221,23 @@ def draw_art(g, uv, texture):
     g.output(art, unreal.MaterialProperty.MP_OPACITY, "A")
 
 
+def make_scene():
+    g = Graph("M_Title_Scene")
+    mask = g.node(unreal.MaterialExpressionTextureSampleParameter2D, -900, -350, parameter_name="WindMask",
+                  texture=Shared.load(ART + "/T_Title_WindMask", fail))
+    # The mask is imported without sRGB; the default colour sampler would not compile with it.
+    mask.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    scalars = (("CropAmplitude", CROP_AMPLITUDE), ("HairAmplitude", HAIR_AMPLITUDE), ("Width", PAINTING_SIZE[0]),
+               ("Height", PAINTING_SIZE[1]), ("TieX", HAIR_TIE[0]), ("TieY", HAIR_TIE[1]),
+               ("GustPeriod", GUST_PERIOD), ("RustleA", RUSTLE_PERIODS[0]), ("RustleB", RUSTLE_PERIODS[1]),
+               ("HairA", HAIR_PERIODS[0]), ("HairB", HAIR_PERIODS[1]), ("HairDelay", HAIR_DELAY))
+    inputs = common_inputs(g) + [("Mask", mask)] + [(name, g.scalar(name, value, -900, 100 + 80 * index))
+                                                    for index, (name, value) in enumerate(scalars)]
+    uv = g.custom(SCENE_CODE, unreal.CustomMaterialOutputType.CMOT_FLOAT2, -600, -100, inputs, "Wind in crops and hair")
+    draw_art(g, uv, "T_Title_Scene")
+    g.finish()
+
+
 def make_rotor():
     g = Graph("M_Title_Rotor")
     inputs = common_inputs(g) + [("Period", g.scalar("Period", ROTOR_PERIOD, -900, 100))]
@@ -236,6 +291,7 @@ def make_birds():
     g.finish()
 
 
+make_scene()
 make_rotor()
 make_sway()
 make_birds()

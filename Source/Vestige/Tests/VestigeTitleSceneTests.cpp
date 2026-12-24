@@ -28,6 +28,7 @@ namespace VestigeTitleSceneTests
 		const TCHAR* Material;
 	};
 	const FMovingImage MovingImages[] = {
+		{TEXT("SceneArt"), TEXT("/Game/Vestige/UI/Title/M_Title_Scene.M_Title_Scene")},
 		{TEXT("RotorArt"), TEXT("/Game/Vestige/UI/Title/M_Title_Rotor.M_Title_Rotor")},
 		{TEXT("BirdsArt"), TEXT("/Game/Vestige/UI/Title/M_Title_Birds.M_Title_Birds")},
 		{TEXT("GrassArt"), TEXT("/Game/Vestige/UI/Title/MI_Title_Grass.MI_Title_Grass")},
