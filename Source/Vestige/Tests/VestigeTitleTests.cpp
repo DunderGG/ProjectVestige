@@ -396,6 +396,7 @@ namespace VestigeTitleTests
 						UWorld* World = FindGameWorld();
 						ASSERT_THAT(IsNotNull(World->GetAuthGameMode<AVestigeTitleGameMode>()));
 						ASSERT_THAT(IsNull(World->GetFirstPlayerController()->GetPawn()));
+						ASSERT_THAT(IsFalse(UGameplayStatics::GetEnableWorldRendering(World)));
 						const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(World);
 						ASSERT_THAT(IsNotNull(Clock));
 						ASSERT_THAT(IsTrue(Clock->IsHeld()));
@@ -445,6 +446,8 @@ namespace VestigeTitleTests
 						ASSERT_THAT(IsNotNull(Clock));
 						ASSERT_THAT(IsFalse(Clock->IsHeld()));
 						ASSERT_THAT(AreEqual(ExpectedDay, Clock->GetCurrentDay()));
+						// The title switched the world off; the farm must be drawn.
+						ASSERT_THAT(IsTrue(UGameplayStatics::GetEnableWorldRendering(FindGameWorld())));
 					});
 		}
 

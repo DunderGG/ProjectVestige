@@ -13,6 +13,7 @@
 
 class FNavigationConfig;
 class FSlateUser;
+class UGameViewportClient;
 class UVestigeLayoutWidget;
 class UVestigeSettingsWidget;
 class UVestigeTitleSceneWidget;
@@ -35,6 +36,10 @@ protected:
 private:
 	/** Shows the picture behind the menu. The menu works without it, so a failure is only logged. */
 	void ShowScene();
+
+	/** Skips drawing the title map's empty world, which the picture covers. The viewport still clears itself each frame. */
+	void StopDrawingWorld();
+	void ResumeDrawingWorld();
 
 	/** Reads the saves and gives Screen its choices, with Error if a start has just failed. */
 	void OfferChoices(UVestigeTitleWidget& Screen, const FText& Error = FText::GetEmpty()) const;
@@ -83,6 +88,9 @@ private:
 
 	/** The settings screen last pushed. The menu stack owns it. */
 	TWeakObjectPtr<UVestigeSettingsWidget> SettingsScreen;
+
+	/** The viewport this HUD stopped drawing the world of, to restore. It outlives the title's map. */
+	TWeakObjectPtr<UGameViewportClient> ViewportWithoutWorld;
 
 	/** The accepted start waiting for its tick. */
 	FTimerHandle StartTimer;

@@ -5,6 +5,7 @@
 
 #include "Core/VestigeLog.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "Framework/Application/NavigationConfig.h"
@@ -63,6 +64,7 @@ void AVestigeTitleHUD::BeginPlay()
 		VESTIGE_LOG(this, LogVestige, Error, "Could not show the title layout.");
 		return;
 	}
+	StopDrawingWorld();
 	if (FSlateApplication::IsInitialized())
 	{
 		if (const TSharedPtr<FSlateUser> SlateUser = LocalPlayer->GetSlateUser())
@@ -104,6 +106,25 @@ void AVestigeTitleHUD::ShowScene()
 	}
 }
 
+void AVestigeTitleHUD::StopDrawingWorld()
+{
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (Viewport && !Viewport->bDisableWorldRendering)
+	{
+		Viewport->bDisableWorldRendering = true;
+		ViewportWithoutWorld = Viewport;
+	}
+}
+
+void AVestigeTitleHUD::ResumeDrawingWorld()
+{
+	if (UGameViewportClient* Viewport = ViewportWithoutWorld.Get())
+	{
+		Viewport->bDisableWorldRendering = false;
+	}
+	ViewportWithoutWorld.Reset();
+}
+
 void AVestigeTitleHUD::OfferChoices(UVestigeTitleWidget& Screen, const FText& Error) const
 {
 	if (const UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(GetWorld()))
@@ -138,6 +159,7 @@ void AVestigeTitleHUD::ShowSettings()
 void AVestigeTitleHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	GetWorldTimerManager().ClearTimer(StartTimer);
+	ResumeDrawingWorld();
 	if (GEngine)
 	{
 		GEngine->OnTravelFailure().RemoveAll(this);
