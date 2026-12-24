@@ -6,6 +6,9 @@
 The cutouts lose their stray, nearly clear pixels and get solid insides. The wheel's blades are spaced evenly
 and its hub moves to the exact centre of its picture, so it can turn around the middle. Every picture keeps its
 size, so the rectangles and anchors in Docs/TitleScreenDesign.md hold. The painting is copied unchanged.
+The two button faces and the two lamps are also cut from their sheets into textures of their own, because a
+button drawn from a shared sheet takes its neighbour's colours into its small mips. A file whose pixels would not
+change is left alone, so a rerun with another Pillow version doesn't rewrite it.
 
 Run python Art/Title/clean_title_cutouts.py with Python 3.9+, numpy, scipy and Pillow.
 """
@@ -23,6 +26,10 @@ EXPORT_FOLDER = SOURCE_FOLDER.parent.parent / "Export" / "Title"
 # than the third that touch nothing else are removed.
 CUTOUTS = {"Logo": (24, 236, 250), "Buttons": (24, 236, 2000), "Lights": (24, 236, 2000),
 	"Rotor": (24, 236, 2000), "Birds": (24, 236, 2000), "Grass": (20, 225, 150), "Flowers": (20, 225, 150)}
+# Name: sheet, then left, top, width and height in it. The two faces share one size, as do the two lamps, with
+# clear room around each for its mips.
+PARTS = {"ButtonGreen": ("Buttons", (56, 134, 1658, 308)), "ButtonCream": ("Buttons", (56, 471, 1658, 308)),
+	"LampOff": ("Lights", (447, 110, 480, 480)), "LampOn": ("Lights", (1240, 110, 480, 480))}
 ROTOR_HUB = (623.0, 628.0)
 ROTOR_HUB_RADIUS = 76.0
 
@@ -96,6 +103,12 @@ def true_wheel(pixels):
 	return moved
 
 
+def save_if_changed(pixels, path):
+	if path.exists() and np.array_equal(np.asarray(Image.open(path).convert("RGBA")), pixels):
+		return
+	Image.fromarray(pixels, "RGBA").save(path)
+
+
 def main():
 	EXPORT_FOLDER.mkdir(parents=True, exist_ok=True)
 	shutil.copyfile(SOURCE_FOLDER / "Scene-Codex.png", EXPORT_FOLDER / "T_Title_Scene.png")
@@ -104,7 +117,10 @@ def main():
 		if name == "Rotor":
 			pixels = true_wheel(pixels)
 		result = clean(pixels, *limits).clip(0, 255).round().astype(np.uint8)
-		Image.fromarray(result, "RGBA").save(EXPORT_FOLDER / f"T_Title_{name}.png")
+		save_if_changed(result, EXPORT_FOLDER / f"T_Title_{name}.png")
+		for part, (sheet, (left, top, width, height)) in PARTS.items():
+			if sheet == name:
+				save_if_changed(result[top:top + height, left:left + width], EXPORT_FOLDER / f"T_Title_{part}.png")
 
 
 if __name__ == "__main__":

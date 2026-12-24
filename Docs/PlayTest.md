@@ -26,11 +26,17 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### The title's buttons and Settings, 2026-12-23
+
+**For the milestone 2 play-test.** (`Give the title its enamel buttons and Settings`). Start in Standalone Game on `L_Title` with a saved farm.
+
+- [ ] **Clear from a distance** (why a person: a real controller and reading distance): from your usual seat, with a gamepad, go to Settings and back, then to New game. Can you always tell what is selected, which day Continue opens, and what Replace would lose?
+
 ### The moving title scene, 2026-12-23
 
 **For the milestone 2 play-test.** The windmill, birds and nearest plants now move (`Bring the title screen's windmill, birds and plants to life`). Start in Standalone Game on `L_Title`.
 
-- [ ] **Alive but calm** (why a person: feel and first look): leave the title alone for a minute. Does the view feel alive without pulling your eye from the choices? Then turn on Reduced motion and look at the title again. Does the still view feel complete? (Until the title has its own Settings button: choose Continue, press Escape on the farm to open Settings, set Reduced motion to On, close Settings, stop and start Standalone Game again.)
+- [ ] **Alive but calm** (why a person: feel and first look): leave the title alone for a minute. Does the view feel alive without pulling your eye from the choices? Then turn on Reduced motion and look at the title again. Does the still view feel complete?
 
 ### Title screen painting, 2026-12-23
 

@@ -5,7 +5,8 @@
 
 WBP_TitleScene is the picture. The painting fills the window in one group laid out in the painting's own pixels
 (PaintingCanvas), so everything placed on it shares its scale and crop. WBP_Title is the menu in front of it: the logo and the
-choices form a column at the right. BP_TitleHUD names both. Run SetUpTitleArt.py and then SetUpTitleMotion.py first.
+choices form a column at the right. BP_TitleHUD names both, and the farm's WBP_Settings. Run SetUpTitleArt.py and then
+SetUpTitleMotion.py and SetUpTitleButton.py first.
 
 Run after building VestigeEditor with -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi.
 """
@@ -47,24 +48,24 @@ COLUMN_RIGHT_INSET = 49
 COLUMN_VERTICAL_INSET = 24
 LOGO_SIZE = (640, 360)
 LOGO_BOTTOM_GAP = 20
-# The height left under the logo and the choices, against the logo's share of 1: it puts the choices near the mockup's.
-BELOW_CHOICES_SHARE = 0.78
-BUTTON_WIDTH = 439
-# A row is its button and the gap around it, so the visible face is BUTTON_PITCH - BUTTON_GAP high.
-BUTTON_PITCH = 68
-BUTTON_GAP = 14
+# The height left under the logo and the choices, against the logo's share of 1: it puts the choices where the mockup has
+# them.
+BELOW_CHOICES_SHARE = 0.29
+# A title button is the whole face texture of SetUpTitleButton.py, clear rim included, so it draws a 439 by 88 face. A row is
+# the button and the gap around it: the faces stand 22 apart.
+BUTTON_WIDTH = 447
+BUTTON_PITCH = 110
+BUTTON_GAP = 15
 # Under the message, so the warning doesn't sit on Cancel.
 MESSAGE_GAP = 8
 # More than one line of the message at any interface scale (font rounding can add to it), so the choices' minimum height is
 # never less than what they need.
-MESSAGE_LINE = 34
-MAIN_CHOICES = ("ContinueButton", "NewGameButton", "QuitButton")
+MESSAGE_LINE = 40
+MAIN_CHOICES = ("ContinueButton", "NewGameButton", "SettingsButton", "QuitButton")
 
 # Colours as sRGB hex, from the mockup (Docs/TitleScreenDesign.md, "First style study").
 BACKDROP = "1A2B29"
-BRASS = "DAAC61"
 CREAM = "F1CF9C"
-PLATE_OPACITY = 0.82
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 
 
@@ -122,19 +123,6 @@ def image_brush(name, size):
     return brush
 
 
-def plate_brush():
-    outline = unreal.SlateBrushOutlineSettings()
-    outline.set_editor_property("corner_radii", unreal.Vector4(18, 18, 18, 18))
-    outline.set_editor_property("color", unreal.SlateColor(color(BRASS)))
-    outline.set_editor_property("width", 2)
-    outline.set_editor_property("rounding_type", unreal.SlateBrushRoundingType.FIXED_RADIUS)
-    brush = unreal.SlateBrush()
-    brush.set_editor_property("draw_as", unreal.SlateBrushDrawType.ROUNDED_BOX)
-    brush.set_editor_property("tint_color", unreal.SlateColor(color(BACKDROP, PLATE_OPACITY)))
-    brush.set_editor_property("outline_settings", outline)
-    return brush
-
-
 def align(widget, horizontal=None, vertical=None):
     if horizontal is not None:
         widget.slot.set_horizontal_alignment(horizontal)
@@ -180,6 +168,19 @@ def make_scene(make, parent):
         place(name, material, position, (size + 2 * SWAY_SIDE_PAD, size))
 
 
+def load_outdated(load):
+    """Loads a Widget Blueprint whose saved tree may lack a binding its native class has gained.
+
+    The load compiles it and logs that as an error, which fails the commandlet although the tree is rebuilt next. So the
+    compiler's log is off for the load only; set_defaults still fails on a Blueprint that doesn't compile when done.
+    """
+    unreal.SystemLibrary.execute_console_command(None, "Log LogBlueprint off")
+    try:
+        return load()
+    finally:
+        unreal.SystemLibrary.execute_console_command(None, "Log LogBlueprint default")
+
+
 def start_widget(name, native_class, temporary_class):
     """The named Widget Blueprint with an empty tree, and the function that adds a widget to it.
 
@@ -188,7 +189,7 @@ def start_widget(name, native_class, temporary_class):
     """
     factory = unreal.WidgetBlueprintFactory()
     factory.set_editor_property("parent_class", temporary_class)
-    blueprint = asset(UI, name, unreal.WidgetBlueprint, factory)
+    blueprint = load_outdated(lambda: asset(UI, name, unreal.WidgetBlueprint, factory))
     if isinstance(unreal.get_default_object(blueprint.generated_class()), native_class):
         unreal.BlueprintEditorLibrary.reparent_blueprint(blueprint, temporary_class)
     tree = unreal.load_object(None, "{0}/{1}.{1}:WidgetTree".format(UI, name))
@@ -262,12 +263,8 @@ def make_title(back, context):
     logo.set_brush(image_brush("T_Title_Logo", LOGO_SIZE))
     align(logo, unreal.HorizontalAlignment.H_ALIGN_CENTER, unreal.VerticalAlignment.V_ALIGN_BOTTOM)
 
-    plate = make(unreal.Border, "ButtonPlate", column)
-    plate.set_brush(plate_brush())
-    # The message's empty line is most of the bottom margin in the ordinary choices.
-    plate.set_padding(unreal.Margin(24, 18, 24, 8))
-    align(plate, unreal.HorizontalAlignment.H_ALIGN_CENTER)
-    buttons_width = make(unreal.SizeBox, "ChoicesWidth", plate)
+    buttons_width = make(unreal.SizeBox, "ChoicesWidth", column)
+    align(buttons_width, unreal.HorizontalAlignment.H_ALIGN_CENTER)
     buttons_width.set_width_override(BUTTON_WIDTH)
     # The ordinary choices and the confirmation take the same height, so the logo above them doesn't move between them.
     buttons_width.set_min_desired_height(len(MAIN_CHOICES) * BUTTON_PITCH + MESSAGE_LINE + MESSAGE_GAP)
@@ -277,7 +274,7 @@ def make_title(back, context):
     below = make(unreal.Spacer, "BelowChoices", column)
     fill(below, BELOW_CHOICES_SHARE)
 
-    button_class = unreal.EditorAssetLibrary.load_blueprint_class(UI + "/WBP_SettingButton")
+    button_class = unreal.EditorAssetLibrary.load_blueprint_class(UI + "/WBP_TitleButton")
 
     def choice(name):
         # A SizeBox whose button is collapsed takes no room, gap included.
@@ -287,11 +284,19 @@ def make_title(back, context):
         align(button, unreal.HorizontalAlignment.H_ALIGN_FILL, unreal.VerticalAlignment.V_ALIGN_FILL)
         button.slot.set_padding(unreal.Margin(0, BUTTON_GAP / 2, 0, BUTTON_GAP / 2))
 
-    # A later Settings button goes between New game and Quit; the logo gives up its height.
     for name in MAIN_CHOICES:
         choice(name)
     # Below the ordinary choices; during confirmation they are collapsed, so the warning leads Cancel and Replace.
-    label("MessageText", 18, buttons).slot.set_padding(unreal.Margin(0, 0, 0, MESSAGE_GAP))
+    message = label("MessageText", 22, buttons)
+    message.slot.set_padding(unreal.Margin(0, 0, 0, MESSAGE_GAP))
+    # It stands on the painting, sometimes on its brightest parts. An outline reads there, and leaves nothing behind when the
+    # message is empty, as a plate would.
+    font = message.get_editor_property("font")
+    outline = font.get_editor_property("outline_settings")
+    outline.set_editor_property("outline_size", 2)
+    outline.set_editor_property("outline_color", color(BACKDROP))
+    font.set_editor_property("outline_settings", outline)
+    message.set_editor_property("font", font)
     for name in ("CancelButton", "ReplaceButton"):
         choice(name)
     unreal.BlueprintEditorLibrary.reparent_blueprint(blueprint, unreal.VestigeTitleWidget)
@@ -309,11 +314,13 @@ def main():
     title = make_title(*configure_input())
     scene = make_title_scene()
     layout = unreal.EditorAssetLibrary.load_blueprint_class(UI + "/WBP_Layout")
+    settings = unreal.EditorAssetLibrary.load_blueprint_class(UI + "/WBP_Settings")
     farm = unreal.load_object(None, "/Game/Maps/L_Farm.L_Farm")
     if not farm:
         raise RuntimeError("Missing farm map")
     hud = make_blueprint("BP_TitleHUD", unreal.VestigeTitleHUD, layout_widget_class=layout,
-                         title_widget_class=title, scene_widget_class=scene, farm_map=farm)
+                         title_widget_class=title, scene_widget_class=scene, settings_widget_class=settings,
+                         farm_map=farm)
     mode = make_blueprint("BP_TitleGameMode", unreal.VestigeTitleGameMode, hud_class=hud)
     levels = unreal.EditorLoadingAndSavingUtils
     if unreal.EditorAssetLibrary.does_asset_exist(TITLE_MAP):

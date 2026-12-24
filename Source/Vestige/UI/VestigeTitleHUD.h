@@ -5,13 +5,16 @@
 
 #include "CoreMinimal.h"
 #include "Engine/EngineBaseTypes.h"
+#include "Engine/TimerHandle.h"
 #include "GameFramework/HUD.h"
+#include "Misc/Optional.h"
 #include "Templates/SubclassOf.h"
 #include "VestigeTitleHUD.generated.h"
 
 class FNavigationConfig;
 class FSlateUser;
 class UVestigeLayoutWidget;
+class UVestigeSettingsWidget;
 class UVestigeTitleSceneWidget;
 class UVestigeTitleWidget;
 enum class EVestigeTitleChoice : uint8;
@@ -33,7 +36,17 @@ private:
 	/** Shows the picture behind the menu. The menu works without it, so a failure is only logged. */
 	void ShowScene();
 
+	/** Reads the saves and gives Screen its choices, with Error if a start has just failed. */
+	void OfferChoices(UVestigeTitleWidget& Screen, const FText& Error = FText::GetEmpty()) const;
+
+	/** The date Continue opens as the farm's HUD writes it, or empty when the save doesn't say. */
+	FText DescribeSavedMorning(const TOptional<int32>& SavedDay) const;
+
+	void ShowSettings();
+
+	/** Accepts the choice and shows that the farm is loading. The start itself is submitted a tick later, so that is drawn first. */
 	void RequestStart(EVestigeTitleChoice Choice);
+	void SubmitStart(EVestigeTitleChoice Choice);
 	void RequestQuit();
 	void HandleTravelFailure(UWorld* World, ETravelFailure::Type FailureType, const FString& Error);
 	void ShowFailure();
@@ -47,6 +60,10 @@ private:
 	/** The picture behind the menu (WBP_TitleScene). */
 	UPROPERTY(EditDefaultsOnly, Category = "Title", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UVestigeTitleSceneWidget> SceneWidgetClass;
+
+	/** The farm's settings screen (WBP_Settings). */
+	UPROPERTY(EditDefaultsOnly, Category = "Title", meta = (AllowPrivateAccess = "true"))
+	TSubclassOf<UVestigeSettingsWidget> SettingsWidgetClass;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Title", meta = (AllowPrivateAccess = "true"))
 	TSoftObjectPtr<UWorld> FarmMap;
@@ -63,5 +80,11 @@ private:
 
 	TSharedPtr<FNavigationConfig> NavigationConfig;
 	TWeakPtr<FSlateUser> NavigationUser;
+
+	/** The settings screen last pushed. The menu stack owns it. */
+	TWeakObjectPtr<UVestigeSettingsWidget> SettingsScreen;
+
+	/** The accepted start waiting for its tick. */
+	FTimerHandle StartTimer;
 	bool bLeaving = false;
 };

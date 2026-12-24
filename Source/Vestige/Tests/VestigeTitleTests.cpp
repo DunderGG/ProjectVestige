@@ -3,9 +3,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Blueprint/GameViewportSubsystem.h"
+#include "Components/ActorTestSpawner.h"
+#include "Components/Border.h"
+#include "Components/TextBlock.h"
 #include "CQTest.h"
+#include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
 #include "Game/VestigeTitleGameMode.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -14,12 +20,18 @@
 #include "Misc/PackageName.h"
 #include "PlatformFeatures.h"
 #include "Save/VestigeSaveGame.h"
+#include "Save/VestigeSaveSubsystem.h"
 #include "Tests/VestigeTestGame.h"
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
+#include "UI/VestigeHUD.h"
+#include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeSettingsWidget.h"
+#include "UI/VestigeTitleButton.h"
 #include "UI/VestigeTitleHUD.h"
 #include "UI/VestigeTitleSceneWidget.h"
 #include "UI/VestigeTitleWidget.h"
+#include "UObject/UObjectGlobals.h"
 
 namespace VestigeTitleTests
 {
@@ -27,14 +39,151 @@ namespace VestigeTitleTests
 	constexpr TCHAR TitleMap[] = TEXT("/Game/Maps/L_Title");
 	constexpr TCHAR FarmMap[] = TEXT("/Game/Maps/L_Farm");
 	constexpr TCHAR TitleHudPath[] = TEXT("/Game/Vestige/Blueprints/BP_TitleHUD.BP_TitleHUD_C");
+	constexpr TCHAR TitleWidgetPath[] = TEXT("/Game/Vestige/UI/WBP_Title.WBP_Title_C");
 	constexpr int32 SavedDay = 7;
 	constexpr int32 User = UVestigeSaveGame::UserIndex;
 	constexpr const TCHAR* First = UVestigeSaveGame::SlotNames[0];
 	constexpr const TCHAR* Second = UVestigeSaveGame::SlotNames[1];
 	const FTimespan Timeout = FTimespan::FromSeconds(15);
 
+	/** The title's assets, and its real menu made on its own with what it asked its HUD for. */
 	TEST_CLASS(Title, "Vestige")
 	{
+		FActorTestSpawner Spawner;
+		UVestigeTitleWidget* Menu = nullptr;
+		int32 Starts = 0;
+		int32 SettingsRequests = 0;
+		int32 Quits = 0;
+
+		void MakeMenu()
+		{
+			Spawner.InitializeGameSubsystems();
+			// A widget finds the player through its local player's controller.
+			ASSERT_THAT(IsNotNull(GEngine));
+			ULocalPlayer* Player = NewObject<ULocalPlayer>(GEngine, GEngine->LocalPlayerClass);
+			APlayerController& Controller = Spawner.SpawnActor<APlayerController>();
+			Controller.Player = Player;
+			Player->PlayerController = &Controller;
+
+			UClass* MenuClass = LoadClass<UVestigeTitleWidget>(nullptr, TitleWidgetPath);
+			ASSERT_THAT(IsNotNull(MenuClass));
+			Menu = CreateWidget<UVestigeTitleWidget>(&Controller, MenuClass);
+			ASSERT_THAT(IsNotNull(Menu));
+			Menu->OnStartRequested.BindLambda(
+				[this](EVestigeTitleChoice)
+				{
+					++Starts;
+				});
+			Menu->OnSettingsRequested.BindLambda(
+				[this]()
+				{
+					++SettingsRequests;
+				});
+			Menu->OnQuitRequested.BindLambda(
+				[this]()
+				{
+					++Quits;
+				});
+		}
+
+		void Click(const TCHAR* Name)
+		{
+			UVestigeSettingButton* Choice = Cast<UVestigeSettingButton>(Menu->GetWidgetFromName(Name));
+			ASSERT_THAT(IsNotNull(Choice));
+			Choice->OnClicked().Broadcast();
+		}
+
+		bool Offers(const TCHAR* Name) const
+		{
+			const UWidget* Choice = Menu->GetWidgetFromName(Name);
+			return Choice && Choice->GetVisibility() != ESlateVisibility::Collapsed;
+		}
+
+		FString Status() const
+		{
+			const UTextBlock* Line = Cast<UTextBlock>(Menu->GetWidgetFromName(TEXT("MessageText")));
+			return Line ? Line->GetText().ToString() : FString(TEXT("<no status line>"));
+		}
+
+		TEST_METHOD(TheStatusLineShowsTheMostImportantMessage)
+		{
+			MakeMenu();
+			const FText Morning = FText::FromString(TEXT("Summer, Day 3"));
+			const FText Failure = FText::FromString(TEXT("It failed."));
+
+			Menu->ShowChoices(EVestigeLoadOutcome::NewGame, FText::GetEmpty());
+			ASSERT_THAT(AreEqual(Status(), FString(TEXT("No saved farm yet."))));
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, Morning);
+			ASSERT_THAT(AreEqual(Status(), FString(TEXT("Continue from Summer, Day 3"))));
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, FText::GetEmpty());
+			ASSERT_THAT(AreEqual(Status(), FString()));
+			Menu->ShowChoices(EVestigeLoadOutcome::RefuseUnreadable, FText::GetEmpty());
+			ASSERT_THAT(AreEqual(Status(), FString(TEXT("This farm could not be loaded."))));
+			Menu->ShowChoices(EVestigeLoadOutcome::RefuseNewer, FText::GetEmpty());
+			ASSERT_THAT(AreEqual(Status(), FString(TEXT("This farm needs a newer version of the game."))));
+
+			// A failed start is above the refusal and the date, the replacement warning above that, loading above all.
+			Menu->ShowChoices(EVestigeLoadOutcome::RefuseNewer, FText::GetEmpty(), Failure);
+			ASSERT_THAT(AreEqual(Status(), Failure.ToString()));
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, Morning, Failure);
+			ASSERT_THAT(AreEqual(Status(), Failure.ToString()));
+			Click(TEXT("NewGameButton"));
+			ASSERT_THAT(AreEqual(Status(), FString(TEXT("Replace your saved farm?\nAll progress will be lost."))));
+			Menu->ShowLoading();
+			ASSERT_THAT(AreEqual(Status(), FString(TEXT("Loading your farm..."))));
+		}
+
+		TEST_METHOD(TheConfirmationHidesSettings)
+		{
+			MakeMenu();
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, FText::GetEmpty());
+			ASSERT_THAT(IsTrue(Offers(TEXT("SettingsButton"))));
+
+			Click(TEXT("NewGameButton"));
+			ASSERT_THAT(IsFalse(Offers(TEXT("SettingsButton"))));
+			ASSERT_THAT(IsTrue(Offers(TEXT("CancelButton"))));
+
+			Click(TEXT("CancelButton"));
+			ASSERT_THAT(IsTrue(Offers(TEXT("SettingsButton"))));
+		}
+
+		TEST_METHOD(AnAcceptedStartIgnoresEveryOtherPress)
+		{
+			MakeMenu();
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, FText::GetEmpty());
+			Click(TEXT("NewGameButton"));
+			Click(TEXT("ReplaceButton"));
+			ASSERT_THAT(IsTrue(Starts == 1));
+			Menu->ShowLoading();
+
+			for (const TCHAR* Name : {TEXT("CancelButton"), TEXT("SettingsButton"), TEXT("NewGameButton"), TEXT("ReplaceButton"),
+					 TEXT("ContinueButton"), TEXT("QuitButton")})
+			{
+				Click(Name);
+			}
+			ASSERT_THAT(IsTrue(Starts == 1 && SettingsRequests == 0 && Quits == 0));
+			ASSERT_THAT(IsTrue(Offers(TEXT("ReplaceButton")) && !Offers(TEXT("NewGameButton"))));
+			ASSERT_THAT(AreEqual(Status(), FString(TEXT("Loading your farm..."))));
+
+			// A failed start brings the choices back to life.
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, FText::GetEmpty());
+			Click(TEXT("ContinueButton"));
+			Click(TEXT("SettingsButton"));
+			Click(TEXT("QuitButton"));
+			ASSERT_THAT(IsTrue(Starts == 2 && SettingsRequests == 1 && Quits == 1));
+		}
+
+		TEST_METHOD(TheSettingsScreenIsSet)
+		{
+			const UClass* HudClass = LoadClass<AVestigeTitleHUD>(nullptr, TitleHudPath);
+			ASSERT_THAT(IsNotNull(HudClass));
+			const FClassProperty* Property = FindFProperty<FClassProperty>(AVestigeTitleHUD::StaticClass(), TEXT("SettingsWidgetClass"));
+			ASSERT_THAT(IsNotNull(Property));
+			const UClass* Screen = Cast<UClass>(Property->GetObjectPropertyValue_InContainer(HudClass->GetDefaultObject()));
+			ASSERT_THAT(IsNotNull(Screen));
+			ASSERT_THAT(IsTrue(Screen->IsChildOf<UVestigeSettingsWidget>() && !Screen->HasAnyClassFlags(CLASS_Abstract)));
+		}
+
 		TEST_METHOD(StartupAssets)
 		{
 			FString DefaultMap;
@@ -74,9 +223,8 @@ namespace VestigeTitleTests
 		return Player ? Player->GetLocalPlayer() : nullptr;
 	}
 
-	bool HasFocus(FName Name)
+	bool HasFocusOn(const UWidget* Widget)
 	{
-		const UWidget* Widget = Button(Name);
 		const ULocalPlayer* Player = LocalPlayer();
 		const TSharedPtr<SWidget> Cached = Widget ? Widget->GetCachedWidget() : nullptr;
 		if (!Cached || !Player || !FSlateApplication::IsInitialized())
@@ -86,6 +234,102 @@ namespace VestigeTitleTests
 		const int32 Index = Player->GetControllerId();
 		return FSlateApplication::Get().GetUserFocusedWidget(Index) == Cached
 			|| FSlateApplication::Get().HasUserFocusedDescendants(Cached.ToSharedRef(), Index);
+	}
+
+	bool HasFocus(FName Name)
+	{
+		return HasFocusOn(Button(Name));
+	}
+
+	/**
+	 * Whether the pad's cursor is on the widget. On the pad, Common UI turns the accept button into a click at the cursor, which
+	 * follows the focus a frame later, so a test waits for it before pressing.
+	 */
+	bool IsPadCursorOn(const UWidget* Widget)
+	{
+		const ULocalPlayer* Player = LocalPlayer();
+		if (!Widget || !Player || !FSlateApplication::IsInitialized())
+		{
+			return false;
+		}
+		const TSharedPtr<FSlateUser> SlateUser = FSlateApplication::Get().GetUser(Player->GetControllerId());
+		return SlateUser && Widget->GetCachedGeometry().IsUnderLocation(SlateUser->GetCursorPosition());
+	}
+
+	/** The title's settings screen while it is open. */
+	const UVestigeSettingsWidget* OpenSettings()
+	{
+		for (TObjectIterator<UVestigeSettingsWidget> It; It; ++It)
+		{
+			if (It->GetWorld() == FindGameWorld() && It->IsActivated())
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	}
+
+	FString StatusLine()
+	{
+		const UTextBlock* Line = Cast<UTextBlock>(Button(TEXT("MessageText")));
+		return Line ? Line->GetText().ToString() : FString();
+	}
+
+	/** Whether the button's face is the one of this look. */
+	bool ShowsLook(FName Name, EVestigeTitleButtonLook Look)
+	{
+		const UVestigeTitleButton* Choice = Cast<UVestigeTitleButton>(Button(Name));
+		const UBorder* Face = Choice ? Cast<UBorder>(Choice->GetWidgetFromName(TEXT("Highlight"))) : nullptr;
+		return Face && Face->Background == Choice->GetLookStyle(Look).Face;
+	}
+
+	/** A point of a painted widget, in shares of its size from its top left, in Slate's screen space. */
+	FVector2D PointOn(const UWidget* Widget, double AcrossShare, double DownShare)
+	{
+		const FGeometry& Geometry = Widget->GetCachedGeometry();
+		const FVector2D Size = Geometry.GetLocalSize();
+		return Geometry.LocalToAbsolute(FVector2D(Size.X * AcrossShare, Size.Y * DownShare));
+	}
+
+	/** A real Slate mouse button, moved there first as a player's pointer is. */
+	void SendMouseDown(const FVector2D& Position, const FKey& MouseButton = EKeys::LeftMouseButton)
+	{
+		const ULocalPlayer* Player = LocalPlayer();
+		if (Player && FSlateApplication::IsInitialized())
+		{
+			const uint32 Index = Player->GetControllerId();
+			const FPointerEvent Move(Index, 0, Position, Position, TSet<FKey>(), EKeys::Invalid, 0.f, FModifierKeysState());
+			FSlateApplication::Get().ProcessMouseMoveEvent(Move, true);
+			const FPointerEvent Down(Index, 0, Position, Position, TSet<FKey>{MouseButton}, MouseButton, 0.f, FModifierKeysState());
+			FSlateApplication::Get().ProcessMouseButtonDownEvent(TSharedPtr<FGenericWindow>(), Down);
+		}
+	}
+
+	void SendMouseUp(const FVector2D& Position, const FKey& MouseButton = EKeys::LeftMouseButton)
+	{
+		const ULocalPlayer* Player = LocalPlayer();
+		if (Player && FSlateApplication::IsInitialized())
+		{
+			const FPointerEvent Up(Player->GetControllerId(), 0, Position, Position, TSet<FKey>(), MouseButton, 0.f, FModifierKeysState());
+			FSlateApplication::Get().ProcessMouseButtonUpEvent(Up);
+		}
+	}
+
+	/** One half of a key press, to look at the button while the key is held. */
+	void SendKeyHalf(FKey Key, bool bDown)
+	{
+		if (const ULocalPlayer* Player = LocalPlayer(); Player && FSlateApplication::IsInitialized())
+		{
+			const FKeyEvent Event(Key, FModifierKeysState(), Player->GetControllerId(), false, 0, 0);
+			if (bDown)
+			{
+				FSlateApplication::Get().ProcessKeyDownEvent(Event);
+			}
+			else
+			{
+				FSlateApplication::Get().ProcessKeyUpEvent(Event);
+			}
+		}
 	}
 
 	void SendKey(FKey Key)
@@ -99,13 +343,13 @@ namespace VestigeTitleTests
 	}
 
 	/** Use the second slot alone so a reset must remove it and leave a new first slot. */
-	bool SeedFarm(TArray<uint8>& Bytes, int32 Version = UVestigeSaveGame::CurrentVersion)
+	bool SeedFarm(TArray<uint8>& Bytes, int32 Version = UVestigeSaveGame::CurrentVersion, int32 Day = SavedDay)
 	{
 		UVestigeSaveGame* Save = NewObject<UVestigeSaveGame>();
 		Save->SaveVersion = Version;
 		Save->SaveSequence = SavedDay;
 		FVestigeClockSaveData Morning;
-		Morning.Day = SavedDay;
+		Morning.Day = Day;
 		Morning.TimeOfDay = 6.f;
 		Save->Records.Add(TEXT("Base.Clock"), FVestigeSaveRecord::Write(Morning));
 		return UGameplayStatics::SaveGameToSlot(Save, Second, User) && UGameplayStatics::LoadDataFromSlot(Bytes, Second, User);
@@ -114,6 +358,7 @@ namespace VestigeTitleTests
 	TEST_CLASS_WITH_FLAGS(TitleInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
 		TArray<uint8> Original;
+		FDelegateHandle ArrivingFarm;
 
 		BEFORE_EACH()
 		{
@@ -129,6 +374,8 @@ namespace VestigeTitleTests
 				}
 			}
 		}
+
+		AFTER_EACH() { FCoreUObjectDelegates::PreLoadMap.Remove(ArrivingFarm); }
 
 		void OpenTitle(FName InitialFocus)
 		{
@@ -165,9 +412,9 @@ namespace VestigeTitleTests
 					})
 				.Until(
 					TEXT("focus reaches the next title action"),
-					[NextFocus]()
+					[Key, NextFocus]()
 					{
-						return HasFocus(NextFocus);
+						return HasFocus(NextFocus) && (!Key.IsGamepadKey() || IsPadCursorOn(Button(NextFocus)));
 					},
 					Timeout);
 		}
@@ -231,11 +478,29 @@ namespace VestigeTitleTests
 				[this]()
 				{
 					int32 Shown = 0;
+					const UUserWidget* Picture = nullptr;
 					for (TObjectIterator<UVestigeTitleSceneWidget> It; It; ++It)
 					{
-						Shown += It->GetWorld() == FindGameWorld() && It->IsInViewport() ? 1 : 0;
+						if (It->GetWorld() == FindGameWorld() && It->IsInViewport())
+						{
+							++Shown;
+							Picture = *It;
+						}
 					}
 					ASSERT_THAT(IsTrue(Shown == 1));
+
+					const UUserWidget* Layout = nullptr;
+					for (TObjectIterator<UVestigeLayoutWidget> It; It; ++It)
+					{
+						if (It->GetWorld() == FindGameWorld() && It->IsInViewport())
+						{
+							Layout = *It;
+						}
+					}
+					ASSERT_THAT(IsNotNull(Layout));
+					const UGameViewportSubsystem* Viewport = UGameViewportSubsystem::Get();
+					ASSERT_THAT(IsNotNull(Viewport));
+					ASSERT_THAT(IsTrue(Viewport->GetWidgetSlot(Picture).ZOrder < Viewport->GetWidgetSlot(Layout).ZOrder));
 				});
 		}
 
@@ -248,7 +513,9 @@ namespace VestigeTitleTests
 					ASSERT_THAT(IsNotNull(Button(TEXT("ContinueButton"))));
 					ASSERT_THAT(IsFalse(Button(TEXT("ContinueButton"))->GetIsEnabled()));
 				});
+			Press(EKeys::Down, TEXT("SettingsButton"));
 			Press(EKeys::Down, TEXT("QuitButton"));
+			Press(EKeys::Up, TEXT("SettingsButton"));
 			Press(EKeys::Up, TEXT("NewGameButton"));
 			StartAndCheckDayOne(EKeys::Enter);
 		}
@@ -316,14 +583,336 @@ namespace VestigeTitleTests
 				});
 		}
 
+		/**
+		 * Common UI gives the focus back to the screen's choice a frame after the player changes from keys to the pad, so change
+		 * first, with a button the title ignores, and navigate afterwards.
+		 */
+		void PickUpThePad()
+		{
+			const TSharedRef<int32> Frames = MakeShared<int32>(0);
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_RightShoulder);
+					})
+				.Until(
+					TEXT("the change to the pad has been handled"),
+					[Frames]()
+					{
+						constexpr int32 Enough = 3;
+						return ++*Frames > Enough;
+					},
+					Timeout);
+		}
+
+		void ExpectSettingsToOpenAndReturnFocus(FKey OpenKey, FKey CloseKey)
+		{
+			constexpr int32 Times = 3;
+			for (int32 Time = 0; Time < Times; ++Time)
+			{
+				TestCommandBuilder
+					.Then(
+						[OpenKey]()
+						{
+							SendKey(OpenKey);
+						})
+					.Until(
+						TEXT("Settings is open with the focus"),
+						[]()
+						{
+							return OpenSettings() && HasFocusOn(OpenSettings());
+						},
+						Timeout)
+					.Then(
+						[this, CloseKey]()
+						{
+							ASSERT_THAT(IsTrue(UVestigeClockSubsystem::Get(FindGameWorld())->IsHeld()));
+							SendKey(CloseKey);
+						})
+					.Until(
+						TEXT("Settings is closed and its button has the focus again"),
+						[OpenKey]()
+						{
+							return !OpenSettings() && HasFocus(TEXT("SettingsButton"))
+								&& (!OpenKey.IsGamepadKey() || IsPadCursorOn(Button(TEXT("SettingsButton"))));
+						},
+						Timeout)
+					.Then(
+						[this]()
+						{
+							ASSERT_THAT(IsTrue(UVestigeClockSubsystem::Get(FindGameWorld())->IsHeld()));
+						});
+			}
+		}
+
+		TEST_METHOD(SettingsOpensAndReturnsFocusWithEscape)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			Press(EKeys::Down, TEXT("SettingsButton"));
+			ExpectSettingsToOpenAndReturnFocus(EKeys::Enter, EKeys::Escape);
+		}
+
+		TEST_METHOD(SettingsOpensAndReturnsFocusWithGamepadMenu)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			PickUpThePad();
+			Press(EKeys::Gamepad_DPad_Down, TEXT("SettingsButton"));
+			ExpectSettingsToOpenAndReturnFocus(EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_Special_Right);
+		}
+
+		TEST_METHOD(SettingsOpensAndReturnsFocusWithGamepadBack)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			PickUpThePad();
+			Press(EKeys::Gamepad_DPad_Down, TEXT("SettingsButton"));
+			ExpectSettingsToOpenAndReturnFocus(EKeys::Gamepad_FaceButton_Bottom, EKeys::Gamepad_FaceButton_Right);
+		}
+
+		void WaitForPainted(FName Name)
+		{
+			TestCommandBuilder.Until(
+				TEXT("the button is painted"),
+				[Name]()
+				{
+					const UWidget* Choice = Button(Name);
+					return Choice && Choice->GetCachedGeometry().GetLocalSize().X > 0.;
+				},
+				Timeout);
+		}
+
+		TEST_METHOD(AMouseClickPressesAndReleases)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			WaitForPainted(TEXT("SettingsButton"));
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						const FVector2D Position = PointOn(Button(TEXT("SettingsButton")), 0.5, 0.5);
+						SendMouseDown(Position);
+						ASSERT_THAT(IsTrue(ShowsLook(TEXT("SettingsButton"), EVestigeTitleButtonLook::Pressed)));
+						ASSERT_THAT(IsNull(OpenSettings()));
+						SendMouseUp(Position);
+					})
+				.Until(
+					TEXT("the click opens Settings"),
+					[]()
+					{
+						return OpenSettings() && HasFocusOn(OpenSettings());
+					},
+					Timeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Escape);
+					})
+				.Until(
+					TEXT("Settings is closed"),
+					[]()
+					{
+						return !OpenSettings() && HasFocus(TEXT("SettingsButton"));
+					},
+					Timeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(ShowsLook(TEXT("SettingsButton"), EVestigeTitleButtonLook::Focused)));
+					});
+		}
+
+		TEST_METHOD(AHeldKeyShowsThePressedLook)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			Press(EKeys::Down, TEXT("SettingsButton"));
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(ShowsLook(TEXT("SettingsButton"), EVestigeTitleButtonLook::Focused)));
+						ASSERT_THAT(IsTrue(ShowsLook(TEXT("NewGameButton"), EVestigeTitleButtonLook::Available)));
+						SendKeyHalf(EKeys::Enter, true);
+						ASSERT_THAT(IsTrue(ShowsLook(TEXT("SettingsButton"), EVestigeTitleButtonLook::Pressed)));
+						SendKeyHalf(EKeys::Enter, false);
+					})
+				.Until(
+					TEXT("the released key opens Settings"),
+					[]()
+					{
+						return OpenSettings() != nullptr;
+					},
+					Timeout);
+		}
+
+		TEST_METHOD(AClickOnTheSceneryKeepsTheKeysWorking)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			WaitForPainted(TEXT("NewGameButton"));
+			TestCommandBuilder.Then(
+				[]()
+				{
+					// Well to the left of the column of choices, at their height: nothing but the painting.
+					const FVector2D Position = PointOn(Button(TEXT("NewGameButton")), -1.0, 0.5);
+					SendMouseDown(Position);
+					SendMouseUp(Position);
+				});
+			// A frame later, when the click's focus changes have happened.
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Down);
+					})
+				.Until(
+					TEXT("a choice has the focus after Down"),
+					[]()
+					{
+						return HasFocus(TEXT("NewGameButton")) || HasFocus(TEXT("SettingsButton")) || HasFocus(TEXT("QuitButton"));
+					},
+					Timeout);
+		}
+
+		/** Clicks the painting beside Beside, at its height, with both mouse buttons. */
+		static void ClickSceneryBeside(FName Beside)
+		{
+			const FVector2D Position = PointOn(Button(Beside), -1.0, 0.5);
+			for (const FKey& MouseButton : {EKeys::LeftMouseButton, EKeys::RightMouseButton})
+			{
+				SendMouseDown(Position, MouseButton);
+				SendMouseUp(Position, MouseButton);
+			}
+		}
+
+		TEST_METHOD(AClickOnTheSceneryPressesNothingWhileReplacingOrLoading)
+		{
+			ASSERT_THAT(IsTrue(SeedFarm(Original)));
+			OpenTitle(TEXT("ContinueButton"));
+			Press(EKeys::Down, TEXT("NewGameButton"));
+			Press(EKeys::Enter, TEXT("CancelButton"));
+			WaitForPainted(TEXT("CancelButton"));
+			for (const FName Choice : {FName(TEXT("CancelButton")), FName(TEXT("ReplaceButton"))})
+			{
+				if (Choice == TEXT("ReplaceButton"))
+				{
+					Press(EKeys::Down, Choice);
+				}
+				TestCommandBuilder.Then(
+					[this, Choice]()
+					{
+						ClickSceneryBeside(Choice);
+						ASSERT_THAT(IsTrue(HasFocus(Choice)));
+						ASSERT_THAT(IsTrue(Button(TEXT("ReplaceButton"))->GetVisibility() == ESlateVisibility::Visible));
+						CheckUnchanged();
+					});
+			}
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					// Accept Replace, then click in the same frame, before the start is submitted.
+					SendKey(EKeys::Enter);
+					ClickSceneryBeside(TEXT("ReplaceButton"));
+					ASSERT_THAT(AreEqual(StatusLine(), FString(TEXT("Loading your farm..."))));
+					ASSERT_THAT(IsTrue(HasFocus(TEXT("ReplaceButton"))));
+				});
+			WaitForFarm(1);
+		}
+
+		TEST_METHOD(TheShownMorningIsTheDayTheFarmOpensOn)
+		{
+			// The first day of the second season, where a day of the year and a day of the season differ.
+			const UVestigeClockSubsystem* Now = UVestigeClockSubsystem::Get(FindGameWorld());
+			ASSERT_THAT(IsNotNull(Now));
+			const int32 Day = Now->GetCalendar().GetDaysPerSeason() + 1;
+			ASSERT_THAT(IsTrue(Now->GetCalendar().GetSeasons().Num() > 1));
+			ASSERT_THAT(IsTrue(SeedFarm(Original, UVestigeSaveGame::CurrentVersion, Day)));
+			OpenTitle(TEXT("ContinueButton"));
+			const TSharedRef<FString> Shown = MakeShared<FString>();
+			TestCommandBuilder.Then(
+				[Shown]()
+				{
+					*Shown = StatusLine();
+					SendKey(EKeys::Enter);
+				});
+			WaitForFarm(Day);
+			TestCommandBuilder.Then(
+				[this, Shown]()
+				{
+					const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
+					const FVestigeDate Date = Clock->GetCalendar().GetDate(Clock->GetCurrentDay());
+					const FText Farm = AVestigeHUD::FormatDate(Date, Clock->GetCalendar().GetSeasonName(Date));
+					ASSERT_THAT(AreEqual(*Shown, TEXT("Continue from ") + Farm.ToString()));
+				});
+		}
+
+		TEST_METHOD(BackAfterAcceptingReplaceStillOpensTheNewFarm)
+		{
+			ASSERT_THAT(IsTrue(SeedFarm(Original)));
+			OpenTitle(TEXT("ContinueButton"));
+			Press(EKeys::Down, TEXT("NewGameButton"));
+			Press(EKeys::Enter, TEXT("CancelButton"));
+			Press(EKeys::Down, TEXT("ReplaceButton"));
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					SendKey(EKeys::Enter);
+					ASSERT_THAT(AreEqual(StatusLine(), FString(TEXT("Loading your farm..."))));
+					// The farm's file is still there: the start is only submitted on the next tick.
+					ASSERT_THAT(IsTrue(UGameplayStatics::DoesSaveGameExist(Second, User)));
+					SendKey(EKeys::Escape);
+					SendKey(EKeys::Gamepad_FaceButton_Right);
+					ASSERT_THAT(AreEqual(StatusLine(), FString(TEXT("Loading your farm..."))));
+					ASSERT_THAT(IsTrue(Button(TEXT("ReplaceButton"))->GetVisibility() == ESlateVisibility::Visible));
+				});
+			WaitForFarm(1);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsFalse(UGameplayStatics::DoesSaveGameExist(Second, User)));
+				});
+		}
+
+		TEST_METHOD(AFarmArrivingBeforeSubmissionIsRefused)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						SendKey(EKeys::Enter);
+						ASSERT_THAT(IsTrue(SeedFarm(Original)));
+					})
+				.Until(
+					TEXT("the refused start is reported with Continue offered"),
+					[]()
+					{
+						return StatusLine() == TEXT("Could not start the farm. Please try again.") && HasFocus(TEXT("ContinueButton"));
+					},
+					Timeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(FindGameWorld()->GetOutermost()->GetName() == TitleMap));
+						ASSERT_THAT(IsTrue(Button(TEXT("ContinueButton"))->GetIsEnabled()));
+						CheckUnchanged();
+					});
+		}
+
 		TEST_METHOD(AFarmArrivingAfterSelectionSurvivesTravel)
 		{
 			OpenTitle(TEXT("NewGameButton"));
 			TestCommandBuilder.Then(
 				[this]()
 				{
+					// The farm's map starts to load after the start was submitted and before the farm accepts it.
+					ArrivingFarm = FCoreUObjectDelegates::PreLoadMap.AddLambda(
+						[this](const FString& Map)
+						{
+							if (Map == FarmMap)
+							{
+								ASSERT_THAT(IsTrue(SeedFarm(Original)));
+							}
+						});
 					SendKey(EKeys::Enter);
-					ASSERT_THAT(IsTrue(SeedFarm(Original)));
 				});
 			WaitForFarm(SavedDay);
 			TestCommandBuilder.Then(

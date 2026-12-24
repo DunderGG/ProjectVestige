@@ -13,8 +13,12 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Save/VestigeSaveSubsystem.h"
+#include "Time/VestigeClockSubsystem.h"
+#include "TimerManager.h"
+#include "UI/VestigeHUD.h"
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeNavigationConfig.h"
+#include "UI/VestigeSettingsWidget.h"
 #include "UI/VestigeTitleSceneWidget.h"
 #include "UI/VestigeTitleWidget.h"
 
@@ -40,11 +44,16 @@ void AVestigeTitleHUD::BeginPlay()
 	{
 		return;
 	}
-	UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(GetWorld());
-	if (!Saves || !LayoutWidgetClass || !TitleWidgetClass || FarmMap.IsNull())
+	if (!UVestigeSaveSubsystem::Get(GetWorld()) || !LayoutWidgetClass || !TitleWidgetClass || FarmMap.IsNull())
 	{
 		VESTIGE_LOG(this, LogVestige, Error, "The title needs a save subsystem, layout, title widget and farm map.");
 		return;
+	}
+
+	if (!SettingsWidgetClass)
+	{
+		VESTIGE_LOG(
+			this, LogVestige, Error, "No Settings Widget Class is set on {Class}, so Settings does nothing.", GetClass()->GetName());
 	}
 
 	ShowScene();
@@ -71,11 +80,12 @@ void AVestigeTitleHUD::BeginPlay()
 #endif
 	}
 	Title = Layout->PushToLayer(EVestigeUILayer::Menu, TitleWidgetClass,
-		[this, Saves](UVestigeTitleWidget& Screen)
+		[this](UVestigeTitleWidget& Screen)
 		{
 			Screen.OnStartRequested.BindUObject(this, &AVestigeTitleHUD::RequestStart);
+			Screen.OnSettingsRequested.BindUObject(this, &AVestigeTitleHUD::ShowSettings);
 			Screen.OnQuitRequested.BindUObject(this, &AVestigeTitleHUD::RequestQuit);
-			Screen.ShowChoices(Saves->ProbeTitleSave().Outcome);
+			OfferChoices(Screen);
 		});
 	if (GEngine)
 	{
@@ -94,8 +104,40 @@ void AVestigeTitleHUD::ShowScene()
 	}
 }
 
+void AVestigeTitleHUD::OfferChoices(UVestigeTitleWidget& Screen, const FText& Error) const
+{
+	if (const UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(GetWorld()))
+	{
+		const FVestigeTitleSave Saved = Saves->ProbeTitleSave();
+		Screen.ShowChoices(Saved.Outcome, DescribeSavedMorning(Saved.SavedDay), Error);
+	}
+}
+
+FText AVestigeTitleHUD::DescribeSavedMorning(const TOptional<int32>& SavedDay) const
+{
+	const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(GetWorld());
+	if (!Clock || !SavedDay)
+	{
+		return FText::GetEmpty();
+	}
+	const FVestigeCalendar& Calendar = Clock->GetCalendar();
+	const FVestigeDate Date = Calendar.GetDate(*SavedDay);
+	return AVestigeHUD::FormatDate(Date, Calendar.GetSeasonName(Date));
+}
+
+void AVestigeTitleHUD::ShowSettings()
+{
+	const UVestigeSettingsWidget* OpenSettings = SettingsScreen.Get();
+	if (bLeaving || !Layout || !SettingsWidgetClass || (OpenSettings && OpenSettings->IsActivated()))
+	{
+		return;
+	}
+	SettingsScreen = Layout->PushToLayer(EVestigeUILayer::Menu, SettingsWidgetClass);
+}
+
 void AVestigeTitleHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	GetWorldTimerManager().ClearTimer(StartTimer);
 	if (GEngine)
 	{
 		GEngine->OnTravelFailure().RemoveAll(this);
@@ -128,6 +170,16 @@ void AVestigeTitleHUD::RequestStart(EVestigeTitleChoice Choice)
 		return;
 	}
 	bLeaving = true;
+	if (Title)
+	{
+		Title->ShowLoading();
+	}
+	// Travel runs before Slate draws, so submitting now would never show that the farm is loading.
+	StartTimer = GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &AVestigeTitleHUD::SubmitStart, Choice));
+}
+
+void AVestigeTitleHUD::SubmitStart(EVestigeTitleChoice Choice)
+{
 	UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(GetWorld());
 	if (!Saves || !Saves->StartFromTitle(FarmMap.ToSoftObjectPath().GetLongPackageFName(), Choice))
 	{
@@ -146,10 +198,11 @@ void AVestigeTitleHUD::HandleTravelFailure(UWorld* World, ETravelFailure::Type F
 void AVestigeTitleHUD::ShowFailure()
 {
 	bLeaving = false;
-	const UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(GetWorld());
-	if (Title && Saves)
+	// Travel can fail for another reason while the accepted start waits for its tick.
+	GetWorldTimerManager().ClearTimer(StartTimer);
+	if (Title)
 	{
-		Title->ShowChoices(Saves->ProbeTitleSave().Outcome, LOCTEXT("Failure", "Could not start the farm. Please try again."));
+		OfferChoices(*Title, LOCTEXT("Failure", "Could not start the farm. Please try again."));
 	}
 }
 

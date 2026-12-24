@@ -602,6 +602,17 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(AreEqual(Screen->GetRevertButtonForTests()->GetLabel().ToString(), FString(TEXT("Revert"))));
 		}
 
+		TEST_METHOD(TheButtonsKeepTheSettingsLook)
+		{
+			// The title's enamel buttons are a subclass, so Settings must not pick them up.
+			for (const UVestigeSettingButton* Plain :
+				{Screen->GetApplyButtonForTests(), Screen->GetKeepButtonForTests(), Screen->GetRevertButtonForTests()})
+			{
+				ASSERT_THAT(IsNotNull(Plain));
+				ASSERT_THAT(AreEqual(Plain->GetClass()->GetName(), FString(TEXT("WBP_SettingButton_C"))));
+			}
+		}
+
 		TEST_METHOD(UIScaleSliderPreviewsAndResetPreservesOtherSettings)
 		{
 			ASSERT_THAT(IsTrue(Open()));

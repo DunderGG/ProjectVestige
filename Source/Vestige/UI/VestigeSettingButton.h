@@ -34,8 +34,8 @@ protected:
 	virtual void NativeOnAddedToFocusPath(const FFocusEvent& InFocusEvent) override;
 	virtual void NativeOnRemovedFromFocusPath(const FFocusEvent& InFocusEvent) override;
 
-private:
-	void ShowFocusLook(bool bFocused);
+	/** Draws the button as focused or not. A subclass with a look of its own replaces this. */
+	virtual void ShowFocusLook(bool bFocused);
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> LabelText;
@@ -44,11 +44,12 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UBorder> Highlight;
 
-	/** The highlight's colour while the button has the focus. */
+private:
+	/** The highlight's colour while the button has the focus. Not used by a subclass that replaces ShowFocusLook. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
 	FLinearColor FocusedColor = FLinearColor(0.85f, 0.6f, 0.15f, 0.55f);
 
-	/** The highlight's colour otherwise. */
+	/** The highlight's colour otherwise. Not used by a subclass that replaces ShowFocusLook. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
 	FLinearColor UnfocusedColor = FLinearColor(0.f, 0.f, 0.f, 0.45f);
 };

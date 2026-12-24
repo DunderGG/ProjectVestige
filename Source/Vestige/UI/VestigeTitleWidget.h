@@ -26,23 +26,45 @@ public:
 	UVestigeTitleWidget(const FObjectInitializer& ObjectInitializer);
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
-	/** Set the available choices before activation or after rejected travel. */
-	void ShowChoices(EVestigeLoadOutcome Outcome, const FText& Error = FText::GetEmpty());
+	/**
+	 * Set the available choices before activation or after rejected travel. SavedMorning is the date Continue opens, empty when it
+	 * isn't known.
+	 */
+	void ShowChoices(EVestigeLoadOutcome Outcome, const FText& SavedMorning, const FText& Error = FText::GetEmpty());
+
+	/** Say the farm is loading and ignore every press until ShowChoices. The buttons stay enabled, so the focus isn't dropped. */
+	void ShowLoading();
 
 	FOnVestigeStartRequested OnStartRequested;
+	FSimpleDelegate OnSettingsRequested;
 	FSimpleDelegate OnQuitRequested;
 
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual UWidget* NativeGetDesiredFocusTarget() const override;
 
+	/** Takes every click no button took, such as one on the scenery, and keeps the focus on the choice that has it. */
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+
 private:
+	/** The ordinary choice that takes the focus when the title is shown. The confirmation always focuses Cancel. */
+	enum class EVestigeTitleFocus : uint8
+	{
+		Continue,
+		NewGame,
+		Settings
+	};
+
 	void PressContinue();
 	void PressNewGame();
+	void PressSettings();
 	void PressQuit();
 	void PressCancel();
 	void PressReplace();
 	void UpdateChoices();
+
+	/** The one message the status line shows, the most important first. */
+	FText GetStatusText() const;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<const UInputAction> BackAction;
@@ -60,6 +82,9 @@ private:
 	TObjectPtr<UVestigeSettingButton> NewGameButton;
 
 	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UVestigeSettingButton> SettingsButton;
+
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVestigeSettingButton> QuitButton;
 
 	UPROPERTY(meta = (BindWidget))
@@ -68,9 +93,13 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVestigeSettingButton> ReplaceButton;
 
+	/** What the status line says when nothing more important is going on. */
 	FText SaveMessage;
+	EVestigeTitleFocus FocusedChoice = EVestigeTitleFocus::Continue;
 	bool bCanContinue = false;
 	bool bNeedsConfirmation = true;
 	bool bConfirming = false;
-	bool bFocusNewGame = false;
+
+	/** A start was accepted, so no press may change or cancel it. Only ShowChoices clears it. */
+	bool bStarting = false;
 };

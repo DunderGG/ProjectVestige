@@ -388,7 +388,7 @@ Roughly in the order from [GameDesign.md section 13](GameDesign.md#13-scope-and-
 - [ ] Pause menu, settings and save slots. Keep the existing confirmation before replacing a save when slots arrive ([CodeReview.md, H5](Reviews/CodeReview.md#h5--f9-deletes-both-saves-with-one-key-in-a-shipped-build))
    - Key rebinding in the settings, with Enhanced Input's user settings ([Systems.md, section 17](Systems.md#17-settings)): `bEnableUserSettings` on, the screen calls `SaveSettings()` after each remap, and the key hints ask Enhanced Input for the player's current key instead of the assets' default mappings and are rebuilt on a remap event ([Systems.md, section 5](Systems.md#5-input); found with H6, 2026-11-07)
    - Done: a first settings screen in play (2026-12-03): four volumes, graphics quality, window mode, resolution and V-sync, opened with Escape or the gamepad Menu button ([Systems/17-Settings.md](Systems/17-Settings.md))
-   - In play, Escape opens the pause menu with a link to Settings. Access before starting a farm belongs to the [title screen polish pass](#title-screen-polish)
+   - In play, Escape opens the pause menu with a link to Settings
    - Accessibility options (text size, subtitles and captions, instant dialogue text, hold-to-press alternatives)
    - Fine-grained graphics options (shadows, view distance, render scale), together with the sun step item above
    - Done: window mode and resolution wait for Apply, then a 15-second Keep or Revert confirm reverts by itself (2026-12-04, asked by @DunderGG after playing it)
@@ -418,14 +418,10 @@ The [first pass](RoadmapArchive.md#47-starting-and-testing-the-slice) works for 
 
 Follow the [title screen design and step-by-step implementation guide](TitleScreenDesign.md) for the build order, animation study, asset preparation and acceptance checks. Use the [title screen mockup](TitleScreen-Concept-Codex.png) as the visual reference for the composition, lettering and controls. It shows a returning player with Continue selected. Build the screen in three separate layers, from back to front, so the scenery can move while the logo and controls stay sharp and readable at different screen sizes.
 
-- [ ] **Interactive menu.** Build Continue, New game, Settings and Quit as [Common UI](Systems/06-UserInterface.md) buttons with live text. Match the dark green enamel and brass trim. Show focus with a cream face and a lit amber indicator. Give pressed and disabled buttons distinct appearances. On a first launch, dim Continue and focus New game.
-
 **Startup, music and navigation**
 
 - [ ] **Keep startup light.** Build the view for the [title map](Systems/20-MapsAndMenus.md) without loading the playable farm. Make the choices usable as soon as the screen appears. Compare time to first input and idle frame cost with the first pass on the target hardware.
 - [ ] **Give the title a calm theme.** Use a simple melody with plenty of space, comfortable to hear through several loops. Start gently at the player's saved volume, keep it playing through Settings and fade it out as the farm opens so it never competes with the morning music. Check the loop and the [menu sounds](Systems/14-AudioSounds.md#todo) together.
-- [ ] **Open Settings before play.** Put Settings between New game and Quit. Reuse the [in-game settings screen](Systems/17-Settings.md) even when no farm exists. Let players adjust music, display and interface scale immediately. Back returns focus to Settings on the title screen.
-- [ ] **Make it clear what Continue will open.** Show the saved season and day beside Continue. Explain when there is no save or a save cannot be read. Keep Cancel selected first when New game asks to replace a farm. Give immediate feedback when loading starts and prevent a second press from starting another load.
 - [ ] **Check the finished screen in a packaged build.** Try a first launch and a return visit with mouse, keyboard and gamepad. At 1280×800 and 1920×1080, check that the artwork still frames the choices, the current selection stands out without relying on colour alone and the largest interface scale leaves every choice and confirmation readable. Listen through a full loop and the transition to the farm.
 
 ## 7. Open decisions
