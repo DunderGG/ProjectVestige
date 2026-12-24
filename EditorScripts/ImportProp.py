@@ -11,22 +11,31 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
 The asset name is the argument; the FBX is Art/Export/<name>.fbx and the mesh /Game/Vestige/Meshes/<name>.
+A prop SM_<Name> with a folder Art/Export/<Name>/ is textured: the folder holds T_<Name>_BaseColor.png, T_<Name>_ARM.png
+and T_<Name>_Normal.png, and the mesh has a slot MI_<Name> for them. SM_Hob is the first. For a textured prop, replace
+-nullrhi with -AllowCommandletRendering: without it no material compiles, so the check of M_PropTextured fails.
 
 1. Imports the FBX through the Interchange manager with a pipeline override, or reimports the existing mesh with
    the same override (a plain editor reimport would bring back generated materials and collision): static mesh only,
-   Nanite on, no LODs, no lightmap UVs, collision from the UCX_<name>_NN shapes only, no new materials.
+   Nanite on, no LODs, no lightmap UVs, collision from the UCX_<name>_NN shapes only, no new materials. A textured
+   prop also keeps the FBX's normals, and its tangents are computed with MikkTSpace, as its normal map was baked for.
 2. Gives each material slot the instance of its name, /Game/Vestige/Materials/MI_Prop_<Key>. A missing instance is
    made from M_Prop with the key's colour and roughness from Art/Blender/vestige_art/palette.py; an existing one
    is left as it is, and a value that differs from the palette is reported, not changed.
+   A textured prop's slot MI_<Name> gets the instance MI_<Name> of M_PropTextured with the three textures, imported (or
+   reimported) into /Game/Vestige/Textures/<Name>. The Tint of an instance that exists is left as it is. M_PropTextured
+   is made if it is missing; one that exists is checked, not changed.
 3. Nanite with its fallback at 100% of the triangles (FallbackTarget PercentTriangles, FallbackPercentTriangles 1).
 4. Cast shadow on every section, except for the props in NO_SHADOW (CONTRIBUTING.md, Budgets).
 5. Checks what Unreal made against the FBX (as many convex hulls as UCX_ shapes, none for a collision=False prop) and
    prints the facts: triangles, bounds, Nanite, simple collision shapes, sockets,
    slots and their materials, cast shadow per section. A reimport fails unless the mesh was imported from
-   Art/Export/<name>.fbx.
+   Art/Export/<name>.fbx. For a textured prop it also checks the mesh's normal and tangent settings, the textures'
+   settings, the instance's textures, and M_PropTextured's parameters, sampler types, what feeds each input,
+   usage flags and compile errors.
 
-It saves the mesh and any instance it made, only after the checks pass, and nothing else: it places nothing in a
-level and makes no Blueprint.
+It saves the mesh, a textured prop's textures and instance, and any other instance or M_PropTextured it made, only
+after the checks pass, and nothing else: it places nothing in a level and makes no Blueprint.
 Every line it prints starts with "ImportProp:".
 """
 
@@ -43,13 +52,53 @@ PROJECT_DIR = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_di
 EXPORT_DIR = os.path.join(PROJECT_DIR, "Art", "Export")
 MESHES_FOLDER = "/Game/Vestige/Meshes"
 MATERIALS_FOLDER = "/Game/Vestige/Materials"
+TEXTURES_FOLDER = "/Game/Vestige/Textures"
 PARENT_MATERIAL = MATERIALS_FOLDER + "/M_Prop"
+TEXTURED_PARENT_NAME = "M_PropTextured"
 COLOR_PARAMETER = "BaseColor"
 ROUGHNESS_PARAMETER = "Roughness"
+TINT_PARAMETER = "Tint"
 # Props whose sections don't cast shadows (Art/README.md, "Importing into Unreal", step 4).
 NO_SHADOW = {"SM_Sprinkler"}
 # The palette's linear colours are rounded when they are typed or stored; a difference below this isn't reported.
 COLOR_TOLERANCE = 0.002
+
+
+class TextureMap:
+    """One of a textured prop's maps: its texture parameter in M_PropTextured is its name, and so is its file's ending.
+
+    The parent's default is an engine texture of the same kind, so the sampler is valid with no texture set."""
+
+    def __init__(self, name, srgb, compression, lod_group, sampler_type, default_texture):
+        self.name = name
+        self.sampler_type = sampler_type
+        self.default_texture = default_texture
+        self.settings = (
+            ("srgb", srgb),
+            ("compression_settings", compression),
+            ("lod_group", lod_group),
+            ("flip_green_channel", False),  # the normal map is already in Unreal's direction
+            ("virtual_texture_streaming", False),  # the samplers aren't virtual ones
+        )
+
+
+TEXTURE_MAPS = (
+    TextureMap("BaseColor", True, unreal.TextureCompressionSettings.TC_DEFAULT, unreal.TextureGroup.TEXTUREGROUP_WORLD,
+               unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, "/Engine/EngineMaterials/DefaultDiffuse"),
+    TextureMap("ARM", False, unreal.TextureCompressionSettings.TC_MASKS, unreal.TextureGroup.TEXTUREGROUP_WORLD,
+               unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, "/Engine/EngineMaterials/DefaultDiffuse_TC_Masks"),
+    TextureMap("Normal", False, unreal.TextureCompressionSettings.TC_NORMALMAP,
+               unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL,
+               "/Engine/EngineMaterials/DefaultNormal"),
+)
+TEXTURED_PARENT_INPUTS = (  # the material property, the texture parameter and its output that feeds it
+    (unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, "ARM", "R"),
+    (unreal.MaterialProperty.MP_ROUGHNESS, "ARM", "G"),
+    (unreal.MaterialProperty.MP_METALLIC, "ARM", "B"),
+    (unreal.MaterialProperty.MP_NORMAL, "Normal", "RGB"),
+)
+# Without its flag, a packaged build draws the engine's default material instead.
+TEXTURED_PARENT_USAGES = (unreal.MaterialUsage.MATUSAGE_NANITE, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
 
 sys.dont_write_bytecode = True  # no __pycache__ folder in the repository
 sys.path.append(os.path.join(PROJECT_DIR, "Art", "Blender"))
@@ -79,11 +128,30 @@ def asset_name_from_arguments():
     return names[0]
 
 
-def make_pipeline(has_collision):
+def texture_sources(name):
+    """The textured prop's PNG per map name, or None for a prop with no textures."""
+    base_name = name[len("SM_"):]
+    folder = os.path.join(EXPORT_DIR, base_name)
+    if not os.path.isdir(folder):
+        return None
+    sources = {}
+    for texture_map in TEXTURE_MAPS:
+        source = os.path.join(folder, "T_%s_%s.png" % (base_name, texture_map.name))
+        if not os.path.isfile(source):
+            fail("Can't find " + source + "; run the prop's script in Art/Blender first")
+        sources[texture_map.name] = source
+    return sources
+
+
+def make_pipeline(has_collision, textured):
     pipeline = unreal.InterchangeGenericAssetsPipeline()
     pipeline.set_editor_property("use_source_name_for_asset", True)
     common = pipeline.get_editor_property("common_meshes_properties")
     common.set_editor_property("import_lods", False)
+    if textured:  # the FBX's normals hold the soft edges, and it has no tangents
+        common.set_editor_property("recompute_normals", False)
+        common.set_editor_property("recompute_tangents", True)
+        common.set_editor_property("use_mikk_t_space", True)
     meshes = pipeline.get_editor_property("mesh_pipeline")
     meshes.set_editor_property("import_static_meshes", True)
     meshes.set_editor_property("import_skeletal_meshes", False)
@@ -138,10 +206,10 @@ def check_reimport_source(mesh, fbx):
              + "; reimport it by hand or delete it first")
 
 
-def import_mesh(name, fbx, has_collision):
+def import_mesh(name, fbx, has_collision, textured):
     mesh_path = MESHES_FOLDER + "/" + name
     manager = unreal.InterchangeManager.get_interchange_manager_scripted()
-    pipeline = make_pipeline(has_collision)  # kept referenced until the import is done
+    pipeline = make_pipeline(has_collision, textured)  # kept referenced until the import is done
     existing = None
     if unreal.EditorAssetLibrary.does_asset_exist(mesh_path):
         existing = unreal.EditorAssetLibrary.load_asset(mesh_path)
@@ -207,18 +275,158 @@ def find_or_make_instance(slot_name, made):
     return instance
 
 
-def assign_materials(mesh):
-    """Returns the instances it made, unsaved."""
+def import_textures(name, sources):
+    """The prop's textures per map name, imported or reimported, unsaved."""
+    base_name = name[len("SM_"):]
+    folder = TEXTURES_FOLDER + "/" + base_name
+    textures = {}
+    for texture_map in TEXTURE_MAPS:
+        texture_name = "T_%s_%s" % (base_name, texture_map.name)
+        task = Shared.create_asset_import_task(sources[texture_map.name], folder, texture_name, save=False)
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        texture = unreal.EditorAssetLibrary.load_asset(folder + "/" + texture_name)
+        if texture not in list(task.get_objects()) or not isinstance(texture, unreal.Texture2D):
+            fail("Importing " + sources[texture_map.name] + " didn't give a Texture2D in " + folder)
+        Shared.set_properties_if_different(texture, texture_map.settings)
+        log("imported " + texture.get_path_name())
+        textures[texture_map.name] = texture
+    return textures
+
+
+def connect_property(expression, output, material_property):
+    if not unreal.MaterialEditingLibrary.connect_material_property(expression, output, material_property):
+        fail("Can't connect %s's output %s to %s" % (expression.get_name(), output or "(first)", material_property))
+
+
+def build_textured_parent(material):
+    """M_PropTextured's graph: BaseColor times Tint, ARM's red, green and blue as ambient occlusion, roughness and
+    metallic, and the normal map."""
+    library = unreal.MaterialEditingLibrary
+    samples = {}
+    for index, texture_map in enumerate(TEXTURE_MAPS):
+        sample = library.create_material_expression(
+            material, unreal.MaterialExpressionTextureSampleParameter2D, -800, 300 * index)
+        sample.set_editor_property("parameter_name", texture_map.name)
+        # Not EditorAssetLibrary: it doesn't find every engine asset (it misses DefaultDiffuse_TC_Masks).
+        default_texture = unreal.load_asset(texture_map.default_texture)
+        if default_texture is None:
+            fail("Can't load " + texture_map.default_texture)
+        sample.set_editor_property("texture", default_texture)
+        sample.set_editor_property("sampler_type", texture_map.sampler_type)
+        samples[texture_map.name] = sample
+    tint = library.create_material_expression(material, unreal.MaterialExpressionVectorParameter, -800, -250)
+    tint.set_editor_property("parameter_name", TINT_PARAMETER)
+    tint.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    tinted = library.create_material_expression(material, unreal.MaterialExpressionMultiply, -350, -100)
+    for source, output, target_input in ((samples["BaseColor"], "RGB", "A"), (tint, "", "B")):
+        if not library.connect_material_expressions(source, output, tinted, target_input):
+            fail("Can't connect " + source.get_name() + " to the tint's multiply")
+    connect_property(tinted, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    for material_property, map_name, output in TEXTURED_PARENT_INPUTS:
+        connect_property(samples[map_name], output, material_property)
+    for usage in TEXTURED_PARENT_USAGES:
+        library.set_base_material_usage(material, usage, True)
+
+
+def find_or_make_textured_parent(made):
+    path = MATERIALS_FOLDER + "/" + TEXTURED_PARENT_NAME
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return Shared.load(path, fail)
+    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        TEXTURED_PARENT_NAME, MATERIALS_FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+    if material is None:
+        fail("Can't create " + path)
+    build_textured_parent(material)
+    log("made " + path)
+    made.append(material)
+    return material
+
+
+def check_textured_parent_inputs(material, samplers):
+    """Fails unless each material property is fed by the right output, so a swapped channel doesn't go unseen."""
+    library = unreal.MaterialEditingLibrary
+    for material_property, map_name, output in TEXTURED_PARENT_INPUTS:
+        node = library.get_material_property_input_node(material, material_property)
+        actual = library.get_material_property_input_node_output_name(material, material_property)
+        if node != samplers[map_name] or actual != output:
+            fail("%s's %s should be fed by %s's %s, not by %s's %s" % (
+                material.get_name(), material_property, map_name, output, node.get_name() if node else "nothing", actual))
+    tinted = library.get_material_property_input_node(material, unreal.MaterialProperty.MP_BASE_COLOR)
+    inputs = []
+    if isinstance(tinted, unreal.MaterialExpressionMultiply):
+        inputs = [node for node in library.get_inputs_for_material_expression(material, tinted) if node is not None]
+    tints = [node for node in inputs if isinstance(node, unreal.MaterialExpressionVectorParameter)
+             and str(node.get_editor_property("parameter_name")) == TINT_PARAMETER]
+    base_color = samplers["BaseColor"]
+    if len(inputs) != 2 or len(tints) != 1 or base_color not in inputs:
+        fail("%s's base colour isn't BaseColor times %s" % (material.get_name(), TINT_PARAMETER))
+    output = library.get_input_node_output_name_for_material_expression(tinted, base_color)
+    if output != "RGB":
+        fail("%s's base colour uses BaseColor's %s, not its RGB" % (material.get_name(), output))
+
+
+def check_textured_parent(material):
+    library = unreal.MaterialEditingLibrary
+    samplers = {}
+    for expression in library.get_material_expressions(material):
+        if isinstance(expression, unreal.MaterialExpressionTextureSampleParameter2D):
+            samplers[str(expression.get_editor_property("parameter_name"))] = expression
+    for texture_map in TEXTURE_MAPS:
+        sampler = samplers.get(texture_map.name)
+        if sampler is None:
+            fail(material.get_name() + " has no texture parameter " + texture_map.name)
+        if sampler.get_editor_property("sampler_type") != texture_map.sampler_type:
+            fail("%s's %s isn't sampled as %s" % (material.get_name(), texture_map.name, texture_map.sampler_type))
+    check_textured_parent_inputs(material, samplers)
+    for usage in TEXTURED_PARENT_USAGES:
+        if not library.has_material_usage(material, usage):
+            fail("%s isn't set to be used with %s" % (material.get_name(), usage))
+    Shared.check_material_compiles(material, fail)
+    log("%s: samplers, inputs, usage flags and compile checked" % material.get_name())
+
+
+def set_up_textured_instance(name, textures, made):
+    """MI_<Name> with the prop's textures, unsaved. Returns the instance and its parent."""
+    parent = find_or_make_textured_parent(made)
+    instance_name = "MI_" + name[len("SM_"):]
+    path = MATERIALS_FOLDER + "/" + instance_name
+    library = unreal.MaterialEditingLibrary
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        instance = Shared.load(path, fail)
+        if instance.get_editor_property("parent") != parent:
+            fail(path + " isn't an instance of " + TEXTURED_PARENT_NAME)
+    else:
+        instance = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            instance_name, MATERIALS_FOLDER, unreal.MaterialInstanceConstant,
+            unreal.MaterialInstanceConstantFactoryNew())
+        if instance is None:
+            fail("Can't create " + path)
+        library.set_material_instance_parent(instance, parent)
+        log("made " + path)
+    for map_name, texture in textures.items():
+        library.set_material_instance_texture_parameter_value(instance, map_name, texture)
+    return instance, parent
+
+
+def assign_materials(mesh, textured_instance):
+    """Returns the instances it made, unsaved. textured_instance is the textured prop's MI_<Name>, or None."""
     made = []
+    textured_slots = 0
     slots = list(mesh.get_editor_property("static_materials"))
     changed = False
     for index, slot in enumerate(slots):
         slot_name = str(slot.get_editor_property("material_slot_name"))
-        instance = find_or_make_instance(slot_name, made)
+        if textured_instance is not None and slot_name == textured_instance.get_name():
+            instance = textured_instance
+            textured_slots += 1
+        else:
+            instance = find_or_make_instance(slot_name, made)
         if slot.get_editor_property("material_interface") != instance:
             slot.set_editor_property("material_interface", instance)
             slots[index] = slot
             changed = True
+    if textured_instance is not None and textured_slots != 1:
+        fail("%s has %d slots named %s, not one" % (mesh.get_name(), textured_slots, textured_instance.get_name()))
     if changed:
         mesh.modify()
         mesh.set_editor_property("static_materials", slots)
@@ -275,6 +483,27 @@ def check_and_report(mesh, editor, cast_shadow, expected_hulls):
         fail("A section's cast shadow isn't " + str(cast_shadow))
 
 
+def check_textured(mesh, editor, instance, parent, textures):
+    build = editor.get_lod_build_settings(mesh, 0)
+    normals, tangents, mikk = (build.get_editor_property(setting) for setting in (
+        "recompute_normals", "recompute_tangents", "use_mikk_t_space"))
+    log("recompute normals %s, recompute tangents %s, MikkTSpace %s" % (normals, tangents, mikk))
+    if normals or not tangents or not mikk:
+        fail("The mesh should keep the FBX's normals and compute its tangents with MikkTSpace")
+    for texture_map in TEXTURE_MAPS:
+        texture = textures[texture_map.name]
+        log("%s: %d x %d, %s" % (texture.get_name(), texture.blueprint_get_size_x(), texture.blueprint_get_size_y(),
+                                 ", ".join("%s %s" % (setting, texture.get_editor_property(setting))
+                                           for setting, _ in texture_map.settings)))
+        for setting, expected in texture_map.settings:
+            if texture.get_editor_property(setting) != expected:
+                fail("%s's %s isn't %s" % (texture.get_name(), setting, expected))
+        if unreal.MaterialEditingLibrary.get_material_instance_texture_parameter_value(
+                instance, texture_map.name) != texture:
+            fail("%s's %s isn't %s" % (instance.get_name(), texture_map.name, texture.get_name()))
+    check_textured_parent(parent)
+
+
 def main():
     name = asset_name_from_arguments()
     unreal.load_module("StaticMeshEditor")  # the subsystem isn't loaded in a commandlet until its module is
@@ -285,17 +514,29 @@ def main():
     fbx = fbx_path(name)
     hulls = count_collision_shapes(fbx, name)
     log("%s has %d UCX_ shape(s)" % (fbx, hulls))
-    mesh = import_mesh(name, fbx, hulls > 0)
-    made = assign_materials(mesh)
+    sources = texture_sources(name)
+    textured = sources is not None
+    mesh = import_mesh(name, fbx, hulls > 0, textured)
+    made = []  # what to save beside the mesh, a parent before its instance
+    instance = None
+    if textured:
+        textures = import_textures(name, sources)
+        made += textures.values()
+        instance, parent = set_up_textured_instance(name, textures, made)
+        made.append(instance)
+    made += assign_materials(mesh, instance)
     set_nanite(mesh, editor)
     set_shadows(mesh, editor, cast_shadow)
-    # Check before saving: a failed check leaves the mesh and any new instance unsaved, and the headless editor
-    # exits without saving them.
+    # Check before saving: a failed check leaves the mesh and everything made or imported for it unsaved, and the
+    # headless editor exits without saving them.
     check_and_report(mesh, editor, cast_shadow, hulls)
-    for instance in made:
-        save(instance)
+    if textured:
+        check_textured(mesh, editor, instance, parent, textures)
+    for asset in made:
+        save(asset)
     save(mesh)
     log("done")
 
 
-main()
+if __name__ == "__main__":
+    main()

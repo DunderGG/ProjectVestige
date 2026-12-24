@@ -72,6 +72,28 @@ class SharedTests(unittest.TestCase):
 		self.assertFalse(changed)
 		context.map_key.assert_not_called()
 
+	def check_compile(self, errors, instructions):
+		material = mock.MagicMock()
+		material.get_name.return_value = "M_Test"
+		library = self.fake_unreal.MaterialEditingLibrary
+		library.recompile_material.return_value = errors
+		library.get_statistics.return_value.get_editor_property.return_value = instructions
+		failures = []
+		self.shared.check_material_compiles(material, failures.append)
+		return failures
+
+	def test_material_with_compile_errors_fails(self):
+		failures = self.check_compile(["bad node"], 100)
+		self.assertEqual(failures, ["M_Test doesn't compile: bad node"])
+
+	def test_material_with_nothing_compiled_fails(self):
+		failures = self.check_compile([], 0)
+		self.assertEqual(len(failures), 1)
+		self.assertIn("wasn't compiled", failures[0])
+
+	def test_material_that_compiles_passes(self):
+		self.assertEqual(self.check_compile([], 100), [])
+
 
 if __name__ == "__main__":
 	unittest.main()

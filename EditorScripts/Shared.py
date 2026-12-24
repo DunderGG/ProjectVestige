@@ -28,6 +28,17 @@ def save(asset, log=None, fail=None, check_result=True):
 		log("saved " + asset.get_path_name())
 
 
+def check_material_compiles(material, fail):
+	"""Recompiles the material and fails when it has errors, or when nothing was compiled at all."""
+	errors = list(unreal.MaterialEditingLibrary.recompile_material(material))
+	if errors:
+		fail(material.get_name() + " doesn't compile: " + "; ".join(errors))
+	# With -nullrhi nothing compiles and no error is reported, so no errors alone proves nothing.
+	statistics = unreal.MaterialEditingLibrary.get_statistics(material)
+	if statistics.get_editor_property("num_pixel_shader_instructions") == 0:
+		fail(material.get_name() + " wasn't compiled; run with -AllowCommandletRendering, not -nullrhi")
+
+
 def make_tag(name, is_valid=None, fail=None, editor_property=False):
 	tag = unreal.GameplayTag()
 	if editor_property:
@@ -202,6 +213,7 @@ class FunctionGraph:
 
 __all__ = (
 	"FunctionGraph",
+	"check_material_compiles",
 	"create_asset_import_task",
 	"fail",
 	"import_wave",
