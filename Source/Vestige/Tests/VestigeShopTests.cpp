@@ -766,8 +766,8 @@ namespace VestigeShopTests
 		TEST_METHOD(TheGrowingLineNamesSeveralSeasonsInCalendarOrder)
 		{
 			ASSERT_THAT(AreEqual(GrowingLine(4, {Summer, Spring}), FString(TEXT("Grows in alpha and beta. 4\u00A0days to ripen."))));
-			ASSERT_THAT(
-				AreEqual(GrowingLine(4, {Winter, Autumn, Spring}), FString(TEXT("Grows in alpha, gamma and delta. 4\u00A0days to ripen."))));
+			ASSERT_THAT(AreEqual(
+				GrowingLine(4, {Winter, Autumn, Spring}), FString(TEXT("Grows in alpha, gamma and delta. 4\u00A0days to ripen."))));
 		}
 
 		TEST_METHOD(TheGrowingLineSaysAllYearForEverySeason)
