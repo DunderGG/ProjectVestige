@@ -30,7 +30,7 @@ LIB = unreal.MaterialEditingLibrary
 ROTOR_PERIOD = 24.0
 
 # The plants. SWAY_SIDE_PAD is the room SetUpTitle.py leaves on each side of the art, so a bent tip isn't cut off.
-SWAY_AMPLITUDE = 4.0
+SWAY_AMPLITUDE = 8.0
 SWAY_SIDE_PAD = 10.0
 # Two periods that don't divide each other, so the sway doesn't plainly repeat, and the slower one's share.
 SWAY_PERIODS = (5.0, 7.3)
@@ -38,10 +38,10 @@ SWAY_SECOND_SHARE = 0.35
 # The height of the root in the texture, from the top: the sway grows from nothing there to the tips.
 SWAY_ROOT_V = 1230.0 / 1254.0
 # Each plant: its texture, the size its art is drawn at (also in SetUpTitle.py's PLANTS: change both, or it is stretched), and
-# how long after the grass it bends.
+# how long after the gust reaches the flowers it bends.
 PLANTS = {
-    "MI_Title_Grass": ("T_Title_Grass", 123.0, 0.0),
-    "MI_Title_Flowers": ("T_Title_Flowers", 106.0, 0.5),
+    "MI_Title_Grass": ("T_Title_Grass", 123.0, 0.5),
+    "MI_Title_Flowers": ("T_Title_Flowers", 106.0, 0.0),
 }
 
 # The birds fly inside an image of this size, as SetUpTitle.py places it.
@@ -54,8 +54,16 @@ BIRD_CYCLE = 34.0
 BIRD_MAX_DELAY = 18.0
 
 # The wind in the painting. T_Title_WindMask (Art/Title/make_title_wind_mask.py) says what moves: red the crop field,
-# green the farmer's ponytail. The amplitudes are the furthest a point moves, in the painting's pixels; 0 stops that one.
-CROP_AMPLITUDE = 3.0
+# green the farmer's ponytail, blue the painted plants in front, alpha when each plant answers. The amplitudes are the
+# furthest a point moves, in the painting's pixels; 0 stops that one.
+CROP_AMPLITUDE = 10.0
+PLANT_AMPLITUDE = 8.0
+# How much lighter the leaves turn where a gust passes over the field; 0 stops it.
+CROP_SHADE = 0.22
+# The mask's alpha holds each plant's delay as a share of this; also PLANT_MAX_DELAY in make_title_wind_mask.py.
+PLANT_MAX_DELAY = 4.0
+# The two rates a plant nods at.
+PLANT_PERIODS = (3.6, 2.3)
 HAIR_AMPLITUDE = 3.0
 # Where the ponytail is tied, also HAIR_TIE in make_title_wind_mask.py.
 HAIR_TIE = (402.0, 337.0)
@@ -72,12 +80,12 @@ SCENE_CODE = """
 const float Turn = 6.28318530718;
 float2 P = UV * float2(Width, Height);
 // The wind blows right to left, the way the painted ponytail streams. A gust front crosses with it, calm between.
-float Gust = 0.25 + 0.75 * pow(saturate(sin(Turn * (frac(Time / GustPeriod) + P.x / 620 - P.y / 900))), 1.5);
+float Front = pow(saturate(sin(Turn * (frac(Time / GustPeriod) + P.x / 620 - P.y / 900))), 1.5);
 // Waves several plants wide, travelling with the gust.
 float Rustle = 0.65 * sin(Turn * (frac(Time / RustleA) + P.x / 220 - P.y / 160))
     + 0.35 * sin(Turn * (frac(Time / RustleB) + P.x / 140 - P.y / 110));
-// Bent downwind, hardly ever the other way.
-float Lean = CropAmplitude * Mask.r * Gust * (0.5 + 0.5 * Rustle);
+// Bent downwind, most where the front is: the wave the eye follows across the field.
+float Lean = CropAmplitude * Mask.r * (0.2 + 0.8 * Front) * (0.75 + 0.25 * Rustle);
 float2 Offset = float2(-Lean, 0.1 * Lean);
 // The ponytail swings about the tie in the same gust, a moment later, the loose ends trailing a little.
 float HairGust = 0.35 + 0.65 * pow(saturate(sin(Turn * (frac((Time - HairDelay) / GustPeriod)
@@ -87,7 +95,16 @@ float R = max(length(FromTie), 1);
 float Swing = HairAmplitude * Mask.g * HairGust * (0.75 * sin(Turn * (frac(Time / HairA) - R / 400))
     + 0.25 * sin(Turn * (frac(Time / HairB) - R / 250)));
 Offset += Swing * float2(-FromTie.y, FromTie.x) / R;
-return UV - Motion * Offset / float2(Width, Height);
+// Each painted plant nods as one piece in the gust, at its own moment. The leafy branches, high at the right, bob up and
+// down about their stems; the flowers below lean sideways.
+float T = Time - saturate((PlantPhase - 0.25) / 0.75) * PlantMaxDelay;
+float PlantGust = 0.45 + 0.55 * pow(saturate(sin(Turn * frac(T / GustPeriod))), 1.5);
+float Nod = PlantGust * (0.25 + 0.75 * (0.7 * sin(Turn * frac(T / PlantA)) + 0.3 * sin(Turn * frac(T / PlantB))));
+float2 Way = (P.x > 1470 && P.y < 642) ? float2(-0.4, 0.9) : float2(-1, 0.25);
+Offset += PlantAmplitude * Mask.b * Nod * Way;
+// Heads and sprigs cut by the painting's edge read a little past it: mirrored back, so the edge row isn't smeared.
+float2 From = UV - Motion * Offset / float2(Width, Height);
+return min(abs(From), 2 - abs(From));
 """
 
 ROTOR_CODE = """
@@ -96,6 +113,15 @@ float2 P = UV - 0.5;
 float S = sin(Angle);
 float C = cos(Angle);
 return float2(P.x * C - P.y * S, P.x * S + P.y * C) + 0.5;
+"""
+
+# The leaves turn their lighter sides up where the front passes. Exactly the painting's colour at rest.
+SHADE_CODE = """
+const float Turn = 6.28318530718;
+float2 P = UV * float2(Width, Height);
+float Front = pow(saturate(sin(Turn * (frac(Time / GustPeriod) + P.x / 620 - P.y / 900))), 1.5);
+float Flicker = 0.8 + 0.2 * sin(Turn * (frac(Time / RustleB) + P.x / 70 - P.y / 45));
+return Color * (1 + Motion * CropShade * Mask.r * Front * Flicker);
 """
 
 SWAY_CODE = """
@@ -188,13 +214,13 @@ class Graph:
         node = self.node(unreal.MaterialExpressionCustom, x, y, code=code.strip(), output_type=output_type,
                          description=description)
         pins = []
-        for name, _ in inputs:
+        for name, *_ in inputs:
             pin = unreal.CustomInput()
             pin.set_editor_property("input_name", name)
             pins.append(pin)
         node.set_editor_property("inputs", pins)
-        for name, source in inputs:
-            self.connect(source, node, name)
+        for name, source, *source_output in inputs:
+            self.connect(source, node, name, *source_output)
         return node
 
     def output(self, source, material_property, source_output=""):
@@ -219,6 +245,7 @@ def draw_art(g, uv, texture):
     g.connect(uv, art, "UVs")
     g.output(art, unreal.MaterialProperty.MP_EMISSIVE_COLOR, "RGB")
     g.output(art, unreal.MaterialProperty.MP_OPACITY, "A")
+    return art
 
 
 def make_scene():
@@ -230,11 +257,19 @@ def make_scene():
     scalars = (("CropAmplitude", CROP_AMPLITUDE), ("HairAmplitude", HAIR_AMPLITUDE), ("Width", PAINTING_SIZE[0]),
                ("Height", PAINTING_SIZE[1]), ("TieX", HAIR_TIE[0]), ("TieY", HAIR_TIE[1]),
                ("GustPeriod", GUST_PERIOD), ("RustleA", RUSTLE_PERIODS[0]), ("RustleB", RUSTLE_PERIODS[1]),
-               ("HairA", HAIR_PERIODS[0]), ("HairB", HAIR_PERIODS[1]), ("HairDelay", HAIR_DELAY))
-    inputs = common_inputs(g) + [("Mask", mask)] + [(name, g.scalar(name, value, -900, 100 + 80 * index))
-                                                    for index, (name, value) in enumerate(scalars)]
-    uv = g.custom(SCENE_CODE, unreal.CustomMaterialOutputType.CMOT_FLOAT2, -600, -100, inputs, "Wind in crops and hair")
-    draw_art(g, uv, "T_Title_Scene")
+               ("HairA", HAIR_PERIODS[0]), ("HairB", HAIR_PERIODS[1]), ("HairDelay", HAIR_DELAY),
+               ("PlantAmplitude", PLANT_AMPLITUDE), ("PlantMaxDelay", PLANT_MAX_DELAY), ("PlantA", PLANT_PERIODS[0]),
+               ("PlantB", PLANT_PERIODS[1]), ("CropShade", CROP_SHADE))
+    common = common_inputs(g)
+    values = {name: g.scalar(name, value, -900, 100 + 80 * index) for index, (name, value) in enumerate(scalars)}
+    inputs = common + [("Mask", mask), ("PlantPhase", mask, "A")] + [
+        (name, node) for name, node in values.items() if name != "CropShade"]
+    uv = g.custom(SCENE_CODE, unreal.CustomMaterialOutputType.CMOT_FLOAT2, -600, -100, inputs, "Wind in crops, plants and hair")
+    art = draw_art(g, uv, "T_Title_Scene")
+    shade_inputs = common + [("Mask", mask), ("Color", art, "RGB")] + [
+        (name, values[name]) for name in ("Width", "Height", "GustPeriod", "RustleB", "CropShade")]
+    shade = g.custom(SHADE_CODE, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0, -100, shade_inputs, "Leaves turning")
+    g.output(shade, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     g.finish()
 
 

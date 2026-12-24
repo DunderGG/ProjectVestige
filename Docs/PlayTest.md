@@ -46,9 +46,9 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 ### The moving title scene, 2026-12-23
 
-**For the milestone 2 play-test.** The windmill, birds and nearest plants now move (`Bring the title screen's windmill, birds and plants to life`), and so do the crops in the field and the farmer's ponytail (`Let wind move the title's crops and hair`). Start in Standalone Game on `L_Title`.
+**For the milestone 2 play-test.** The windmill, birds and nearest plants now move (`Bring the title screen's windmill, birds and plants to life`), and so do the crops in the field and the farmer's ponytail (`Let wind move the title's crops and hair`), more strongly and with the painted flowers and branches in front (`Make the title's plants move enough to see`). Start in Standalone Game on `L_Title`.
 
-- [ ] **Alive but calm** (why a person: feel and first look): leave the title alone for a minute. Does the view feel alive without pulling your eye from the choices, and do the crops and the hair look like wind rather than water or rubber? Then turn on Reduced motion and look at the title again. Does the still view feel complete?
+- [ ] **Alive but calm** (why a person: feel and first look): leave the title alone for a minute. Does the view feel alive without pulling your eye from the choices, and do the crops, the sunflowers and the hair look like wind rather than water or rubber, with the crate, fence post and stones beside the big flowers looking still? Then turn on Reduced motion and look at the title again. Does the still view feel complete?
 
 ### Title screen painting, 2026-12-23
 
