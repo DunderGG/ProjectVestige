@@ -1,154 +1,56 @@
 # Roadmap suggestions
 
-Exploratory suggestions for the current and future roadmap. These are not approved changes to
-[Roadmap.md](Roadmap.md), scope, or design; they describe things to evaluate when the relevant
-milestone is planned.
+Ideas for the roadmap that aren't approved yet. They don't change [Roadmap.md](Roadmap.md), the scope or the design; each is weighed when the milestone it belongs to is planned.
 
-**Taken up on 2026-11-26** ([Roadmap.md](Roadmap.md#1-where-we-are), decision log): item 1's hotbar before the sprinkler, item 2's day-one test, item 16's mutated ripe meshes (its cryo-pod opening rejected for the slice), and item 17 as a feel pass with sounds, a payout moment and the ripe-crop glow. Item 19 is decided: handheld-ready and English only, built for translation ([GameDesign.md, section 14](GameDesign.md#14-decision-log)). The rest stays here.
-
-The priorities below are advisory. "Now" means that the item should be settled before nearby
-Milestone 2 work. "Milestone 3" means it should shape the first post-slice milestone. "Later" means
-it should wait until the named systems exist and have been playtested.
+An item keeps its number and heading when it is taken up, since other documents link to it. The summary says where each one stands. Last reviewed on 2026-12-24.
 
 ## Summary
 
-| Priority | Suggestion | Recommendation |
+| Item | Suggestion | Where it stands |
 |---|---|---|
-| High | Vertical-slice onboarding order | Hob and interface feedback before automation expansion |
-| High | Earlier slice playtest | Test comprehension as soon as the season, shop and relationship loop are playable |
-| High | Town objectives and journal | Add a small, data-driven goal structure before town restoration |
-| High | Town loop milestone | Prove travel, one resident, requests and one restoration before energy systems |
-| High | Resident calendar and availability | Share a calendar data model across residents, festivals and events |
-| High | The game's hook in the slice | Own player model, one finished corner, readable mutations and the cryo-pod opening before the playtest |
-| High | Feel of the core actions | Animations and small effects for tilling, planting, watering and harvesting, played through gameplay cues |
-| High | Hard-to-undo choices | Decide a handheld target and the languages before the HUD layout pass |
-| Medium | World map and landmarks | Add travel information when the town and wasteland become separate maps |
-| Medium | One gathering loop | Start with foraging or scavenging rather than a broad fishing/mining ecosystem |
-| Medium | Storage and processing | Add the minimum storage and one meaningful processing loop before crafting grows |
-| Medium | Collection and display | Add a low-cost collection reward after gathering and exploration exist |
-| Medium | Festival and season events | Add one complete festival before multiplying the calendar |
-| Medium | Cooking or meal effects | Build one meal loop when survival needs are real, not merely planned |
-| Medium | Common genre features | Record in, later or out for a character creator, pet, fishing, crop quality, house upgrades, mailbox, time pace and photo mode |
-| Lower | Animals | Keep deferred until farming, seasons, buildings and economy are stable |
-| Lower | Fast travel | Decide only after map walking and map size have been playtested |
-| Lower | Achievements | Add after stable save and progression identifiers exist |
+| 1 | Onboarding before automation | Taken up |
+| 2 | An earlier outside play-test | Taken up |
+| 3 | Town objectives and a journal | In the milestone 3 plan |
+| 4 | One town loop before energy | Is the milestone 3 plan |
+| 5 | A calendar shared by residents and events | In the milestone 3 plan |
+| 6 | World map and travel | Partly in the roadmap; fast travel open |
+| 7 | One gathering loop | Planned right after milestone 3 |
+| 8 | Storage and one processing step | Planned right after milestone 3 |
+| 9 | A collection and its display | Open: after gathering exists |
+| 10 | One complete festival first | In the milestone 3 plan |
+| 11 | One cooking or meal loop | Open: when survival needs are built |
+| 12 | Animals later | Open: after the first release |
+| 13 | Don't assume fast travel | Open: after the walk to the town is play-tested |
+| 14 | Achievements | Open: after save compatibility is on |
+| 15 | What to defer or cut | A standing list |
+| 16 | The game's hook in the slice | Decided |
+| 17 | The feel of the core actions | Done |
+| 18 | In or out on common features | Due before milestone 3 is planned |
+| 19 | Handheld and languages | Decided |
+| 20 | A free demo of the slice | Open: decide after the slice play-test |
+| 21 | One small mod that proves modding works | Open: early in milestone 3 |
+| 22 | Keep the day when the player quits | Open: before a demo or a release |
+| 23 | Throw away or store what the bag can't hold | Open: with the second season's crops at the latest |
+| 24 | A radio in the farmhouse | Open: with the town or the forecast |
+| 25 | Helpers that offer to plan the day | Open: after the slice play-test |
 
 ---
 
 ## 1. Reorder vertical-slice onboarding ahead of automation
 
-**Priority:** High; before the rest of the remaining Milestone 2 order is finalized.
-
-**Roadmap relation:** [Where we are](Roadmap.md#1-where-we-are),
-[The caretaker robot](Roadmap.md#44-the-caretaker-robot),
-[Interface and input](Roadmap.md#46-interface-and-input),
-and [Automation and selling](Roadmap.md#45-automation-and-selling).
-
-### What is missing
-
-The vertical-slice plan already has all of the major systems needed for its playtest, but Hob,
-the hotbar, the bag and relationship feedback are spread across the end of the current plan. An
-automation unlock is therefore scheduled before the player has been fully taught to read the field,
-inventory and the caretaker's changing opinion.
-
-### Recommended order
-
-1. Finish the hotbar and bag on screen.
-2. Complete Hob's dialogue box and character data.
-3. Make Hob's relationship changes visible in lines and actions.
-4. Add Hob's first-days tutorial and crop-risk reminders.
-5. Complete the HUD layout pass.
-6. Build and playtest placing, the sprinkler and dirty water.
-7. Rework the slice before cosmetic and optional polish.
-
-This does not mean the sprinkler should be removed from the slice. It means systems that determine
-whether a first-time player understands the slice should be ready for the first packaged slice
-playtest.
-
-### Why it matters
-
-A player can fail the slice for a presentation reason while the underlying systems are working:
-
-- They do not know why a tile is dry or contaminated.
-- They cannot find seeds or the item currently in hand.
-- They do not realize that Hob is responding to their actions.
-- They do not notice the sprinkler saving work.
-- They miss the cost of staying up late.
-
-The playtest should discover these understanding problems before more automation and asset polish
-make that feedback more expensive to change.
-
-### Pick-up scope
-
-Create one onboarding milestone with:
-
-- A first-new-game walk through the day's controls
-- One visible inventory screen and one row of hotbar slots
-- One relationship state that is visible through a Hob line or action
-- A clear tutorial for till, plant, water, harvest, ship and sleep
-- One HUD layout that has room for all required status
-
-The first design must also identify which instruction belongs in Hob, the HUD, the prompt and
-written item text. The solution should not repeat the same explanation in every one of those places.
-
-### Acceptance criteria
-
-- A person who has not seen the game can complete an ordinary first-day loop without watching
-  someone else play.
-- The player can identify the item in hand and find the seed or tool they need.
-- The player can explain why a crop is dry or contaminated after one or two prompts.
-- Hob's opinion changes for a reason the player can see.
-- The player understands the effect of a late night before the next scheduled playtest.
+**Taken up on 2026-11-26.** The hotbar, the bag, Hob's dialogue and trust, and the HUD came before or with the sprinkler. The tutorial is what is left ([roadmap 4.4](Roadmap.md#44-the-caretaker-robot)).
 
 ---
 
 ## 2. Run the first external slice playtest earlier
 
-**Priority:** High; as soon as the vertical-slice loop is coherent.
-
-**Roadmap relation:** [Starting and testing the slice](Roadmap.md#47-starting-and-testing-the-slice).
-
-### What is missing
-
-Automated tests and internal checks can verify rules, but they cannot tell whether the first-time
-experience is understandable, satisfying or worth continuing. The roadmap already specifies a
-packaged build and outside players, but it should happen before optional polish becomes a long
-detour.
-
-### Recommended approach
-
-Use one or two short external playtests rather than one large final test:
-
-1. A control-comprehension test after the title screen, HUD and Hob are usable.
-2. The full-season test already listed by the roadmap.
-
-The first test can be only a setup and day-one test. The second should cover the full season goals
-and collect what the player did rather than asking the tester to narrate what they think they did.
-
-### Details to test
-
-Test a sheet with only measurable outcomes:
-
-- Did the player notice dry or contaminated soil?
-- Did they fix one of those conditions?
-- Did they make a meaningful crop or water choice?
-- Did they notice Hob's opinion change?
-- Did they buy or place the sprinkler?
-- Did they stay up late once?
-- Did they understand the next-day cost?
-- Did they finish the season wanting another one?
-
-Do not write a manual test for a rule that automated tests can check. Manual checks remain for
-clarity, fun, comfort and whether the whole loop feels good.
-
-### Roadmap impact
-
-The playtest should produce only a short set of new roadmap items. Those items are the follow-up
-bugs or design changes found by real players, not a return to a broad feature backlog.
+**Taken up on 2026-11-26** as the day-one test before the slice play-test ([roadmap 4.7](Roadmap.md#47-starting-and-testing-the-slice), [DayOneTest.md](DayOneTest.md)).
 
 ---
 
 ## 3. Add a town objective and journal system
+
+**In the [milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop) since 2026-12-24.** The detail below is for its design.
 
 **Priority:** High; design before Milestone 3 town restoration begins.
 
@@ -216,6 +118,8 @@ it is relevant.
 
 ## 4. Reorder Milestone 3 around a complete town loop
 
+**This is the [milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop) since 2026-12-24.** The detail below is for its design.
+
 **Priority:** High; recommended before the first post-slice milestone is expanded.
 
 **Roadmap relation:** [Milestone 3](Roadmap.md#5-milestone-3-and-later),
@@ -270,6 +174,8 @@ Those answers should drive the quantity and cost of later systems.
 ---
 
 ## 5. Add a resident calendar and availability system
+
+**In the [milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop) since 2026-12-24,** for one resident and one festival. The detail below is for its design.
 
 **Priority:** High for Milestone 3.
 
@@ -333,6 +239,8 @@ Those are easier to add once a shared schedule model is proven.
 
 ## 6. Add a world map, landmarks and first-release travel
 
+**Partly in the roadmap since 2026-12-05:** the map screen ([Combat and the wasteland](Roadmap.md#combat-and-the-wasteland)). Travel between the farm and the town is in the [milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop). Fast travel stays undecided.
+
 **Priority:** Medium; during the first town/wasteland map work.
 
 **Roadmap relation:** [Separate maps](Roadmap.md#the-robot-town),
@@ -383,6 +291,8 @@ control with no relationship to stamina or game time.
 ---
 
 ## 7. Add one first-release gathering loop
+
+**Planned right after the [milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop) since 2026-12-24.** The detail below is for its design.
 
 **Priority:** Medium; after the first wasteland or town design is stable.
 
@@ -441,6 +351,8 @@ instead of currency alone.
 ---
 
 ## 8. Add shared storage and a small processing loop
+
+**Planned right after the [milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop) since 2026-12-24.** The detail below is for its design.
 
 **Priority:** Medium; before the first crafting or machine expansion.
 
@@ -542,6 +454,8 @@ optional.
 ---
 
 ## 10. Implement one complete festival before expanding seasons
+
+**In the [milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop) since 2026-12-24.** The recap this item mentions is part of the slice now ([roadmap 4.7](Roadmap.md#47-starting-and-testing-the-slice)).
 
 **Priority:** Medium; first Milestone 3 season.
 
@@ -771,112 +685,19 @@ relationship loops are satisfying.
 
 ## 16. Show the game's hook in the vertical slice
 
-**Priority:** High; before the slice playtest, since the slice is also the game's first public face.
-
-**Roadmap relation:** [The caretaker robot](Roadmap.md#44-the-caretaker-robot),
-[Starting and testing the slice](Roadmap.md#47-starting-and-testing-the-slice),
-[Story](Roadmap.md#story),
-[Before a public release](Roadmap.md#6-before-a-public-release)
-and [Presentation](GameDesign.md#12-presentation).
-
-### What is missing
-
-The slice proves the farming loop, but little of what makes the game different shows in it yet. The
-player is the engine template's mannequin, the art is the first low-poly pass, the cryo-pod opening
-is a Story item under Milestone 3 and later, and a mutated crop still shows its normal ripe mesh
-with a tint. Hob is already next up and is the right first step. Without the rest, screenshots,
-clips and the playtest show a generic farm.
-
-### Recommendation
-
-- **Our own player character.** Bring the character part of the template replacement in
-  [section 6](Roadmap.md#6-before-a-public-release) forward: a sleeper model in the game's style,
-  with the template's animations retargeted to it (Unreal's IK Retargeter) until our own exist. The
-  template's code stays where it is. A character creator is a separate decision (item 18).
-- **One finished corner.** One part of the farm at the target art quality of
-  [GameDesign.md, section 12](GameDesign.md#12-presentation): the overgrown pre-war ruins, warm
-  light around the farm, contaminated soil, the cleaning crop and a properly dark night. It becomes
-  the art target for the rest of the farm and the place for screenshots.
-- **Mutation that reads at a glance.** Mutation is the mechanic that belongs to this world alone.
-  Make the mutated ripe meshes that [the contamination guide](Systems/27-Contamination.md) already
-  plans (`MutatedRipeMesh`, one per spring crop) and make them striking (oversized, twisted or
-  faintly glowing), so a mutation reads in a still image and for colour-blind players. They wait on
-  the open question on how often normal crops mutate in the slice
-  ([GameDesign.md, section 15](GameDesign.md#15-open-questions), "Contamination in the slice, 4");
-  how they look is @DunderGG's art-direction call.
-- **The cryo-pod opening in the slice.** Move the Story item "The opening: waking from the cryo pod
-  under the farmhouse" into the slice, as a short first minute that ends on the farm where the
-  slice begins. It explains the world before the player touches a hoe. What happens in it is the
-  writer's.
-
-### Why it matters
-
-The slice is what the first outside players see, and its screenshots and clips are the first public
-image of the game. Farming loops are common; a waking sleeper, a robot caretaker and crops changed by
-contamination are not. A playtest of a generic-looking farm also can't tell whether the world is
-what draws players in.
-
-### Acceptance criteria
-
-- No template mannequin appears in the slice.
-- One area of the farm is approved as the art target by the art reviewer and @DunderGG.
-- If normal crops can mutate in the slice, a mutated ripe crop is recognisable as mutated in a
-  greyscale screenshot from the game camera.
-- A new game starts with the cryo-pod opening, which is short and can be skipped in later games.
+**Decided on 2026-11-26.** The mutated ripe meshes are made. The finished corner became the farmhouse, the fence and the sky ([roadmap 4.6](Roadmap.md#46-interface-and-input)). The game's own player character comes after the slice ([The farmer](Roadmap.md#the-farmer)), and so does the cryo-pod opening ([Story](Roadmap.md#story)).
 
 ---
 
 ## 17. Make the core farming actions feel good
 
-**Priority:** High; before the slice playtest.
-
-**Roadmap relation:** [Stamina and late nights](Roadmap.md#43-stamina-and-late-nights),
-[Interface and input](Roadmap.md#46-interface-and-input),
-[Before a public release](Roadmap.md#6-before-a-public-release)
-and [Visual effects and feedback](Systems.md#15-visual-effects-and-feedback).
-
-### What is missing
-
-Tilling, planting, watering and harvesting are the actions a player repeats hundreds of times a
-season, but they have no animation and no effect yet. The roadmap mentions them only in passing: a
-use's time will come from its montage "when tools get animations" (4.3), ripe crops will glow (4.6),
-and the template's animations are replaced before release. Sound waits for section 6, as @DunderGG
-chose on 2026-11-22.
-
-### Recommendation
-
-- **An animation per action:** a montage for each tool use, played by the tool ability in place of
-  its timed wait, as [the ability system guide](Systems/09-AbilitySystem.md) already plans, and
-  timed so the effect starts when the tool meets the soil. It is also the montage that 4.3's use
-  time comes from.
-- **Small effects:** a puff of soil when tilling, a splash when watering, seeds dropping when
-  planting and a burst of leaves when harvesting, as short Niagara systems.
-- **A small camera shake and a light gamepad rumble** on the heavier actions only, each with a
-  setting to turn it off.
-- **On the path already designed:** a successful use's cosmetics come through a gameplay cue, and
-  game code never spawns an effect ([the effects guide](Systems/15-EffectsAndFeedback.md); hard
-  rule 9 in [AGENTS.md](../AGENTS.md)). One cue per action can play the effect, the shake, the
-  rumble and, later, the sound together.
-- **Sound stays deferred,** as decided on 2026-11-22. These four actions are the first place it is
-  needed when it comes.
-
-### Why it matters
-
-How these four actions feel is most of how the game feels, because they fill most of a day. They
-are also what short clips of the game would show. Animations and effects cost little next to a new
-system, and the slice playtest can judge the loop's comfort only if the actions give feedback.
-
-### Acceptance criteria
-
-- Each of the four actions plays an animation and an effect, the effect through a gameplay cue.
-- Nothing new ticks, and the effects are short-lived, pooled and given an effect type, as the
-  effects guide asks, within the budget in [Architecture.md, section 10](Architecture.md#budget).
-- Camera shake and rumble can each be turned off in the settings.
-- The slice playtest sheet asks whether the actions feel satisfying.
+**Taken up on 2026-11-26** as the feel pass, done on 2026-12-11 with sounds, a payout moment and the ripe-crop glow ([archive](RoadmapArchive.md#46-interface-and-input)). Camera shake and rumble wait for a play-test to ask for them ([roadmap, section 6](Roadmap.md#look-and-interface-polish)).
 
 ---
 
 ## 18. Decide in or out on common genre features
+
+**Due before milestone 3 is planned** ([milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop)). The character creator has a proposal and a roadmap item since ([CharacterCreationDesign.md](CharacterCreationDesign.md)).
 
 **Priority:** Medium; decide before Milestone 3 is planned, and build only what is chosen, when its
 milestone comes.
@@ -895,7 +716,7 @@ only for the decisions.
 
 | Feature | Where it stands | Notes |
 |---|---|---|
-| Character creator | The lore makes the player customisable ([Lore.md](Spoilers/Lore.md), 2026-10-26), but no roadmap item builds it and GameDesign.md doesn't mention it | A simple first version (body, skin, hair, outfit colours) on the model from item 16 |
+| Character creator | In, after the slice ([The farmer](Roadmap.md#the-farmer), [CharacterCreationDesign.md](CharacterCreationDesign.md)) | |
 | A pet | No design or roadmap item; an open question in [GameDesign.md, section 15](GameDesign.md#15-open-questions) | One creature on the farm with a petting interaction and a name and no products, so far cheaper than livestock (item 12) |
 | Fishing | No design or roadmap item; an open question in [GameDesign.md, section 15](GameDesign.md#15-open-questions) | Could be, or follow, the gathering loop of item 7 |
 | Crop quality, with fertilizer | Fertilizer is in [GameDesign.md, section 6](GameDesign.md#tiles) with no roadmap item; quality is nowhere | The farming loop's main depth lever and a natural link to soil and land health; touches crop data and saves |
@@ -919,80 +740,84 @@ item in its milestone. The pet and fishing questions are prepared in
 
 ## 19. Make hard-to-undo choices early
 
-**Priority:** High; before the HUD layout pass in
-[Interface and input](Roadmap.md#46-interface-and-input).
-
-**Roadmap relation:** [Interface and input](Roadmap.md#46-interface-and-input),
-[Before a public release](Roadmap.md#6-before-a-public-release)
-and [Budget](Architecture.md#budget).
-
-### What is missing
-
-Two choices get more expensive with every system built before them, and neither is recorded.
-
-- **A handheld target.** The budget is set for a desktop PC with an RTX 2060 class GPU at 1080p
-  High ([Architecture.md, section 10](Architecture.md#budget)). The game is meant to run at Low and
-  Medium as well ([Scalability](Architecture.md#scalability)), but nothing below High has a budget
-  or a look check. Many players of the genre play on handheld PCs. Being a target can mean anything
-  from laying the interface out for one now and measuring on a device before release, to a handheld
-  budget measured at every milestone; the options are in
-  [GameDesign.md, section 15](GameDesign.md#15-open-questions). Either way it needs complete gamepad
-  menus (input already gives every action a gamepad key) and text readable at 1280 by 800, set
-  through the interface's DPI scaling. The lighting is the costly part: the project has no baked
-  lighting, and Unreal 5.8's Medium level swaps Lumen for a cheaper mode while Low turns it off, so
-  the farm and its dark nights must be checked at those levels while the art is still being made.
-  Deciding late means reworking the lighting and the HUD.
-- **Target languages.** [The localization guide](Systems/18-Localization.md) covers `FText` and the
-  text gather, and the player's text is already `FText`, but no languages are chosen. German runs
-  long, and Chinese and Japanese need a composite font with fallbacks, which changes the layout.
-  The HUD layout pass should know the languages.
-
-Two others are already settled and aren't repeated here. Co-op: single-player is the design target,
-and co-op gets its own design milestone later ([GameDesign.md, section 2](GameDesign.md#2-pillars),
-decision of 2026-10-28). Placement for any placeable thing:
-[the placement guide](Systems/16-PlacingAndBuilding.md) makes placeables content with a footprint
-and rules, and decorations instances, so the sprinkler in
-[Automation and selling](Roadmap.md#45-automation-and-selling) should be its first user, not a
-one-off.
-
-### Recommendation
-
-Decide the handheld target and the languages with @DunderGG before the HUD layout pass; both are
-prepared as open questions in [GameDesign.md, section 15](GameDesign.md#15-open-questions).
-
-### Acceptance criteria
-
-- GameDesign.md records whether handhelds are a target and which languages the first release has.
-- If handhelds are a target, the budget in Architecture.md, section 10, gains a handheld row and
-  the performance baseline a matching measurement.
-- The HUD layout pass's brief names the languages and, if chosen, the handheld resolution.
+**Decided on 2026-11-26** ([GameDesign.md, section 14](GameDesign.md#14-decision-log)): the game is made ready for handheld PCs and measured on one later, and it is in English only, built so it can be translated.
 
 ---
 
-## Suggested sequence for future roadmap planning
+## 20. Give away the finished slice as a free demo
 
-The roadmap could be planned in this order without replacing its existing milestone structure:
+**When:** decide after the slice play-test and its fixes. Needs Unreal Engine 5.9, the license that goes with a build, [item 22](#22-keep-the-day-when-the-player-quits), and save compatibility or a clear note that a demo's save won't carry over ([Before a public release](Roadmap.md#6-before-a-public-release)).
 
-1. **Finish and test the vertical slice**
-   - Hob, visible relationship feedback, inventory, the choices of item 19, HUD, title screen, the
-     hook and feel of items 16 and 17, and external playtest.
-2. **Prove a complete town loop**
-   - One map, one resident, one request, one personal event and one facility repair.
-3. **Establish repeatable resident and calendar behavior**
-   - Schedules, availability, gifts, festivals and a minimal objective journal.
-4. **Add the second daily context**
-   - A gathering or foraging loop, map travel and first storage/processing.
-5. **Expand the season**
-   - The remaining seasons, weather, festivals and more crops.
-6. **Add long-term land and energy systems**
-   - Simulation, solar power, machines, land health and haze.
-7. **Expand the cast and story**
-   - Additional residents, romance, humans and the family mystery.
-8. **Expand infrastructure**
-   - Combat, wasteland, crafting, survival needs, automation and tools.
-9. **Add lower-priority depth**
-   - Animals, collection, decoration, achievements and extra transport.
+**Why:** two or three testers show where a player gets stuck. They can't show whether strangers want the game. A season is complete in itself, and the devlog already gives it a place to be found. It also makes the project ship once at a small size, with packaging, licenses, notices and crash reports, long before that is all needed for the first release.
 
-This sequence is based on the project's existing strengths: a farming loop, a contamination and
-resource loop, a caretaker relationship and a robot town story. It recommends proving those loops
-before adding systems that can multiply content or save state.
+**Against it:** every public build has to be supported, and a first impression is made once. So only if testers finish the season wanting another. Anything that needs a store account or money is @DunderGG's yes.
+
+**Good enough when:** a stranger can download it, play the season and send a comment without help from us.
+
+---
+
+## 21. Prove modding with one small mod
+
+**When:** early in milestone 3, before the content types multiply.
+
+**Why:** the design promises that a mod adds content the way the base game does ([Architecture.md, section 12](Architecture.md#12-designing-for-mods)), and every system pays for that with IDs, soft references and extension points. Nobody has tried it from the outside. One crop with its seed, made as a content-only plugin with a namespace of its own, would show what is missing while it is cheap to change.
+
+**What to do:** the crop, its seed and its shop offer, without touching a base file or C++. Load it, buy it, grow it, sell it, save, remove the mod and load the save again. Keep it as a test. A mod kit, a load order and loading mods from a folder stay in [Later still](Roadmap.md#later-still).
+
+**Good enough when:** the test passes, and each place where the base game had to change is a roadmap item.
+
+---
+
+## 22. Keep the day when the player quits
+
+**When:** before a demo or a release. The slice's pause menu only warns that today isn't saved yet ([roadmap 4.7](Roadmap.md#47-starting-and-testing-the-slice)).
+
+**Why:** a day lasts up to 16 minutes and the game saves only on sleeping. On a handheld PC, which is a target, people stop at any moment. Losing a day to a closed lid isn't *Your pace*.
+
+**Options:** (a) one suspend save written on quitting, opened once by Continue and then deleted; (b) saving at any time, which needs every system to restore the middle of a day; (c) leave it and warn. *Recommended:* (a) for quitting, after the save design ([Systems/01-Saving.md](Systems/01-Saving.md)) lists what the middle of a day adds: the clock, stamina, the player's place, the bin's contents and what has been said today.
+
+**Good enough when:** quitting at 14:00 and continuing gives back the same field, bag, stamina and time.
+
+---
+
+## 23. Throw away or store what the bag can't hold
+
+**When:** with the second season's crops at the latest, since each season adds seeds and crops. Storage ([item 8](#8-add-shared-storage-and-a-small-processing-loop)) may answer it.
+
+**Why:** the bag can move items but not get rid of them. Leftover seeds of a past season can't be planted, so they hold a slot until spring comes round again.
+
+**Options:** (a) a storage chest; (b) the shipping bin takes seeds back for a small price; (c) a discard action with a confirmation. *Recommended:* (a), with (b) if chests come late. Throwing seeds away fits badly with a world where they are scarce.
+
+**Good enough when:** a player with a full bag can always make room without losing something they wanted.
+
+---
+
+## 24. A radio in the farmhouse
+
+**When:** with the town, or with weather's forecast ([Seasons and weather](Roadmap.md#seasons-and-weather)).
+
+**Why:** the forecast, the town's notices and the next festival need one place the player checks each morning. A radio suits the world better than a menu, uses the voices and the brands that already exist, and can carry a good part of the humour of robots stuck in their routines at little cost: it is text, sound and one prop.
+
+**Keep it small:** one short item a day, picked by what matters today, with subtitles, and never the only source of something the player needs. The writer writes it, and its larger story use belongs in `Docs/Spoilers/`.
+
+**Good enough when:** players switch it on without being told to, and it says something useful at least every other day.
+
+---
+
+## 25. Let helpers offer to plan the day
+
+**When:** design it after the slice play-test, before robot farmhands and the tech tree are designed.
+
+**Why:** automation is a goal in itself (*Old hands, new machines*), and it usually takes work off the player's hands. Hob already asks once whether they may water a few tiles in the mornings, and a no costs nothing ([GameDesign.md, section 8](GameDesign.md#relationships)). The same could grow from doing chores to suggesting choices: which crop to plant, what to sell, what to do today. That turns automation into something the player talks with, not only builds, and it needs no new technology, only the offers.
+
+**What it needs:** each offer is a plain yes or no, easy to take back, and says what the helper will do. The helper's choices are good, not perfect, and are its own: it may favour what it was built for. The game never tells the player whether accepting is right or wrong, and *Your pace* holds either way.
+
+**Risk:** a player who accepts everything has nothing left to do. The play-test question is whether they still feel the farm is theirs.
+
+**Good enough when:** some testers say yes and others say no, and both can explain why.
+
+---
+
+## Suggested sequence
+
+The order after the slice is in the [milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop) and in [GameDesign.md, section 13](GameDesign.md#later). The idea behind it: prove each loop once, small, before adding systems that multiply content or saved state.
