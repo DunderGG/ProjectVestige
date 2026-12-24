@@ -3,6 +3,7 @@
 
 #include "UI/VestigeTitleHUD.h"
 
+#include "Audio/VestigeTitleMusicComponent.h"
 #include "Core/VestigeLog.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -30,11 +31,16 @@ namespace VestigeTitleScreen
 	// The order on the player's screen. Never below 0: Slate's overlay reads -1 as "add on top".
 	constexpr int32 SceneZOrder = 0;
 	constexpr int32 LayoutZOrder = 1;
+
+	// Opening a map stops every sound and blocks the game thread that runs fades, so the fade ends a little before travel.
+	constexpr float ThemeFadeOutSeconds = 0.2f;
+	constexpr float TravelDelaySeconds = 0.25f;
 }
 
 AVestigeTitleHUD::AVestigeTitleHUD()
 {
 	PrimaryActorTick.bCanEverTick = false;
+	Music = CreateDefaultSubobject<UVestigeTitleMusicComponent>(TEXT("Music"));
 }
 
 void AVestigeTitleHUD::BeginPlay()
@@ -93,6 +99,7 @@ void AVestigeTitleHUD::BeginPlay()
 	{
 		GEngine->OnTravelFailure().AddUObject(this, &AVestigeTitleHUD::HandleTravelFailure);
 	}
+	Music->Play();
 }
 
 void AVestigeTitleHUD::ShowScene()
@@ -196,8 +203,16 @@ void AVestigeTitleHUD::RequestStart(EVestigeTitleChoice Choice)
 	{
 		Title->ShowLoading();
 	}
+	const FTimerDelegate Submit = FTimerDelegate::CreateUObject(this, &AVestigeTitleHUD::SubmitStart, Choice);
+	if (Music->FadeOut(VestigeTitleScreen::ThemeFadeOutSeconds))
+	{
+		// The HUD's own timer, never a callback from the sound, so a sound can't keep the farm from opening.
+		constexpr bool bLoop = false;
+		GetWorldTimerManager().SetTimer(StartTimer, Submit, VestigeTitleScreen::TravelDelaySeconds, bLoop);
+		return;
+	}
 	// Travel runs before Slate draws, so submitting now would never show that the farm is loading.
-	StartTimer = GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &AVestigeTitleHUD::SubmitStart, Choice));
+	StartTimer = GetWorldTimerManager().SetTimerForNextTick(Submit);
 }
 
 void AVestigeTitleHUD::SubmitStart(EVestigeTitleChoice Choice)
@@ -220,8 +235,9 @@ void AVestigeTitleHUD::HandleTravelFailure(UWorld* World, ETravelFailure::Type F
 void AVestigeTitleHUD::ShowFailure()
 {
 	bLeaving = false;
-	// Travel can fail for another reason while the accepted start waits for its tick.
+	// Travel can fail for another reason while the accepted start waits.
 	GetWorldTimerManager().ClearTimer(StartTimer);
+	Music->Play();
 	if (Title)
 	{
 		OfferChoices(*Title, LOCTEXT("Failure", "Could not start the farm. Please try again."));

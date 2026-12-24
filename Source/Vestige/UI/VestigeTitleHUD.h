@@ -16,11 +16,12 @@ class FSlateUser;
 class UGameViewportClient;
 class UVestigeLayoutWidget;
 class UVestigeSettingsWidget;
+class UVestigeTitleMusicComponent;
 class UVestigeTitleSceneWidget;
 class UVestigeTitleWidget;
 enum class EVestigeTitleChoice : uint8;
 
-/** Hosts only the title menu and the picture behind it. The farm's HUD and player classes are not needed until travel. */
+/** Hosts only the title menu, the picture behind it and its music. The farm's HUD and player classes are not needed until travel. */
 UCLASS()
 class AVestigeTitleHUD : public AHUD
 {
@@ -49,7 +50,10 @@ private:
 
 	void ShowSettings();
 
-	/** Accepts the choice and shows that the farm is loading. The start itself is submitted a tick later, so that is drawn first. */
+	/**
+	 * Accepts the choice, shows that the farm is loading and fades the theme out. The start itself is submitted once the theme has
+	 * faded, or a tick later without one, so the message is drawn first.
+	 */
 	void RequestStart(EVestigeTitleChoice Choice);
 	void SubmitStart(EVestigeTitleChoice Choice);
 	void RequestQuit();
@@ -73,6 +77,10 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Title", meta = (AllowPrivateAccess = "true"))
 	TSoftObjectPtr<UWorld> FarmMap;
 
+	/** The title's theme, from the title's start until the farm opens. */
+	UPROPERTY(VisibleAnywhere, Category = "Title", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UVestigeTitleMusicComponent> Music;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UVestigeLayoutWidget> Layout;
 
@@ -92,7 +100,7 @@ private:
 	/** The viewport this HUD stopped drawing the world of, to restore. It outlives the title's map. */
 	TWeakObjectPtr<UGameViewportClient> ViewportWithoutWorld;
 
-	/** The accepted start waiting for its tick. */
+	/** The accepted start waiting for the theme to fade, or for its tick. */
 	FTimerHandle StartTimer;
 	bool bLeaving = false;
 };

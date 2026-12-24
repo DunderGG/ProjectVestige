@@ -421,7 +421,7 @@ Follow the [title screen design and step-by-step implementation guide](TitleScre
 **Startup, music and navigation**
 
 - [ ] **Keep startup light.** Build the view for the [title map](Systems/20-MapsAndMenus.md) without loading the playable farm. Make the choices usable as soon as the screen appears. Compare time to first input and idle frame cost with the first pass on the target hardware.
-- [ ] **Give the title a calm theme.** Use a simple melody with plenty of space, comfortable to hear through several loops. Start gently at the player's saved volume, keep it playing through Settings and fade it out as the farm opens so it never competes with the morning music. Check the loop and the [menu sounds](Systems/14-AudioSounds.md#todo) together.
+- [ ] **Test the wait before the farm opens.** Cover a travel failure and a farm file that appears during the 0.25 s the [title music](Systems/14-Audio.md#title-music) takes to fade. The input tests run without sound, so they never wait. This needs a test hook for the title HUD's timer (2026-12-24).
 - [ ] **Check the finished screen in a packaged build.** Try a first launch and a return visit with mouse, keyboard and gamepad. At 1280×800 and 1920×1080, check that the artwork still frames the choices, the current selection stands out without relying on colour alone and the largest interface scale leaves every choice and confirmation readable. Listen through a full loop and the transition to the farm.
 
 ## 7. Open decisions

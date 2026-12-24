@@ -27,6 +27,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | `S_Ambience_Robin_01`–`07` | Daylight in `L_Farm` | Occasional robin calls, timed independently of the breeze | Seven phrases from naturenotesuk's CC0 robin, chosen without immediate repeats. In-game listening check passed |
 | `S_Ambience_Owl_01`–`05` | Night in `L_Farm` | Soft, distant tawny owl calls with long quiet gaps | Four calls cut from Elanor1995's CC0 recording and one from Cinetony's CC0 recording. In-game listening check passed |
 | `S_Music_FarmMorning` | Once per eligible morning in `L_Farm`, after a four-second delay | Sparse, quietly hopeful instrumental with a natural ending | Approved 35-second sketch at the quieter level. In-game listening check pending |
+| `S_Music_Title` | The title screen, its Settings and its confirmation, until a farm starts | Quiet, simple melody that loops without a gap | One minute on recorded CC0 instruments, chosen by @DunderGG on 2026-12-24. In-game listening check pending |
 
 ## Todo
 
@@ -45,5 +46,4 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Doors and props | Doors and props with an audible action, as the farmhouse and town are built | Only sounds tied to an action, never decorative props | Later | |
 | Crop ripening | A crop ripens near the player | Only if heard from nearby and not noisy | Later | |
 | Weather, wildlife, robots, building | Weather impacts, wildlife, more robots and characters, placing and dismantling, once those systems exist | To plan with each system | Later | |
-| Title theme | Title screen and its Settings screen | Quiet, simple melody with a seamless loop | Later | The one-minute loop `Art/Export/S_Music_Title.wav` is ready to import, on recorded instruments; @DunderGG chose it on 2026-12-24. [Title screen polish](../Roadmap.md#title-screen-polish). Fade out before the farm music starts |
 | Remaining score | Across the game | Planned separately from the one-shots | Later | First Farm morning cue is in the slice |
