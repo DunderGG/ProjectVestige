@@ -25,6 +25,12 @@ The one place for what to check by hand in the editor.
 **The rule for manual checks** (@DunderGG, 2026-11-27): anything a test can check gets an automated test, never a manual check; a manual check covers only feel and looks, at most three per feature; and they are played together in one batched play-test at the end of each milestone, not after every feature, so each new heading says which milestone's play-test it is for. Editor steps a change can't do without a person are asked for in the agent's reply, not listed here.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
+### The morning music on real instruments, 2026-12-24
+
+**For the milestone 2 play-test.** The same morning tune now plays on recorded harp, piano and strings (`Play the farm's morning music on recorded instruments`). When it starts, fades and stops is automated (`Vestige.FarmMusic.*`).
+
+- [ ] **The level in the game** (why a person: taste and hearing): sleep and stay on the farm for the first minute of the morning. It is about 3 dB quieter than the old cue. Is it easy to hear over the birds and breeze without getting in the way?
+
 
 ### The title's music and menu sounds, 2026-12-24
 

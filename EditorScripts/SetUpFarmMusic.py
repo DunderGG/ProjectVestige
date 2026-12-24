@@ -15,9 +15,12 @@ Set VESTIGE_REIMPORT_AUDIO=1 to reimport the source WAV.
 
 import math
 import os
+import sys
 
 import unreal
-from EditorScripts import Shared
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from EditorScripts import Shared  # noqa: E402
 
 
 AUDIO_FOLDER = "/Game/Vestige/Audio"
@@ -25,6 +28,7 @@ MIX_FOLDER = AUDIO_FOLDER + "/Mix"
 MUSIC_FOLDER = AUDIO_FOLDER + "/Music"
 MAP_PATH = "/Game/Maps/L_Farm"
 WAVE_NAME = "S_Music_FarmMorning"
+WAVE_SECONDS = 38.0
 SOURCE_FILE = os.path.join(unreal.Paths.project_dir(), "Art", "Export", WAVE_NAME + ".wav")
 
 
@@ -89,8 +93,8 @@ def set_up_wave(music):
         raise RuntimeError(path + " is not a SoundWave")
     channels = wave.get_editor_property("num_channels")
     seconds = wave.get_editor_property("duration")
-    if channels != 2 or not math.isclose(seconds, 35.0, abs_tol=0.01):
-        raise RuntimeError(f"Expected a 35-second stereo cue, got {channels} channel(s) and {seconds:.3f} s")
+    if channels != 2 or not math.isclose(seconds, WAVE_SECONDS, abs_tol=0.01):
+        raise RuntimeError(f"Expected a {WAVE_SECONDS:g}-second stereo cue, got {channels} channel(s) and {seconds:.3f} s")
 
     settings = (
         ("sound_class_object", music),

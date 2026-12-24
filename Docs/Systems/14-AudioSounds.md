@@ -26,7 +26,7 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | `S_Ambience_Wind_01`–`03` | Day and night in `L_Farm` | Soft passing breezes with quiet gaps. The same breezes are quieter and farther apart after sunset | Three cuts of Borgory's CC0 wind, chosen without immediate repeats. Daytime and nighttime listening checks passed |
 | `S_Ambience_Robin_01`–`07` | Daylight in `L_Farm` | Occasional robin calls, timed independently of the breeze | Seven phrases from naturenotesuk's CC0 robin, chosen without immediate repeats. In-game listening check passed |
 | `S_Ambience_Owl_01`–`05` | Night in `L_Farm` | Soft, distant tawny owl calls with long quiet gaps | Four calls cut from Elanor1995's CC0 recording and one from Cinetony's CC0 recording. In-game listening check passed |
-| `S_Music_FarmMorning` | Once per eligible morning in `L_Farm`, after a four-second delay | Sparse, quietly hopeful instrumental with a natural ending | Approved 35-second sketch at the quieter level. In-game listening check pending |
+| `S_Music_FarmMorning` | Once per eligible morning in `L_Farm`, after a four-second delay | Sparse, quietly hopeful instrumental with a natural ending | A 38-second piece for harp, piano and quiet strings on recorded instruments, chosen by @DunderGG on 2026-12-24. In-game listening check pending |
 | `S_Music_Title` | The title screen, its Settings and its confirmation, until a farm starts | Quiet, simple melody that loops without a gap | One minute on recorded CC0 instruments, chosen by @DunderGG on 2026-12-24. In-game listening check pending |
 | `S_UI_Navigate`, `S_UI_Confirm`, `S_UI_Back`, `S_UI_Refused` | On the title's menu, the player moves the focus, accepts a choice, goes back, or a farm can't start | A dry switch, two soft rising tones, two falling tones, two muffled thuds; quieter than the feedback cues | Script-made, in `SCL_UI`. Drafts approved by @DunderGG on 2026-12-23. In-game listening check pending |
 
@@ -47,4 +47,4 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Doors and props | Doors and props with an audible action, as the farmhouse and town are built | Only sounds tied to an action, never decorative props | Later | |
 | Crop ripening | A crop ripens near the player | Only if heard from nearby and not noisy | Later | |
 | Weather, wildlife, robots, building | Weather impacts, wildlife, more robots and characters, placing and dismantling, once those systems exist | To plan with each system | Later | |
-| Remaining score | Across the game | Planned separately from the one-shots | Later | First Farm morning cue is in the slice |
+| Remaining score | Across the game | As [MusicDesign.md](../MusicDesign.md) sets out | Later | First Farm morning cue is in the slice. More morning cues come next |

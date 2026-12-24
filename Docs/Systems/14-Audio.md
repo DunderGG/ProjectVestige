@@ -62,9 +62,10 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 | `SCL_Music` | Sound class, `Content/Vestige/Audio/Mix/` | Volume category for music under `SCL_Overall` |
 | `SCL_UI` | Sound class, child of `SCL_Overall`, `Content/Vestige/Audio/Mix/` | Interface sounds, on the effects slider ([Menu sounds](#menu-sounds)) |
 | `UVestigeTitleMusicComponent` | Actor component on `AVestigeTitleHUD`, `Audio/` | Plays the title's looping theme ([Title music](#title-music)) |
-| `S_Music_FarmMorning` | Sound wave, `Content/Vestige/Audio/Music/` | The 35-second Farm morning piece |
+| `S_Music_FarmMorning` | Sound wave, `Content/Vestige/Audio/Music/` | The 38-second Farm morning piece, on recorded instruments |
 | `Art/Audio/vestige_audio/sampled_instruments.py`, `samples.json` | Shared Python module and its list of recordings, outside the engine | Playing a written score on recorded notes of real instruments, for the music scripts (below, [Making music](#making-music)) |
 | `Art/Audio/make_title_music.py` | Python script, outside the engine | Making `Art/Export/S_Music_Title.wav`, the one-minute title theme loop |
+| `Art/Audio/make_farm_morning_music.py` | Python script, outside the engine | Making `Art/Export/S_Music_FarmMorning.wav`, the morning cue |
 | `EditorScripts/SetUpFarmMusic.py` | Editor script | Imports the wave, sets its music class and assigns it to the placed actor |
 
 **Morning cue edits:** the original OpenGameArt `Bell Arpeggio 24` is CC0 and optionally credited to cynicmusic. `S_Morning_StayedUp` is the source downmixed to mono, resampled to 48 kHz and lowered by 6 dB. `S_Morning_Slept` uses a +1-semitone resample (`asetrate=44100*1.059463`), a 150 Hz high-pass, a -2 dB bell at 260 Hz and +2 dB at 3.2 kHz (both Q=1), then the same mono/48 kHz format and 6 dB reduction. Both are retained one-shots in `SCL_Effects`; no Runway credits or AI generation are involved.

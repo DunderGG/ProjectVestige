@@ -262,7 +262,7 @@ namespace VestigeFarmMusicTests
 			ASSERT_THAT(IsNotNull(Wave));
 			ASSERT_THAT(AreEqual(FString(TEXT("/Game/Vestige/Audio/Music/S_Music_FarmMorning.S_Music_FarmMorning")), Wave->GetPathName()));
 			ASSERT_THAT(AreEqual(2, Wave->NumChannels));
-			ASSERT_THAT(IsNear(35.f, Wave->GetDuration(), 0.01f));
+			ASSERT_THAT(IsNear(38.f, Wave->GetDuration(), 0.01f));
 			ASSERT_THAT(IsFalse(Wave->bLooping));
 			ASSERT_THAT(IsTrue(Wave->IsStreaming()));
 			ASSERT_THAT(IsTrue(Wave->LoadingBehavior == ESoundWaveLoadingBehavior::PrimeOnLoad));
