@@ -49,6 +49,23 @@ Three to five of these in a piece is plenty. Both source libraries hold more ins
 
 **The signature phrase** is the first four notes of the title theme: A, D, B, F sharp (up a fourth, down a minor third, down a fourth). A later piece for an important place or moment should quote it, in its own key and rhythm, so the score holds together. The morning cue doesn't: it is older than the title theme, and its melody was already approved.
 
+## What the first two pieces taught
+
+**From what @DunderGG heard and chose** (the conclusions are Claude's):
+
+- **The sound of the instruments was the biggest problem, not the script.** The tunes stayed the same, and he found the real instruments "much nicer". Fix the sound before rewriting a tune.
+- **Held notes give calculated sound away first.** The theme's calculated piano passed, but the held chords behind it sounded muffled to him. Brightening them helped less than recorded strings did. In a new piece, listen to the long notes first.
+- **Arrangement is worth its own version.** One version of the theme only swapped the instruments and another also shared the tune between more of them. The second one won.
+
+**Useful habits from the work:**
+
+- **Sketch the tune first, dress it later.** Both tunes began as quick sketches and survived the change of instruments, so a sketch is cheap and little of it is wasted.
+- **Put the current version in the comparison,** and let one version change only one thing. Otherwise a choice doesn't tell us why it won.
+- **Write for players, not for a grid.** Notes land up to 16 ms early or late, strings start 0.6 to 0.9 s before their chord so it is already half swelled on the beat, and the piano rings on as if its pedal were down. Nobody has compared the pieces without these, so treat them as good defaults and not as proven.
+- **Deliver exactly what was chosen.** The final script is a rewrite of the preview's, so subtract one WAV from the other: what is left should be near silence (about -68 dB for these two).
+
+**Not known yet:** how the pieces sound in the game, over the birds and menu sounds, and whether they hold up after many mornings or loops. [PlayTest.md](PlayTest.md) has a listening check for each piece, and the answers belong here. No check covers a whole season of mornings. The recordings also can't improve a weak tune, so composing is now the part to watch.
+
 ## Next pieces
 
 1. **More morning cues.** A season has 28 mornings, and the same 38 seconds on each of them will wear thin before anything else does. Two more cues in the same style would do. The game plays only one today, so choosing between them needs a design first ([roadmap](Roadmap.md#6-before-a-public-release)).
@@ -58,8 +75,8 @@ Three to five of these in a piece is plenty. Both source libraries hold more ins
 
 1. Write down its purpose first: where it plays, how often the player will hear it, how it should feel, and whether it ends or loops.
 2. Write the score as `Art/Audio/make_<piece>_music.py`, with one of the two existing scripts as the example. The [audio guide](Systems/14-Audio.md#making-music) has the technical rules.
-3. Make two or three versions that differ in something a listener notices, such as the lead instrument or how busy it is, and check their levels.
+3. Make two or three versions that differ in something a listener notices, such as the lead instrument or how busy it is, and check their levels. [What the first two pieces taught](#what-the-first-two-pieces-taught) says what to compare.
 4. @DunderGG chooses by ear. Agents can't hear, so no measurement replaces this step.
 5. Put the chosen WAV in `Art/Export/` with its rows in [LICENSING.md](../LICENSING.md) and [CREDITS.md](../CREDITS.md). Add the piece to the table above and to the [sound list](Systems/14-AudioSounds.md).
-6. Import it, and add a listening check in the game to [PlayTest.md](PlayTest.md).
+6. Import it, and add a listening check in the game to [PlayTest.md](PlayTest.md). Add what the answer teaches to the lessons above.
 7. `vestige-reviewer` reviews the script, the import and the licensing records before the commit.
