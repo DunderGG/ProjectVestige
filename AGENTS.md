@@ -13,6 +13,8 @@ Instructions for AI coding agents working in this repository. Humans can read it
 
 ## Read first
 
+- For image generation, visual planning or integration, check the [art roadmap](Docs/ArtRoadmap.md), [workflow](Docs/Art/README.md), [art direction](Docs/Design/ArtDirection.md) and linked brief. Codex normally coordinates image production and Claude Code normally coordinates integration. Use the existing specialist roles and reviews on both sides. Record the ART ID, owner, revision and handoff as the workflow describes. The implementation roadmap owns game scope. Optional art never blocks unrelated work.
+
 - **[Docs/CodingGuidelines.md](Docs/CodingGuidelines.md)** is the coding standard: how code looks. It is based on Epic's C++ Coding Standard and clean code principles.
 - **[Docs/Architecture.md](Docs/Architecture.md)** is the design: principles, where things go in Unreal's framework, who owns what, how systems talk. Its decision log is **[Docs/DecisionLog.md](Docs/DecisionLog.md)**: every design choice with its reasons.
 - **[Docs/Systems.md](Docs/Systems.md)**: the index of the system guides, best practice per game system (saving, content, input, UI, the Gameplay Ability System, AI, inventory...) from Epic's documentation and the Lyra sample, one file per system in `Docs/Systems/`. Read the guide for every system a change touches.

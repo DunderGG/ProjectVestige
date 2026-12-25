@@ -2,6 +2,8 @@
 
 ## Claude Code notes
 
+- Before building from art, match the task to its [ART row](Docs/ArtRoadmap.md), [art direction](Docs/Design/ArtDirection.md) and subject brief. Use the approved revision marked Ready for implementation. Record missing references for Codex in the brief. After review and verification, add evidence and archive the row under the [handoff procedure](Docs/Art/README.md). Close implementation work separately.
+
 - The project rules live in `AGENTS.md` (imported above), `Docs/CodingGuidelines.md` and `Docs/Architecture.md`. Read both documents before writing or reviewing C++ in this repo, plus the guide in `Docs/Systems/` for each system the change touches.
 - When working for @DunderGG, the maintainer, these rules override Claude Code's default git attribution: commits carry no `Co-Authored-By:` or `Claude-Session:` lines, are authored by David Bennehag, and are never pushed or turned into pull requests. When working for another contributor, follow `CONTRIBUTING.md` instead.
 - Before committing, rely on the reviewer's approval for the review checklist at the end of `Docs/CodingGuidelines.md` (section 17): the reviewer goes through it on every code review, so the main session doesn't go through it again. For a commit no reviewer saw (writer texts, typo fixes), check the items that apply.
