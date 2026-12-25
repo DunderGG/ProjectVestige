@@ -130,6 +130,12 @@ FReply UVestigeDialogueWidget::NativeOnMouseButtonDown(const FGeometry& InGeomet
 	return FReply::Handled();
 }
 
+FReply UVestigeDialogueWidget::NativeOnMouseButtonDoubleClick(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	// Slate sends a quick second press here only, never as a mouse button down, so without this it would be lost.
+	return NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+}
+
 void UVestigeDialogueWidget::PressNext()
 {
 	UVestigeConversationComponent* Talk = Conversation.Get();

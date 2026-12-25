@@ -81,6 +81,9 @@ protected:
 	 */
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
+	/** The second press of two quick clicks, taken as any other click. */
+	virtual FReply NativeOnMouseButtonDoubleClick(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+
 private:
 	/** Shows the component's current line from its start. Bound to its OnLineChanged. */
 	void ShowLine();

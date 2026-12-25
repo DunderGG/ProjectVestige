@@ -443,6 +443,34 @@ namespace VestigeDialogueInputTests
 				});
 		}
 
+		// Windows sends the second of two quick presses as a double click, not as a mouse down.
+		TEST_METHOD(AQuickSecondClickGoesOn)
+		{
+			StartTheMeeting();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindBox()->IsTyping()));
+				});
+			Click(&PointOnTheBox, EKeys::LeftMouseButton);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(LineAfterClick == TEXT("Hob.Meet.010") && !bTypingAfterClick));
+					VestigeTestSlate::SendMouseDoubleClickPress(PointOnTheBox(), EKeys::LeftMouseButton);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const FString Evidence =
+						FString::Printf(TEXT("after the first click finished the line, the double click left line %s, widget %s"),
+							*LineKey(), *VestigeTestSlate::DescribeFocus());
+					ASSERT_THAT(IsTrue(LineKey() == TEXT("Hob.Meet.020"), *Evidence));
+					ASSERT_THAT(IsTrue(IsFocused(FindBox()), *Evidence));
+				});
+		}
+
 		// The last line's click may land anywhere in the window: the box closes and the farmer has the keys again.
 		TEST_METHOD(ALeftClickOutsideTheBoxOnTheLastLineEndsTheTalk)
 		{

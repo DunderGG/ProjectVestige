@@ -58,6 +58,21 @@ namespace VestigeTestSlate
 		}
 	}
 
+	/**
+	 * The second press of a quick double click, which Windows sends in place of a mouse down, and its release. Send it after a
+	 * press on the same point.
+	 */
+	inline void SendMouseDoubleClickPress(const FVector2D& Position, const FKey& Button)
+	{
+		if (const int32 User = FindUserIndex(); User != INDEX_NONE)
+		{
+			const FPointerEvent Down(User, 0, Position, Position, TSet<FKey>{Button}, Button, 0.f, FModifierKeysState());
+			const FPointerEvent Up(User, 0, Position, Position, TSet<FKey>(), Button, 0.f, FModifierKeysState());
+			FSlateApplication::Get().ProcessMouseButtonDoubleClickEvent(TSharedPtr<FGenericWindow>(), Down);
+			FSlateApplication::Get().ProcessMouseButtonUpEvent(Up);
+		}
+	}
+
 	inline void SendClick(const FVector2D& Position, const FKey& Button)
 	{
 		SendMouseMove(Position);
