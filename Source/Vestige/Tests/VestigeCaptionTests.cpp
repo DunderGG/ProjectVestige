@@ -12,10 +12,12 @@
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeDialogueData.h"
 #include "CQTest.h"
+#include "Engine/UserInterfaceSettings.h"
 #include "Engine/World.h"
 #include "Internationalization/Text.h"
 #include "Player/VestigePlayerState.h"
 #include "Tests/VestigeTestCaptionWidget.h"
+#include "Tests/VestigeWidgetLayout.h"
 #include "TimerManager.h"
 #include "UI/VestigeCaptionWidget.h"
 #include "UI/VestigeHudMessages.h"
@@ -32,6 +34,12 @@ namespace VestigeCaptionTests
 	const FName TestSpeakerId(TEXT("Test.Speaker"));
 	const TCHAR* const SpeakerName = TEXT("Tester");
 	const TCHAR* const LineText = TEXT("A line in passing.");
+	/** Long enough to wrap onto a second line in the caption. */
+	const TCHAR* const LongLineText = TEXT("Mind the low beds by the water, they drink twice what the rest do and sulk for a week "
+										   "when they are forgotten, so do them first and the others after.");
+	/** Rectangles that only touch are not overlapping. */
+	constexpr float OverlapTolerance = 0.5f;
+	constexpr int32 MostMessages = 5;
 
 	TEST_CLASS(Caption, "Vestige")
 	{
@@ -41,6 +49,7 @@ namespace VestigeCaptionTests
 		UVestigeConversationComponent* Talk = nullptr;
 		AActor* SpeakerActor = nullptr;
 		UVestigeTestCaptionWidget* Widget = nullptr;
+		UVestigeDialogueData* Passing = nullptr;
 
 		/** A speaker with one line to say in passing, the player's conversation component, and a caption that follows it. */
 		BEFORE_EACH()
@@ -70,6 +79,7 @@ namespace VestigeCaptionTests
 			Dialogue.SetDeliveryForTests(EVestigeDialogueDelivery::Passing);
 			Dialogue.SetLinesForTests({Line});
 			Catalog->AddForTests(Dialogue);
+			Passing = &Dialogue;
 
 			Widget = CreateWidget<UVestigeTestCaptionWidget>(&Spawner.GetWorld(), UVestigeTestCaptionWidget::StaticClass());
 			ASSERT_THAT(IsNotNull(Widget));
@@ -77,6 +87,75 @@ namespace VestigeCaptionTests
 		}
 
 		bool Say() { return Talk->SayPassingLine(*SpeakerActor, *Speaker); }
+
+		/** A real WBP_Hud in a window of WindowSize, with its caption showing a two-line line. */
+		struct FHudWithCaption
+		{
+			UVestigeHudWidget* Hud = nullptr;
+			TSharedPtr<SVirtualWindow> Window;
+			const UWidget* Caption = nullptr;
+			const UWidget* MessageList = nullptr;
+		};
+
+		FHudWithCaption MakeHudWithCaption(const FVector2D& WindowSize)
+		{
+			FHudWithCaption Result;
+			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, HudWidgetPath);
+			Result.Hud = HudClass ? CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass) : nullptr;
+			if (!Result.Hud || !Result.Hud->WidgetTree)
+			{
+				return Result;
+			}
+			Result.Window = SNew(SVirtualWindow).Size(WindowSize);
+			Result.Window->SetContent(Result.Hud->TakeWidget());
+			Result.Window->Resize(WindowSize);
+			Result.MessageList = Result.Hud->GetWidgetFromName(TEXT("MessageList"));
+
+			TArray<UWidget*> Widgets;
+			Result.Hud->WidgetTree->GetAllWidgets(Widgets);
+			for (UWidget* InTree : Widgets)
+			{
+				if (UVestigeCaptionWidget* Caption = Cast<UVestigeCaptionWidget>(InTree))
+				{
+					FVestigeDialogueLine Line;
+					Line.LineId = TEXT("Test.Passing");
+					Line.Texts.Add(FText::AsCultureInvariant(LongLineText));
+					Passing->SetLinesForTests({Line});
+					Caption->SetConversationForTests(Talk);
+					Say();
+					Result.Caption = Caption;
+				}
+			}
+			return Result;
+		}
+
+		void ShowMessageCount(UVestigeHudWidget& Hud, int32 Count)
+		{
+			FVestigeHudMessages Messages;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				Messages.Add(FText::AsCultureInvariant(FString::Printf(TEXT("Harvested %d Turnip."), Index + 1)), 1.0, MostMessages);
+			}
+			Hud.ShowMessages(Messages.GetMessages(), 3.0);
+		}
+
+		/** The messages stand above the caption, neither covering the other, both on screen. */
+		void CheckMessagesStandAboveTheCaption(const FVector2D& WindowSize)
+		{
+			const FHudWithCaption Shown = MakeHudWithCaption(WindowSize);
+			ASSERT_THAT(IsTrue(Shown.Caption && Shown.MessageList));
+			ShowMessageCount(*Shown.Hud, MostMessages);
+
+			const TMap<const UWidget*, FSlateRect> Rects =
+				VestigeWidgetLayout::ArrangeAgain(Shown.Window.ToSharedRef(), {Shown.Caption, Shown.MessageList});
+			const FSlateRect* Caption = Rects.Find(Shown.Caption);
+			const FSlateRect* Messages = Rects.Find(Shown.MessageList);
+			ASSERT_THAT(IsTrue(Caption && Messages, TEXT("The caption or the messages were not laid out")));
+			ASSERT_THAT(IsTrue(Messages->Bottom <= Caption->Top + OverlapTolerance,
+				*FString::Printf(TEXT("The messages (%.1f to %.1f) reach the caption (%.1f to %.1f)"), Messages->Top, Messages->Bottom,
+					Caption->Top, Caption->Bottom)));
+			ASSERT_THAT(IsTrue(Messages->Top >= -OverlapTolerance && Caption->Bottom <= WindowSize.Y + OverlapTolerance));
+		}
 
 		/**
 		 * Runs the world's timers for Seconds. A test world's timer manager ticks once a frame and starts a timer set since its last
@@ -109,6 +188,45 @@ namespace VestigeCaptionTests
 			}
 
 			ASSERT_THAT(IsTrue(Captions == 1));
+		}
+
+		/** The window's size in layout units for a viewport of PixelSize, as the game's viewport has it. */
+		static FVector2D LayoutSize(const FIntPoint& PixelSize)
+		{
+			const float DpiScale = GetDefault<UUserInterfaceSettings>()->GetDPIScaleBasedOnSize(PixelSize);
+			return FVector2D(PixelSize) / FMath::Max(DpiScale, UE_KINDA_SMALL_NUMBER);
+		}
+
+		TEST_METHOD(FiveMessagesStandAboveATwoLineCaptionAt1920x1080)
+		{
+			CheckMessagesStandAboveTheCaption(LayoutSize(FIntPoint(1920, 1080)));
+		}
+
+		TEST_METHOD(FiveMessagesStandAboveATwoLineCaptionAt1280x800)
+		{
+			CheckMessagesStandAboveTheCaption(LayoutSize(FIntPoint(1280, 800)));
+		}
+
+		TEST_METHOD(AMessageArrivingDoesNotMoveTheCaption)
+		{
+			const FHudWithCaption Shown = MakeHudWithCaption(LayoutSize(FIntPoint(1920, 1080)));
+			ASSERT_THAT(IsNotNull(Shown.Caption));
+
+			TOptional<FSlateRect> Alone;
+			for (const int32 Count : {0, 1, MostMessages})
+			{
+				ShowMessageCount(*Shown.Hud, Count);
+				const TMap<const UWidget*, FSlateRect> Rects =
+					VestigeWidgetLayout::ArrangeAgain(Shown.Window.ToSharedRef(), {Shown.Caption});
+				const FSlateRect* Caption = Rects.Find(Shown.Caption);
+				ASSERT_THAT(IsNotNull(Caption));
+				if (!Alone.IsSet())
+				{
+					Alone = *Caption;
+				}
+				ASSERT_THAT(IsNear(Alone->Top, Caption->Top, OverlapTolerance, *FString::Printf(TEXT("top with %d messages"), Count)));
+				ASSERT_THAT(IsNear(Alone->Left, Caption->Left, OverlapTolerance, *FString::Printf(TEXT("left with %d messages"), Count)));
+			}
 		}
 
 		TEST_METHOD(TheCaptionIsHiddenUntilALineIsSaid)

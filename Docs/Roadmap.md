@@ -166,7 +166,6 @@ The code changes that content depends on, so that adding a crop, tool or item la
 
 **Before the day-one test:**
 
-- [ ] Keep passing dialogue captions and simultaneous HUD feedback readable when multiple messages stack beneath a caption (HUD layout review, 2026-12-23)
 - [ ] Check what a click beside the bag's slots or on the dialogue box's empty space does to the keys. Read from the code, not tested: it probably moves the focus off the slots or the replies, so the arrows and Accept stop working until the screen is reopened. `VestigeUI::KeepScreenFocus` fixed this for the title and the settings. The bag needs a choice first, since a right click on a slot now moves the focus there and the same handler would stop that. The dialogue box already uses a left click to go on
 
 **Before the slice play-test:**
@@ -177,6 +176,7 @@ The code changes that content depends on, so that adding a crop, tool or item la
 - [ ] At the next rebuild of the dispensers' mesh, make the steps of the rust patch in `build_rust` one outline or at least 4 mm deep: at 1 mm they show a dotted line of bright specks (art review, 2026-12-24)
 - [ ] Holding F to harvest along a row of ripe crops, as holding E repeats a tool (found with harvesting with F, 2026-11-07)
 - [ ] A feedback message still on screen when a talk starts probably shows dimmed behind the dialogue box for its last seconds: check it, then hide the messages during a talk or move them clear of the box (found while hiding the cards, 2026-12-25)
+- [ ] At a larger interface scale, where the cards move above the hotbar (from 120% at 1920x1080), a passing caption overlaps both cards, and at 150% on 1280x800 five messages over a two-line caption may reach the compass. Worked out from the layout's numbers, not seen yet. The fix adds the caption and the messages to the `ThePartsNeverOverlap` tests (code review, 2026-12-25)
 - [ ] A test that the HUD's stamina line follows a new pawn and lets go of the old one, with the test hooks `AVestigeHUD::SetHudWidgetForTests` and `FollowPawnForTests`. It also lets go when the HUD ends, since the ability system lives on the player state and outlasts it. The money line and the prompt have their tests since (code review, 2026-11-22; narrowed 2026-12-24)
 - [ ] Test the dialogue box's typing over time: move the characters-shown count out of `UVestigeDialogueWidget::NativeTick` into a function a test can call with a time step (code review of Hob's dialogue, 2026-11-26)
 - [ ] If the day-one test shows the prompt and the tile frame aren't enough: a marker on what F would use (an outline on the bed, a highlight on the ripe tile), as a presentation component

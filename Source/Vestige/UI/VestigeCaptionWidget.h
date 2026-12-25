@@ -11,7 +11,7 @@ class UTextBlock;
 class UVestigeConversationComponent;
 
 /**
- * The caption: the base of WBP_Caption (Content/Vestige/UI), placed in WBP_Hud's overlay by its layout (Systems.md, section 6). It
+ * The caption: the base of WBP_Caption (Content/Vestige/UI), placed in WBP_Hud's message column by its layout (Systems.md, section 6). It
  * shows the speaker's name and the line while a character says one in passing (Systems.md, section 11), low on the screen, and
  * fades by itself with the line's time. It takes no input and never the mouse. It finds the player's conversation component
  * itself, follows its passing line, and ticks only while a line shows.
