@@ -37,6 +37,7 @@ This folder contains project documentation for setting up, designing, building, 
 | [`Reviews/GameDesignAudit.md`](Reviews/GameDesignAudit.md) | Record findings from a game-design review. |
 | [`Reviews/LicensingAudit.md`](Reviews/LicensingAudit.md) | Record findings from a licensing review. |
 | [`Reviews/AgentWorkflowAudit.md`](Reviews/AgentWorkflowAudit.md) | Record findings from an audit of the AI agent workflow and its token costs. |
+| [`Reviews/FirstDayReview.md`](Reviews/FirstDayReview.md) | Record findings from playing the first day as a new player would, before the day-one test. |
 | [`Reviews/VoiceActingReview.md`](Reviews/VoiceActingReview.md) | Record findings from a review of the voice acting tools and plans. |
 | [`Reviews/ResolvedFindingsArchive.md`](Reviews/ResolvedFindingsArchive.md) | Keep the details of resolved findings, grouped by review. |
 

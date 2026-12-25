@@ -4,6 +4,7 @@ Resolved finding details are collected in the [resolved findings archive](Resolv
 
 | Review and status table | 🔴 Open | ⚠️ Partial | ⏸️ Deferred | ✅ Done | Last reviewed | What remains |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
+| [First-day player review](FirstDayReview.md#finding-status) | 7 | 0 | 2 | 0 | 2026-12-25 | Five small fixes before the day-one test: the second press at the bed, how aiming is explained, the spring, the messages' time and the observer's sheet. |
 | [Code and architecture review](CodeReview.md#finding-status) | 0 | 2 | 1 | 27 | 2026-11-04 | Blueprint tool support, a benchmark on target hardware, and writing saves in the background once they grow. |
 | [Licensing audit](LicensingAudit.md#finding-status) | 1 | 2 | 0 | 7 | 2026-10-26 | The [open licensing questions](../../LICENSING.md#what-we-checked-and-what-we-dont-know) that replaced the lawyer's check. |
 | [Lore audit (spoilers)](../Spoilers/LoreAudit.md#finding-status) | 3 | 8 | 0 | 47 | 2026-11-15 | Decisions on the world's history and cast, character arcs, the pacing of the story, romance rules, and how much story the first release holds. |
@@ -15,7 +16,7 @@ Resolved finding details are collected in the [resolved findings archive](Resolv
 <!-- Written by Tools/update_review_counts.py: start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="ReviewFindings-Dark.svg">
-  <img src="ReviewFindings-Light.svg" width="760" alt="142 of 167 findings done, 25 left. The table above has the numbers per review.">
+  <img src="ReviewFindings-Light.svg" width="760" alt="142 of 176 findings done, 34 left. The table above has the numbers per review.">
 </picture>
 <!-- Written by Tools/update_review_counts.py: end -->
 
@@ -29,7 +30,7 @@ The [agent workflow audit](AgentWorkflowAudit.md) tracks fixes instead of findin
 
 Planned on 2026-12-25. The first two are items in the [roadmap](../Roadmap.md#47-starting-and-testing-the-slice).
 
-1. **A first-day player review**, which is new, before the day-one test.
+1. **The first-day player review**, before the day-one test. Done on 2026-12-25: [FirstDayReview.md](FirstDayReview.md).
 2. **The code and architecture review again**, after the move to Unreal Engine 5.9. The game's code without its tests went from about 7,800 lines on 2026-11-04 to about 35,500. It also covers the architecture and coding guidelines audits, so those two aren't repeated on their own.
 3. **The game design audit again**, after the slice play-test. It is one of the two oldest and the document has changed a lot, but what players did says more than a second reading.
 
