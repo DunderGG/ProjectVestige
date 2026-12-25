@@ -111,6 +111,15 @@ namespace VestigeRenderingTests
 			ASSERT_THAT(AreEqual(ReadVariable(TEXT("r.MegaLights.EnableForProject")), 0));
 		}
 
+		/** The focus outline is drawn after TSR, so a jittered custom depth would make its line shake (Systems/15-EffectsAndFeedback.md). */
+		TEST_METHOD(CustomDepthHasNoJitter) { ASSERT_THAT(AreEqual(ReadVariable(TEXT("r.CustomDepthTemporalAAJitter")), 0)); }
+
+		/**
+		 * Mode 2 prepares a mesh's custom-depth shader states when it loads. At the default a packaged game doesn't draw a thing for
+		 * a moment when it is first outlined, which no editor build shows.
+		 */
+		TEST_METHOD(CustomDepthIsPrecachedWithTheMesh) { ASSERT_THAT(AreEqual(ReadVariable(TEXT("r.PSOPrecache.CustomDepth")), 2)); }
+
 		/** Lumen traces the global distance field only, at every level (Systems/29-Lighting.md). */
 		TEST_METHOD(LumenTracesTheGlobalDistanceFieldOnly)
 		{
