@@ -232,7 +232,7 @@ Only submit code and assets you made yourself, or third-party material under one
 For each third-party file:
 
 - Say in the pull request where it came from (a link), who made it and its license.
-- Add it to the third-party list in [CREDITS.md](CREDITS.md#third-party) with the same details, and keep any license or attribution file the license requires next to it.
+- Add it to the third-party list in [CREDITS.md](CREDITS.md#third-party) with the same details and give it a row in [Docs/LicensingRecords.md](Docs/LicensingRecords.md), and keep any license or attribution file the license requires next to it.
 - If you're not sure the license allows a commercial game, don't submit it; ask in an issue first.
 
 **AI-generated material** (images, 3D models from text-to-3D or image-to-3D tools, and sounds, music and voices from generative audio tools) is treated like third-party material: say which tool and model made it and what you gave it, and make sure the tool's and the model's terms allow use in a commercial game. AI-generated sounds, music and voices also need the maintainer's yes first ([section 6](#6-contributing-audio)). Never submit anything generated from, or imitating, someone else's protected work, and never a voice cloned from, or made to imitate, a real person's voice. The maintainer may decline AI-generated material whose origin is unclear.

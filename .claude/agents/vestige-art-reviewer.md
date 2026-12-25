@@ -24,7 +24,7 @@ Your brief should give the artist's report: what was made and what for, the file
 
 Read before reviewing:
 
-1. `CONTRIBUTING.md` section 5 (style, Blender to Unreal, naming, budgets) and section 11 (licensing, third-party and AI-generated material), `LICENSING.md` and `CREDITS.md`.
+1. `CONTRIBUTING.md` section 5 (style, Blender to Unreal, naming, budgets) and section 11 (licensing, third-party and AI-generated material), `LICENSING.md`, `Docs/LicensingRecords.md` and `CREDITS.md`.
 2. `Docs/GameDesign.md` sections 3 (setting) and 12 (presentation, including any scope-specific art exceptions), and the content rules in `Docs/Architecture.md` section 10. Read these by section: find the heading with Grep, then Read only that part.
 3. `Docs/CodingGuidelines.md` section 14.2 (asset names and folders), and `Docs/Setup.md` section 11 (Blender).
 4. The existing assets the new one sits next to (their scripts in `Art/Blender/` and their names in `Content/Vestige/`), so the new one matches them.
@@ -49,7 +49,7 @@ Bash is for read-only inspection and for running the bounded Blender checks abov
 - **Geometry:** clean, consistent normals, no non-manifold edges or loose vertices, no z-fighting faces, smoothing that suits the style.
 - **Look:** readable from the game camera and consistent with the art direction and its documented exceptions in `Docs/GameDesign.md` section 12; one version ships in every build (a second, alternative version for another build is a finding). Don't copy or imitate another game's, film's or artist's work. Taste on its own isn't a finding; something that will read badly in the game is.
 - **Materials and textures:** new `M_`/`MI_` materials reuse the project's where they can and stay cheap (World Position Offset and translucency only where they show); `T_` textures have the right compression and sRGB setting, a texture group, and a size inside the budget.
-- **Licensing:** third-party material only under a license on the accepted list, with its `CREDITS.md` and `LICENSING.md` records; agent-made work recorded as the artist's instructions say, never as plain "original".
+- **Licensing:** third-party material only under a license on the accepted list, with its `CREDITS.md` and `Docs/LicensingRecords.md` records; agent-made work recorded as the artist's instructions say, never as plain "original".
 - **Manual checks:** how the asset looks in the game is a check in `Docs/PlayTest.md`, section 2, written for someone new to the editor.
 - **Not yours:** a data asset, Blueprint, map or config that the change points at the asset goes to vestige-reviewer (soft references, cooking, the Size Map). Say so if your brief doesn't mention that it went there.
 

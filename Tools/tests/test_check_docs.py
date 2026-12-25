@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 
+LICENSING_RECORDS = "Docs/LicensingRecords.md"
 CHECKER = Path(__file__).resolve().parents[1] / "check_docs.py"
 PLAIN_SPDX = "GPL-3.0-or-later"
 UNREAL_SPDX = f"{PLAIN_SPDX} WITH AdditionRef-Vestige-Unreal-Exception"
@@ -35,8 +36,8 @@ class DocsCheckerTests(unittest.TestCase):
 
     def write_license_table(self, *rows, tracked=True, suffix=""):
         self.write(
-            "LICENSING.md",
-            "## Which license applies where\n\n"
+            LICENSING_RECORDS,
+            "## Records\n\n"
             "| Path | Copyright holder | License | Origin | In sold builds |\n"
             "|---|---|---|---|---|\n"
             + "".join(f"| {row} |\n" for row in rows)
@@ -203,10 +204,10 @@ class DocsCheckerTests(unittest.TestCase):
         self.write("Art/untracked.png", "asset\n", tracked=False)
 
         self.assert_reports(
-            ("Art/Export/case.PNG:", "LICENSING.md"),
-            ("Art/Export/Nested/deep.png:", "LICENSING.md"),
-            ("Art/origin.png:", "LICENSING.md"),
-            ("Art/elsewhere.png:", "LICENSING.md"),
+            ("Art/Export/case.PNG:", LICENSING_RECORDS),
+            ("Art/Export/Nested/deep.png:", LICENSING_RECORDS),
+            ("Art/origin.png:", LICENSING_RECORDS),
+            ("Art/elsewhere.png:", LICENSING_RECORDS),
             absent=("covered.png:", "mesh.uasset:", "asset.uasset:", "untracked.png:"),
         )
 
@@ -221,8 +222,8 @@ class DocsCheckerTests(unittest.TestCase):
         ):
             self.write(f"Art/Export/{path}", "asset\n")
         self.assert_reports(
-            ("Art/Export/Wind_04.wav:", "LICENSING.md"),
-            ("Art/Export/Wind_2.wav:", "LICENSING.md"),
+            ("Art/Export/Wind_04.wav:", LICENSING_RECORDS),
+            ("Art/Export/Wind_2.wav:", LICENSING_RECORDS),
             absent=("Wind_01.wav:", "Wind_02.wav:", "Wind_03.wav:",
                     "Owl_04.wav:", "Owl_05.wav:", "Owl_06.wav:"),
         )
@@ -237,7 +238,7 @@ class DocsCheckerTests(unittest.TestCase):
         self.write(blueprint, "asset\n")
         self.write("Content/Vestige/Blueprints/BP_PlayerCharacterPreview.uasset", "asset\n")
         self.assert_reports(
-            (f"{blueprint}:", "LICENSING.md"),
+            (f"{blueprint}:", LICENSING_RECORDS),
             absent=("BP_PlayerCharacterPreview.uasset:",),
         )
 
@@ -251,7 +252,7 @@ class DocsCheckerTests(unittest.TestCase):
         self.write_license_table("`Art/` | Author | License | Origin | No", tracked=False)
         result = self.check_docs()
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertIn("LICENSING.md", result.stdout + result.stderr)
+        self.assertIn(LICENSING_RECORDS, result.stdout + result.stderr)
 
     def test_checks_required_spdx_expressions_and_exact_epic_exemptions(self):
         self.write_license_table("`Art/` | Author | License | Origin | No")
@@ -290,7 +291,7 @@ class DocsCheckerTests(unittest.TestCase):
             self.write(path, "pass\n")
 
         self.assert_reports(
-            ("Art/README.md:", "LICENSING.md"),
+            ("Art/README.md:", LICENSING_RECORDS),
             ("Tools/tests/test_measure_agent_tokens.py:", "SPDX-License-Identifier"),
             ("Tools/tests/test_verify_vestige.py:", "SPDX-License-Identifier"),
             absent=("WARNING:",),

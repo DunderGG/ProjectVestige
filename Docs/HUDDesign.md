@@ -14,7 +14,7 @@ The pre-war interface style is established in the lore as friendly and homely: c
 
 ![Exploratory HUD concept with a player-centred compass, matching corner cards, a level vignette, and general target information](HUDDesign-Concept-2026-12-14.png)
 
-@DunderGG has approved this mockup as the visual fidelity target for the HUD pass. Match its warm brass-and-enamel finish, clearly glowing orange tubes, detailed horizon illustration, and richer farm vignette using separate production layers; keep changing labels and values live in UMG. This does not make the mockup itself production art or add destination markers, crop illustrations, or new gameplay states. Its provenance and license record are in [LICENSING.md](../LICENSING.md#ai-generated-images).
+@DunderGG has approved this mockup as the visual fidelity target for the HUD pass. Match its warm brass-and-enamel finish, clearly glowing orange tubes, detailed horizon illustration, and richer farm vignette using separate production layers; keep changing labels and values live in UMG. This does not make the mockup itself production art or add destination markers, crop illustrations, or new gameplay states. Its provenance and license record are in [LicensingRecords.md](LicensingRecords.md).
 
 ## Current layout direction
 
@@ -111,7 +111,7 @@ These three frame images give the cream-enamel, chrome and brass treatment for t
 
 ![Status-card surround](../Art/HUD/Source/StatusFrame-Codex.png)
 
-These images are the sources of the HUD's frames, as @DunderGG allowed on 2026-12-16. They were generated with OpenAI's image-generation tool through Codex; the tool did not expose a model ID. The scripts in `Art/HUD/` cut, clean and scale them, and the textures are imported into Unreal. The compass and hotbar frames are used at their exact size, with their tubes painted lit. The card frame is nine-sliced, so its tube holders are not part of it and the lamp is a separate image on the card's outer edge. Source and licensing details are recorded in [CREDITS.md](../CREDITS.md) and [LICENSING.md](../LICENSING.md#ai-generated-images).
+These images are the sources of the HUD's frames, as @DunderGG allowed on 2026-12-16. They were generated with OpenAI's image-generation tool through Codex; the tool did not expose a model ID. The scripts in `Art/HUD/` cut, clean and scale them, and the textures are imported into Unreal. The compass and hotbar frames are used at their exact size, with their tubes painted lit. The card frame is nine-sliced, so its tube holders are not part of it and the lamp is a separate image on the card's outer edge. Source and licensing details are recorded in [CREDITS.md](../CREDITS.md) and [LicensingRecords.md](LicensingRecords.md).
 
 The HUD uses these three frames. The compass and hotbar tubes are painted lit in the textures. The status card's lamp is a separate layer because it is live: UMG renders and animates it, following [State lights](#state-lights).
 

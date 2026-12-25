@@ -66,5 +66,5 @@ qwen-tts prints warnings about SoX and flash-attn on every run, and Transformers
 ## Adding a script
 
 - A new script goes here when it runs from a terminal and doesn't need the Editor; one that uses the `unreal` Python module goes in `EditorScripts/`.
-- Start it with the copyright and SPDX header from [LICENSING.md](../LICENSING.md) (plain `GPL-3.0-or-later`, since these never link with Unreal Engine), and check that the path table there covers it.
+- Start it with the copyright and SPDX header from [LICENSING.md](../LICENSING.md) (plain `GPL-3.0-or-later`, since these never link with Unreal Engine), and check that a row in [LicensingRecords.md](../Docs/LicensingRecords.md) covers it.
 - Put a usage comment at the top, add its line to the table above, and write its output under the ignored `Saved/` folder.

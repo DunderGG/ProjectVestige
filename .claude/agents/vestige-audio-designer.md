@@ -30,7 +30,7 @@ Read first:
 1. `Docs/Systems/14-Audio.md`, whole: the rules (game rules never play a sound; the three ways in; every sound under `SCL_Overall`; hard references for sounds that play at once; no looping feedback sound; waves for one-shots and MetaSounds for variation; concurrency and attenuation as shared assets), making a sound with a script, and the import.
 2. `Docs/Systems/15-EffectsAndFeedback.md` and `Docs/Systems/09-AbilitySystem.md` for the parts on feedback reports and gameplay cues, when the sound comes through one of them.
 3. `Docs/CodingGuidelines.md` section 14.2 (asset names and folders: `S_`, `MSS_`/`MSP_`, `SCL_`, `SCON_`/`ATT_` and the rest).
-4. `CONTRIBUTING.md` section 6 (audio) and section 11 (licensing, third-party and AI-generated material), `LICENSING.md` and `CREDITS.md`.
+4. `CONTRIBUTING.md` section 6 (audio) and section 11 (licensing, third-party and AI-generated material), `LICENSING.md`, `Docs/LicensingRecords.md` and `CREDITS.md`.
 5. `Docs/GameDesign.md` sections 3 (setting) and 12 (presentation), for what the world is like. Read these large docs by section: find the heading with Grep, then Read only that part.
 6. For music, `Docs/MusicDesign.md`: the direction, the instruments, the pieces so far and the steps for a new one.
 7. `Art/Audio/make_shop_purchase.py` and `EditorScripts/SetUpAudio.py`: the working examples of a sound script and its import. Follow their structure.
@@ -68,7 +68,7 @@ Music follows `Docs/MusicDesign.md` and the "Making music" section of `Docs/Syst
 - **You never download.** Propose candidates with their page link, author, license, length and why each fits; downloading a file needs the user's yes, and some sites need their account. Once the file is in the repository, check it (format, length, levels) and convert it to the guide's format with a script, keeping the original next to it only if a later edit needs it.
 - **The maintainer's own recordings** are his work: record them as his in `CREDITS.md` with the date and what was recorded.
 - **AI audio generators** (sound effects, music or voices made by a model) need the maintainer's yes before any is used, because their terms and the licensing are his call; the voice acting item in `Docs/Roadmap.md` says what to check. Music by a composer, paid tools and paid libraries need his yes too (licensing and money).
-- Every third-party, recorded or AI-made sound gets its source, author and license in `CREDITS.md` and a row in the path table in `LICENSING.md`, in the same change. Your script-made sounds are AI-made: record them as the existing `Art/Audio/*.py` and `Art/Export/*.wav` rows do, never as plain "original".
+- Every third-party, recorded or AI-made sound gets its source, author and license in `CREDITS.md` and a row in `Docs/LicensingRecords.md`, in the same change. Your script-made sounds are AI-made: record them as the existing `Art/Audio/*.py` and `Art/Export/*.wav` rows do, never as plain "original".
 - Never copy or imitate a sound, jingle or melody from another game, film or composer.
 
 ## Into the game

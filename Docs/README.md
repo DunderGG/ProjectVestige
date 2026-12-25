@@ -13,6 +13,7 @@ This folder contains project documentation for setting up, designing, building, 
 | [`CodingGuidelines.md`](CodingGuidelines.md) | Define C++ conventions, asset naming, testing, and code review expectations. |
 | [`TestStrategy.md`](TestStrategy.md) | Say which tests to write, at which level, and when to delete one. |
 | [`AgentWorkflow.md`](AgentWorkflow.md) | Give coordinators of AI agents the shared procedure for multi-role work. |
+| [`LicensingRecords.md`](LicensingRecords.md) | Record the license, origin and copyright holder of every part of the repository. |
 | [`Controls.md`](Controls.md) | List the game's keyboard, mouse and gamepad controls. |
 | [`GameDesign.md`](GameDesign.md) | Describe the game's premise, intended experience, and gameplay design. |
 | [`HUDDesign.md`](HUDDesign.md) | Record the HUD's detailed composition, visuals and behavior. |
@@ -44,4 +45,4 @@ This folder contains project documentation for setting up, designing, building, 
 
 [`Spoilers/`](Spoilers/README.md) contains the world's lore, characters, factions, story timeline, flow diagrams, and dialogue drafts. Its contents reveal planned story details.
 
-For contribution workflow, art and audio pipelines, and data-driven content instructions, see the repository's [`CONTRIBUTING.md`](../CONTRIBUTING.md). Licensing terms are in [`LICENSING.md`](../LICENSING.md).
+For contribution workflow, art and audio pipelines, and data-driven content instructions, see the repository's [`CONTRIBUTING.md`](../CONTRIBUTING.md). Licensing terms are in [`LICENSING.md`](../LICENSING.md), and the record for each file in [`LicensingRecords.md`](LicensingRecords.md).

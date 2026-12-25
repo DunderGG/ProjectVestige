@@ -35,8 +35,8 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         for directory in ("Source", "Config", "Content", "Build", "Docs", "Art"):
             (self.project_root / directory).mkdir()
         (self.project_root / "Art" / "README.md").write_text("Project art.\n", encoding="utf-8")
-        (self.project_root / "LICENSING.md").write_text(
-            "## Which license applies where\n\n"
+        (self.project_root / "Docs" / "LicensingRecords.md").write_text(
+            "## Records\n\n"
             "| Path | Copyright holder | License | Origin | In sold builds |\n"
             "|---|---|---|---|---|\n"
             "| `Art/README.md` | Author | License | Origin | No |\n"
@@ -697,7 +697,7 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
 
     def test_missing_licensing_records_fail_verification_before_starting_the_engine(self):
         engine_root, build_script = self.create_fake_engine("Succeeded")
-        licensing = self.project_root / "LICENSING.md"
+        licensing = self.project_root / "Docs" / "LicensingRecords.md"
         licensing.write_text(
             licensing.read_text(encoding="utf-8").replace(
                 "| `Art/README.md` | Author | License | Origin | No |\n", "",

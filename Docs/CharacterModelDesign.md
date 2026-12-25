@@ -96,7 +96,7 @@ Work in short rounds. A small test texture takes seconds and shows the shapes. A
 - Look from the front, side, back, above and below, and close up at the face, hands, feet and hips.
 - Compare with the concept art and with every finished character.
 - Run `make_<name>.py --check-only`, and `check_vestige_art.py` if a shared helper changed.
-- Add the [LICENSING.md](../LICENSING.md) and [CREDITS.md](../CREDITS.md) rows, naming the concept images the model follows.
+- Add the [LicensingRecords.md](LicensingRecords.md) and [CREDITS.md](../CREDITS.md) rows, naming the concept images the model follows.
 
 ## 6. Cost
 

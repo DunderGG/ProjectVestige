@@ -15,7 +15,7 @@ As the project grows, group images into a subfolder when they serve a distinct p
 
 These are suggestions, not a required folder structure. Keep related materials together, use filenames that make their subject and purpose clear, and link to images with paths relative to the document that uses them.
 
-Before adding an image, check its source and usage rights. Project-created assets and documentation are generally covered by CC BY-NC-SA 4.0; third-party material must have an accepted license and be recorded in [`CREDITS.md`](../CREDITS.md) and the path table in [`LICENSING.md`](../LICENSING.md). See [`LICENSING.md`](../LICENSING.md) for the full details.
+Before adding an image, check its source and usage rights. Project-created assets and documentation are generally covered by CC BY-NC-SA 4.0; third-party material must have an accepted license and be recorded in [`CREDITS.md`](../CREDITS.md) and [`LicensingRecords.md`](../Docs/LicensingRecords.md). See [`LICENSING.md`](../LICENSING.md) for the full details.
 
 ## Art reel
 

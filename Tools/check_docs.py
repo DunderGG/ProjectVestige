@@ -42,8 +42,8 @@ HTML_TAG = r"""</?[A-Za-z][A-Za-z0-9-]*(?=[ \t\r\n/>])(?:[^<>'"]|"[^"]*"|'[^']*'
 INLINE_COMMENT = r"<!--(?:(?!-->|\n[ \t]*\n).)*-->"
 INLINE = re.compile(INLINE_COMMENT + "|" + ESCAPE.pattern + r"|`+|" + HTML_TAG + r"|[\[\]]", re.DOTALL)
 EXTERNAL = re.compile(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)")
-LICENSING_FILE = "LICENSING.md"
-LICENSING_HEADING = "## Which license applies where"
+LICENSING_FILE = "Docs/LicensingRecords.md"
+LICENSING_HEADING = "## Records"
 LICENSING_ROOTS = ("Art/", "Content/Vestige/")
 PATH_CELL = re.compile(r"^\|\s*([^|]*?)\s*\|")
 PATH_TOKEN = re.compile(r"`([^`]+)`")
@@ -51,7 +51,7 @@ RANGE_NAME = re.compile(r"(.*?)([0-9]+)(\.[^/]+)")
 ROW_EXCEPTION = re.compile(r"\s*\(except `([^`/]+)`, below\)$")
 PLAIN_GPL = "GPL-3.0-or-later"
 UNREAL_GPL = PLAIN_GPL + " WITH AdditionRef-Vestige-Unreal-Exception"
-# The template and mixed source files named in LICENSING.md keep Epic's notice.
+# The template and mixed source files named in the licensing records keep Epic's notice.
 EPIC_SOURCE = {
     "Source/Vestige.Target.cs",
     "Source/VestigeEditor.Target.cs",

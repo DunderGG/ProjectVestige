@@ -77,6 +77,6 @@ Three to five of these in a piece is plenty. Both source libraries hold more ins
 2. Write the score as `Art/Audio/make_<piece>_music.py`, with one of the two existing scripts as the example. The [audio guide](Systems/14-Audio.md#making-music) has the technical rules.
 3. Make two or three versions that differ in something a listener notices, such as the lead instrument or how busy it is, and check their levels. [What the first two pieces taught](#what-the-first-two-pieces-taught) says what to compare.
 4. @DunderGG chooses by ear. Agents can't hear, so no measurement replaces this step.
-5. Put the chosen WAV in `Art/Export/` with its rows in [LICENSING.md](../LICENSING.md) and [CREDITS.md](../CREDITS.md). Add the piece to the table above and to the [sound list](Systems/14-AudioSounds.md).
+5. Put the chosen WAV in `Art/Export/` with its rows in [LicensingRecords.md](LicensingRecords.md) and [CREDITS.md](../CREDITS.md). Add the piece to the table above and to the [sound list](Systems/14-AudioSounds.md).
 6. Import it, and add a listening check in the game to [PlayTest.md](PlayTest.md). Add what the answer teaches to the lessons above.
 7. `vestige-reviewer` reviews the script, the import and the licensing records before the commit.
