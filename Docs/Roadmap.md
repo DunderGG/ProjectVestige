@@ -1,5 +1,7 @@
 # Project Vestige roadmap
 
+The [art roadmap](ArtRoadmap.md) tracks visual references and production files alongside this plan. See the [handoff procedure](Art/README.md) before using a new picture.
+
 Everything we know we still have to build, in the order we plan to build it. Finished items are in [RoadmapArchive.md](RoadmapArchive.md), under the same headings.
 
 - [GameDesign.md](GameDesign.md) says what the game is and why. This roadmap only tracks the work, and links to the design for details.

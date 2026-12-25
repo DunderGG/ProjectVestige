@@ -4,6 +4,7 @@ This folder holds the detailed designs for single parts of the game. [GameDesign
 
 | Document | What it covers | Status |
 |---|---|---|
+| [ArtDirection.md](ArtDirection.md) | Shared visual guidance for [art briefs](../Art/README.md) | In use |
 | [HUDDesign.md](HUDDesign.md) | What the HUD shows during play, how it is laid out and how it looks | In use, kept up to date |
 | [TitleScreenDesign.md](TitleScreenDesign.md) | The title screen: its picture, movement, menu and sound, and how to build it | Built and in the game, with [polish left](../Roadmap.md#title-screen-polish) |
 | [MusicDesign.md](MusicDesign.md) | The direction for the music, the list of pieces and how a new one is made | In use, with the first two pieces written |
