@@ -84,8 +84,8 @@ Work outside the milestones' features: the tools, the tests and the rules. None 
 - [ ] Finish the repository clean-up of 2026-12-23. Search for each name again first, since newer work may use it
    - Remove the unused functions `FindLine` and `GetConditions` (`VestigeDialogueData`), `IsSavingAllowed` (`VestigeSaveSubsystem.h`), `SetHelpForTests` (`VestigeWateringHelpComponent.h`) and `SetCharacterTagsForTests` (`VestigeCharacterData.h`)
    - Remove the unused texture `T_HUD_FrameLamp`, its PNG, and its lines in `hud_part_ai.ps1`, `SetUpHudArt.py` and [LicensingRecords.md](LicensingRecords.md)
-   - Move `Docs/HUDDesign-Concept-2026-12-14.png` and `Docs/TitleScreen-Concept-Codex.png` to `Images/ConceptArt/`
-   - Shrink the gravel texture, whose six files take 191 MB of the 629 MB in Git LFS. Compare 2K imports and 16-bit PNG alternatives to the GroundPBR float EXRs. Check normal orientation, surface quality and repository size before replacing sources.
+   - [x] Move `Docs/HUDDesign-Concept-2026-12-14.png` and `Docs/TitleScreen-Concept-Codex.png` to `Images/ConceptArt/`
+   - [ ] Shrink the gravel texture, whose six files take 191 MB of the 629 MB in Git LFS. Compare 2K imports and 16-bit PNG alternatives to the GroundPBR float EXRs. Check normal orientation, surface quality and repository size before replacing sources.
 - [ ] `EditorScripts/DumpMannequinRestPose.py` writes `None` as the parent of `weapon_l` and `weapon_r`, where `Art/Blender/data/mannequin_rest_pose.json` has `hand_l` and `hand_r`; the transforms match. Find why before the file is next regenerated, or the rebuilt armature gets two extra roots (rest-pose comparison, 2026-12-11)
 - [ ] Move `make_farm_assets.py` onto the shared helpers in `Art/Blender/vestige_art/` (one script per asset, a `--check-only` run, `--export-dir`, the budget check), keeping every existing asset's geometry identical, and add what the crops and tools need (tubes, `SOCKET_` empties, their pivot and collision rules); the old script rewrites every tracked FBX on each run (art reviewer, 2026-11-14). With it, move `--save-blend`'s default file out of `Art/Blender/` (into `Saved/`), since a scripted mesh's `.blend` isn't committed, and drop `FarmAssets.blend` once nothing writes it (reviewer, 2026-11-15)
 
@@ -400,7 +400,7 @@ Not in it: weather, energy, land health, combat, survival needs and romance. The
 
 The [first pass](RoadmapArchive.md#47-starting-and-testing-the-slice) works for the day-one test. Before release, give players a glimpse of the farm and a quiet moment to settle in before they start (@DunderGG, 2026-12-23).
 
-Follow the [title screen design and step-by-step implementation guide](Design/TitleScreenDesign.md) for the build order, animation study, asset preparation and acceptance checks. Use the [title screen mockup](TitleScreen-Concept-Codex.png) as the visual reference for the composition, lettering and controls. It shows a returning player with Continue selected. Build the screen in three separate layers, from back to front, so the scenery can move while the logo and controls stay sharp and readable at different screen sizes.
+Follow the [title screen design and step-by-step implementation guide](Design/TitleScreenDesign.md) for the build order, animation study, asset preparation and acceptance checks. Use the [title screen mockup](../Images/ConceptArt/TitleScreen-Concept-Codex.png) as the visual reference for the composition, lettering and controls. It shows a returning player with Continue selected. Build the screen in three separate layers, from back to front, so the scenery can move while the logo and controls stay sharp and readable at different screen sizes.
 
 **Startup, music and navigation**
 

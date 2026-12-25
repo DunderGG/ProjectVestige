@@ -4,11 +4,11 @@
 
 [Roadmap and open work](../Roadmap.md#title-screen-polish) · [Build order](#build-order) · [Verification](#verification) · [Handoff](#handoff)
 
-![Title screen reference. A farmer and robot look over a valley at sunset. The logo and four choices sit on the right, with Continue selected.](../TitleScreen-Concept-Codex.png)
+![Title screen reference. A farmer and robot look over a valley at sunset. The logo and four choices sit on the right, with Continue selected.](../../Images/ConceptArt/TitleScreen-Concept-Codex.png)
 
-[Open the full-size mockup](../TitleScreen-Concept-Codex.png). This is the visual target selected by @DunderGG. It shows a **returning player**. On a first launch the same composition has a dim Continue and a bright New game. The [social preview](../../Images/Promotional/Vestige-Social-Preview-CGPT.jpg) explains the origin of the view. Follow the mockup wherever the two differ.
+[Open the full-size mockup](../../Images/ConceptArt/TitleScreen-Concept-Codex.png). This is the visual target selected by @DunderGG. It shows a **returning player**. On a first launch the same composition has a dim Continue and a bright New game. The [social preview](../../Images/Promotional/Vestige-Social-Preview-CGPT.jpg) explains the origin of the view. Follow the mockup wherever the two differ.
 
-**How to use this document.** The picture and [roadmap](../Roadmap.md#title-screen-polish) set the direction. The numbered passes below are an implementation plan. Measurements, motion studies and proposed file names are starting points to test. The working menu has the painting, motion, enamel buttons, Settings and the saved day; [the UI guide](../Systems/06-UserInterface.md) says what is built. The mockup is a [design reference](../../LICENSING.md#ai-generated-images). It is one flat image. It contains neither hidden scenery behind the figures nor separate button assets. Keep it in Docs. Create and review the production art separately.
+**How to use this document.** The picture and [roadmap](../Roadmap.md#title-screen-polish) set the direction. The numbered passes below are an implementation plan. Measurements, motion studies and proposed file names are starting points to test. The working menu has the painting, motion, enamel buttons, Settings and the saved day; [the UI guide](../Systems/06-UserInterface.md) says what is built. The mockup is a [design reference](../../LICENSING.md#ai-generated-images). It is one flat image. It contains neither hidden scenery behind the figures nor separate button assets. Keep it in `Images/ConceptArt/`. Create and review the production art separately.
 
 ## What the player sees
 
@@ -45,7 +45,7 @@ Paths starting with `/Game/` correspond to `Content/` on disk. A Blueprint named
 
 The generated originals are in `Art/Title/Source/`. `Art/Title/clean_title_cutouts.py` makes the textures to import from them, in `Art/Export/Title/`: it clears the stray pixels around the cutouts, spaces the wheel's blades evenly and centres its hub. Import from `Art/Export/Title/` and never edit the files there; change the script and run it again.
 
-They were generated with OpenAI's image tool through Codex, after the [selected mockup](../TitleScreen-Concept-Codex.png), and @DunderGG approved them for the game on 2026-12-23 ([record](../LicensingRecords.md#interface-and-title-art), [terms](../../LICENSING.md#ai-generated-images)). Keep the mockup for comparison only. Follow [pass 3](#3-produce-the-scene-and-logo) for import. The painting is smaller than 1080p. Inspect fine edges and softness at actual display size.
+They were generated with OpenAI's image tool through Codex, after the [selected mockup](../../Images/ConceptArt/TitleScreen-Concept-Codex.png), and @DunderGG approved them for the game on 2026-12-23 ([record](../LicensingRecords.md#interface-and-title-art), [terms](../../LICENSING.md#ai-generated-images)). Keep the mockup for comparison only. Follow [pass 3](#3-produce-the-scene-and-logo) for import. The painting is smaller than 1080p. Inspect fine edges and softness at actual display size.
 
 ### File map
 

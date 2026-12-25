@@ -12,7 +12,7 @@ The pre-war interface style is established in the lore as friendly and homely: c
 
 ## Saved concept image
 
-![Exploratory HUD concept with a player-centred compass, matching corner cards, a level vignette, and general target information](../HUDDesign-Concept-2026-12-14.png)
+![Exploratory HUD concept with a player-centred compass, matching corner cards, a level vignette, and general target information](../../Images/ConceptArt/HUDDesign-Concept-2026-12-14.png)
 
 @DunderGG has approved this mockup as the visual fidelity target for the HUD pass. Match its warm brass-and-enamel finish, clearly glowing orange tubes, detailed horizon illustration, and richer farm vignette using separate production layers; keep changing labels and values live in UMG. This does not make the mockup itself production art or add destination markers, crop illustrations, or new gameplay states. Its provenance and license record are in [LicensingRecords.md](../LicensingRecords.md).
 
