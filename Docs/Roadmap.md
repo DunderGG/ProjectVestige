@@ -163,7 +163,7 @@ The code changes that content depends on, so that adding a crop, tool or item la
 ### 4.4 The caretaker robot
 
 - [ ] Hob's skeleton, with Hob's schedule, the first thing that needs walking. The script keeps every limb part rigid and lists the joints (`JOINTS`), so each goes to one bone and the look doesn't change; the cables, the apron and the cloths need weights or bones of their own
-- [ ] Before the next textured model, make `unwrap()` in `vestige_art/surfaces.py` waste less: on Hob, faces nobody can see take 18% of the used texture, and 41% of the texture is empty. Fill the gaps between the islands with the colour beside them, since the black there darkens the texture at a distance, and lighten "Metal", so black that joints vanish in shade. From the game camera a character needs 1024 textures and about 20,000 to 30,000 triangles, not Hob's 2048 and 65,000 (art reviews, 2026-12-24)
+- [ ] Before the next textured model, make `unwrap()` in `vestige_art/surfaces.py` waste less: on Hob, faces nobody can see take 18% of the used texture, and 41% of the texture is empty. Fill the whole gap between the islands with the nearest colour, since the black there darkens the texture at a distance (the bake fills only 16 pixels round each island at 2048), and lighten "Metal", so black that joints vanish in shade. From the game camera a character needs 1024 textures and about 20,000 to 30,000 triangles, not Hob's 2048 and 65,000 (art reviews, 2026-12-24)
 - [ ] Hob guides the player through the first days as a tutorial
    - A new game opens with a fade-in on the farm and a few lines from Hob, not the cryo-pod scene, which stays in [Story](#story): a level, a sequence and writing for one minute is too much before the slice play-test (2026-11-26)
 
