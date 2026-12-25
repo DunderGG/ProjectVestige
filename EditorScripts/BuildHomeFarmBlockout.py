@@ -15,7 +15,7 @@ and every mesh actor in the map, and changes and saves nothing.
 What it does, in this order:
 
 1. Loads L_Farm and checks the grid (one, yaw 0, 8 by 8 tiles of 100 cm) and the well (one, 9 m, give or take 0.5 m, from
-   the field's east edge) and that the two blockout materials exist. It stops before changing anything if one fails.
+   the field's east edge) and that the blockout material exists. It stops before changing anything if one fails.
 2. Plans every blockout actor from the constants below (metres from the grid's location, the field's north-west corner,
    turned into world positions). Each carries the tag HomeFarm.Blockout and an ID tag of its own, and sits in the Outliner
    folder Blockout. A rerun updates actors by ID, spawns missing ones and deletes owned actors whose ID is no longer named.

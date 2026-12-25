@@ -20,12 +20,11 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
    comment saying what it does. The graph is rebuilt only when GRAPH_VERSION changes.
    Parameters: BaseColor, LineColor, MajorLineColor (vectors); LineWidth, MajorLineWidth (scalars, centimetres, the
    whole width of the line).
-2. MI_Blockout_Ground and MI_Blockout_Structure (same folder): instances of M_Blockout that only set the three
-   colours. Ground is a mid olive green-grey and structure a lighter warm sand, so the floor and the walls read
-   apart. Both are mid values, not near white, so the sky's exposure and the dark nights still read. Tune the
-   colours here and run the script again.
+2. MI_Blockout_Structure (same folder): an instance of M_Blockout that only sets the three colours, a warm sand that
+   reads apart from the ground. It is a mid value, not near white, so the sky's exposure and the dark nights still
+   read. Tune the colours here and run the script again.
 
-It changes and saves those three assets and nothing else. Every line it prints starts with "SetUpBlockoutMaterial:",
+It changes and saves those two assets and nothing else. Every line it prints starts with "SetUpBlockoutMaterial:",
 and it ends with the facts of what it made.
 """
 
@@ -49,11 +48,10 @@ FACE_SOFTNESS = 20.0  # how sharply that switches
 ROUGHNESS = 0.9
 SPECULAR = 0.2
 
-# sRGB hex. The instances' tones; the material's own defaults are the ground's.
+# sRGB hex. The material's own defaults are a mid olive green-grey; each instance sets its own tones.
 DEFAULTS = {"BaseColor": "6F7A5A", "LineColor": "4D5742", "MajorLineColor": "2F372A"}
 SCALAR_DEFAULTS = {"LineWidth": 3.0, "MajorLineWidth": 7.0}
 INSTANCES = {
-    "MI_Blockout_Ground": {"BaseColor": "6F7A5A", "LineColor": "4D5742", "MajorLineColor": "2F372A"},
     "MI_Blockout_Structure": {"BaseColor": "B09A7E", "LineColor": "7C6A55", "MajorLineColor": "4E4235"},
 }
 

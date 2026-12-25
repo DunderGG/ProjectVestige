@@ -163,7 +163,7 @@ What only a person can judge goes into [PlayTest.md](../../PlayTest.md) as at mo
 
 Within the budget in [Architecture.md, section 10](../../Architecture.md#10-performance-by-design) (RTX 2060 class, 60 fps at 1080p High):
 
-- The blockout uses engine basic shapes and the two blockout material instances. No new lights except the farmhouse's one.
+- The blockout uses engine basic shapes and the blockout material instance. No new lights except the farmhouse's one.
 - The ground beyond the boundary and the sky are the screenshot art pass's job. Keep the scenery past the edge cheap there too: low meshes, cull distances set, no foliage that sways in the distance ([Architecture.md, section 10](../../Architecture.md#10-performance-by-design)).
 - The full farm is about 4.5 times the core's ground, and the Landscape and its dead grass cover all of it. Most of it is out at 25 to 60 m from the core, so the grass's cull distance, not the area, sets its cost; dress the reserved land mostly with paint layers and a few instanced rubble and ruin meshes rather than dense grass, and measure from the core's edge looking out.
 - Check `stat unit` from the Player Start, from the farmhouse interior at night and from the farm's far corner, against the baseline. Write the numbers into the commit message.
@@ -171,7 +171,7 @@ Within the budget in [Architecture.md, section 10](../../Architecture.md#10-perf
 ## Build order
 
 1. **Commit `L_Farm`** as it is, so Git can restore it.
-2. **The artist makes `M_Blockout`** and its two instances.
+2. **The artist makes `M_Blockout`** and its instance.
 3. **Write and run the blockout script** (see how the blockout is built); it checks the grid and the well before it changes anything. It moves `BP_Bed` and `BP_Hob`; in the same commit update the docs that state their old places: "the bed's side" becomes "the farmhouse's side" in [Systems/27-Contamination.md](../../Systems/27-Contamination.md) and [GameDesign.md, section 15](../../GameDesign.md#15-open-questions), and the bed and Hob's places in [Systems/07-Interaction.md](../../Systems/07-Interaction.md), [Systems/10-Robots.md](../../Systems/10-Robots.md) ("Placing Hob") and the comment on `HobStandsOffTheFieldInViewOfTheStart`.
 4. **The test author writes the layout tests,** runs the whole suite, takes the screenshots and the `stat unit` numbers, and adds the three feel checks to [PlayTest.md](../../PlayTest.md).
 5. **Fix the layout, not the numbers,** where a test misses: change the script's constants and the coordinate sheet, rerun.
