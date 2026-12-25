@@ -21,6 +21,7 @@
 #include "InputMappingContext.h"
 #include "UI/VestigeDialogueChoiceButton.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeScreenFocus.h"
 
 #define LOCTEXT_NAMESPACE "VestigeDialogueWidget"
 
@@ -31,6 +32,9 @@ UVestigeDialogueWidget::UVestigeDialogueWidget(const FObjectInitializer& ObjectI
 
 	// A focused box is how keys reach it when no reply button is shown.
 	SetIsFocusable(true);
+
+	// So it is under the pointer over the world too, and clicks there reach NativeOnMouseButtonDown.
+	SetVisibilityInternal(ESlateVisibility::Visible);
 }
 
 TOptional<FUIInputConfig> UVestigeDialogueWidget::GetDesiredInputConfig() const
@@ -118,8 +122,10 @@ FReply UVestigeDialogueWidget::NativeOnMouseButtonDown(const FGeometry& InGeomet
 {
 	if (InMouseEvent.GetEffectingButton() != EKeys::LeftMouseButton || bRepliesShown)
 	{
-		return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+		return VestigeUI::KeepScreenFocus(*this, InMouseEvent);
 	}
+
+	// No focus in the reply: the press may show replies or end the talk, and Common UI then moves the focus itself.
 	PressNext();
 	return FReply::Handled();
 }

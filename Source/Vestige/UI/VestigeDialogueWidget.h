@@ -34,8 +34,8 @@ public:
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
 	/**
-	 * A press of Next (the action's keys, or a left click on the box). While the line types out it shows the whole line; with
-	 * replies listed it picks the focused one; otherwise it advances the talk, which on the last line ends it.
+	 * A press of Next (the action's keys, or a left click while no replies show). While the line types out it shows the whole
+	 * line; with replies listed it picks the focused one; otherwise it advances the talk, which on the last line ends it.
 	 */
 	void PressNext();
 
@@ -75,7 +75,10 @@ protected:
 	/** The first reply while replies show, else the box itself, so keys go to the box and not to the world. */
 	virtual UWidget* NativeGetDesiredFocusTarget() const override;
 
-	/** A left click on the box itself (the reply buttons handle their own) is a press of Next while no replies show. */
+	/**
+	 * Takes every click no reply took, anywhere in the window. While no replies show, a left click is a press of Next. Any other
+	 * click keeps the focus where it is.
+	 */
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
 private:

@@ -11,10 +11,13 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Application/SlateUser.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
+#include "Inventory/VestigeInventoryComponent.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Tests/VestigeTestGame.h"
+#include "Tests/VestigeTestSlate.h"
 #include "UI/VestigeBagSlotButton.h"
 #include "UI/VestigeBagWidget.h"
 
@@ -115,11 +118,131 @@ namespace VestigeBagInputTests
 		Slate.ProcessKeyUpEvent(Event);
 	}
 
+	/** Frames to let pass after a key or a click, so a focus change or an input mode switch has landed. */
+	constexpr int32 SettleFrames = 10;
+
+	UVestigeInventoryComponent* FindInventory()
+	{
+		const APlayerController* Controller = FindController();
+		const APlayerState* PlayerState = Controller ? Controller->PlayerState.Get() : nullptr;
+		return PlayerState ? PlayerState->FindComponentByClass<UVestigeInventoryComponent>() : nullptr;
+	}
+
+	/** Whether the point is on one of the bag's slots. */
+	bool IsOnASlot(const FVector2D& Position)
+	{
+		for (const UVestigeBagSlotButton* Button : FindBag()->GetSlotButtons())
+		{
+			if (Button->GetCachedGeometry().IsUnderLocation(Position))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The bag's title: a point of the panel where no slot is. */
+	FVector2D PointOnThePanel()
+	{
+		return VestigeTestSlate::PointOn(FindBag()->GetWidgetFromName(TEXT("TitleText")), 0.5, 0.5);
+	}
+
+	/** The left edge of the screen, outside the panel. */
+	FVector2D PointOutsideThePanel()
+	{
+		return VestigeTestSlate::PointOn(FindBag(), 0.03, 0.5);
+	}
+
 	/** Keys sent to the bag in the running game, while a slot button has the focus. Runs only in an off-screen game (Tools/Verify-Vestige.ps1 -Game). */
 	TEST_CLASS_WITH_FLAGS(BagInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
 		/** The slot the focus was on before a key moved it. */
 		int32 StartSlot = INDEX_NONE;
+
+		/** What a click beside the slots left behind, read after the frames that follow it. */
+		int32 FramesWaited = 0;
+		int32 SlotAfterClick = INDEX_NONE;
+		FString FocusAfterClick;
+		int32 PickedAfterClick = INDEX_NONE;
+		int32 PickSource = INDEX_NONE;
+		const UVestigeItemData* PickedItem = nullptr;
+
+		void WaitFrames()
+		{
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						FramesWaited = 0;
+					})
+				.Until(
+					TEXT("a few frames have passed"),
+					[this]()
+					{
+						return ++FramesWaited > SettleFrames;
+					},
+					SetupTimeout);
+		}
+
+		/** Opens the bag and switches Common UI to the keyboard and mouse, which asks for the desired focus again. */
+		void OpenTheBagForTheMouse()
+		{
+			OpenTheBagWithAFocusedSlot();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::LeftShift);
+				});
+			WaitFrames();
+		}
+
+		/** A hotbar slot that isn't the one the screen wants focused, with a slot to its right. */
+		int32 FindASlotAwayFromTheDesiredOne() const
+		{
+			const UVestigeInventoryComponent* Inventory = FindInventory();
+			const int32 Selected = Inventory->GetSelectedHotbarSlot();
+			return Selected + 3 < Inventory->GetHotbarSlotCount() ? Selected + 2 : 1;
+		}
+
+		/** Clicks a point beside the slots with one slot focused: the slot keeps the focus and an arrow moves on from it. */
+		void ExpectAClickToKeepTheSlot(TFunction<FVector2D()> Point, FKey MouseButton)
+		{
+			OpenTheBagForTheMouse();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					StartSlot = FindASlotAwayFromTheDesiredOne();
+					FocusSlot(StartSlot);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this, Point, MouseButton]()
+				{
+					ASSERT_THAT(IsTrue(FindFocusedSlot() == StartSlot));
+					const FVector2D Position = Point();
+					ASSERT_THAT(IsFalse(IsOnASlot(Position)));
+					VestigeTestSlate::SendClick(Position, MouseButton);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					SlotAfterClick = FindFocusedSlot();
+					FocusAfterClick = VestigeTestSlate::DescribeFocus();
+					SendKey(EKeys::Right);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const FString Evidence = FString::Printf(
+						TEXT("slot %d focused; after the click slot %d, widget %s; after Right slot %d, widget %s; bag open %d"), StartSlot,
+						SlotAfterClick, *FocusAfterClick, FindFocusedSlot(), *VestigeTestSlate::DescribeFocus(), IsBagOpen() ? 1 : 0);
+					ASSERT_THAT(IsTrue(IsBagOpen(), *Evidence));
+					ASSERT_THAT(IsTrue(SlotAfterClick == StartSlot, *Evidence));
+					ASSERT_THAT(IsTrue(FindFocusedSlot() == StartSlot + 1, *Evidence));
+				});
+		}
 
 		/** Closes a bag an earlier method left open, then opens it with the farmer's request and waits until its keys work and a slot has the focus. */
 		void OpenTheBagWithAFocusedSlot()
@@ -226,6 +349,124 @@ namespace VestigeBagInputTests
 		TEST_METHOD(EscapeClosesTheBag)
 		{
 			ExpectKeyToCloseTheBag(EKeys::Escape);
+		}
+
+		TEST_METHOD(ALeftClickOnThePanelKeepsTheSlotsFocus) { ExpectAClickToKeepTheSlot(&PointOnThePanel, EKeys::LeftMouseButton); }
+
+		TEST_METHOD(ARightClickOutsideThePanelKeepsTheSlotsFocus)
+		{
+			ExpectAClickToKeepTheSlot(&PointOutsideThePanel, EKeys::RightMouseButton);
+		}
+
+		// The pointer rests on one slot while the keys have moved on: a right click does nothing, so the keys' slot keeps the focus.
+		TEST_METHOD(ARightClickOnASlotLeavesTheFocusWithTheKeys)
+		{
+			OpenTheBagForTheMouse();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					StartSlot = FindASlotAwayFromTheDesiredOne();
+					VestigeTestSlate::SendMouseMove(VestigeTestSlate::PointOn(FindBag()->GetSlotButtons()[StartSlot], 0.5, 0.5));
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindFocusedSlot() == StartSlot));
+					FocusSlot(StartSlot + 1);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindFocusedSlot() == StartSlot + 1));
+					VestigeTestSlate::SendMousePress(
+						VestigeTestSlate::PointOn(FindBag()->GetSlotButtons()[StartSlot], 0.5, 0.5), EKeys::RightMouseButton);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const FString Evidence = FString::Printf(TEXT("keys on slot %d, right click on slot %d; focus on slot %d, widget %s"),
+						StartSlot + 1, StartSlot, FindFocusedSlot(), *VestigeTestSlate::DescribeFocus());
+					ASSERT_THAT(IsTrue(IsBagOpen(), *Evidence));
+					ASSERT_THAT(IsTrue(FindFocusedSlot() == StartSlot + 1, *Evidence));
+				});
+		}
+
+		TEST_METHOD(APickedStackSurvivesAClickBesideTheSlots)
+		{
+			OpenTheBagForTheMouse();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UVestigeInventoryComponent* Inventory = FindInventory();
+					const TArray<FVestigeInventorySlot>& Slots = Inventory->GetSlots();
+					PickSource = Slots.IndexOfByPredicate(
+						[](const FVestigeInventorySlot& InventorySlot)
+						{
+							return InventorySlot.Item != nullptr;
+						});
+					StartSlot = INDEX_NONE;
+					for (int32 Index = 0; Index < Inventory->GetHotbarSlotCount(); ++Index)
+					{
+						if (!Slots[Index].Item && Index != Inventory->GetSelectedHotbarSlot())
+						{
+							StartSlot = Index;
+							break;
+						}
+					}
+					ASSERT_THAT(IsTrue(PickSource != INDEX_NONE && StartSlot != INDEX_NONE));
+					PickedItem = Slots[PickSource].Item.Get();
+					FocusSlot(PickSource);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::Enter);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindBag()->GetPickedSlot() == PickSource));
+					FocusSlot(StartSlot);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindFocusedSlot() == StartSlot));
+					VestigeTestSlate::SendClick(PointOnThePanel(), EKeys::LeftMouseButton);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					SlotAfterClick = FindFocusedSlot();
+					FocusAfterClick = VestigeTestSlate::DescribeFocus();
+					PickedAfterClick = FindBag()->GetPickedSlot();
+					SendKey(EKeys::Enter);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const bool bPlaced = FindInventory()->GetSlots()[StartSlot].Item.Get() == PickedItem;
+					const FString Evidence = FString::Printf(
+						TEXT("picked slot %d, focus on slot %d; after the click slot %d, widget %s, picked %d; Enter placed it %d"),
+						PickSource, StartSlot, SlotAfterClick, *FocusAfterClick, PickedAfterClick, bPlaced ? 1 : 0);
+					// Put the stack back for the next method.
+					if (bPlaced)
+					{
+						FindBag()->PressSlotForTests(StartSlot);
+						FindBag()->PressSlotForTests(PickSource);
+					}
+					ASSERT_THAT(IsTrue(PickedAfterClick == PickSource, *Evidence));
+					ASSERT_THAT(IsTrue(SlotAfterClick == StartSlot, *Evidence));
+					ASSERT_THAT(IsTrue(bPlaced, *Evidence));
+				});
 		}
 
 		TEST_METHOD(TheArrowsStillMoveTheFocus)

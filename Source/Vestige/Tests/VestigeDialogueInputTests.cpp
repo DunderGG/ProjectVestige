@@ -9,11 +9,15 @@
 #include "Content/VestigeCharacterData.h"
 #include "Content/VestigeContentCatalog.h"
 #include "CQTest.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerState.h"
+#include "Input/CommonUIActionRouterBase.h"
 #include "Internationalization/Text.h"
 #include "Tests/VestigeTestGame.h"
 #include "Tests/VestigeTestSlate.h"
+#include "UI/VestigeBagWidget.h"
 #include "UI/VestigeDialogueChoiceButton.h"
 #include "UI/VestigeDialogueWidget.h"
 
@@ -110,10 +114,54 @@ namespace VestigeDialogueInputTests
 		return INDEX_NONE;
 	}
 
-	/** Keys sent to the dialogue box in the running game. Runs only in an off-screen game (Tools/Verify-Vestige.ps1 -Game). */
+	/** The speaker's name: a point of the box where no reply is. */
+	FVector2D PointOnTheBox()
+	{
+		return VestigeTestSlate::PointOn(FindBox()->GetWidgetFromName(TEXT("SpeakerNameText")), 0.5, 0.5);
+	}
+
+	/** Whether the game has the input again: Common UI's input mode is Game and the focus is on the viewport. */
+	bool IsBackInTheGame()
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		const UCommonUIActionRouterBase* Router = LocalPlayer ? LocalPlayer->GetSubsystem<UCommonUIActionRouterBase>() : nullptr;
+		const int32 User = VestigeTestSlate::FindUserIndex();
+		return Router && User != INDEX_NONE && GEngine->GameViewport && Router->GetActiveInputMode() == ECommonInputMode::Game
+			&& FSlateApplication::Get().GetUserFocusedWidget(User) == GEngine->GameViewport->GetGameViewportWidget();
+	}
+
+	/** Whether the bag, which only the farmer's own key opens here, is open. */
+	bool IsBagOpen()
+	{
+		const UWorld* World = FindGameWorld();
+		for (TObjectIterator<UVestigeBagWidget> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() == World && It->IsActivated())
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** High on the screen, away from the box. */
+	FVector2D PointOutsideTheBox()
+	{
+		return VestigeTestSlate::PointOn(FindBox(), 0.5, 0.15);
+	}
+
+	/** Mouse clicks and keys sent to the dialogue box in the running game. Runs only in an off-screen game (Tools/Verify-Vestige.ps1 -Game). */
 	TEST_CLASS_WITH_FLAGS(DialogueInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
 		int32 FramesWaited = 0;
+
+		/** What a click left behind, read after the frames that follow it. */
+		int32 ReplyAfterClick = INDEX_NONE;
+		int32 ReplyAfterArrow = INDEX_NONE;
+		FString LineAfterClick;
+		FString FocusAfterClick;
+		bool bTypingAfterClick = false;
 
 		void WaitFrames()
 		{
@@ -215,6 +263,92 @@ namespace VestigeDialogueInputTests
 			WaitFrames();
 		}
 
+		void Click(TFunction<FVector2D()> Point, FKey MouseButton)
+		{
+			TestCommandBuilder.Then(
+				[Point, MouseButton]()
+				{
+					const FVector2D Position = Point();
+					VestigeTestSlate::SendClick(Position, MouseButton);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ReplyAfterClick = FindFocusedReply();
+					LineAfterClick = LineKey();
+					FocusAfterClick = VestigeTestSlate::DescribeFocus();
+					bTypingAfterClick = FindBox()->IsTyping();
+				});
+		}
+
+		/** A click that no reply takes: the second reply keeps the focus, nothing is chosen, Down moves on and Next picks it. */
+		void ExpectAClickToKeepTheReply(TFunction<FVector2D()> Point, FKey MouseButton)
+		{
+			FocusTheSecondReply();
+			Click(Point, MouseButton);
+			TestCommandBuilder.Then(
+				[]()
+				{
+					VestigeTestSlate::SendKey(EKeys::Down);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ReplyAfterArrow = FindFocusedReply();
+					// Back to the second reply for Next, wherever Down went; with the focus lost, Up does nothing.
+					VestigeTestSlate::SendKey(EKeys::Up);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					VestigeTestSlate::SendKey(EKeys::F);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const FString Evidence = FString::Printf(
+						TEXT("reply 1 focused; after the click reply %d, line %s, widget %s; after Down reply %d; Up then F led to %s"),
+						ReplyAfterClick, *LineAfterClick, *FocusAfterClick, ReplyAfterArrow, *LineKey());
+					ASSERT_THAT(IsTrue(LineAfterClick == TEXT("Hob.Meet.020"), *Evidence));
+					ASSERT_THAT(IsTrue(ReplyAfterClick == FocusedReply, *Evidence));
+					ASSERT_THAT(IsTrue(ReplyAfterArrow == FocusedReply + 1, *Evidence));
+					ASSERT_THAT(IsTrue(LineKey() == FocusedReplyAnswer, *Evidence));
+				});
+		}
+
+		/** A click that isn't Next, while the first line types: the line stays, and Next still finishes it and then goes on. */
+		void ExpectNextToWorkAfterAClick(TFunction<FVector2D()> Point, FKey MouseButton)
+		{
+			StartTheMeeting();
+			Click(Point, MouseButton);
+			TestCommandBuilder.Then(
+				[]()
+				{
+					VestigeTestSlate::SendKey(EKeys::F);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					// Finishes the line if it was still typing above; goes on either way once the box has its keys.
+					VestigeTestSlate::SendKey(EKeys::F);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const FString Evidence = FString::Printf(TEXT("after the click line %s, typing %d, widget %s; after F, F line %s"),
+						*LineAfterClick, bTypingAfterClick ? 1 : 0, *FocusAfterClick, *LineKey());
+					ASSERT_THAT(IsTrue(LineAfterClick == TEXT("Hob.Meet.010"), *Evidence));
+					ASSERT_THAT(IsTrue(LineKey() == TEXT("Hob.Meet.020"), *Evidence));
+				});
+		}
+
+		// No click: the key alone, with the second reply focused.
 		TEST_METHOD(NextPicksTheFocusedReply)
 		{
 			FocusTheSecondReply();
@@ -227,10 +361,147 @@ namespace VestigeDialogueInputTests
 			TestCommandBuilder.Then(
 				[this]()
 				{
-					const FString Evidence = FString::Printf(TEXT("reply 1 focused; F led to %s"), *LineKey());
+					const FString Evidence = FString::Printf(TEXT("reply 1 focused, no click; F led to %s"), *LineKey());
 					ASSERT_THAT(IsTrue(LineKey() == FocusedReplyAnswer, *Evidence));
 				});
 		}
+
+		TEST_METHOD(ALeftClickOnTheBoxKeepsTheRepliesFocus) { ExpectAClickToKeepTheReply(&PointOnTheBox, EKeys::LeftMouseButton); }
+
+		TEST_METHOD(ARightClickOutsideTheBoxKeepsTheRepliesFocus)
+		{
+			ExpectAClickToKeepTheReply(&PointOutsideTheBox, EKeys::RightMouseButton);
+		}
+
+		TEST_METHOD(ALeftClickOnTheBoxGoesOnAndNextStillWorks)
+		{
+			StartTheMeeting();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindBox()->IsTyping()));
+				});
+			Click(&PointOnTheBox, EKeys::LeftMouseButton);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const FString Evidence = FString::Printf(
+						TEXT("first click: line %s, typing %d, widget %s"), *LineAfterClick, bTypingAfterClick ? 1 : 0, *FocusAfterClick);
+					ASSERT_THAT(IsTrue(LineAfterClick == TEXT("Hob.Meet.010") && !bTypingAfterClick, *Evidence));
+					ASSERT_THAT(IsTrue(IsFocused(FindBox()), *Evidence));
+				});
+			Click(&PointOnTheBox, EKeys::LeftMouseButton);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(LineAfterClick == TEXT("Hob.Meet.020")));
+					ASSERT_THAT(IsTrue(bTypingAfterClick));
+				});
+			// This click finishes the typing, so the replies show and the first one takes the focus.
+			Click(&PointOnTheBox, EKeys::LeftMouseButton);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const FString Evidence =
+						FString::Printf(TEXT("click that showed the replies: reply %d, widget %s"), ReplyAfterClick, *FocusAfterClick);
+					ASSERT_THAT(IsTrue(ReplyAfterClick == 0, *Evidence));
+					VestigeTestSlate::SendKey(EKeys::Down);
+				});
+			WaitFrames();
+			TestCommandBuilder.Until(
+				TEXT("Down moved on to the second reply"),
+				[]()
+				{
+					return FindFocusedReply() == FocusedReply;
+				},
+				KeyTimeout);
+		}
+
+		TEST_METHOD(ALeftClickOutsideTheBoxGoesOnAndNextStillWorks)
+		{
+			StartTheMeeting();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindBox()->IsTyping()));
+				});
+			Click(&PointOutsideTheBox, EKeys::LeftMouseButton);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const FString Evidence = FString::Printf(
+						TEXT("click outside: line %s, typing %d, widget %s"), *LineAfterClick, bTypingAfterClick ? 1 : 0, *FocusAfterClick);
+					ASSERT_THAT(IsTrue(LineAfterClick == TEXT("Hob.Meet.010") && !bTypingAfterClick, *Evidence));
+					ASSERT_THAT(IsTrue(IsFocused(FindBox()), *Evidence));
+					VestigeTestSlate::SendKey(EKeys::F);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(LineKey() == TEXT("Hob.Meet.020")));
+				});
+		}
+
+		// The last line's click may land anywhere in the window: the box closes and the farmer has the keys again.
+		TEST_METHOD(ALeftClickOutsideTheBoxOnTheLastLineEndsTheTalk)
+		{
+			FocusTheSecondReply();
+			// Picks the reply, finishes the answer, goes on to the last line and finishes it.
+			for (int32 Press = 0; Press < 4; ++Press)
+			{
+				TestCommandBuilder.Then(
+					[]()
+					{
+						VestigeTestSlate::SendKey(EKeys::F);
+					});
+				WaitFrames();
+			}
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(LineKey() == TEXT("Hob.Meet.030") && !FindBox()->IsTyping(), *LineKey()));
+					ASSERT_THAT(IsTrue(FindTalk()->IsLastLine()));
+				});
+			Click(&PointOutsideTheBox, EKeys::LeftMouseButton);
+			TestCommandBuilder.Until(
+				TEXT("the talk ended, the box closed and the game has the input"),
+				[]()
+				{
+					return !FindTalk()->IsInConversation() && !FindBox()->IsActivated() && IsBackInTheGame();
+				},
+				KeyTimeout);
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						VestigeTestSlate::SendKey(EKeys::Tab);
+					})
+				.Until(
+					TEXT("the farmer's bag key works"),
+					[]()
+					{
+						return IsBagOpen();
+					},
+					KeyTimeout);
+			WaitFrames();
+			// Closes it again for the next method, which shares the game.
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						VestigeTestSlate::SendKey(EKeys::Tab);
+					})
+				.Until(
+					TEXT("the bag is closed"),
+					[]()
+					{
+						return !IsBagOpen();
+					},
+					KeyTimeout);
+		}
+
+		TEST_METHOD(ARightClickOnTheBoxKeepsNextWorking) { ExpectNextToWorkAfterAClick(&PointOnTheBox, EKeys::RightMouseButton); }
 	};
 } // namespace VestigeDialogueInputTests
 

@@ -28,6 +28,7 @@
 #include "UI/VestigeItemSlotWidget.h"
 #include "UI/VestigeItemTexts.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeScreenFocus.h"
 
 #define LOCTEXT_NAMESPACE "VestigeBagWidget"
 
@@ -158,6 +159,11 @@ UWidget* UVestigeBagWidget::NativeGetDesiredFocusTarget() const
 	const UVestigeInventoryComponent* Followed = Inventory.Get();
 	const int32 Selected = Followed ? Followed->GetSelectedHotbarSlot() : INDEX_NONE;
 	return SlotButtons.IsValidIndex(Selected) ? SlotButtons[Selected].Get() : SlotButtons[0].Get();
+}
+
+FReply UVestigeBagWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	return VestigeUI::KeepScreenFocus(*this, InMouseEvent);
 }
 
 void UVestigeBagWidget::BuildButtons(const UVestigeInventoryComponent& Followed)

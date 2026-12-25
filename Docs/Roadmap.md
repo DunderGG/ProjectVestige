@@ -82,6 +82,7 @@ Work outside the milestones' features: the tools, the tests and the rules. None 
 - [ ] Make the compile checks of `SetUpBlockoutMaterial.py`, `SetUpCropThirst.py` and `SetUpRipeGlow.py` real. Their commands use `-nullrhi`, where Unreal compiles no material and reports no error, so a broken one passes. Use the check in `EditorScripts/Shared.py` that `ImportProp.py` uses, and `-AllowCommandletRendering` (code review, 2026-12-24)
 - [ ] Move `SM_WateringCan` onto `MI_Prop_PaintTeal` and `MI_Prop_Brass`, so each colour lives in one material, and add tests for `EditorScripts/ImportProp.py` (left from the prop import item, 2026-12-24)
 - [ ] `EditorScripts/DumpMannequinRestPose.py` writes `None` as the parent of `weapon_l` and `weapon_r`, where `Art/Blender/data/mannequin_rest_pose.json` has `hand_l` and `hand_r`; the transforms match. Find why before the file is next regenerated, or the rebuilt armature gets two extra roots (rest-pose comparison, 2026-12-11)
+- [ ] Move the mouse, key and focus helpers of the bag, settings, title and smoke tests into `Tests/VestigeTestSlate.h`, which the dialogue box's tests use: each file still has its own copy (code review, 2026-12-25)
 - [ ] Move `make_farm_assets.py` onto the shared helpers in `Art/Blender/vestige_art/` (one script per asset, a `--check-only` run, `--export-dir`, the budget check), keeping every existing asset's geometry identical, and add what the crops and tools need (tubes, `SOCKET_` empties, their pivot and collision rules); the old script rewrites every tracked FBX on each run (art reviewer, 2026-11-14). With it, move `--save-blend`'s default file out of `Art/Blender/` (into `Saved/`), since a scripted mesh's `.blend` isn't committed, and drop `FarmAssets.blend` once nothing writes it (reviewer, 2026-11-15)
 
 ### Under the hood (devlog)
@@ -163,10 +164,6 @@ The code changes that content depends on, so that adding a crop, tool or item la
 ### 4.5 Automation and selling
 
 ### 4.6 Interface and input
-
-**Before the day-one test:**
-
-- [ ] Check what a click beside the bag's slots or on the dialogue box's empty space does to the keys. Read from the code, not tested: it probably moves the focus off the slots or the replies, so the arrows and Accept stop working until the screen is reopened. `VestigeUI::KeepScreenFocus` fixed this for the title and the settings. The bag needs a choice first, since a right click on a slot now moves the focus there and the same handler would stop that. The dialogue box already uses a left click to go on
 
 **Before the slice play-test:**
 

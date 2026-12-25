@@ -99,6 +99,12 @@ protected:
 	/** The button of the selected hotbar slot, so the gamepad starts at the hand. */
 	virtual UWidget* NativeGetDesiredFocusTarget() const override;
 
+	/**
+	 * Takes every click no slot took, beside the slots or with another button than the left on one, and keeps the focus on the
+	 * slot that has it.
+	 */
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+
 	/** After every slot has been set up again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Bag")
 	void OnBagSet();
