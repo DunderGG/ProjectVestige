@@ -275,7 +275,8 @@ int32 UVestigeDialogueWidget::FindFocusedReply() const
 {
 	for (const UVestigeDialogueChoiceButton* Button : ChoiceButtons)
 	{
-		if (Button->GetVisibility() != ESlateVisibility::Collapsed && Button->HasUserFocus(GetOwningPlayer()))
+		// The focus is on the button inside the reply, not on the reply's own widget.
+		if (Button->GetVisibility() != ESlateVisibility::Collapsed && Button->HasUserFocusedDescendants(GetOwningPlayer()))
 		{
 			return Button->GetChoiceIndex();
 		}
