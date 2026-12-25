@@ -26,7 +26,8 @@ class VerifyVestigeEvidenceTests(unittest.TestCase):
         self.script = self.project_root / "Tools" / "Verify-Vestige.ps1"
         self.script.parent.mkdir()
         shutil.copyfile(VERIFY_SCRIPT, self.script)
-        shutil.copyfile(VERIFY_SCRIPT.parent / "check_docs.py", self.script.parent / "check_docs.py")
+        for tool in ("check_docs.py", "update_review_counts.py"):
+            shutil.copyfile(VERIFY_SCRIPT.parent / tool, self.script.parent / tool)
         shutil.copytree(
             VERIFY_SCRIPT.parent / "VerifyVestige",
             self.script.parent / "VerifyVestige",

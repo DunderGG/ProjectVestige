@@ -33,6 +33,7 @@ class DocsCheckerTests(unittest.TestCase):
         self.checker = self.root / "Tools" / "check_docs.py"
         self.checker.parent.mkdir()
         shutil.copyfile(CHECKER, self.checker)
+        shutil.copyfile(CHECKER.with_name("update_review_counts.py"), self.checker.with_name("update_review_counts.py"))
 
     def write_license_table(self, *rows, tracked=True, suffix=""):
         self.write(

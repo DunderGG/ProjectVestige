@@ -1,7 +1,7 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check repository Markdown links, licensing coverage and source SPDX notices.
+"""Check repository Markdown links, licensing coverage, source SPDX notices and review counts.
 
 Run python Tools/check_docs.py with Python 3.9+ and Git, or pass --root for
 another checkout. The Git index supplies the file names and their exact case. The
@@ -25,6 +25,8 @@ from html.parser import HTMLParser
 from itertools import takewhile
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
+
+import update_review_counts
 
 
 # This audit intentionally links to the project's old FarmSim files.
@@ -524,6 +526,7 @@ def main():
         files = tracked_paths(args.root)
         count, findings = check_markdown(args.root, files)
         asset_count, notice_count, licensing_findings = check_licensing(args.root, files)
+        review_findings = update_review_counts.check_index(args.root, files)
     except subprocess.CalledProcessError as error:
         print(error.stderr.decode(errors="replace").strip(), file=sys.stderr)
         return 2
@@ -537,7 +540,10 @@ def main():
         print(finding)
     print(f"Checked {asset_count} paths for licensing coverage and {notice_count} SPDX notices, "
           f"found {len(licensing_findings)} errors.")
-    return int(bool(findings or licensing_findings))
+    for finding in review_findings:
+        print(finding)
+    print(f"Checked the review index, found {len(review_findings)} errors.")
+    return int(bool(findings or licensing_findings or review_findings))
 
 
 if __name__ == "__main__":
