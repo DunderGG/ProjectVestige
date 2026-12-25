@@ -13,6 +13,8 @@ Run with the editor closed:
 
 Source maps are retained at Art/Export/GroundPBR. Imported textures use a 2048 maximum size,
 world-aligned UVs, no displacement, and the existing layer, wetness, and contamination branches.
+The Gravel Floor sources are 2048 px PNG downscales of Poly Haven's 4K maps (Mitchell filter, as
+Unreal's own MaxTextureSize resize); Brown Mud and Farm Soil keep their 4K sources.
 The OpenGL Gravel Floor normal's green channel is flipped on import for Unreal.
 """
 
@@ -64,12 +66,13 @@ SETS = {
     },
     "GravelFloor": {
         "repeat_cm": 230.0,
-        "albedo_gain": (2.57, 3.81, 6.46),  # inverse linear mean sampled every 16 pixels from the 4K source
+        # Inverse linear mean of the 4K original, sampled every 16 pixels; the 2K file's mean is within 2%.
+        "albedo_gain": (2.57, 3.81, 6.46),
         "albedo_strength": 0.45,
         "files": {
-            "BaseColor": "gravel_floor_diff_4k.jpg",
-            "NormalGL": "gravel_floor_nor_gl_4k.exr",
-            "Roughness": "gravel_floor_rough_4k.exr",
+            "BaseColor": "gravel_floor_diff_2k.png",
+            "NormalGL": "gravel_floor_nor_gl_2k.png",
+            "Roughness": "gravel_floor_rough_2k.png",
         },
     },
 }

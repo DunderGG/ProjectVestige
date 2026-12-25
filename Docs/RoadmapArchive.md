@@ -160,6 +160,12 @@ Finished roadmap items, moved from [Roadmap.md](Roadmap.md) under the same headi
    - Done 2026-12-25: the table is in [LicensingRecords.md](LicensingRecords.md), grouped by kind of file, and `CREDITS.md` no longer repeats it
 - [x] Move `HUDDesign.md`, `TitleScreenDesign.md`, `MusicDesign.md` and `CharacterCreationDesign.md` into `Docs/Design/`, with a `README.md` there and a short one in `Docs/Systems/` pointing to `Systems.md` (@DunderGG, 2026-12-24). `GameDesign.md` stays. After the waiting art and music work is on main, since every move breaks patches that touch these files
    - Done 2026-12-25. `CharacterModelDesign.md` moved too: it was written after the request and is the same kind of document
+- [x] Finish the repository clean-up of 2026-12-23. Search for each name again first, since newer work may use it
+   - [x] Remove the unused functions `FindLine` and `GetConditions` (`VestigeDialogueData`), `IsSavingAllowed` (`VestigeSaveSubsystem.h`), `SetHelpForTests` (`VestigeWateringHelpComponent.h`) and `SetCharacterTagsForTests` (`VestigeCharacterData.h`)
+   - [x] Remove the unused texture `T_HUD_FrameLamp`, its PNG, and its lines in `hud_part_ai.ps1`, `SetUpHudArt.py` and [LicensingRecords.md](LicensingRecords.md)
+   - [x] Move `Docs/HUDDesign-Concept-2026-12-14.png` and `Docs/TitleScreen-Concept-Codex.png` to `Images/ConceptArt/`
+   - [x] Shrink the gravel texture, whose six files take 191 MB of the 629 MB in Git LFS. Compare 2K imports and 16-bit PNG alternatives to the GroundPBR float EXRs. Check normal orientation, surface quality and repository size before replacing sources.
+   - Done 2026-12-25. The gravel sources are 2K PNGs instead of the 4K maps: the six files take 74 MB instead of 191 MB, and the paths look the same in game. The old files stay in the Git LFS history
 
 ### Under the hood (devlog)
 
