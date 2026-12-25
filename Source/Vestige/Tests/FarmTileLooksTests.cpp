@@ -610,7 +610,7 @@ namespace FarmTileLooksTests
 			ASSERT_THAT(IsTrue(Grass.Soil.MutatedGlow == 0.f && Tilled.Soil.MutatedGlow == 0.f && Ripe.Soil.MutatedGlow == 0.f));
 		}
 
-		// The thirsty look (Systems/22-FarmFields.md): a growing crop on dry soil is paler and a little lower.
+		// The thirsty look (Systems/22-FarmFields.md): a growing crop on dry soil is duller and much lower, at its full width.
 		TEST_METHOD(ADryGrowingCropIsThirstyAndOneWaterStepEndsIt)
 		{
 			AddSoilArt();
@@ -624,12 +624,12 @@ namespace FarmTileLooksTests
 			ASSERT_THAT(IsTrue(Dry.Crop.IsSet() && Wet.Crop.IsSet()));
 			ASSERT_THAT(IsTrue(Dry.Crop->Thirst == 1.f));
 			ASSERT_THAT(IsTrue(Wet.Crop->Thirst == 0.f));
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Dry.Crop->Transform.GetScale3D().Z, Scale * Settings.ThirstyCropHeightScale, 0.0001f)));
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Dry.Crop->Transform.GetScale3D().X, Scale)));
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Wet.Crop->Transform.GetScale3D().Z, Scale)));
+			const FVector Drooped(Scale, Scale, Scale * Settings.ThirstyCropHeightScale);
+			ASSERT_THAT(IsTrue(Dry.Crop->Transform.GetScale3D().Equals(Drooped, 0.0001f)));
+			ASSERT_THAT(IsTrue(Wet.Crop->Transform.GetScale3D().Equals(FVector(Scale), 0.0001f)));
 		}
 
-		TEST_METHOD(ARipeAMutatedOrAWitheredDryCropIsntThirstyAndKeepsItsOwnHeight)
+		TEST_METHOD(ARipeAMutatedOrAWitheredDryCropIsntThirstyAndKeepsItsOwnSize)
 		{
 			AddSoilArt();
 			UStaticMesh* RipeMesh = nullptr;
@@ -643,10 +643,11 @@ namespace FarmTileLooksTests
 
 			ASSERT_THAT(IsTrue(Ripe.Crop.IsSet() && Mutated.Crop.IsSet() && Withered.Crop.IsSet()));
 			ASSERT_THAT(IsTrue(Ripe.Crop->Thirst == 0.f && Mutated.Crop->Thirst == 0.f && Withered.Crop->Thirst == 0.f));
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Ripe.Crop->Transform.GetScale3D().Z, RipeScale)));
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Mutated.Crop->Transform.GetScale3D().Z, RipeScale)));
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(
-				Withered.Crop->Transform.GetScale3D().Z, Crop.GetGrowthLook(2).Scale * Settings.WitheredCropHeightScale, 0.0001f)));
+			const float WitheredScale = Crop.GetGrowthLook(2).Scale;
+			const FVector Slumped(WitheredScale, WitheredScale, WitheredScale * Settings.WitheredCropHeightScale);
+			ASSERT_THAT(IsTrue(Ripe.Crop->Transform.GetScale3D().Equals(FVector(RipeScale), 0.0001f)));
+			ASSERT_THAT(IsTrue(Mutated.Crop->Transform.GetScale3D().Equals(FVector(RipeScale), 0.0001f)));
+			ASSERT_THAT(IsTrue(Withered.Crop->Transform.GetScale3D().Equals(Slumped, 0.0001f)));
 		}
 
 		TEST_METHOD(TheSoilIsNeverThirsty)
@@ -662,7 +663,7 @@ namespace FarmTileLooksTests
 			ASSERT_THAT(IsTrue(Grass.Soil.Thirst == 0.f && Tilled.Soil.Thirst == 0.f && Planted.Soil.Thirst == 0.f));
 		}
 
-		TEST_METHOD(AThirstyPlaceholderIsPalerAndLowerWithItsBottomOnTheSoilAndWateringRestoresIt)
+		TEST_METHOD(AThirstyPlaceholderIsDullerAndLowerWithItsBottomOnTheSoilAndWateringRestoresIt)
 		{
 			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
 
@@ -676,6 +677,10 @@ namespace FarmTileLooksTests
 			const float WetHeight = Wet.Crop->Transform.GetScale3D().Z;
 			const float DryHeight = Dry.Crop->Transform.GetScale3D().Z;
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(DryHeight, WetHeight * Settings.ThirstyCropHeightScale, 0.001f)));
+			const FVector WetScale = Wet.Crop->Transform.GetScale3D();
+			const FVector DryScale = Dry.Crop->Transform.GetScale3D();
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(DryScale.X, WetScale.X, 0.001)));
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(DryScale.Y, WetScale.Y, 0.001)));
 			const float DryBottom = Dry.Crop->Transform.GetLocation().Z - DryHeight * 50.f;
 			const float WetBottom = Wet.Crop->Transform.GetLocation().Z - WetHeight * 50.f;
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(DryBottom, WetBottom, 0.01f)));

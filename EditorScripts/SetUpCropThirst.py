@@ -1,7 +1,7 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-r"""Set up the thirsty crop's paler look (Docs/Systems/22-FarmFields.md, custom data 7), headless, with the editor closed
+r"""Set up the thirsty crop's darker, duller look (Docs/Systems/22-FarmFields.md, custom data 7), headless, with the editor closed
 and VestigeEditor built.
 
 From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
@@ -13,8 +13,8 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
 1. MF_CropThirst (/Game/Vestige/Materials): input BaseColor (the healthy colour), output Color. Regular nodes only, no
    Custom node; the first node of each step carries a comment saying what the step does.
        Thirst = saturate(PerInstanceCustomData(7, default 0))   (1 on the crop of a dry, unripe, unwithered tile)
-       Pale   = lerp(Desaturate(BaseColor, ThirstDesaturation), ThirstTint, ThirstTintAmount) * ThirstBrightness
-       Color  = lerp(BaseColor, Pale, Thirst)
+       Dull   = lerp(Desaturate(BaseColor, ThirstDesaturation), ThirstTint, ThirstTintAmount) * ThirstBrightness
+       Color  = lerp(BaseColor, Dull, Thirst)
    A withered or ripe crop has custom data 7 = 0, so its colour passes through unchanged. The parameters' defaults below
    are the tuning (group Thirst); tune them here and run the script again: the graph is rebuilt only when its version or a
    default differs, and its input and output nodes are kept, so the material's call stays linked.
@@ -43,19 +43,20 @@ PARAMETER_GROUP = "Thirst"
 THIRST_CUSTOM_DATA_INDEX = 7  # FarmTileLooks::ThirstCustomDataIndex
 
 # Bump when the graph's shape changes, so a rerun rebuilds it.
-GRAPH_VERSION = 1
+GRAPH_VERSION = 2
 DESCRIPTION = ("The thirsty crop look (Docs/Systems/22-FarmFields.md): pass the healthy base colour through, get the "
                "colour to use. Built by EditorScripts/SetUpCropThirst.py, graph version %d." % GRAPH_VERSION)
 
-# The tuning. Between healthy and MI_Crop_Withered (a dry straw-brown, linear 0.25, 0.18, 0.08), clearly nearer healthy,
-# and different in value as well as hue so it reads without colour.
+# The tuning (GameDesign.md section 12, "Dry soil and thirsty crops"): a dull olive, darker than healthy so it reads on
+# the pale dry soil and without colour. The tint's green stays at or above its red: the withered straw-brown
+# (MI_Crop_Withered, linear 0.25, 0.18, 0.08) is redder.
 SCALARS = {
     "ThirstDesaturation": 0.30,  # how much of the colour is lost towards grey
-    "ThirstTintAmount": 0.40,  # how far the greyed colour moves towards the straw-green tint
-    "ThirstBrightness": 1.08,  # lightens green leaves so they differ in value too; already pale leaves still end duller
+    "ThirstTintAmount": 0.60,  # how far the greyed colour moves towards the olive tint
+    "ThirstBrightness": 0.65,  # darkens every leaf, the Sinkwort's pale one too, so they differ in value from healthy
 }
 TINT_PARAMETER = "ThirstTint"
-TINT_HEX = "9C9850"  # a dull straw-green, as sRGB; lighter than the crops' greens and not as brown as the withered look
+TINT_HEX = "7A7E3A"  # a dull olive, as sRGB; green at or above red, so not as brown as the withered look
 
 LIB = unreal.MaterialEditingLibrary
 ASSETS = unreal.EditorAssetLibrary
@@ -98,9 +99,9 @@ def build_function_graph(function, color_input, output):
     thirst = g.node(unreal.MaterialExpressionSaturate, -700, 300)
     g.connect(thirst_raw, thirst, "")
 
-    # 2. Pale: desaturate, move towards the straw-green tint, lighten.
+    # 2. Dull: desaturate, move towards the olive tint, darken.
     desaturation = g.scalar("ThirstDesaturation", -900, 0,
-                            "2. Pale = lerp(Desaturate(BaseColor, ThirstDesaturation), ThirstTint, ThirstTintAmount) "
+                            "2. Dull = lerp(Desaturate(BaseColor, ThirstDesaturation), ThirstTint, ThirstTintAmount) "
                             "x ThirstBrightness")
     grey = g.node(unreal.MaterialExpressionDesaturation, -650, -100)
     g.connect(color_input, grey)  # its colour pin has no name
@@ -113,13 +114,13 @@ def build_function_graph(function, color_input, output):
     g.connect(tint, toward_tint, "B", "RGB")
     g.connect(tint_amount, toward_tint, "Alpha")
     brightness = g.scalar("ThirstBrightness", -400, 150)
-    pale = g.node(unreal.MaterialExpressionMultiply, -200, 0)
-    g.connect(toward_tint, pale, "A")
-    g.connect(brightness, pale, "B")
+    dull = g.node(unreal.MaterialExpressionMultiply, -200, 0)
+    g.connect(toward_tint, dull, "A")
+    g.connect(brightness, dull, "B")
 
-    # 3. Colour: healthy at Thirst 0, pale at Thirst 1.
-    result = g.lerp(50, 100, color_input, pale, thirst,
-                    "3. Color = lerp(BaseColor, Pale, Thirst): a crop with custom data 7 = 0 keeps its colour")
+    # 3. Colour: healthy at Thirst 0, dull at Thirst 1.
+    result = g.lerp(50, 100, color_input, dull, thirst,
+                    "3. Color = lerp(BaseColor, Dull, Thirst): a crop with custom data 7 = 0 keeps its colour")
     g.connect(result, output)
 
 
@@ -197,7 +198,7 @@ def set_up_function():
     color_input.set_editor_property("material_expression_editor_x", -1100)
     color_input.set_editor_property("material_expression_editor_y", 0)
     output.set_editor_property("output_name", OUTPUT_NAME)
-    output.set_editor_property("description", "The base colour to use: pale while the tile is dry")
+    output.set_editor_property("description", "The base colour to use: dark and dull while the tile is dry")
     output.set_editor_property("material_expression_editor_x", 300)
     output.set_editor_property("material_expression_editor_y", 100)
     function.set_editor_property("description", DESCRIPTION)
@@ -262,7 +263,7 @@ def wire_material(material, function):
     current_output = LIB.get_material_property_input_node_output_name(material, BASE_COLOR)
     call = LIB.create_material_expression(material, unreal.MaterialExpressionMaterialFunctionCall, -250, -300)
     call.set_material_function(function)
-    call.set_editor_property("desc", "The thirsty crop look (Systems.md, section 22): pale while custom data 7 is 1")
+    call.set_editor_property("desc", "The thirsty crop look (Systems.md, section 22): dark and dull while custom data 7 is 1")
     if not (LIB.connect_material_expressions(current, current_output, call, INPUT_NAME)
             and LIB.connect_material_property(call, OUTPUT_NAME, BASE_COLOR)):
         fail("Can't put " + FUNCTION_NAME + " between the healthy colour and Base Color of " + CROP_MATERIAL)

@@ -29,7 +29,7 @@ This folder contains the Unreal Engine assets used by Project Vestige: maps, Blu
 | `Materials/` | Materials, material instances and the ground's PBR textures. |
 | `Meshes/` | Static meshes, including crop stages, tilled soil and props. |
 | `Shops/` | Shop data assets scanned by the Asset Manager. |
-| `Textures/` | Textures that belong to no other folder: the contamination cracks and the night sky. |
+| `Textures/` | Textures that belong to no other folder: the contamination cracks, the dry soil cracks and the night sky. |
 | `Tools/` | Tool definition data assets scanned by the Asset Manager. |
 | `UI/` | Widget Blueprints, item icons, HUD textures and the feedback messages. |
 | `Zones/` | Zone data assets for the HUD, such as the farm's compass directions and notes. |

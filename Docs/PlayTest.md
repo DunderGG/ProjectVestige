@@ -138,12 +138,11 @@ For the milestone 2 play-test. Commits "Add licensed PBR detail to farm ground",
 - [ ] **Landscape surface detail** (why a person: close and player-camera look): at High and Low at `SkipToTime 1200`, inspect the Landscape from the player start and up close. Dust, dead grass, and rubble should stay distinct; fine Brown Mud detail should help the ground read, while the `PathDirt` road, routes and service pad should show Gravel Floor against their surroundings. Neither texture should tile obviously, and the farm should still read as worn, not paved.
 - [ ] **Tilled soil state and cues** (why a person: how wetness, contamination, and crops read together): look at clean and contaminated tilled field tiles in both dry and wet states, with crops at their working distance and once close. Wet soil should read as damp without lacquer-like highlights; dry should remain visibly lighter and more matte; cracks, crop bases, and the ripe-crop cue should remain easy to pick out.
 
-### Dry crops look paler, 2026-12-13
+### Dry soil and thirsty crops, 2026-12-25
 
-For the milestone 2 play-test. Commit "Make dry crops look paler". A growing crop on dry soil is paler and drooped a little (85% height) until it is watered. Which crops are thirsty, the height, the placeholder's colour, the custom data and what the materials read are automated (`Vestige.FarmTileLooks.*`, `Vestige.FarmFieldMeshes.*`).
+For the milestone 2 play-test. Commit "Make dry soil and thirsty crops read as dry". It replaces the paler look of 2026-12-13, which failed ("It is very hard to read them as 'dry'"). Dry tilled soil is now pale and cracked, and a dry crop lies at about half its height in a dull olive. Which crops are thirsty, the height, and what the materials read are automated (`Vestige.FarmTileLooks.*`, `Vestige.FarmFieldMeshes.*`); that dry tiles differ from watered, withered, ripe and contaminated ones was checked in off-screen shots.
 
-- [ ] **A dry crop reads as thirsty, not dead** (why a person: a look judgment in motion): in Play in Editor at High, plant a few crops and water only some. Walking the field by day, the dry ones should read as thirsty (paler, slightly lower) and clearly different from a withered crop and a ripe one; watering one should turn it back at once. Look hardest at the Sinkwort and at freshly planted sprouts, where the change is smallest.
-   - It is very hard to read them as "dry". We might need some more explicit kind of signal that the plant is dry, rather than just changing color.
+- [ ] **Which crops still need water** (why a person: whether it reads at a glance, in motion): in Play in Editor at High, plant a few rows and water about half. Walk away and turn round. Can you point at the crops that still need water without walking up to them, and does the dry part look thirsty rather than dead?
 
 ### Editor chores
 

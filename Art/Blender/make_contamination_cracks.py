@@ -61,7 +61,8 @@ SPECK_RADIUS = (0.012, 0.024)
 # The preview stand-in of the Unreal material.
 CUE = "D63A9C"  # the contamination cue, GameDesign.md section 15
 GRASS_LINEAR = (0.15, 0.45, 0.10)  # FarmTileLooks::GrassColor
-SOIL_DRY, SOIL_WET = "6B4A2B", "3A2817"
+# The soil's base colours. The stand-in leaves out the dry cracks and the dimmed magenta of dry soil (SetUpDrySoil.py).
+SOIL_DRY, SOIL_WET = "B08E66", "3A2817"
 
 
 def grid():
@@ -139,35 +140,46 @@ def make_mask():
 MIN_TILE_COVER = {"light": 0.03, "heavy": 0.15}  # every 1 m tile shows at least this share in cracks
 
 
-def tile_cover_problems(light, heavy):
-    """Every 1 m square of ground, at every texel offset (the material samples by world position, so a
-    tile can sit anywhere in the repeat), shows enough cracks, so no contaminated tile reads as clean.
-    A summed-area table over the mask tiled 2 x 2 gives every square's sum in one lookup. Returns the problems."""
-    problems = []
+def square_covers(mask):
+    """The cracked share of every 1 m square of ground, at every texel offset (the material samples by
+    world position, so a tile can sit anywhere in the repeat). A summed-area table over the mask tiled
+    2 x 2 gives every square's sum in one lookup."""
     step = int(SIZE / TEXTURE_SPAN_M)
+    tiled = np.tile(mask.astype(np.float64), (2, 2))
+    table = np.zeros((2 * SIZE + 1, 2 * SIZE + 1))
+    table[1:, 1:] = tiled.cumsum(0).cumsum(1)
+    i = np.arange(SIZE)
+    a, b = np.meshgrid(i, i, indexing="ij")
+    sums = table[a + step, b + step] - table[a, b + step] - table[a + step, b] + table[a, b]
+    return sums / (step * step)
+
+
+def tile_cover_problems(light, heavy):
+    """Every 1 m square of ground shows enough cracks, so no contaminated tile reads as clean. Returns the problems."""
+    problems = []
     for name, mask in (("light", light), ("heavy", heavy)):
-        tiled = np.tile(mask.astype(np.float64), (2, 2))
-        table = np.zeros((2 * SIZE + 1, 2 * SIZE + 1))
-        table[1:, 1:] = tiled.cumsum(0).cumsum(1)
-        i = np.arange(SIZE)
-        a, b = np.meshgrid(i, i, indexing="ij")
-        sums = table[a + step, b + step] - table[a, b + step] - table[a + step, b] + table[a, b]
-        lowest = float(sums.min()) / (step * step)
+        lowest = float(square_covers(mask).min())
         print(f"{name}: the emptiest 1 m square at any offset is {lowest * 100:.1f} % cracks")
         if lowest < MIN_TILE_COVER[name]:
             problems.append(f"a 1 m square of the {name} mask is only {lowest * 100:.1f} % cracks")
     return problems
 
 
-def save_png(light, heavy, path):
+def save_mask(red, green, name, path):
+    """Writes a mask texture: red and green as given, blue 0, opaque, values stored as they are."""
     pixels = np.zeros((SIZE, SIZE, 4), dtype=np.float32)
-    pixels[..., 0], pixels[..., 1], pixels[..., 3] = light, heavy, 1.0
-    image = bpy.data.images.new("T_ContaminationCracks", SIZE, SIZE, alpha=False, float_buffer=False)
+    pixels[..., 0], pixels[..., 1], pixels[..., 3] = red, green, 1.0
+    image = bpy.data.images.new(name, SIZE, SIZE, alpha=False, float_buffer=False)
     image.colorspace_settings.name = "Non-Color"
     image.pixels.foreach_set(pixels.ravel())
     image.filepath_raw = path
     image.file_format = "PNG"
     image.save()
+    return image
+
+
+def save_png(light, heavy, path):
+    image = save_mask(light, heavy, "T_ContaminationCracks", path)
     print(f"Wrote {path}: light covers {light.mean() * 100:.1f} %, heavy {heavy.mean() * 100:.1f} % of the ground")
     return image
 

@@ -31,8 +31,8 @@ FARM_GRID_BLUEPRINT = "/Game/Vestige/Blueprints/BP_FarmGrid"
 FEEDBACK_RESPONSES = "/Game/Vestige/UI/DA_FeedbackResponses"
 
 # Linear colour, the same dry straw-brown as the placeholder's FarmTileLooks::WitheredColor (sRGB about #897650, chosen by
-# @DunderGG on 2026-11-20): lighter and yellower than the tilled soil (#6B4A2B), so a dead plant stands out against dry
-# and wet soil alike, warmer than the well's grey stone (#9A9384) so it doesn't read as rubble, and far from the water
+# @DunderGG on 2026-11-20): darker and duller than the pale dry soil (#B08E66) and lighter than wet soil, so a dead plant
+# stands out against both, warmer than the well's grey stone (#9A9384) so it doesn't read as rubble, and far from the water
 # (azure) and contamination (magenta) cues and from the living crops' greens, yellows and purples.
 WITHERED_BASE_COLOR = (0.25, 0.18, 0.08)
 WITHERED_ROUGHNESS = 0.95

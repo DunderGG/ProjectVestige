@@ -8,6 +8,7 @@
 #include "Content/VestigeContentCatalog.h"
 #include "CQTest.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/Texture.h"
 #include "EngineUtils.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmFieldMeshesComponent.h"
@@ -17,6 +18,7 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionMaterialFunctionCall.h"
 #include "Materials/MaterialExpressionPerInstanceCustomData.h"
+#include "Materials/MaterialExpressionTextureBase.h"
 #include "Materials/MaterialFunctionInterface.h"
 #include "Materials/MaterialInstance.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -269,13 +271,16 @@ namespace FarmFieldMeshesTests
 			ASSERT_THAT(IsNotNull(BaseMaterial));
 			ASSERT_THAT(IsTrue(BlueprintLooks.PlaceholderMaterial->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes)));
 			ASSERT_THAT(IsFalse(BaseMaterial->IsUsageFlagDirty(MATUSAGE_InstancedStaticMeshes)));
+			// The level's values, not only the class defaults: a thirsty crop droops below a withered one.
+			ASSERT_THAT(IsTrue(BlueprintLooks.ThirstyCropHeightScale < BlueprintLooks.WitheredCropHeightScale));
 		}
 
 		/**
 		 * The soil's material is an instance of M_FarmSoil, which reads the tile's water from custom data index
-		 * WaterCustomDataIndex, and every material on the mesh has the instanced mesh usage saved.
+		 * WaterCustomDataIndex, and draws dry soil's cracks with T_DrySoilCracks. Every material on the mesh has the instanced mesh
+		 * usage saved.
 		 */
-		TEST_METHOD(TheTilledSoilMaterialReadsTheWaterFromTheCustomData)
+		TEST_METHOD(TheTilledSoilMaterialReadsTheWaterAndDrawsTheDryCracks)
 		{
 			UClass* GridClass = LoadClass<AFarmGrid>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_FarmGrid.BP_FarmGrid_C"));
 			ASSERT_THAT(IsNotNull(GridClass));
@@ -292,15 +297,44 @@ namespace FarmFieldMeshesTests
 				ASSERT_THAT(IsNotNull(BaseMaterial));
 				ASSERT_THAT(IsTrue(BaseMaterial->GetName() == TEXT("M_FarmSoil")));
 #if WITH_EDITORONLY_DATA
-				bool bReadsWater = false;
-				for (const UMaterialExpression* Expression : BaseMaterial->GetExpressions())
-				{
-					const UMaterialExpressionPerInstanceCustomData* CustomData = Cast<UMaterialExpressionPerInstanceCustomData>(Expression);
-					bReadsWater |= CustomData && CustomData->DataIndex == FarmTileLooks::WaterCustomDataIndex;
-				}
-				ASSERT_THAT(IsTrue(bReadsWater));
+				ASSERT_THAT(IsTrue(ReadsCustomData(BaseMaterial->GetExpressions(), FarmTileLooks::WaterCustomDataIndex)));
+				ASSERT_THAT(IsTrue(UsesTexture(BaseMaterial->GetExpressions(), TEXT("T_DrySoilCracks"))));
 #endif
 			}
+		}
+
+		/** Whether Matches holds for one of Expressions, or of a material function they call. */
+		template <typename PredicateType>
+		static bool HasExpression(
+			TConstArrayView<TObjectPtr<UMaterialExpression>> Expressions, const PredicateType& Matches, int32 Depth = 0)
+		{
+#if WITH_EDITORONLY_DATA
+			for (const UMaterialExpression* Expression : Expressions)
+			{
+				if (Matches(Expression))
+				{
+					return true;
+				}
+				const UMaterialExpressionMaterialFunctionCall* Call = Cast<UMaterialExpressionMaterialFunctionCall>(Expression);
+				if (Call && Call->MaterialFunction && Depth < 4
+					&& HasExpression(Call->MaterialFunction->GetExpressions(), Matches, Depth + 1))
+				{
+					return true;
+				}
+			}
+#endif
+			return false;
+		}
+
+		/** Whether Expressions, or a material function they call, use the texture called Name. */
+		static bool UsesTexture(TConstArrayView<TObjectPtr<UMaterialExpression>> Expressions, const TCHAR* Name)
+		{
+			return HasExpression(Expressions,
+				[Name](const UMaterialExpression* Expression)
+				{
+					const UMaterialExpressionTextureBase* Sample = Cast<UMaterialExpressionTextureBase>(Expression);
+					return Sample && Sample->Texture && Sample->Texture->GetName() == Name;
+				});
 		}
 
 		// Contamination (Systems/27-Contamination.md).
@@ -340,25 +374,14 @@ namespace FarmFieldMeshesTests
 		}
 
 		/** Whether Expressions, or a material function they call, read per-instance custom data Index. */
-		static bool ReadsCustomData(TConstArrayView<TObjectPtr<UMaterialExpression>> Expressions, int32 Index, int32 Depth = 0)
+		static bool ReadsCustomData(TConstArrayView<TObjectPtr<UMaterialExpression>> Expressions, int32 Index)
 		{
-#if WITH_EDITORONLY_DATA
-			for (const UMaterialExpression* Expression : Expressions)
-			{
-				const UMaterialExpressionPerInstanceCustomData* CustomData = Cast<UMaterialExpressionPerInstanceCustomData>(Expression);
-				if (CustomData && CustomData->DataIndex == static_cast<uint32>(Index))
+			return HasExpression(Expressions,
+				[Index](const UMaterialExpression* Expression)
 				{
-					return true;
-				}
-				const UMaterialExpressionMaterialFunctionCall* Call = Cast<UMaterialExpressionMaterialFunctionCall>(Expression);
-				if (Call && Call->MaterialFunction && Depth < 4
-					&& ReadsCustomData(Call->MaterialFunction->GetExpressions(), Index, Depth + 1))
-				{
-					return true;
-				}
-			}
-#endif
-			return false;
+					const UMaterialExpressionPerInstanceCustomData* CustomData = Cast<UMaterialExpressionPerInstanceCustomData>(Expression);
+					return CustomData && CustomData->DataIndex == static_cast<uint32>(Index);
+				});
 		}
 
 		/** The soil's and the placeholder's base materials read the contamination, directly or through MF_ContaminationCracks. */
@@ -603,8 +626,8 @@ namespace FarmFieldMeshesTests
 			return CustomData.IsValidIndex(FarmTileLooks::ThirstCustomDataIndex) ? CustomData[FarmTileLooks::ThirstCustomDataIndex] : -1.f;
 		}
 
-		/** The Z scale of the only placeholder crop instance, found through the grid's instanced mesh components; -1 if there isn't one. */
-		float PlaceholderCropHeight() const
+		/** The scale of the only placeholder crop instance, found through the grid's instanced mesh components; zero if there isn't one. */
+		FVector PlaceholderCropScale() const
 		{
 			TArray<UInstancedStaticMeshComponent*> Components;
 			Grid->GetComponents(Components);
@@ -614,10 +637,10 @@ namespace FarmFieldMeshesTests
 				if (Component->GetStaticMesh() == Looks().PlaceholderCropMesh && Component->GetInstanceCount() == 1
 					&& Component->GetInstanceTransform(0, Transform))
 				{
-					return static_cast<float>(Transform.GetScale3D().Z);
+					return Transform.GetScale3D();
 				}
 			}
-			return -1.f;
+			return FVector::ZeroVector;
 		}
 
 		TEST_METHOD(WateringACropsTileEndsItsThirstInPlaceWithoutChangingTheInstanceSet)
@@ -630,13 +653,14 @@ namespace FarmFieldMeshesTests
 			ASSERT_THAT(IsTrue(ThirstOf(Meshes->GetSoilCustomData(Tile)) == 0.f));
 			const int32 CropsBefore = PlaceholderCount(Looks().PlaceholderCropMesh);
 			const int32 TotalBefore = Meshes->GetTotalInstanceCount();
-			const float DryHeight = PlaceholderCropHeight();
-			ASSERT_THAT(IsTrue(DryHeight > 0.f));
+			const FVector Dry = PlaceholderCropScale();
+			ASSERT_THAT(IsTrue(Dry.Z > 0.0));
 
 			Field->Water(Tile);
 
 			ASSERT_THAT(IsTrue(ThirstOf(Meshes->GetCropCustomData(Tile)) == 0.f));
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(PlaceholderCropHeight(), DryHeight / Looks().ThirstyCropHeightScale, 0.0001f)));
+			const FVector Watered(Dry.X, Dry.Y, Dry.Z / Looks().ThirstyCropHeightScale);
+			ASSERT_THAT(IsTrue(PlaceholderCropScale().Equals(Watered, 0.0001f)));
 			ASSERT_THAT(IsTrue(PlaceholderCount(Looks().PlaceholderCropMesh) == CropsBefore));
 			ASSERT_THAT(IsTrue(Meshes->GetTotalInstanceCount() == TotalBefore));
 		}

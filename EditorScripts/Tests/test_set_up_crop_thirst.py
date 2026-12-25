@@ -48,16 +48,16 @@ class TuningTests(unittest.TestCase):
     def test_the_custom_data_index_is_the_cplusplus_one(self):
         self.assertEqual(self.script.THIRST_CUSTOM_DATA_INDEX, 7)
 
-    def test_the_look_is_partial_and_lightens(self):
+    def test_the_look_is_partial_and_darkens(self):
         scalars = self.script.SCALARS
         self.assertTrue(0.0 < scalars["ThirstDesaturation"] < 1.0)
         self.assertTrue(0.0 < scalars["ThirstTintAmount"] < 1.0)
-        self.assertGreater(scalars["ThirstBrightness"], 1.0)
+        self.assertTrue(0.0 < scalars["ThirstBrightness"] < 1.0)
 
-    def test_the_tint_is_a_dull_straw_green_in_linear_space(self):
+    def test_the_tint_is_an_olive_no_redder_than_it_is_green(self):
         red, green, blue = self.script.srgb_to_linear(self.script.TINT_HEX)
+        self.assertGreaterEqual(green, red)
         self.assertGreater(red, blue)
-        self.assertGreater(green, blue)
 
     def test_refuses_a_colour_that_isnt_six_digits(self):
         with self.assertRaises(RuntimeError):

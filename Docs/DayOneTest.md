@@ -97,7 +97,7 @@ They start with the hoe in hand, then turnip seeds, a full watering can, potato 
 
 | Watch for | What the game shows | Result | Time | What they did |
 |---|---|---|---|---|
-| Waters a planted tile | Pale soil and a paler, drooping crop; the card at the lower right says "Dry · no growth tonight" | | | |
+| Waters a planted tile | Pale, cracked soil and a limp, dull crop; watering turns the soil dark and closes the cracks; the card at the lower right says "Dry · no growth tonight" | | | |
 | Waters the rest of what they planted | The same, tile by tile | | | |
 | Refills the empty can. **Well or spring?** | "Your can is empty. Fill it at a water source."; the spring's prompt says it contaminates soil | | | |
 

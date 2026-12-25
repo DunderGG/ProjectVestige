@@ -31,7 +31,7 @@ Contents
 - **Done:** milestone 1, the playable prototype, and nearly all of milestone 2's features: the season with its crops, water, contamination and withering, selling, the seed shop, the sprinkler, stamina and late nights, Hob with dialogue and trust, the HUD, the bag, the title screen and the home farm's layout.
 - **Now:** getting the slice in front of people. What is left of milestone 2 is teaching the first days, the art the camera sees most, and two play-tests.
 - **Next up**, in order (reviewed 2026-12-24, [decision log](DecisionLog.md); the order before it is in the [2026-11-26 entry](DecisionLog.md)):
-  1. What would spoil the day-one test: a dry crop that reads as dry, and the dialogue box and captions ([4.6](#46-interface-and-input)).
+  1. What would spoil the day-one test: the dialogue box and captions ([4.6](#46-interface-and-input)).
   2. A short first-day player review, then the day-one test, on @DunderGG's own PC ([4.7](#47-starting-and-testing-the-slice)).
   3. The move to Unreal Engine 5.9 ([4.7](#47-starting-and-testing-the-slice)). It comes before anyone is given a copy, and before the performance captures and most of the new art, so those are made once. The code and architecture review is repeated right after it.
   4. Hob's tutorial ([4.4](#44-the-caretaker-robot)), written around what the day-one test showed.
@@ -166,7 +166,6 @@ The code changes that content depends on, so that adding a crop, tool or item la
 
 **Before the day-one test:**
 
-- [ ] A dry crop that reads as dry at a glance. The paler, drooping look of 2026-12-13 failed its check: "It is very hard to read them as 'dry'. We might need some more explicit kind of signal that the plant is dry" (@DunderGG, [PlayTest.md](PlayTest.md), "Dry crops look paler"). Since then the target card says "Dry · no growth tonight", but only for the tile the player faces. The cue has to work across the field: a stronger droop and visibly cracked, light soil first, a small marker over the crop only if that isn't enough. The game designer picks it; the colour cues for contamination and ripeness stay unique. Noticing dry soil is one of the slice's goals. Update the "Dry soil and water" rows of [DayOneTest.md](DayOneTest.md) in the same commit
 - [ ] The dialogue box overlaps the status card and the Field notes card, with its "F Next" hint over the note's text: check it in play at 1920x1080 and 1280x800, then hide the cards during a talk or keep the box clear of them (seen in off-screen shots, 2026-12-23)
 - [ ] Keep passing dialogue captions and simultaneous HUD feedback readable when multiple messages stack beneath a caption (HUD layout review, 2026-12-23)
 - [ ] Check what a click beside the bag's slots or on the dialogue box's empty space does to the keys. Read from the code, not tested: it probably moves the focus off the slots or the replies, so the arrows and Accept stop working until the screen is reopened. `VestigeUI::KeepScreenFocus` fixed this for the title and the settings. The bag needs a choice first, since a right click on a slot now moves the focus there and the same handler would stop that. The dialogue box already uses a left click to go on

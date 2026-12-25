@@ -50,11 +50,11 @@ struct FFarmTileLookSettings
 	float WitheredCropHeightScale = 0.75f;
 
 	/**
-	 * How much of its height a thirsty crop (growing, with dry soil) keeps: a slight droop, less than withered. Also applies to the
-	 * placeholder.
+	 * How much of its height a thirsty crop (growing, with dry soil) keeps: it lies limp, lower than a withered one. Also applies to
+	 * the placeholder.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Farming", meta = (ClampMin = 0.1, ClampMax = 1))
-	float ThirstyCropHeightScale = 0.85f;
+	float ThirstyCropHeightScale = 0.55f;
 
 	/** Placeholder for soil without art, and for grass: the engine cube, flattened into a slab. */
 	UPROPERTY(EditAnywhere, Category = "Farming|Placeholders")
@@ -110,7 +110,7 @@ struct FFarmTilePartLook
 
 	/**
 	 * 1 while the crop is planted, not ripe, not withered and its tile is dry, else 0: per-instance custom data 7, read by the
-	 * crop's material to look paler. Set on the crop only; 0 on the soil.
+	 * crop's material to look duller. Set on the crop only; 0 on the soil.
 	 */
 	float Thirst = 0.f;
 };
@@ -156,8 +156,8 @@ namespace FarmTileLooks
 	inline const FLinearColor RipeColor(1.00f, 0.60f, 0.05f);
 	inline const FLinearColor WitheredColor(0.25f, 0.18f, 0.08f);
 
-	/** A thirsty growing crop's placeholder: paler and lighter than GrowingColor. */
-	inline const FLinearColor ThirstyColor(0.42f, 0.58f, 0.28f);
+	/** A thirsty growing crop's placeholder: a darker, duller olive than GrowingColor. */
+	inline const FLinearColor ThirstyColor(0.18f, 0.24f, 0.06f);
 
 	/** The contamination cue's magenta, for a mutated ripe crop's placeholder. */
 	inline const FLinearColor MutatedColor(0.80f, 0.05f, 0.60f);
