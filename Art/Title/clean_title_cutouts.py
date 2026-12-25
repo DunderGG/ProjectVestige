@@ -5,7 +5,7 @@
 
 The cutouts lose their stray, nearly clear pixels and get solid insides. The wheel's blades are spaced evenly
 and its hub moves to the exact centre of its picture, so it can turn around the middle. Every picture keeps its
-size, so the rectangles and anchors in Docs/TitleScreenDesign.md hold. The painting is copied unchanged.
+size, so the rectangles and anchors in Docs/Design/TitleScreenDesign.md hold. The painting is copied unchanged.
 The two button faces and the two lamps are also cut from their sheets into textures of their own, because a
 button drawn from a shared sheet takes its neighbour's colours into its small mips. A file whose pixels would not
 change is left alone, so a rerun with another Pillow version doesn't rewrite it.

@@ -32,7 +32,7 @@ Read first:
 3. `Docs/CodingGuidelines.md` section 14.2 (asset names and folders: `S_`, `MSS_`/`MSP_`, `SCL_`, `SCON_`/`ATT_` and the rest).
 4. `CONTRIBUTING.md` section 6 (audio) and section 11 (licensing, third-party and AI-generated material), `LICENSING.md`, `Docs/LicensingRecords.md` and `CREDITS.md`.
 5. `Docs/GameDesign.md` sections 3 (setting) and 12 (presentation), for what the world is like. Read these large docs by section: find the heading with Grep, then Read only that part.
-6. For music, `Docs/MusicDesign.md`: the direction, the instruments, the pieces so far and the steps for a new one.
+6. For music, `Docs/Design/MusicDesign.md`: the direction, the instruments, the pieces so far and the steps for a new one.
 7. `Art/Audio/make_shop_purchase.py` and `EditorScripts/SetUpAudio.py`: the working examples of a sound script and its import. Follow their structure.
 
 ## Question what sounds wrong
@@ -54,7 +54,7 @@ How the game sounds is game feel, the user's call: the style of the soundscape a
 
 ## Making music
 
-Music follows `Docs/MusicDesign.md` and the "Making music" section of `Docs/Systems/14-Audio.md`. The rules above for a sound script apply, with these differences:
+Music follows `Docs/Design/MusicDesign.md` and the "Making music" section of `Docs/Systems/14-Audio.md`. The rules above for a sound script apply, with these differences:
 
 - A piece is a score in `Art/Audio/make_<piece>_music.py`, played on recorded notes through `Art/Audio/vestige_audio/sampled_instruments.py`, never on calculated tones. `make_title_music.py` is the example of a loop and `make_farm_morning_music.py` of a piece that ends.
 - Music scripts, and only those, may use numpy and scipy (@DunderGG, 2026-12-24).

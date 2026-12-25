@@ -71,7 +71,7 @@ MENU_SOUNDS = {
     "refused_sound": "/Game/Vestige/Audio/UI/S_UI_Refused",
 }
 
-# Colours as sRGB hex, from the mockup (Docs/TitleScreenDesign.md, "First style study").
+# Colours as sRGB hex, from the mockup (Docs/Design/TitleScreenDesign.md, "First style study").
 BACKDROP = "1A2B29"
 CREAM = "F1CF9C"
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools()

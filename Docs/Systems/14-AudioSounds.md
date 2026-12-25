@@ -47,4 +47,4 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Doors and props | Doors and props with an audible action, as the farmhouse and town are built | Only sounds tied to an action, never decorative props | Later | |
 | Crop ripening | A crop ripens near the player | Only if heard from nearby and not noisy | Later | |
 | Weather, wildlife, robots, building | Weather impacts, wildlife, more robots and characters, placing and dismantling, once those systems exist | To plan with each system | Later | |
-| Remaining score | Across the game | As [MusicDesign.md](../MusicDesign.md) sets out | Later | First Farm morning cue is in the slice. More morning cues come next |
+| Remaining score | Across the game | As [MusicDesign.md](../Design/MusicDesign.md) sets out | Later | First Farm morning cue is in the slice. More morning cues come next |

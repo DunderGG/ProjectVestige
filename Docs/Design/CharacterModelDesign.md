@@ -6,7 +6,7 @@ How the game's characters should look as 3D models, and how to make one. It is w
 
 This guide covers robots with hard armour. Humans need a different method, see [section 7](#7-humans).
 
-Related: the art direction is in [GameDesign.md, section 12](GameDesign.md#12-presentation), the commands and import steps in [Art/README.md](../Art/README.md), robots in the game in [Systems, section 10](Systems/10-Robots.md). The characters themselves are in [Spoilers/](Spoilers/README.md).
+Related: the art direction is in [GameDesign.md, section 12](../GameDesign.md#12-presentation), the commands and import steps in [Art/README.md](../../Art/README.md), robots in the game in [Systems, section 10](../Systems/10-Robots.md). The characters themselves are in [Spoilers/](../Spoilers/README.md).
 
 ## 1. The look
 
@@ -19,9 +19,9 @@ Related: the art direction is in [GameDesign.md, section 12](GameDesign.md#12-pr
 
 ## 2. Telling the characters apart
 
-This is the biggest risk with the current concept art. Hob, the [engineer](../Images/ConceptArt/Engineer-CGPT.png) and the [archivist](../Images/ConceptArt/Archivist-CGPT.png) are drawn as close relatives. The heads and the builds differ, but all three have chipped cream plates with brown spots, the same round knees and ankles, pouches on a belt, a cloth at the hip and an antenna. From the game camera those shared parts are most of what shows.
+This is the biggest risk with the current concept art. Hob, the [engineer](../../Images/ConceptArt/Engineer-CGPT.png) and the [archivist](../../Images/ConceptArt/Archivist-CGPT.png) are drawn as close relatives. The heads and the builds differ, but all three have chipped cream plates with brown spots, the same round knees and ankles, pouches on a belt, a cloth at the hip and an antenna. From the game camera those shared parts are most of what shows.
 
-The written lore already has the answer. Each robot belongs to a maker, and the makers build differently ([Lore.md, section 7](Spoilers/Lore.md#7-the-robot-makers)). Hob is a Hearthwell, the archivist a Civitas and the engineer an Ironside. The models follow the maker, and where a concept sheet disagrees, the sheet is redrawn. The words in *italics* are added here, the rest is from the lore:
+The written lore already has the answer. Each robot belongs to a maker, and the makers build differently ([Lore.md, section 7](../Spoilers/Lore.md#7-the-robot-makers)). Hob is a Hearthwell, the archivist a Civitas and the engineer an Ironside. The models follow the maker, and where a concept sheet disagrees, the sheet is redrawn. The words in *italics* are added here, the rest is from the lore:
 
 | Maker | Outline | Main colour and material | Face |
 | --- | --- | --- | --- |
@@ -29,11 +29,11 @@ The written lore already has the answer. Each robot belongs to a maker, and the 
 | **Civitas Automata** | Upright, *slim*, uniformed, numbered | Polished steel, *one enamel colour for the job* | *Lenses, lamps or a narrow visor in a plain metal face* |
 | **Ironside Dynamics** | Angular, armoured, *wide shoulders* | Olive and black | Hardly any: *a slit or a visor* |
 
-Three rules follow (decided by the main session, for @DunderGG to overrule, [GameDesign.md, section 14](GameDesign.md#14-decision-log)):
+Three rules follow (decided by the main session, for @DunderGG to overrule, [GameDesign.md, section 14](../GameDesign.md#14-decision-log)):
 
 1. **Cream belongs to Hearthwell.** A robot from another maker may carry a cream or ivory part, never a mostly cream body. The archivist's written description has ivory plates on a steel frame, so there the steel has to lead.
 2. **The outline test.** Fill the new robot and every finished one with black, side by side, at the size they have on screen. Whoever can't be named from the outline changes shape before getting any detail.
-3. **Eyes are never water's azure `58AEFF`.** That colour means water and nothing else ([GameDesign.md, section 12](GameDesign.md#12-presentation)). Most robot sheets show blue eyes. Hob's greener cyan is the one approved exception, and should stay Hob's. Raspberry-magenta means contamination, and on the HUD red means danger, so a friendly robot has neither. Each character's own eye colour is settled with its new sheet, together with what is already written about it.
+3. **Eyes are never water's azure `58AEFF`.** That colour means water and nothing else ([GameDesign.md, section 12](../GameDesign.md#12-presentation)). Most robot sheets show blue eyes. Hob's greener cyan is the one approved exception, and should stay Hob's. Raspberry-magenta means contamination, and on the HUD red means danger, so a friendly robot has neither. Each character's own eye colour is settled with its new sheet, together with what is already written about it.
 
 ## 3. What a concept sheet has to show
 
@@ -96,16 +96,16 @@ Work in short rounds. A small test texture takes seconds and shows the shapes. A
 - Look from the front, side, back, above and below, and close up at the face, hands, feet and hips.
 - Compare with the concept art and with every finished character.
 - Run `make_<name>.py --check-only`, and `check_vestige_art.py` if a shared helper changed.
-- Add the [LicensingRecords.md](LicensingRecords.md) row, naming the concept images the model follows.
+- Add the [LicensingRecords.md](../LicensingRecords.md) row, naming the concept images the model follows.
 
 ## 6. Cost
 
 | | Hob | For the next robot |
 | --- | --- | --- |
-| **Triangles** | 65,494 | 20,000 to 30,000, spent on the outline, the head and the hands (the art review's estimate). Hob has more than the camera can show, and stays that way because Unreal's Nanite simplifies a rigid mesh with distance by itself. The project draws characters with a skeleton without Nanite ([Architecture.md, section 10](Architecture.md#10-performance-by-design)), so a walking robot also needs simpler versions for distance. Measure one before making the rest *(untested)*. The automatic check for skeleton meshes in `vestige_art` stops at 8,000 triangles and knows only the farmer's body, so it needs extending first |
-| **Textures** | One set of three at 2048 | 1024, unless the character gets real close-ups. At 270 pixels tall, 2048 is more than the screen shows (the art review's estimate, the two weren't compared). The [decision log](DecisionLog.md) chose 2048 for Hob so that chips stay sharp in a talk, before Hob's size on screen was known. Bake at 2048 once, compare both in the game and keep the smaller one if nobody sees the difference. A 2048 set is about 11 MB in memory and a 1024 set about a quarter of that (calculated, not measured) |
+| **Triangles** | 65,494 | 20,000 to 30,000, spent on the outline, the head and the hands (the art review's estimate). Hob has more than the camera can show, and stays that way because Unreal's Nanite simplifies a rigid mesh with distance by itself. The project draws characters with a skeleton without Nanite ([Architecture.md, section 10](../Architecture.md#10-performance-by-design)), so a walking robot also needs simpler versions for distance. Measure one before making the rest *(untested)*. The automatic check for skeleton meshes in `vestige_art` stops at 8,000 triangles and knows only the farmer's body, so it needs extending first |
+| **Textures** | One set of three at 2048 | 1024, unless the character gets real close-ups. At 270 pixels tall, 2048 is more than the screen shows (the art review's estimate, the two weren't compared). The [decision log](../DecisionLog.md) chose 2048 for Hob so that chips stay sharp in a talk, before Hob's size on screen was known. Bake at 2048 once, compare both in the game and keep the smaller one if nobody sees the difference. A 2048 set is about 11 MB in memory and a 1024 set about a quarter of that (calculated, not measured) |
 | **Material slots** | 2: body and eyes | The same. Each slot is a separate draw |
-| **Wasted texture** | 41% empty, and 18% of the used part on faces nobody can see | Most of the texture goes to the face and chest, and faces nobody sees are deleted. Fix the layout first ([Roadmap.md, 4.4](Roadmap.md#44-the-caretaker-robot)) |
+| **Wasted texture** | 41% empty, and 18% of the used part on faces nobody can see | Most of the texture goes to the face and chest, and faces nobody sees are deleted. Fix the layout first ([Roadmap.md, 4.4](../Roadmap.md#44-the-caretaker-robot)) |
 
 **Background robots** should share one body per maker, with other heads, colours and carried things, and not be modelled one by one *(untested)*.
 
@@ -113,7 +113,7 @@ Work in short rounds. A small test texture takes seconds and shows the shapes. A
 
 Nothing here shows how to make a person. Plates, bolts and chipped paint hide hard edges and stiff parts, while a human face, hair, skin and bending clothes hide nothing, and players notice small faults in a face at once. Scripts are good at machines and poor at faces.
 
-So don't start on a human character by adapting `make_hob.py`. Try one head first and judge it, before planning the rest. The farmer is the natural first case, since the player sees them all the time ([Roadmap.md, "The farmer"](Roadmap.md#the-farmer), [character creation](CharacterCreationDesign.md)). Whatever is chosen has to stand beside Hob and look like the same game.
+So don't start on a human character by adapting `make_hob.py`. Try one head first and judge it, before planning the rest. The farmer is the natural first case, since the player sees them all the time ([Roadmap.md, "The farmer"](../Roadmap.md#the-farmer), [character creation](CharacterCreationDesign.md)). Whatever is chosen has to stand beside Hob and look like the same game.
 
 ## 8. What the game showed
 

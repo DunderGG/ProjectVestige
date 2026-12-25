@@ -16,11 +16,7 @@ This folder contains project documentation for setting up, designing, building, 
 | [`LicensingRecords.md`](LicensingRecords.md) | Record the license, origin and copyright holder of every part of the repository. |
 | [`Controls.md`](Controls.md) | List the game's keyboard, mouse and gamepad controls. |
 | [`GameDesign.md`](GameDesign.md) | Describe the game's premise, intended experience, and gameplay design. |
-| [`HUDDesign.md`](HUDDesign.md) | Record the HUD's detailed composition, visuals and behavior. |
-| [`TitleScreenDesign.md`](TitleScreenDesign.md) | Describe the title screen's design and how to build it. |
-| [`MusicDesign.md`](MusicDesign.md) | Set the direction for the game's music, list its pieces and say how a new one is made. |
-| [`CharacterModelDesign.md`](CharacterModelDesign.md) | Say how the characters' 3D models should look, how to keep them apart and how to make one. |
-| [`CharacterCreationDesign.md`](CharacterCreationDesign.md) | Propose the character creation screen, which isn't approved yet. |
+| [`Design/`](Design/README.md) | Detailed designs for single parts of the game: the HUD, the title screen, the music, the character models and character creation. |
 | [`Roadmap.md`](Roadmap.md) | Track the open work and planned milestones. |
 | [`RoadmapArchive.md`](RoadmapArchive.md) | Keep the finished roadmap items, under the roadmap's headings. |
 | [`RoadmapSuggestions.md`](RoadmapSuggestions.md) | Collect ideas for the roadmap that are not approved items. |

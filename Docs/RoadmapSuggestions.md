@@ -701,7 +701,7 @@ relationship loops are satisfying.
 
 ## 18. Decide in or out on common genre features
 
-**Due before milestone 3 is planned** ([milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop)). The character creator has a proposal and a roadmap item since ([CharacterCreationDesign.md](CharacterCreationDesign.md)).
+**Due before milestone 3 is planned** ([milestone 3 plan](Roadmap.md#milestone-3-plan-one-town-loop)). The character creator has a proposal and a roadmap item since ([CharacterCreationDesign.md](Design/CharacterCreationDesign.md)).
 
 **Priority:** Medium; decide before Milestone 3 is planned, and build only what is chosen, when its
 milestone comes.
@@ -722,7 +722,7 @@ The last column is a recommendation for the first release, made on 2026-12-24 af
 
 | Feature | Where it stands | Recommended |
 |---|---|---|
-| Character creator | Proposed for after the slice ([The farmer](Roadmap.md#the-farmer), [CharacterCreationDesign.md](CharacterCreationDesign.md)) | **In**, as planned |
+| Character creator | Proposed for after the slice ([The farmer](Roadmap.md#the-farmer), [CharacterCreationDesign.md](Design/CharacterCreationDesign.md)) | **In**, as planned |
 | Clothes to change into | Left out of the character creator's first version | **In**, a few outfits found or bought, looks only. Clothes with bonuses make players wear what they don't like |
 | A pet | Open in [GameDesign.md, section 15](GameDesign.md#15-open-questions) | **In**, as recommended there: a small robot critter that stays on the farm and gives nothing but its company |
 | Farmhouse interior and upgrades | One small room is built; the [HomeFarm plan](Levels/HomeFarm/README.md) keeps land for more | **In**: furniture to place and one extra room. A home that becomes the player's own is a long-term goal few other systems give |

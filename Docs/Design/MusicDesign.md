@@ -2,8 +2,8 @@
 
 What the game's music should sound like, which pieces there are and how a new one gets made. The other half of the sound documentation is already elsewhere:
 
-- [14-Audio.md](Systems/14-Audio.md) covers how sound works in the game and, under [Making music](Systems/14-Audio.md#making-music), how a score in a script becomes a WAV.
-- [14-AudioSounds.md](Systems/14-AudioSounds.md) lists every sound and piece of music with its trigger, and says whether it is in the game yet.
+- [14-Audio.md](../Systems/14-Audio.md) covers how sound works in the game and, under [Making music](../Systems/14-Audio.md#making-music), how a score in a script becomes a WAV.
+- [14-AudioSounds.md](../Systems/14-AudioSounds.md) lists every sound and piece of music with its trigger, and says whether it is in the game yet.
 
 ## Direction
 
@@ -43,7 +43,7 @@ Three to five of these in a piece is plenty. Both source libraries hold more ins
 | **Loudness** | -21.5 LUFS | -23 LUFS |
 | **Instruments** | Piano, strings, harp, clarinet, vibraphone | Harp, piano, strings from the fourth bar |
 | **Shape** | A four-note phrase with long gaps. The second half repeats it with small changes and ends open, back into the start | The harp leads with the piano softly behind it. It rises in the seventh bar and settles on D |
-| **Score** | [make_title_music.py](../Art/Audio/make_title_music.py) | [make_farm_morning_music.py](../Art/Audio/make_farm_morning_music.py) |
+| **Score** | [make_title_music.py](../../Art/Audio/make_title_music.py) | [make_farm_morning_music.py](../../Art/Audio/make_farm_morning_music.py) |
 | **Made by** | Claude | Melody and accompaniment by Codex, arrangement for recorded instruments by Claude |
 | **Chosen** | @DunderGG, 2026-12-24, third of three versions | @DunderGG, 2026-12-24, second of two versions |
 
@@ -64,19 +64,19 @@ Three to five of these in a piece is plenty. Both source libraries hold more ins
 - **Write for players, not for a grid.** Notes land up to 16 ms early or late, strings start 0.6 to 0.9 s before their chord so it is already half swelled on the beat, and the piano rings on as if its pedal were down. Nobody has compared the pieces without these, so treat them as good defaults and not as proven.
 - **Deliver exactly what was chosen.** The final script is a rewrite of the preview's, so subtract one WAV from the other: what is left should be near silence (about -68 dB for these two).
 
-**Not known yet:** how the pieces sound in the game, over the birds and menu sounds, and whether they hold up after many mornings or loops. [PlayTest.md](PlayTest.md) has a listening check for each piece, and the answers belong here. No check covers a whole season of mornings. The recordings also can't improve a weak tune, so composing is now the part to watch.
+**Not known yet:** how the pieces sound in the game, over the birds and menu sounds, and whether they hold up after many mornings or loops. [PlayTest.md](../PlayTest.md) has a listening check for each piece, and the answers belong here. No check covers a whole season of mornings. The recordings also can't improve a weak tune, so composing is now the part to watch.
 
 ## Next pieces
 
-1. **More morning cues.** A season has 28 mornings, and the same 38 seconds on each of them will wear thin before anything else does. Two more cues in the same style would do. The game plays only one today, so choosing between them needs a design first ([roadmap](Roadmap.md#6-before-a-public-release)).
+1. **More morning cues.** A season has 28 mornings, and the same 38 seconds on each of them will wear thin before anything else does. Two more cues in the same style would do. The game plays only one today, so choosing between them needs a design first ([roadmap](../Roadmap.md#6-before-a-public-release)).
 2. **The town, the seasons and other places** get music when they are built. Their mood is decided then, with the place in front of us.
 
 ## Making a new piece
 
 1. Write down its purpose first: where it plays, how often the player will hear it, how it should feel, and whether it ends or loops.
-2. Write the score as `Art/Audio/make_<piece>_music.py`, with one of the two existing scripts as the example. The [audio guide](Systems/14-Audio.md#making-music) has the technical rules.
+2. Write the score as `Art/Audio/make_<piece>_music.py`, with one of the two existing scripts as the example. The [audio guide](../Systems/14-Audio.md#making-music) has the technical rules.
 3. Make two or three versions that differ in something a listener notices, such as the lead instrument or how busy it is, and check their levels. [What the first two pieces taught](#what-the-first-two-pieces-taught) says what to compare.
 4. @DunderGG chooses by ear. Agents can't hear, so no measurement replaces this step.
-5. Put the chosen WAV in `Art/Export/` with its row in [LicensingRecords.md](LicensingRecords.md). Add the piece to the table above and to the [sound list](Systems/14-AudioSounds.md).
-6. Import it, and add a listening check in the game to [PlayTest.md](PlayTest.md). Add what the answer teaches to the lessons above.
+5. Put the chosen WAV in `Art/Export/` with its row in [LicensingRecords.md](../LicensingRecords.md). Add the piece to the table above and to the [sound list](../Systems/14-AudioSounds.md).
+6. Import it, and add a listening check in the game to [PlayTest.md](../PlayTest.md). Add what the answer teaches to the lessons above.
 7. `vestige-reviewer` reviews the script, the import and the licensing records before the commit.

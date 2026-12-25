@@ -47,7 +47,7 @@ LABEL_PADDING = 86
 # Capitals about 34 px high at 1080p.
 LABEL_FONT_SIZE = 36
 
-# sRGB hex, from the mockup (Docs/TitleScreenDesign.md, "First style study").
+# sRGB hex, from the mockup (Docs/Design/TitleScreenDesign.md, "First style study").
 CREAM = "F1CF9C"
 DARK = "142E13"
 WHITE = "FFFFFF"
