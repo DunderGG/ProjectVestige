@@ -13,7 +13,7 @@
 - [ ] Code follows the [coding guidelines](https://github.com/DunderGG/ProjectVestige/blob/main/Docs/CodingGuidelines.md#17-review-checklist) and the [architecture](https://github.com/DunderGG/ProjectVestige/blob/main/Docs/Architecture.md).
 - [ ] Assets are named correctly, and their Blender sources are included.
 - [ ] Docs are updated if the design changed.
-- [ ] Any third-party code, assets or AI-generated material is listed below with its source, author and license, and in CREDITS.md. (Write "None" if there is none.)
+- [ ] Any third-party code, assets or AI-generated material is listed below with its source, author and license, and in Docs/LicensingRecords.md; third-party material is in CREDITS.md too. (Write "None" if there is none.)
 - [ ] New source files start with the license header from [LICENSING.md](https://github.com/DunderGG/ProjectVestige/blob/main/LICENSING.md#license-notices-in-files).
 - [ ] I have the right to submit this, and I agree to the [contributor terms](https://github.com/DunderGG/ProjectVestige/blob/main/CONTRIBUTING.md#contributor-terms) (version 2, 2026-10-28) in CONTRIBUTING.md. I added myself to CREDITS.md if this is my first contribution.
 

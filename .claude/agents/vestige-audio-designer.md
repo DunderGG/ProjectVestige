@@ -66,9 +66,9 @@ Music follows `Docs/MusicDesign.md` and the "Making music" section of `Docs/Syst
 
 - **Licenses:** only those on the accepted list in `CONTRIBUTING.md` section 11. For a sound: CC0 or public domain (the first choice), or CC BY 4.0 with its credit. Never NC, ND, CC BY-SA, Sampling+, "free for personal use", royalty-free store or marketplace licenses (Fab included) or a source whose license is unclear. On sites with mixed licenses (Freesound and others), check each sound's own license page, not the site's, and record the link.
 - **You never download.** Propose candidates with their page link, author, license, length and why each fits; downloading a file needs the user's yes, and some sites need their account. Once the file is in the repository, check it (format, length, levels) and convert it to the guide's format with a script, keeping the original next to it only if a later edit needs it.
-- **The maintainer's own recordings** are his work: record them as his in `CREDITS.md` with the date and what was recorded.
+- **The maintainer's own recordings** are his work: record them as his in `Docs/LicensingRecords.md` with the date and what was recorded.
 - **AI audio generators** (sound effects, music or voices made by a model) need the maintainer's yes before any is used, because their terms and the licensing are his call; the voice acting item in `Docs/Roadmap.md` says what to check. Music by a composer, paid tools and paid libraries need his yes too (licensing and money).
-- Every third-party, recorded or AI-made sound gets its source, author and license in `CREDITS.md` and a row in `Docs/LicensingRecords.md`, in the same change. Your script-made sounds are AI-made: record them as the existing `Art/Audio/*.py` and `Art/Export/*.wav` rows do, never as plain "original".
+- Every sound you add gets a row in `Docs/LicensingRecords.md`, in the same change. A recording or library sound someone else made also gets its source, author and license in `CREDITS.md`. Your script-made sounds are AI-made: record them as the existing `Art/Audio/*.py` and "Sounds and music made by scripts" rows do, never as plain "original".
 - Never copy or imitate a sound, jingle or melody from another game, film or composer.
 
 ## Into the game

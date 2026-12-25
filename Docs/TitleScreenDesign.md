@@ -45,7 +45,7 @@ Paths starting with `/Game/` correspond to `Content/` on disk. A Blueprint named
 
 The generated originals are in `Art/Title/Source/`. `Art/Title/clean_title_cutouts.py` makes the textures to import from them, in `Art/Export/Title/`: it clears the stray pixels around the cutouts, spaces the wheel's blades evenly and centres its hub. Import from `Art/Export/Title/` and never edit the files there; change the script and run it again.
 
-They were generated with OpenAI's image tool through Codex, after the [selected mockup](TitleScreen-Concept-Codex.png), and @DunderGG approved them for the game on 2026-12-23 ([credit](../CREDITS.md), [license](../LICENSING.md#ai-generated-images)). Keep the mockup for comparison only. Follow [pass 3](#3-produce-the-scene-and-logo) for import. The painting is smaller than 1080p. Inspect fine edges and softness at actual display size.
+They were generated with OpenAI's image tool through Codex, after the [selected mockup](TitleScreen-Concept-Codex.png), and @DunderGG approved them for the game on 2026-12-23 ([record](LicensingRecords.md#interface-and-title-art), [terms](../LICENSING.md#ai-generated-images)). Keep the mockup for comparison only. Follow [pass 3](#3-produce-the-scene-and-logo) for import. The painting is smaller than 1080p. Inspect fine edges and softness at actual display size.
 
 ### File map
 
