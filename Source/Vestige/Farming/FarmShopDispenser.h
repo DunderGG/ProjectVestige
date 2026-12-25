@@ -11,6 +11,7 @@
 
 class UBoxComponent;
 class UFarmCropData;
+class USpotLightComponent;
 class UStaticMeshComponent;
 class UVestigeItemData;
 struct FVestigeCalendar;
@@ -82,6 +83,10 @@ private:
 	/** The item on offer, standing in the cabinet's window: a seed's ripe crop or a placeable's mesh. No mesh when it has none. */
 	UPROPERTY(VisibleAnywhere, Category = "Shop")
 	TObjectPtr<UStaticMeshComponent> DisplayItem;
+
+	/** The lamp in the top of the window that lights the item, by day and at night. It reaches neither the ground nor a neighbour. */
+	UPROPERTY(VisibleAnywhere, Category = "Shop")
+	TObjectPtr<USpotLightComponent> WindowLight;
 
 	/**
 	 * Where the dispenser can be used from: a box in front of the 0.9 m cabinet and as wide as it, on the interactables' collision

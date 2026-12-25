@@ -5,6 +5,7 @@
 
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "Components/BoxComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Content/FarmCropData.h"
 #include "Content/FarmPlaceableFragment.h"
@@ -48,6 +49,35 @@ namespace FarmShopDispenserWindow
 
 	/** A small item is shown at most this much larger than in the field, since the window is seen from further away. */
 	constexpr double MaxScale = 1.25;
+
+	/** Where the lamp is: just inside the window's top front edge, behind the bezel. */
+	const FVector LightLocation(36.f, 0.f, 113.f);
+
+	/** How far the lamp reaches, in cm: to the back wall, faintly, but not through the cabinet's back nor down to the ground. */
+	constexpr float LightRadius = 70.f;
+
+	/**
+	 * Half the lamp's cone, in degrees: full brightness inside the first, none outside the second. Far apart, so its pool on the back
+	 * wall has no edge. At 45 the cone is at most 50 cm to each side, short of a neighbour on a 1 m pitch.
+	 */
+	constexpr float LightInnerCone = 10.f;
+	constexpr float LightOuterCone = 45.f;
+
+	/** A brightness scale, not a physical unit, since the falloff isn't the physical one (see the constructor). */
+	constexpr float LightIntensity = 4.5f;
+
+	/** How the light falls off towards LightRadius: 2 is the engine's gentlest suggested value. */
+	constexpr float LightFalloff = 2.f;
+
+	/** A warm lamp, in kelvin, but not so warm that a purple turnip turns red. */
+	constexpr float LightTemperature = 4000.f;
+
+	/**
+	 * The lamp fades out over the last part of the distance it is drawn at, in cm: further away the item is too small to make out. The
+	 * engine halves both at Low and Medium (r.LightMaxDrawDistanceScale).
+	 */
+	constexpr float LightDrawDistance = 3000.f;
+	constexpr float LightFadeRange = 1000.f;
 
 	/** The mesh that shows Item in the window: a seed's ripe crop, a placeable's placed mesh, or nullptr. Never loads. */
 	UStaticMesh* FindDisplayMesh(const UVestigeItemData& Item, const UFarmCropData* Crop)
@@ -98,6 +128,31 @@ AFarmShopDispenser::AFarmShopDispenser()
 	DisplayItem->SetGenerateOverlapEvents(false);
 	DisplayItem->SetCanEverAffectNavigation(false);
 	DisplayItem->SetCastShadow(false);
+
+	// Shadowless is safe here: the lamp's reach and cone end before the ground and the neighbour (Systems.md, section 29).
+	WindowLight = CreateDefaultSubobject<USpotLightComponent>(TEXT("WindowLight"));
+	WindowLight->SetupAttachment(DispenserMesh);
+	WindowLight->SetRelativeLocationAndRotation(FarmShopDispenserWindow::LightLocation,
+		(FarmShopDispenserWindow::Floor + FVector(0.0, 0.0, 0.5 * FarmShopDispenserWindow::Size.Z) - FarmShopDispenserWindow::LightLocation)
+			.Rotation());
+	WindowLight->SetMobility(EComponentMobility::Movable);
+	WindowLight->SetCastShadows(false);
+	WindowLight->SetAttenuationRadius(FarmShopDispenserWindow::LightRadius);
+	WindowLight->SetInnerConeAngle(FarmShopDispenserWindow::LightInnerCone);
+	WindowLight->SetOuterConeAngle(FarmShopDispenserWindow::LightOuterCone);
+	// The physical falloff bleaches the top of a tall item, a hand's width from the lamp, before the back wall is lit at all.
+	WindowLight->SetUseInverseSquaredFalloff(false);
+	WindowLight->SetLightFalloffExponent(FarmShopDispenserWindow::LightFalloff);
+	WindowLight->SetIntensity(FarmShopDispenserWindow::LightIntensity);
+	// Divided by the camera's exposure, so one intensity looks the same at noon and at night, as the glowing cues do.
+	WindowLight->SetInverseExposureBlend(1.f);
+	WindowLight->SetUseTemperature(true);
+	WindowLight->SetTemperature(FarmShopDispenserWindow::LightTemperature);
+	// No bounce light, which only some quality levels have, and no shine on the pale back wall.
+	WindowLight->SetIndirectLightingIntensity(0.f);
+	WindowLight->SetSpecularScale(0.f);
+	WindowLight->SetMaxDrawDistance(FarmShopDispenserWindow::LightDrawDistance);
+	WindowLight->SetMaxDistanceFadeRange(FarmShopDispenserWindow::LightFadeRange);
 
 	// Only found by the interaction component's query, which needs no overlap events.
 	InteractionVolume = CreateDefaultSubobject<UBoxComponent>(TEXT("InteractionVolume"));

@@ -531,6 +531,7 @@ Carry out these steps in order, except that writing and art preparation can over
    - Closed 2026-12-24: the script has imported three props. What is left moved to the roadmap: the watering can's materials and the script's tests to Housekeeping, the well's rust crust to section 6
 - [x] The sprinkler's dispenser is named "Seed dispenser" on the target card (found 2026-12-19). Done 2026-12-24 with the one seed dispenser: the card is titled with the item it sells ("Sprinkler"), so the dispenser no longer has a name of its own
 - [x] The dispensers' real mesh: `SM_ShopDispenser_SureSprout` for seeds and `SM_ShopDispenser_Hearthwell` for machines (`Art/Blender/make_shop_dispenser.py`), one cabinet shape in two brands' colours, with a display window for what it sells ([GameDesign.md, section 9](GameDesign.md#economy)). Modelled 2026-12-23; imported with `ImportProp.py`, placed in `L_Farm` by `SetUpSeedShop.py` and passed by the art review 2026-12-24
+- [x] A light in the dispensers' display window: the item in it was dim by day, and at night the turnip's leaves and most of the Sinkwort vanished (art review, 2026-12-24). Done 2026-12-25: a small warm spot light without shadows inside each window's top front edge ([Systems.md, section 26](Systems/26-Shops.md)). Its pool on the back wall, at Low too, makes the planned glow there unnecessary
 
 ### 4.7 Starting and testing the slice
 

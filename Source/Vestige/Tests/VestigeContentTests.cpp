@@ -6,6 +6,7 @@
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "Animation/AnimMontage.h"
 #include "Components/ActorTestSpawner.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Content/FarmCropData.h"
 #include "Content/FarmSeedFragment.h"
@@ -293,6 +294,33 @@ namespace VestigeContentTests
 					ASSERT_THAT(IsTrue(Scale * Bounds.Max.Z <= 29.01, *Offer));
 					IVestigeInteractable::Execute_Step(&Dispenser, nullptr, 1);
 				}
+			}
+		}
+
+		/** The window's light has no shadows to stop it, so its reach must: not to the ground, out of the back, or to a neighbour. */
+		TEST_METHOD(TheDispensersWindowLightStaysOffTheGroundAndTheNeighbour)
+		{
+			constexpr double Pitch = 100.0;
+			Spawner.InitializeGameSubsystems();
+			for (const TCHAR* Path : {SeedDispenserPath, MachineDispenserPath})
+			{
+				const AFarmShopDispenser& Dispenser = SpawnDispenser(Path);
+				const USpotLightComponent* Light = Dispenser.FindComponentByClass<USpotLightComponent>();
+				ASSERT_THAT(IsNotNull(Light, Path));
+				ASSERT_THAT(IsFalse(Light->CastShadows, Path));
+
+				const UStaticMeshComponent* Cabinet = Cast<UStaticMeshComponent>(Light->GetAttachParent());
+				ASSERT_THAT(IsTrue(Cabinet && Cabinet->GetStaticMesh(), Path));
+				const FBox Bounds = Cabinet->GetStaticMesh()->GetBoundingBox();
+				const FVector Lamp = Light->GetRelativeLocation();
+				const double Radius = Light->AttenuationRadius;
+				ASSERT_THAT(IsTrue(Lamp.Z - Radius > Bounds.Min.Z, Path));
+				ASSERT_THAT(IsTrue(Lamp.X - Radius > Bounds.Min.X, Path));
+
+				// The sphere is wider than the gap to the neighbour; the cone isn't. Its furthest point sideways is on its edge.
+				const double AxisToSide = FMath::Acos(FMath::Abs(Light->GetRelativeRotation().Vector().Y));
+				const double SideReach = Radius * FMath::Cos(FMath::Max(0.0, AxisToSide - Light->GetHalfConeAngle()));
+				ASSERT_THAT(IsTrue(FMath::Abs(Lamp.Y) + SideReach < Pitch - Bounds.Max.Y, Path));
 			}
 		}
 

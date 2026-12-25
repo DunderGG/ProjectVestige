@@ -102,6 +102,7 @@ The darkening in creases and under objects, and the only thing besides Lumen tha
 - **What redraws their pages:** the light turning (hence the sun's steps), anything moving under it, and meshes with World Position Offset (swaying plants; rule in [Architecture.md, section 10](../Architecture.md#content-rules)).
 - **Contact shadows: off** (the light's Contact Shadow Length 0). VSM is already sharp at the camera's distance.
 - **The farmhouse light casts shadows** ([the home farm plan](../Levels/HomeFarm/README.md)): a shadowless point light shines through walls and lights the yard at night. One small shadowed light is within budget; every further shadowed light needs a reason and a `stat gpu` look.
+- **The dispensers' window lights cast no shadows** ([section 26](26-Shops.md)): a shadowless light is fine where its reach and cone end before the ground and the next object, as theirs do (70 cm, a 45 degree half-cone, checked by `Vestige.Content.TheDispensersWindowLightStaysOffTheGroundAndTheNeighbour` and in screenshots on 2026-12-25). They use **Inverse Exposure Blend** 1, which keeps a light equally bright on screen at every exposure. That is only for a small display light like this one: on a light that lights a room or the yard it would fight the exposure range.
 - **MegaLights: not used.** UE 5.8's system for scenes with many shadowed local lights. We have two directional lights and a handful of local ones; it would add its fixed cost and noise for nothing. Its 5.8 project switch is `r.MegaLights.EnableForProject` (Project Settings > Rendering > Direct Lighting > MegaLights), off by default, and every view's post-process setting follows it; `DefaultEngine.ini` names it off.
 
 ### Nanite
@@ -201,7 +202,7 @@ The frame budget is [Architecture.md, section 10](../Architecture.md#budget)'s: 
 - **Judging the look at Epic in the editor.** The editor viewport runs at the editor's own scalability (Settings > Engine Scalability Settings in the level viewport), often Epic. Set it to High, the target, before judging, and look at Low before calling a look done.
 - **Judging at Low what only the engine's Low does.** The engine's Low has no shadows, no GI and no AO, so the sun and the sky light both reach inside the farmhouse: a room lit through the roof at Low is that, not a broken wall.
 - **An interior post-process volume that holds the player but not the camera.** Volumes blend by the camera's position; with the spring arm the camera can sit outside a tight volume while the player stands inside.
-- **Shadowless local lights indoors.** They light through the walls, so the yard brightens around a house at night.
+- **Shadowless local lights indoors.** They light through the walls, so the yard brightens around a house at night. The exception is a light that ends before it meets anything outside its own object ([Shadows](#shadows)).
 - **Skylight Leaking above 0.** It brightens interiors by letting the sky light in everywhere, at night as well.
 - **Changing bloom or the tone mapper after the cues are tuned.** Every glow's look changes with them.
 - **The engine's sky sphere left in a map** (`SM_SkySphere` with `M_SimpleSkyDome`, from the template): it is an Is Sky mesh and stops the atmosphere drawing the sky. L_Farm's was removed on 2026-11-30.
