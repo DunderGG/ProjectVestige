@@ -385,28 +385,32 @@ def check_markdown(root, files):
 
 
 def licensing_path_cells(markdown):
-    """Yield the path column of the table under the licensing heading only."""
+    """Yield the path column of every path table under the licensing heading.
+
+    The tables can sit under subheadings; other tables there are ignored.
+    """
     lines = iter(enumerate(prose_lines(markdown), 1))
     for _, line in lines:
         if line.strip() == LICENSING_HEADING:
             break
     section = takewhile(lambda item: not re.match(r"^#{1,2}\s", item[1]), lines)
+    table_count = 0
     for _, line in section:
         cell = PATH_CELL.match(line)
-        if cell and cell[1] == "Path":
-            break
-    else:
+        if not cell or cell[1] != "Path":
+            continue
+        table_count += 1
+        line_number, separator = next(section, (0, ""))
+        cell = PATH_CELL.match(separator)
+        if not cell or not re.fullmatch(r":?-+:?", cell[1]):
+            raise ValueError(f"{LICENSING_FILE}:{line_number}: missing path table separator")
+        for line_number, line in section:
+            cell = PATH_CELL.match(line)
+            if not cell:
+                break
+            yield line_number, cell[1]
+    if table_count == 0:
         raise ValueError(f"{LICENSING_FILE}: missing path table under {LICENSING_HEADING}")
-
-    line_number, separator = next(section, (0, ""))
-    cell = PATH_CELL.match(separator)
-    if not cell or not re.fullmatch(r":?-+:?", cell[1]):
-        raise ValueError(f"{LICENSING_FILE}:{line_number}: missing path table separator")
-    for line_number, line in section:
-        cell = PATH_CELL.match(line)
-        if not cell:
-            break
-        yield line_number, cell[1]
 
 
 def licensing_range(start, end):

@@ -211,6 +211,21 @@ class DocsCheckerTests(unittest.TestCase):
             absent=("covered.png:", "mesh.uasset:", "asset.uasset:", "untracked.png:"),
         )
 
+    def test_reads_every_path_table_under_the_records_heading(self):
+        header = "| Path | Copyright holder |\n|---|---|\n"
+        self.write(
+            LICENSING_RECORDS,
+            "## Records\n\n### Sounds\n\n" + header + "| `Art/first.wav` | Author |\n\n"
+            "### Meshes\n\nSome text.\n\n" + header + "| `Art/second.fbx` | Author |\n\n"
+            "| Term | Meaning |\n|---|---|\n| `Art/third.png` | Not a record |\n",
+        )
+        for path in ("Art/first.wav", "Art/second.fbx", "Art/third.png"):
+            self.write(path, "asset\n")
+
+        self.assert_reports(
+            ("Art/third.png:", LICENSING_RECORDS), absent=("first.wav:", "second.fbx:"),
+        )
+
     def test_covers_padded_ranges_including_shorthand_endpoints(self):
         self.write_license_table(
             "`Art/Export/Wind_01.wav` through `Art/Export/Wind_03.wav` and "
