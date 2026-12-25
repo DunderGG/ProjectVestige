@@ -37,5 +37,5 @@ Scope
   copies and modified versions. Without it, a build that includes Unreal
   Engine can't be conveyed under the GPL.
 
-This wording has not yet been reviewed by a lawyer. It will be checked
-before Project Vestige is sold or released on a console; see LICENSING.md.
+No lawyer has reviewed this wording. LICENSING.md says what has been checked
+and which questions are open.

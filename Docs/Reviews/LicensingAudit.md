@@ -11,7 +11,7 @@ Update this table when a finding changes status. The review below preserves the 
 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
-| [LIC-09 · The Unreal/platform permission's scope and source obligations need specialist validation](#lic-09--the-unrealplatform-permissions-scope-and-source-obligations-need-specialist-validation) | 🔴 Open | Specialist review of the Unreal/GPL setup and each target platform’s terms is [pending](../../LICENSING.md#still-to-check). This includes the permission checks under [LIC-03](#lic-03--the-additional-gpl-section-7-permission-is-not-included-in-the-gpl-license-file) and [LIC-10](#lic-10--gpl-versioning-and-the-gpl-30-or-later-claim-need-consistency-checks). |
+| [LIC-09 · The Unreal/platform permission's scope and source obligations need specialist validation](#lic-09--the-unrealplatform-permissions-scope-and-source-obligations-need-specialist-validation) | 🔴 Open | An AI read the public sources on 2026-12-24 in place of a specialist. [Its findings and the open questions](../../LICENSING.md#what-we-checked-and-what-we-dont-know) replace the lawyer's check. This includes the permission checks under [LIC-03](#lic-03--the-additional-gpl-section-7-permission-is-not-included-in-the-gpl-license-file) and [LIC-10](#lic-10--gpl-versioning-and-the-gpl-30-or-later-claim-need-consistency-checks). |
 | [LIC-03 · The additional GPL section 7 permission is not included in the GPL license file](#lic-03--the-additional-gpl-section-7-permission-is-not-included-in-the-gpl-license-file) | ⚠️ Partial | The separate permission file is in place. The remaining scope check is part of [LIC-09](#lic-09--the-unrealplatform-permissions-scope-and-source-obligations-need-specialist-validation). |
 | [LIC-10 · GPL versioning and the “GPL-3.0-or-later” claim need consistency checks](#lic-10--gpl-versioning-and-the-gpl-30-or-later-claim-need-consistency-checks) | ⚠️ Partial | The repository wording is consistent. The remaining GPL version check is part of [LIC-09](#lic-09--the-unrealplatform-permissions-scope-and-source-obligations-need-specialist-validation). |
 | [LIC-01 · CC BY-NC-SA directly restricts public commercial use of the game assets](#lic-01--cc-by-nc-sa-directly-restricts-public-commercial-use-of-the-game-assets) | ✅ Done | Archived: [resolved finding LIC-01](ResolvedFindingsArchive.md) |
@@ -124,7 +124,7 @@ This audit compares the checked-in license and contribution documents with the s
 
 ## Status (2026-10-28)
 
-Changes made in response to this audit. None of them replaces the lawyer's check, which is still open (see `Docs/Roadmap.md`, section 6).
+Changes made in response to this audit. None of them replaces a lawyer's check. Since 2026-12-24 the questions it would have settled are listed as open in [LICENSING.md](../../LICENSING.md#what-we-checked-and-what-we-dont-know).
 
 | Finding | Status | What changed |
 |---|---|---|
@@ -136,5 +136,5 @@ Changes made in response to this audit. None of them replaces the lawyer's check
 | LIC-06 | Addressed | New summary distinguishes free code, non-commercial assets and official builds; explains that the GPL allows selling copies and that building from source is legal. |
 | LIC-07 | Addressed | `Docs/LicensingRecords.md` (in `LICENSING.md` until 2026-12-25) has a path-level table (copyright holder, license, origin, whether it ships) that must be updated with new folders or third-party files; mixed-origin template files are marked. How the `Images/*-CGPT.png` images were made is still to be recorded. |
 | LIC-08 | Addressed | `CONTRIBUTING.md` lists accepted and rejected licenses for code, assets and docs (no third-party GPL/LGPL code, nothing NC/ND/BY-SA), requires source and license per file in the PR and `CREDITS.md`, and treats AI-generated material as third-party. |
-| LIC-09 | Open | Needs a lawyer experienced with the GPL and Unreal Engine, and a check of each store and console's terms before release there. Listed under "Still to check" in `LICENSING.md`. |
+| LIC-09 | Open | Needs a lawyer experienced with the GPL and Unreal Engine, and a check of each store and console's terms before release there. Since 2026-12-24 an open question in `LICENSING.md`, with the point it must be settled before. |
 | LIC-10 | Addressed, needs legal review | "GPL-3.0-or-later" used everywhere; the permission states it applies with later GPL versions too; SPDX identifiers added. |

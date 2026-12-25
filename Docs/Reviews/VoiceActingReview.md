@@ -15,7 +15,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L8 · The first audition is kept in agent scratch space](#low) | 🔴 Open | Locate the original audition or a backup, move it out of agent scratch, and update the guide. The documented folder was absent when checked. |
 | [N4 · Word-check imports in tests](#nits) | 🔴 Open | Use the same word-check import in both test files. |
 | [L6 · Test gaps](#low) | ✅ Done | Added direct model-free tests for token-budget maths and the cap-hit boundary. Archived: [resolved finding L6](ResolvedFindingsArchive.md#l6-test-gaps). |
-| [S3 · AI voice release considerations](#scope-and-cost-risks-managers-view) | ⏸️ Deferred | Store disclosure and review of AI audio are [release work](../../LICENSING.md#still-to-check). |
+| [S3 · AI voice release considerations](#scope-and-cost-risks-managers-view) | ⏸️ Deferred | Store disclosure and review of AI audio are [release work](../../LICENSING.md#what-we-checked-and-what-we-dont-know). |
 | [S1 · Listening cost and amount of voicing](#scope-and-cost-risks-managers-view) | ✅ Done | The maintainer limited the current scope to a few voiced lines. Full voicing waits for locked dialogue. |
 | [S2 · Fit with the sound direction](#scope-and-cost-risks-managers-view) | ✅ Done | The [game design](../GameDesign.md#12-presentation) records the decision to keep talks text-led with limited voiced lines. |
 | [H1 · The word check misses single wrong, skipped or extra words](#h1-the-word-check-misses-single-wrong-skipped-or-extra-words) | ✅ Done | Archived: [resolved finding H1](ResolvedFindingsArchive.md) |

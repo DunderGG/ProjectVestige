@@ -19,7 +19,8 @@ So the repository as a whole is not "open source" in the strict sense: the code 
 **The code**
 
 - You can read, change, share and build it, for any purpose.
-- If you distribute a program built from it, including a paid one, you must give its users the same GPL rights and the source code of your version. Nobody can ship a closed-source game made from Project Vestige's code.
+- If you distribute a program built from it, including a paid one, you must give its users the same GPL rights and the source code of your version. That is meant to keep anyone from shipping a closed-source game made from our code. How far it holds for the parts AI agents wrote is an [open question](#what-we-checked-and-what-we-dont-know).
+- Sharing the source is one thing, sharing a build made with Unreal Engine 5.8 another: that engine version's license names the GPL as incompatible. Until the project has moved to 5.9, we don't pass builds on, and we advise you not to either ([what we checked](#what-we-checked-and-what-we-dont-know)).
 - The GPL does not stop anyone from selling copies of the code. It only makes sure the code stays free. What stops a fork from selling the *game* is the asset license below.
 - The GPL doesn't stop anyone from writing their own, similar game without copying our code or assets.
 
@@ -96,15 +97,15 @@ Some images are made with an AI image tool from the maintainer's prompts: concep
 
 That doesn't make the images protected by copyright. In many countries purely AI-generated images may not be, so CC BY-NC-SA 4.0 applies to them only as far as anyone holds rights in them, and others may be able to reuse them regardless of it.
 
-**Store disclosure.** Every store page for a build with these images declares, in that store's AI-content disclosure (where the store has one) and in the game's credits: "Some artwork (the title screen, and the HUD's frames, lamps and compass landmarks) was generated with an AI image tool (OpenAI's image generation). Some of it was then cut, cleaned or recoloured for the game." @DunderGG approved this wording on 2026-12-23. It stands beside the [voice disclosure](#ai-generated-voices), is checked against each store's current rules before release there, and is kept up to date as more AI-made art ships. If a Gemini image is used in the game, it must name Google Gemini too.
+**Store disclosure.** Every store page for a build with these images declares, in that store's AI-content disclosure (where the store has one) and in the game's credits: "Some artwork (the title screen, and the HUD's frames, lamps and compass landmarks) was generated with an AI image tool (OpenAI's image generation). Some of it was then cut, cleaned or recoloured for the game." @DunderGG approved this wording on 2026-12-23. It stands beside the [voice disclosure](#ai-generated-voices), is checked against each store's current rules before release there, and is kept up to date as more AI-made art ships. If a Gemini image is used in the game, it must name Google Gemini too. The two texts don't yet cover everything Steam asks about ([What we checked](#what-we-checked-and-what-we-dont-know)); the wider text needs @DunderGG's yes before the first store page.
 
 ## AI-generated voices
 
 Hob's voice lines in the game are generated, not recorded. Qwen3-TTS (Qwen team, Alibaba Cloud; code and models under Apache-2.0) clones Hob's voice reference, which the same tool designed from a written description, and a fixed filter gives it its robot sound ([Docs/VoiceActing.md](Docs/VoiceActing.md), sections 13 and 17). No person's voice was recorded, cloned or described, and every clip says a line already in the game's string table. @DunderGG approved Hob's first six lines on 2026-12-02; more lines or other characters need his yes again.
 
-Morrow's voice is made the same way, with no filter, for occasional voice clips on the devlog rather than the game. Not every post has a clip, and a clip carries no AI note of its own (@DunderGG, 2026-12-02). The clips are published under the devlog's CC BY-NC-SA 4.0.
+Morrow's voice is made the same way, with no filter, for occasional voice clips on the devlog rather than the game. Not every post has a clip, and a clip carries no AI note of its own (@DunderGG, 2026-12-02); the devlog's About page says that some of its voices are AI-made (@DunderGG, 2026-12-24). The clips are published under the devlog's CC BY-NC-SA 4.0.
 
-Purely AI-made audio may not be protected by copyright, so the CC BY-NC-SA 4.0 license applies to these clips only as far as anyone holds rights in them (see [Still to check](#still-to-check)).
+Purely AI-made audio may not be protected by copyright, so the CC BY-NC-SA 4.0 license applies to these clips only as far as anyone holds rights in them (see [What we checked](#what-we-checked-and-what-we-dont-know)).
 
 **Store disclosure.** Every store page for a build with these clips declares, in that store's AI-content disclosure (where the store has one) and in the game's credits: "Some character voices are generated with an AI text-to-speech model (Qwen3-TTS) from the game's own script, using voices designed from written descriptions. No real person's voice was recorded or cloned." The wording is checked against each store's current rules before release there, and kept up to date as more lines are voiced.
 
@@ -112,7 +113,7 @@ Purely AI-made audio may not be protected by copyright, so the CC BY-NC-SA 4.0 l
 
 The files and folders marked "Unreal Engine EULA" in the [records](Docs/LicensingRecords.md) come from Epic Games' Third Person template. They are used under the [Unreal Engine EULA](https://www.unrealengine.com/eula), not under our licenses. Source files from the template carry the line `Copyright Epic Games, Inc. All Rights Reserved.`
 
-Changes we make to these files are ours, under the GPL with the additional permission, but the original Epic material stays under Epic's terms. The plan is to replace template code and content with our own over time; see [Docs/Architecture.md](Docs/Architecture.md).
+Changes we make to these files are ours, under the license the records name, but the original Epic material stays under Epic's terms. Whether that still works from Unreal Engine 5.9 is an [open question](#what-we-checked-and-what-we-dont-know). The plan is to replace template code and content with our own over time; see [Docs/Architecture.md](Docs/Architecture.md).
 
 ## Contributions
 
@@ -125,18 +126,36 @@ Contributions are accepted only as pull requests in which the contributor ticks 
 
 Third-party material (code or assets someone else made) is accepted only under the licenses listed in [CONTRIBUTING.md](CONTRIBUTING.md#third-party-material), with its source and license recorded.
 
-## Still to check
+## What we checked and what we don't know
 
-This setup has not yet been reviewed by a lawyer. Before Project Vestige is sold, released on a console or opened to outside contributions, a lawyer experienced with the GPL and Unreal Engine should check:
+**No lawyer has reviewed this setup.** On 2026-12-24 an AI (Claude) read the public sources below for the maintainer. He decided to work from that reading and to keep what it couldn't settle as open questions. It isn't legal advice, and it can be wrong.
 
-- the wording and scope of the additional permission, and how it works with later GPL versions;
-- whether it fits the Unreal Engine EULA and each target store and console's SDK terms;
-- the contributor terms and the way agreement is recorded;
-- the AI-generated images (the HUD's frames, lamps and compass landmarks ship from 2026-12-16, the title screen's painting, logo, windmill wheel, birds, plants, button faces and lamps from 2026-12-23; see [AI-generated images](#ai-generated-images)) and any AI-generated 3D models; and the meshes the scripts in `Art/Blender/` generate (`Art/Blender/*.blend`, `Art/Export/*.fbx` and the meshes imported from them) and the sounds the scripts in `Art/Audio/` generate (`Art/Export/*.wav` and the sounds imported from them), and the HUD layers the scripts in `Art/HUD/` draw and the title's wind mask `Art/Title/make_title_wind_mask.py` draws, which no generative model made but scripts written by AI agents did: who owns them, whether they are protected by copyright, and what each store requires to be disclosed about AI-generated content;
-- AI-generated voices and any other audio made by a generative model (Hob's six voice lines ship from 2026-12-02, and devlog posts may play clips of Morrow's voice from 2026-12-02; see [AI-generated voices](#ai-generated-voices) and [Docs/VoiceActing.md](Docs/VoiceActing.md)): who owns them and whether purely AI-made audio is protected by copyright at all, so whether the assets license can bind it; whether a voice designed from a description could still resemble a real person's voice (the models' training data isn't public) and what personality or publicity rights that touches; and what each store requires to be disclosed about AI voices players hear;
-- code, scripts and docs written by AI agents for the maintainer (most of `Source/`, the scripts in `Art/Blender/` and `EditorScripts/`, much of `Docs/`, and content assets that agents' editor scripts (in `EditorScripts/` or outside the repository) made or changed, for example `M_Crop` with its `MI_Crop_*` instances and `MI_Crop_Withered`, `M_Prop` with its `MI_Prop_*` instances, and the crop and item data assets): ownership, copyright, and what stores require to be disclosed;
-- whether CC BY 4.0's ban on adding technical restrictions (DRM) affects third-party CC BY assets in store and console builds;
-- the maintainer's commercial use of contributed assets under CC BY-NC-SA.
+**What the sources say**
+
+- **Unreal Engine 5.8 and the GPL conflict.** The [license of the 5.8 era](https://www.unrealengine.com/eula/unreal) (Update 22, section 6(c)) names the GPL as a license the engine may not be combined with. The [license that came with 5.9](https://www.unrealengine.com/eula/unrealengine) (section 2) leaves the rest of a product to its author to license, and each engine version keeps the license it shipped with (section 8(a)). So nobody gets a copy of the game before it has moved to 5.9 ([roadmap](Docs/Roadmap.md#47-starting-and-testing-the-slice)).
+- **The additional permission is still needed.** Section 6 of the newer license forbids anything that would put the engine itself under other terms, and our permission is what keeps the GPL away from it. Section 7 of the GPL allows such permissions. Ours follows the Free Software Foundation's template ([SPDX's copy](https://spdx.org/licenses/GPL-3.0-linking-source-exception.html)). We changed three things: the engine's source is not part of what must be shared, the permission also covers the libraries and SDKs of stores and consoles, and it applies to later GPL versions too. It works only because every author of the code grants it.
+- **Epic's template files will need new labels on 5.9.** The newer license (sections 1 to 3) lets changed engine code be shared only under Epic's own terms, so our changes in those files could no longer be under the GPL or CC BY-NC-SA.
+- **Steam accepts GPL games** when the code's author permits it, and [leaves that judgement to the developer](https://partner.steamgames.com/doc/sdk/uploading/distributing_opensource).
+- **Steam asks about more AI-made content than our two disclosure texts name.** Its [survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey) covers what players see or hear: artwork, sound, writing and localization. For this game that adds the dialogue and item texts, the music and sounds, and the models and textures built by AI-written scripts.
+- **AI-made work may have little protection.** The [US Copyright Office](https://www.copyright.gov/newsnet/2025/1060.html) protects only what a person decided or arranged, and a [European Parliament resolution](https://merlin.obs.coe.int/article/10499) of March 2026, which isn't binding, points the same way. That doesn't stop us from releasing or selling the game. It may stop us from acting against someone who copies the parts no person shaped, which could include AI-written code and documents, and generated images, voices, models and sounds.
+- **The maintainer may sell his own CC BY-NC-SA work,** as [Creative Commons confirms](https://creativecommons.org/faq/). Contributed assets need the extra grant in the [contributor terms](CONTRIBUTING.md#contributor-terms).
+- **Copy protection isn't a problem today.** Creative Commons licenses don't let us add it to someone else's work, but everything third-party in the game is CC0, apart from Epic's files. An asset under CC BY would bring the question back.
+- **Not reached:** the exact license file shipped with 5.8.4. Update 22 is dated ten days after that hotfix, and Epic's change log lists no change to its GPL clause.
+
+**Open questions**
+
+| Question | Why it is open | Settle it before | How to learn more |
+|---|---|---|---|
+| Would a court read the additional permission the way we mean it? | The wording is ours, and no ruling on GPL code combined with Unreal Engine was found. Its scope note also leaves out Epic's template files, although they are compiled into the same program | Selling the game | Ask the [FSFE's license volunteers](https://fsfe.org/activities/legal.html) or [decoded.legal](https://decoded.legal/foss_projects/), which often helps such projects for free |
+| Does Epic accept GPL game code with this permission on 5.9? | The text points to yes, but Epic hasn't confirmed our case | Selling the game | Ask Epic in writing |
+| Which license do our changes to Epic's files have? | The records say GPL or CC BY-NC-SA. The license that comes with 5.9 points to Epic's license only | The move to 5.9 | Compare the records with the new license then; the change needs @DunderGG's yes |
+| Do the console makers' terms fit the GPL? | Those agreements come with a developer account | Any console work | Read them before porting |
+| What do stores other than Steam ask about AI-made content? | No official page was found for GOG or the Epic Games Store | A store page there | Check when applying |
+| How much of the AI-made code and art is protected? | The law is unsettled, differs between countries, and has little official guidance | Acting against a copy | Look again once a year |
+| Could a voice designed from a description resemble a real person's? | The voice model's training recordings aren't public | Each new voice | Listen for it, and replace the voice if anyone objects |
+| Are the contributor terms and the tick box enough? | They follow common practice, but no lawyer has read them. They also don't say which license a change to one of Epic's files gets | Merging the first outside code or art | Ask the same volunteers |
+
+A lawyer becomes worth paying for when the game earns real money, when a publisher or console maker gets involved, or when someone makes a legal claim.
 
 ## Questions
 

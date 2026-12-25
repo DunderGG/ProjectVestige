@@ -94,7 +94,7 @@ Dialogue, item and crop texts, quest text and names the player sees go into the 
 
 ## Licensing
 
-You are an AI agent, so the text you write is AI-made. `LICENSING.md` ("Still to check") lists docs written by agents but not the text of the game itself (dialogue, item texts, voice scripts). The first time a task writes shipped text, say so in one line in your reply as a question for the maintainer: licensing is his call. Never edit `LICENSING.md` or `CREDITS.md`. Never quote or imitate protected work; if you quote an old public-domain text, give its source for `CREDITS.md`.
+You are an AI agent, so the text you write is AI-made. `LICENSING.md` ("What we checked and what we don't know") already says so for the text of the game (dialogue and item texts), so you don't need to raise it. Never edit `LICENSING.md`, `Docs/LicensingRecords.md` or `CREDITS.md`: licensing is the maintainer's call. Never quote or imitate protected work; if you quote an old public-domain text, give its source for `CREDITS.md`.
 
 ## Working in a shared checkout
 

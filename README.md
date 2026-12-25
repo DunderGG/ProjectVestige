@@ -112,4 +112,4 @@ Start with the [game design](Docs/GameDesign.md), the [roadmap](Docs/Roadmap.md)
 
 The repository does not use a single license for everything: project code is licensed under **GPL-3.0-or-later** with an additional permission for Unreal Engine and platform SDKs; most project assets and documentation use **CC BY-NC-SA 4.0**; Epic Games template material remains under the Unreal Engine EULA. See [LICENSING.md](LICENSING.md) for the full details and the files that each license covers.
 
-Some images and voices are AI-generated and are licensed only as far as anyone holds rights in them. The setup hasn't been reviewed by a lawyer yet; [LICENSING.md](LICENSING.md) lists what still has to be checked before any release. Contributors are listed in [CREDITS.md](CREDITS.md).
+Some images and voices are AI-generated and are licensed only as far as anyone holds rights in them. No lawyer has reviewed the setup; [LICENSING.md](LICENSING.md#what-we-checked-and-what-we-dont-know) says what has been checked and which questions are open. Contributors are listed in [CREDITS.md](CREDITS.md).
