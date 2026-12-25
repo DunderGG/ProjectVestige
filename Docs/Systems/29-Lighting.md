@@ -146,6 +146,7 @@ The darkening in creases and under objects, and the only thing besides Lumen tha
 
 - **Temporal Super Resolution (TSR)**, the UE5 default: it smooths edges by combining several frames, and can render below the screen's resolution and upscale. Lumen and virtual shadow maps rely on a temporal pass to hide their noise, so the cheaper options (FXAA, no anti-aliasing) leave the lighting grainy. Kept.
 - **At 1920x1080 on desktop, 100% resolution** (the presets never change it, [section 17](17-Settings.md)). TSR at 100% is anti-aliasing only (0.76 ms on the measuring PC, 2026-11-05).
+- **Custom depth has no TSR jitter** (`r.CustomDepthTemporalAAJitter=False`). Its one user, the focus outline, draws after TSR, so a jittered mask would make the line shake ([section 15](15-EffectsAndFeedback.md)).
 - **On a handheld at 1280x800**, the place to save is the render resolution, not the lighting: about 67 to 75% with TSR upscaling. That needs a resolution option in the settings ([Roadmap.md, section 6](../Roadmap.md#6-before-a-public-release), fine-grained graphics options). Vendor upscalers (DLSS, FSR) are third-party plugins with their own licences; not now ([CONTRIBUTING.md](../../CONTRIBUTING.md#third-party-material)).
 
 ### Glowing cues and bloom
@@ -206,5 +207,5 @@ The frame budget is [Architecture.md, section 10](../Architecture.md#budget)'s: 
 - **Skylight Leaking above 0.** It brightens interiors by letting the sky light in everywhere, at night as well.
 - **Changing bloom or the tone mapper after the cues are tuned.** Every glow's look changes with them.
 - **The engine's sky sphere left in a map** (`SM_SkySphere` with `M_SimpleSkyDome`, from the template): it is an Is Sky mesh and stops the atmosphere drawing the sky. L_Farm's was removed on 2026-11-30.
-- **A second directional light, a second sky light or a second unbound post-process volume with overlapping settings.** One of each per level; the order between two unbound volumes is their priority, and equal priorities give an order that isn't defined.
+- **A second directional light, a second sky light or a second unbound post-process volume with overlapping settings.** The focus outline's blendable on the player's camera is no such volume: it sets no look value. One of each per level; the order between two unbound volumes is their priority, and equal priorities give an order that isn't defined.
 - **Reading costs from a run at 1.5 s per game hour.** The sun then crosses a step every frame, so shadow costs look as if there were no steps; compare at the real clock speed ([PerformanceBaseline.md](../PerformanceBaseline.md)).

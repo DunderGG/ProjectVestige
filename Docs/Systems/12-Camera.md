@@ -11,6 +11,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 - Create `CameraBoom` and `FollowCamera` as default subobjects. Keep their names stable so Blueprint overrides survive. Attach the 400 cm arm to the root and let it follow pawn control rotation. Attach the camera to `USpringArmComponent::SocketName` and leave control rotation off on the camera. The arm handles obstructions.
 - Keep the spring arm camera until a second camera behavior is needed (a dialogue close-up, an interior, a building mode). Then adopt Lyra's idea: camera modes as small classes on a stack, blended by the camera component, chosen by whoever needs them (dialogue pushes a dialogue mode).
 - The camera only presents; it never changes game state.
+- The follow camera's post-process settings carry no look values. The one thing on them is the focus outline's blendable, which `UVestigeFocusMarkerComponent` adds while something is marked ([section 15](15-EffectsAndFeedback.md)).
 
 **Pitfalls:**
 

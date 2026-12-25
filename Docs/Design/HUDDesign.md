@@ -48,7 +48,7 @@ Since 2026-12-16 the compass panorama is assembled from these images, as @Dunder
 - To the right, from top to bottom with thin rules between: the date; stamina with a thin meter; coins. "No stamina" and "Exhausted" share a row under the meter that wraps when both show and don't fit, and it takes no space when neither applies. The clock stands in its own dark pill with orange digits, centred over the picture and left of the date. It does not sit beside the date, because at the card's smallest allowed text size the date and the pill don't fit on one line, and the card would then always grow.
 - Both lower cards have the same width, the same minimum height and the same margin to the screen edges, and are low enough to leave the field in view. Their bottom edges line up with the hotbar's. Each has a small green enamel plate with a screw in its lower corner nearest the hotbar; it stays in that corner when the card grows, and no text touches it. A card that needs more room grows upward on its own: today that is the status card when the date wraps, when "No stamina" and "Exhausted" show together and don't fit one row, a longer translation, and the target card for a growing crop on contaminated soil.
 - When the space beside the hotbar is too narrow, as at large interface scales, both cards move above it.
-- Line limits: date two lines (the clock is one, in its pill, which keeps its offset from the card's top left corner when a long date grows the card upward), stamina and coins one each, target name two, target state three, action prompt two, idle note three. Text is at least 12 px tall at 1280x800 and 100% scale. Allow for translations 33% longer than English. Never clip, ellipsize, scroll or shrink text; reword it if it doesn't fit.
+- Line limits: date two lines (the clock is one, in its pill, which keeps its offset from the card's top left corner when a long date grows the card upward), stamina and coins one each, target name two, target state three, idle note three, and the prompt at the target two. Text is at least 12 px tall at 1280x800 and 100% scale. Allow for translations 33% longer than English. Never clip, ellipsize, scroll or shrink text; reword it if it doesn't fit.
 
 ### Bottom centre: hotbar
 
@@ -61,30 +61,36 @@ Since 2026-12-16 the compass panorama is assembled from these images, as @Dunder
 
 - Use this card for concise information about the current target. Its contents depend on what the player is targeting; it is not a plant-only panel.
 - Resolve one target in this order: (1) the current focused interactable when it offers an interaction option, matching what the interaction component would use; (2) the current farm tile aimed by movement and facing. This keeps the card aligned with the action source first while still describing a farm tile when no usable interactable has focus. Do not add a camera-gaze target query ([GameDesign.md section 6](../GameDesign.md#6-farming); [interaction guide](../Systems/07-Interaction.md)).
-- Show a target's name and the concise state or description available for it. If a valid target has no authored target information, keep the target visible and show its name when available; its action prompt then stands under the name, and `No further details.` shows only when it has no prompt either; if it has no stable name, show `Target details unavailable.` Its normal action prompt remains available. Do not replace an unsupported target with idle content.
+- Show a target's name and the concise state or description available for it. If a valid target has no authored target information, keep the target visible and show its name when available, with `No further details.` under it only when it offers no action either; if it has no stable name, show `Target details unavailable.` The prompt at the target stays available. Do not replace an unsupported target with idle content.
 - For an unripe crop, show `Growth 2 / 3` from completed growth days over days to maturity. `Grows tonight` means the current overnight tile update will increase its growth days before the nightly water fall: it must be planted and unripe, have water now, and this watered night must complete the crop's cadence at the tile's current contamination. Dry nights change neither growth days nor the accumulated watered-night count. If the crop is watered but this night does not complete its cadence, say `No growth tonight` and may show how many further watered nights the cadence needs. If its cadence is zero at this contamination, say `Cannot grow at this contamination`. The current assumed normal-crop cadence is one watered night per growth day on clean soil, two on lightly contaminated soil, and none on heavily contaminated soil; the cleaning crop has its own data. Keep those values data-driven. Do not estimate a harvest date from current conditions or promise future watering. The HUD formats the farm-owned next-night result and refreshes it when the target tile or relevant field state changes ([GameDesign.md section 6](../GameDesign.md#6-farming); [contamination guide](../Systems/27-Contamination.md)).
-- A ripe crop can show `Ready to harvest`; keep the existing specific interaction prompt, such as `F Harvest`, as the action cue.
+- A ripe crop shows `Ready to harvest`; the action cue is the prompt at its tile, `F Harvest`.
 - Other targets should show the most useful short description or current state available for that target. The lower-right panel in the concept is general information, not an inventory-item description pasted onto every target. Inventory descriptions continue to describe the held or harvested item in the bag.
 - Only when neither target source has a target, show one gameplay tip or spoiler-free lore note relevant to the current level. Start each level with a tip, then alternate tips and lore notes; if one type has no eligible note, use the other. The initial display interval is 45 seconds. Keep each full message still and readable while it is displayed; do not scroll it like a ticker.
 - Target information immediately replaces the idle message. Pause rotation while a target is showing, a dialogue or menu is open, or the game is paused. When the card returns to idle, resume the same message with a fresh 45-second interval. If neither type has an eligible message and there is no target, use the neutral prompt `Face an object or farm tile to see details.` Clear stale target details before showing idle content.
 - Tips reinforce play and never replace the tutorial or stable control discovery. The writer authors lore notes in `Docs/Spoilers/`; keep major reveals and undiscovered people or places out of ordinary HUD content.
-- The card shows, from top to bottom: the name as a title with a rule under it, the state, and the action prompt as a key cap and a verb. When space is short, the prompt always shows and the state wraps. A target's state text never repeats its prompt: with nothing to add, as at the well or the bed, only the prompt shows. The prompt hides during talks and in menus.
+- The card shows, from top to bottom: the name as a title with a rule under it, and the state. It has no key prompt: that stands at the target itself ([the prompt at the target](#at-the-target-the-key-prompt)). A target's state text never repeats its prompt: with nothing to add, as at the well or the bed, only the name shows.
 
 | Target | Picture | Below the title |
 |---|---|---|
 | Growing crop | Its harvest item's icon | `Growth 2 / 3`, the growth meter, then one of `Dry · no growth tonight`, `Water 1 · grows tonight`, `No growth tonight · 1 more watered night` or `Cannot grow at this contamination` |
-| Ripe crop | The icon of the item it will give, mutated or not | `Ready to harvest`, the full meter, `F Harvest` |
-| Withered crop | None | `Withered`, `F Clear` |
+| Ripe crop | The icon of the item it will give, mutated or not | `Ready to harvest`, the full meter |
+| Withered crop | None | `Withered` |
 | Grass or tilled soil | None | The water level |
-| Shipping bin | None | `Pays 250 in the morning.` while it holds something that sells, then its prompt |
-| Seed dispenser | The seed's icon, with the seed's name as the title | `Grows in spring. 10 days to ripen.`, its prompt, then the step hint `Q / R Change` |
-| Machine dispenser | The machine's icon, with its name as the title | Its prompt |
-| Bed, well, Hob | None | Its prompt |
+| Shipping bin | None | `Pays 250 in the morning.` while it holds something that sells |
+| Seed dispenser | The seed's icon, with the seed's name as the title | `Grows in spring. 10 days to ripen.` |
+| Machine dispenser | The machine's icon, with its name as the title | Nothing |
+| Bed, well, Hob | None | Nothing |
 | No target | None | `Field notes` as the title, then the note |
 
 - A contaminated tile adds its level on a line of its own in the contamination colour. A clean tile adds nothing.
 - Without a picture, the text uses the card's full width. A crop whose item has no icon is treated the same way. While an icon loads, its space stays empty so the text doesn't jump.
 - The growth meter has one segment per growth day, filled green for completed days. Crops that need more than 12 days use one continuous bar, because the segments would be too thin to count. The numbers above the meter always give the exact count.
+
+### At the target: the key prompt
+
+- A small cream plate with a brass outline stands at the thing the interact key would use, with the key cap and a verb: `F Sleep`, `F Harvest`, `F Buy Turnip Seeds (10)`. At a dispenser with more than one offer, `Q / R Change` is a second line on the plate. An outline marks the thing itself, except a crop, whose tile frame does.
+- Where it stands, when it hides and why are in [GameDesign.md, section 12](../GameDesign.md#what-f-would-use). It stays between the compass and the lower cards and hotbar, across the whole width of the screen.
+- It uses the cards' text size and dark text colour, wraps to a second line and is never cut.
 
 ### Art layers
 
