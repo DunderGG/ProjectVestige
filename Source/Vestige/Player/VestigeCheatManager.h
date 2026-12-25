@@ -7,6 +7,8 @@
 #include "GameFramework/CheatManager.h"
 #include "VestigeCheatManager.generated.h"
 
+class UFarmField;
+
 /**
  * The developer commands, typed in the console while playing (Systems.md, section 19). Each one asks the class that owns
  * the action to do it, so a cheat never has rules of its own. The player controller creates it; the engine never
@@ -69,6 +71,14 @@ public:
 	void SetTileContamination(int32 X, int32 Y, int32 Level);
 
 	/**
+	 * Console: WaterTile <X> <Y>, for example WaterTile 3 4. Waters that tile of the player's grid's field once, by the field's own
+	 * rules, as one use of the watering can does, but without a can, stamina or reach. With no grid or field, a tile outside it, or
+	 * a tile that takes no more water or none at all, it logs why and changes nothing.
+	 */
+	UFUNCTION(Exec)
+	void WaterTile(int32 X, int32 Y);
+
+	/**
 	 * Console: AddTrust <Character> <Amount>, for example AddTrust Base.Hob 7. Gives the player that many trust points with the
 	 * character through the relationship component, as an Add Trust outcome does, so a tester reaches a step without playing
 	 * ten days. An unknown character or an Amount below 1 logs why and changes nothing.
@@ -97,4 +107,8 @@ public:
 	 */
 	UFUNCTION(Exec)
 	void OpenBag();
+
+private:
+	/** The field of the player's grid if Tile is inside it. Logs why and returns nullptr with no grid or field, or a tile outside it. */
+	UFarmField* FindFieldWithTile(const FIntPoint& Tile) const;
 };

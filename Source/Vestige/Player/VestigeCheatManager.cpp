@@ -259,28 +259,30 @@ void UVestigeCheatManager::SetDay(int32 Day)
 
 void UVestigeCheatManager::SetTileContamination(int32 X, int32 Y, int32 Level)
 {
-	const APlayerController* Controller = GetPlayerController();
-	const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
-	const UFarmTargetingComponent* Targeting = Pawn ? Pawn->FindComponentByClass<UFarmTargetingComponent>() : nullptr;
-	const AFarmGrid* Grid = Targeting ? Targeting->GetGrid() : nullptr;
-	UFarmField* Field = Grid ? Grid->GetField() : nullptr;
+	const FIntPoint Tile(X, Y);
+	UFarmField* Field = FindFieldWithTile(Tile);
 	if (!Field)
 	{
-		VESTIGE_LOG(this, LogVestige, Warning, "The player has no farm grid with a field to set a tile of.");
-		return;
-	}
-
-	const FIntPoint Tile(X, Y);
-	if (!Field->Contains(Tile))
-	{
-		VESTIGE_LOG(this, LogVestige, Warning, "Tile {Tile} is outside field {FieldId}, which is {Size} tiles.", Tile.ToString(),
-			Field->GetFieldId(), Field->GetSize().ToString());
 		return;
 	}
 	if (!Field->SetContamination(Tile, Level))
 	{
 		VESTIGE_LOG(this, LogVestige, Log, "Tile {Tile} already has contamination {Level}.", Tile.ToString(),
 			Field->GetTile(Tile)->GetContamination());
+	}
+}
+
+void UVestigeCheatManager::WaterTile(int32 X, int32 Y)
+{
+	const FIntPoint Tile(X, Y);
+	UFarmField* Field = FindFieldWithTile(Tile);
+	if (!Field)
+	{
+		return;
+	}
+	if (!Field->Water(Tile))
+	{
+		VESTIGE_LOG(this, LogVestige, Log, "Tile {Tile} takes no more water, or none at all.", Tile.ToString());
 	}
 }
 
@@ -372,4 +374,25 @@ void UVestigeCheatManager::OpenBag()
 		return;
 	}
 	Farmer->RequestBag();
+}
+
+UFarmField* UVestigeCheatManager::FindFieldWithTile(const FIntPoint& Tile) const
+{
+	const APlayerController* Controller = GetPlayerController();
+	const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+	const UFarmTargetingComponent* Targeting = Pawn ? Pawn->FindComponentByClass<UFarmTargetingComponent>() : nullptr;
+	const AFarmGrid* Grid = Targeting ? Targeting->GetGrid() : nullptr;
+	UFarmField* Field = Grid ? Grid->GetField() : nullptr;
+	if (!Field)
+	{
+		VESTIGE_LOG(this, LogVestige, Warning, "The player has no farm grid with a field to set a tile of.");
+		return nullptr;
+	}
+	if (!Field->Contains(Tile))
+	{
+		VESTIGE_LOG(this, LogVestige, Warning, "Tile {Tile} is outside field {FieldId}, which is {Size} tiles.", Tile.ToString(),
+			Field->GetFieldId(), Field->GetSize().ToString());
+		return nullptr;
+	}
+	return Field;
 }

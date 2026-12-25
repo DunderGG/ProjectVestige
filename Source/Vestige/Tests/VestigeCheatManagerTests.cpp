@@ -17,6 +17,7 @@
 #include "Farming/VestigeRestComponent.h"
 #include "Game/VestigeGameMode.h"
 #include "Content/VestigeItemData.h"
+#include "EngineUtils.h"
 #include "Inventory/VestigeInventoryComponent.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "GameFramework/PlayerController.h"
@@ -411,6 +412,57 @@ namespace VestigeCheatManagerTests
 			TestRunner->AddExpectedMessagePlain(TEXT("There is no farmer"), ELogVerbosity::Warning);
 
 			SpawnCheats()->OpenBag();
+		}
+
+		TEST_METHOD(WaterTileWatersTheNamedTile)
+		{
+			AVestigePlayerState* PlayerState = nullptr;
+			AVestigePlayerCharacter* Farmer = nullptr;
+			UVestigeCheatManager* Cheats = SpawnCheatsWithFarmer(PlayerState, Farmer);
+			AFarmGrid* Grid = FindGrid();
+			ASSERT_THAT(IsNotNull(Grid));
+			UFarmField& Field = *Grid->GetField();
+			const FIntPoint Tile(2, 3);
+			const FIntPoint Swapped(3, 2);
+			ASSERT_THAT(IsTrue(Field.Till(Tile) && Field.Till(Swapped)));
+
+			Cheats->WaterTile(2, 3);
+
+			ASSERT_THAT(IsTrue(Field.GetTile(Tile)->IsWatered()));
+			ASSERT_THAT(IsFalse(Field.GetTile(Swapped)->IsWatered()));
+		}
+
+		TEST_METHOD(WaterTileLeavesGrassAndTilesOutsideTheFieldAlone)
+		{
+			AVestigePlayerState* PlayerState = nullptr;
+			AVestigePlayerCharacter* Farmer = nullptr;
+			UVestigeCheatManager* Cheats = SpawnCheatsWithFarmer(PlayerState, Farmer);
+			AFarmGrid* Grid = FindGrid();
+			ASSERT_THAT(IsNotNull(Grid));
+			const UFarmField& Field = *Grid->GetField();
+
+			Cheats->WaterTile(1, 1);
+			ASSERT_THAT(IsTrue(Field.GetTile(FIntPoint(1, 1))->GetState() == EFarmTileState::Grass));
+			ASSERT_THAT(IsTrue(Field.GetTile(FIntPoint(1, 1))->GetWaterLevel() == 0));
+
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("is outside field"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+			Cheats->WaterTile(-1, 0);
+			Cheats->WaterTile(Field.GetSize().X, 0);
+		}
+
+		TEST_METHOD(WaterTileWithoutAFarmGridSaysSo)
+		{
+			TestRunner->AddExpectedMessagePlain(TEXT("no farm grid"), ELogVerbosity::Warning);
+
+			SpawnCheats()->WaterTile(0, 0);
+		}
+
+		/** The farm grid in the test world. */
+		AFarmGrid* FindGrid()
+		{
+			TActorIterator<AFarmGrid> It(&Spawner.GetWorld());
+			return It ? *It : nullptr;
 		}
 
 		TEST_METHOD(AddTrustAndReachMilestoneAskTheirOwners)
