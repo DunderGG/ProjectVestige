@@ -117,6 +117,8 @@ Changes we make to these files are ours, under the license the records name, but
 
 ## Contributions
 
+**Paused for now (since 2026-12-24):** pull requests with code, art, audio or other game content aren't merged until the project has moved to Unreal Engine 5.9 and the contributor terms have been checked against its license. Issues are welcome. Below is how contributing works once the pause is over.
+
 Every contribution comes with two separate grants. The full, binding wording is in the [contributor terms](CONTRIBUTING.md#11-licensing-and-credit):
 
 1. **To everyone:** the contribution is licensed under the license for its part of the repository, GPL-3.0-or-later with the additional permission for code and CC BY-NC-SA 4.0 for everything else.

@@ -1,3 +1,5 @@
+<!-- Paused for now: pull requests with code, art, audio or other game content aren't merged until the project has moved to Unreal Engine 5.9. See the note at the top of CONTRIBUTING.md. Bug reports and ideas are welcome as issues. -->
+
 ## What this changes
 
 <!-- What the change does and why. Link the issue it closes, if any. -->
