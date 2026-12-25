@@ -307,6 +307,10 @@ void UVestigeHudWidget::ApplyScreenVisibility()
 	{
 		Hotbar->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	}
+	// The dialogue box reaches over both cards, and the clock is held during a talk, so they have nothing new to say.
+	const ESlateVisibility CardVisibility = bTalking ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible;
+	StatusCardSize->SetVisibility(CardVisibility);
+	TargetCardSize->SetVisibility(CardVisibility);
 }
 
 void UVestigeHudWidget::SetTargetCard(const FVestigeTargetCardView& View)

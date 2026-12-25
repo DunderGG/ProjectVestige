@@ -72,6 +72,11 @@ namespace VestigeHudWidgetTests
 		return Text ? Text->GetText() : FText::GetEmpty();
 	}
 
+	bool IsOnScreen(const UWidget* Widget)
+	{
+		return Widget->GetVisibility() != ESlateVisibility::Collapsed && Widget->GetVisibility() != ESlateVisibility::Hidden;
+	}
+
 	/** The widgets are presentation, so these check that the assets hold together and that each part follows what it is told. */
 	TEST_CLASS(UI, "Vestige")
 	{
@@ -211,12 +216,8 @@ namespace VestigeHudWidgetTests
 		{
 			const UWidget* PromptBox = VestigeTestTargetCard::FindPart(Hud, TEXT("PromptBox"));
 			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
-			const UWidget* StatusText = Hud->GetWidgetFromName(TEXT("StatusText"));
 			ASSERT_THAT(IsNotNull(PromptBox));
 			ASSERT_THAT(IsNotNull(Hotbar));
-			ASSERT_THAT(IsNotNull(StatusText));
-			const UWidget* ClockText = Hud->GetWidgetFromName(TEXT("ClockText"));
-			ASSERT_THAT(IsNotNull(ClockText));
 
 			// What takes the screen over: a talk, the bag, the settings. Each row is one of them.
 			struct FHolder
@@ -235,9 +236,6 @@ namespace VestigeHudWidgetTests
 				const ESlateVisibility Expected = bShown ? Visible : Hidden;
 				ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == Expected, *FString::Printf(TEXT("prompt %s"), *When)));
 				ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == Expected, *FString::Printf(TEXT("hotbar %s"), *When)));
-				// The clock, the date and the stamina stay on screen.
-				ASSERT_THAT(IsTrue(StatusText->GetVisibility() != ESlateVisibility::Collapsed, *FString::Printf(TEXT("date %s"), *When)));
-				ASSERT_THAT(IsTrue(ClockText->GetVisibility() != ESlateVisibility::Collapsed, *FString::Printf(TEXT("clock %s"), *When)));
 			};
 
 			for (const FHolder& Holder : Holders)
@@ -272,6 +270,61 @@ namespace VestigeHudWidgetTests
 					(Hud->*Second.SetOpen)(false);
 					ExpectParts(true, FString::Printf(TEXT("after the %s and the %s closed"), First.Name, Second.Name));
 				}
+			}
+		}
+
+		TEST_METHOD(ATalkHidesBothCardsUntilItEnds)
+		{
+			const UWidget* StatusCard = Hud->GetWidgetFromName(TEXT("StatusCardSize"));
+			const UWidget* TargetCard = Hud->GetWidgetFromName(TEXT("TargetCardSize"));
+			ASSERT_THAT(IsNotNull(StatusCard));
+			ASSERT_THAT(IsNotNull(TargetCard));
+			const auto ExpectCards = [&](bool bShown, const FString& When)
+			{
+				ASSERT_THAT(IsTrue(IsOnScreen(StatusCard) == bShown, *FString::Printf(TEXT("status card %s"), *When)));
+				ASSERT_THAT(IsTrue(IsOnScreen(TargetCard) == bShown, *FString::Printf(TEXT("target card %s"), *When)));
+			};
+
+			Hud->SetTalking(true);
+			ExpectCards(false, TEXT("during a talk"));
+			Hud->SetTalking(false);
+			ExpectCards(true, TEXT("after the talk"));
+
+			// The bag or the settings over a talk, closing in either order: the cards follow the talk alone.
+			using FSetOpen = void (UVestigeHudWidget::*)(bool);
+			for (const FSetOpen SetScreenOpen : {&UVestigeHudWidget::SetBagOpen, &UVestigeHudWidget::SetSettingsOpen})
+			{
+				Hud->SetTalking(true);
+				(Hud->*SetScreenOpen)(true);
+				ExpectCards(false, TEXT("with a talk and a screen"));
+				(Hud->*SetScreenOpen)(false);
+				ExpectCards(false, TEXT("in a talk after a screen closed"));
+				Hud->SetTalking(false);
+				ExpectCards(true, TEXT("after the screen then the talk ended"));
+
+				(Hud->*SetScreenOpen)(true);
+				Hud->SetTalking(true);
+				ExpectCards(false, TEXT("with a talk that began over a screen"));
+				Hud->SetTalking(false);
+				ExpectCards(true, TEXT("with a screen open after the talk ended"));
+				(Hud->*SetScreenOpen)(false);
+				ExpectCards(true, TEXT("after the talk then the screen ended"));
+			}
+		}
+
+		TEST_METHOD(TheBagOrTheSettingsAloneLeaveTheCardsShown)
+		{
+			const UWidget* StatusCard = Hud->GetWidgetFromName(TEXT("StatusCardSize"));
+			const UWidget* TargetCard = Hud->GetWidgetFromName(TEXT("TargetCardSize"));
+			ASSERT_THAT(IsNotNull(StatusCard));
+			ASSERT_THAT(IsNotNull(TargetCard));
+			using FSetOpen = void (UVestigeHudWidget::*)(bool);
+			for (const FSetOpen SetScreenOpen : {&UVestigeHudWidget::SetBagOpen, &UVestigeHudWidget::SetSettingsOpen})
+			{
+				(Hud->*SetScreenOpen)(true);
+				ASSERT_THAT(IsTrue(IsOnScreen(StatusCard)));
+				ASSERT_THAT(IsTrue(IsOnScreen(TargetCard)));
+				(Hud->*SetScreenOpen)(false);
 			}
 		}
 

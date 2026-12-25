@@ -95,19 +95,20 @@ public:
 	void SetCompassAvailable(bool bAvailable);
 
 	/**
-	 * Hides the prompt box and the hotbar row while a talk runs, and shows them again after: the box has its own
-	 * hint, and the prompt is about the world. The clock, date, stamina and money stay. Fires OnTalkingChanged.
+	 * Hides the prompt box, the hotbar row and both cards while a talk runs, and shows them again after: the dialogue box has its own
+	 * hint and reaches over the cards, and the prompt is about the world. The compass and the feedback messages stay. Fires
+	 * OnTalkingChanged.
 	 */
 	void SetTalking(bool bInTalking);
 
 	/**
-	 * Hides the same parts while the bag screen is open, which draws a row of its own in the hotbar's place and has its own hint.
-	 * A part stays hidden while either a talk or the bag holds. Fires OnBagOpenChanged.
+	 * Hides the prompt box and the hotbar row while the bag screen is open, which draws a row of its own in the hotbar's place and has
+	 * its own hint. The cards stay. A part stays hidden while either a talk or the bag holds. Fires OnBagOpenChanged.
 	 */
 	void SetBagOpen(bool bInBagOpen);
 
 	/**
-	 * Hides the same parts while the settings screen is open: a part stays hidden while a talk, the bag or the settings hold it.
+	 * Hides the same parts as the bag while the settings screen is open: a part stays hidden while a talk, the bag or the settings hold it.
 	 * Fires OnSettingsOpenChanged.
 	 */
 	void SetSettingsOpen(bool bInSettingsOpen);
@@ -145,7 +146,7 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnPromptChanged(bool bShown);
 
-	/** After the prompt has been hidden for a talk or shown again. */
+	/** After the prompt, the hotbar and both cards have been hidden for a talk or shown again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnTalkingChanged(bool bInTalking);
 
@@ -171,16 +172,16 @@ private:
 	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;
 
-	/** Shows or collapses the prompt box and the hotbar: hidden while a talk runs or the bag or the settings are open. */
+	/** Collapses the prompt box and the hotbar while a talk runs or the bag or the settings are open, and both cards during a talk only. */
 	void ApplyScreenVisibility();
 
-	/** Whether a talk runs, which hides the prompt and the hotbar. */
+	/** Whether a talk runs, which hides the prompt, the hotbar and both cards. */
 	bool bTalking = false;
 
-	/** Whether the bag screen is open, which hides the same parts. */
+	/** Whether the bag screen is open, which hides the prompt and the hotbar. */
 	bool bBagOpen = false;
 
-	/** Whether the settings screen is open, which hides the same parts. */
+	/** Whether the settings screen is open, which hides the prompt and the hotbar. */
 	bool bSettingsOpen = false;
 
 	/** The date. It keeps its name, which WBP_Hud and the captures know; the clock has ClockText. */
