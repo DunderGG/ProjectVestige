@@ -2,7 +2,7 @@
 <rect x="0.5" y="0.5" width="759" height="371" rx="12" fill="#12171f" stroke="#2b333e"/>
 <text x="28" y="66" font-size="44" font-weight="600" fill="#e8ecf1">85%</text>
 <text x="158" y="45" font-size="16" font-weight="600" fill="#e8ecf1">142 of 167 findings done</text>
-<text x="158" y="66" font-size="14" fill="#98a2ae">25 left, in 7 reviews</text>
+<text x="158" y="66" font-size="14" fill="#98a2ae">25 left, in 6 of 7 reviews</text>
 <circle cx="33" cy="101" r="5" fill="#1aa893"/>
 <text x="45" y="106" font-size="13" fill="#98a2ae">Done <tspan font-weight="600" fill="#e8ecf1">142</tspan></text>
 <circle cx="163" cy="101" r="5" fill="#d29a2c"/>

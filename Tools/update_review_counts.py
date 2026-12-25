@@ -87,6 +87,7 @@ def draw_chart(reviews, theme):
     totals = [sum(column) for column in zip(*(counts for _, counts in reviews))]
     everything = sum(totals)
     done = totals[-1]
+    unfinished = sum(1 for _, counts in reviews if sum(counts) > counts[-1])
     height = ROWS_TOP + ROW_HEIGHT * len(reviews) + 14
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="760" height="{height}" viewBox="0 0 760 {height}" '
@@ -95,7 +96,7 @@ def draw_chart(reviews, theme):
         # Rounded down, so it says 100% only when nothing is left.
         f'<text x="28" y="66" font-size="44" font-weight="600" fill="{theme["ink"]}">{100 * done // everything}%</text>',
         f'<text x="158" y="45" font-size="16" font-weight="600" fill="{theme["ink"]}">{done} of {everything} findings done</text>',
-        f'<text x="158" y="66" font-size="14" fill="{theme["muted"]}">{everything - done} left, in {len(reviews)} reviews</text>',
+        f'<text x="158" y="66" font-size="14" fill="{theme["muted"]}">{everything - done} left, in {unfinished} of {len(reviews)} reviews</text>',
     ]
     for place, column in enumerate(DRAWN_ORDER):
         x = 28 + place * 130

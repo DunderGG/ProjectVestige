@@ -76,7 +76,17 @@ class ReviewCountTests(unittest.TestCase):
             picture = ElementTree.parse(self.readme.with_name(name))
             words = ["".join(element.itertext()) for element in picture.iter(SVG_TEXT)]
             self.assertIn("44%", words)
+            self.assertIn("5 left, in 2 of 2 reviews", words)
             self.assertEqual(words[-4:], ["Code", "3 left", "Lore", "2 left"])
+
+    def test_a_finished_review_is_not_counted_as_having_findings_left(self):
+        self.write("Docs/Spoilers/Lore.md", review(DONE, DONE))
+
+        self.run_tool("update_review_counts.py")
+
+        picture = self.readme.with_name("ReviewFindings-Light.svg").read_text(encoding="utf-8")
+        self.assertIn(">3 left, in 1 of 2 reviews<", picture)
+        self.assertIn(">All done<", picture)
 
     def test_a_second_run_changes_nothing_and_line_endings_stay(self):
         self.readme.write_bytes(self.readme.read_bytes().replace(b"\n", b"\r\n"))
