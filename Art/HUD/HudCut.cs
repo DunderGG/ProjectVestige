@@ -181,7 +181,7 @@ public static class AiArt
     }
 
     // Lamp: the frame's own holder (rounded mask around the bounding box), unlit bezel and lit glow as aligned 96 x 192 layers.
-    public static void Lamp(Bitmap orig, int bx0, int by0, int bx1, int by1, out Bitmap bezel, out Bitmap glow, out Bitmap comp)
+    public static void Lamp(Bitmap orig, int bx0, int by0, int bx1, int by1, out Bitmap bezel, out Bitmap glow)
     {
         Pix o = Pix.From(orig); int hw = bx1 - bx0, hh = by1 - by0;
         Pix bz = new Pix(96, 192), gl = new Pix(96, 192);
@@ -215,9 +215,6 @@ public static class AiArt
             gl.B[k] = 8; gl.B[k + 1] = 100; gl.B[k + 2] = 255; gl.B[k + 3] = (byte)(a * 255f);
         }
         bezel = bz.ToBitmap(); glow = gl.ToBitmap();
-        Bitmap cb = new Bitmap(96, 192, PixelFormat.Format32bppArgb);
-        using (Graphics g = Graphics.FromImage(cb)) { g.DrawImage(bezel, 0, 0); g.DrawImage(glow, 0, 0); }
-        comp = cb;
     }
 }
 

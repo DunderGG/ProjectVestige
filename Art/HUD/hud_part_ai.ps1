@@ -13,10 +13,10 @@ $sheet = [AiArt]::CardFrame($st, 448, 192, 6, 0.42, 45)
 # Lamp: the status frame's own holder, scaled to match the card's rim, glass recoloured to the shared lit tube.
 $sc = 0.695
 $so = [AiArt]::Resize($st, [int]($st.Width * $sc), [int]($st.Height * $sc), [Drawing.Rectangle]::new(0, 0, $st.Width, $st.Height))
-$bz = $null; $gl = $null; $cp = $null
-[AiArt]::Lamp($so, [int](8 * $sc), [int](70 * $sc), [int](54 * $sc), [int](218 * $sc), [ref]$bz, [ref]$gl, [ref]$cp)
-$gl = [AiArt3]::EdgeRamp($gl, 1, 6); $cp = [AiArt3]::EdgeRamp($cp, 1, 6)
-$bz.Save((Join-Path $Out "T_HUD_FrameLampBezel.png")); $gl.Save((Join-Path $Out "T_HUD_FrameLampGlow.png")); $cp.Save((Join-Path $Out "T_HUD_FrameLamp.png"))
+$bz = $null; $gl = $null
+[AiArt]::Lamp($so, [int](8 * $sc), [int](70 * $sc), [int](54 * $sc), [int](218 * $sc), [ref]$bz, [ref]$gl)
+$gl = [AiArt3]::EdgeRamp($gl, 1, 6)
+$bz.Save((Join-Path $Out "T_HUD_FrameLampBezel.png")); $gl.Save((Join-Path $Out "T_HUD_FrameLampGlow.png"))
 
 # Compass and hotbar frames are used at their exact size with the tubes painted lit. The compass outer rim gets a light
 # warm grade; the hotbar's four rivets are painted out with its own enamel (the tab and slots cover them).

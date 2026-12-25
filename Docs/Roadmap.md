@@ -83,7 +83,7 @@ Work outside the milestones' features: the tools, the tests and the rules. None 
 - [ ] Move `SM_WateringCan` onto `MI_Prop_PaintTeal` and `MI_Prop_Brass`, so each colour lives in one material, and add tests for `EditorScripts/ImportProp.py` (left from the prop import item, 2026-12-24)
 - [ ] Finish the repository clean-up of 2026-12-23. Search for each name again first, since newer work may use it
    - [x] Remove the unused functions `FindLine` and `GetConditions` (`VestigeDialogueData`), `IsSavingAllowed` (`VestigeSaveSubsystem.h`), `SetHelpForTests` (`VestigeWateringHelpComponent.h`) and `SetCharacterTagsForTests` (`VestigeCharacterData.h`)
-   - Remove the unused texture `T_HUD_FrameLamp`, its PNG, and its lines in `hud_part_ai.ps1`, `SetUpHudArt.py` and [LicensingRecords.md](LicensingRecords.md)
+   - [x] Remove the unused texture `T_HUD_FrameLamp`, its PNG, and its lines in `hud_part_ai.ps1`, `SetUpHudArt.py` and [LicensingRecords.md](LicensingRecords.md)
    - [x] Move `Docs/HUDDesign-Concept-2026-12-14.png` and `Docs/TitleScreen-Concept-Codex.png` to `Images/ConceptArt/`
    - [ ] Shrink the gravel texture, whose six files take 191 MB of the 629 MB in Git LFS. Compare 2K imports and 16-bit PNG alternatives to the GroundPBR float EXRs. Check normal orientation, surface quality and repository size before replacing sources.
 - [ ] `EditorScripts/DumpMannequinRestPose.py` writes `None` as the parent of `weapon_l` and `weapon_r`, where `Art/Blender/data/mannequin_rest_pose.json` has `hand_l` and `hand_r`; the transforms match. Find why before the file is next regenerated, or the rebuilt armature gets two extra roots (rest-pose comparison, 2026-12-11)

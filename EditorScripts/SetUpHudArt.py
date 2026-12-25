@@ -25,7 +25,7 @@ DESTINATION = "/Game/Vestige/UI/HUD"
 WRAPPING = ("T_HUD_Horizon", "T_HUD_CompassTicks")
 LAYERS = (
     "T_HUD_CardFrame", "T_HUD_PillFrame", "T_HUD_HotbarFrame",
-    "T_HUD_FrameLamp", "T_HUD_FrameLampBezel", "T_HUD_FrameLampGlow",
+    "T_HUD_FrameLampBezel", "T_HUD_FrameLampGlow",
     "T_HUD_Horizon", "T_HUD_CompassTicks", "T_HUD_CompassFadeLeft", "T_HUD_CompassFadeRight", "T_HUD_Heading",
     "T_HUD_FarmVignette", "T_HUD_SlotWell", "T_HUD_SlotSelection", "T_HUD_Tab",
     "T_HUD_ClockPill", "T_HUD_KeyCap", "T_HUD_MeterTrack", "T_HUD_MeterFill",
