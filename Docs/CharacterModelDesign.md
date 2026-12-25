@@ -11,7 +11,7 @@ Related: the art direction is in [GameDesign.md, section 12](GameDesign.md#12-pr
 ## 1. The look
 
 - **A step simpler than the concept art** (@DunderGG, 2026-12-24). Keep the shapes, the parts and the kinds of wear. Leave out the smallest cables, scratches and grime, which turn to noise at the distance the game is played from.
-- **The game camera decides.** It hangs 4 m behind the farmer, so a character is farther away than that, and it doesn't move closer for a talk. From there a player sees the outline, two or three colours and the face, so those have to work before any detail is added. Fine detail is only seen by a player who walks up and turns the camera, so stop when the next bolt no longer shows from where people play.
+- **The game camera decides.** It hangs 4 m behind the farmer, so a character is farther away than that, and it doesn't move closer for a talk. From there a player sees the outline, two or three colours and the face, so those have to work before any detail is added. In a talk Hob is about 270 pixels tall on a 1080p screen, and rivets, stitching and thin cables are mostly lost. The antennas do show, because they stand out against the sky and the ground. Stop when the next bolt no longer shows from where people play.
 - **The face comes first.** Hob's head and hands are a little larger than on the concept sheet, so the face reads from the game camera. Do the same for the others.
 - **Real thickness.** Armour is a plate with an edge, a gap to its neighbour and something dark behind it. This did as much for Hob as the textures: a plate that is only a painted line looks like a toy.
 - **Wear has a reason.** Paint chips on edges and round bolts, dirt collects in corners, cloth hangs in uneven folds. Evenly spread rust looks like a pattern.
@@ -68,8 +68,9 @@ The first version of Hob passed its art review and still looked rough and cheap 
 3. **One finished part.** Take the head to its final quality, texture included, and put it beside the concept art. This settles the level of detail for the rest of the body.
 4. **Show @DunderGG both** the outline and the part. The work goes on meanwhile. The point is that a wrong direction shows up after one part and not after the whole model.
 5. **The rest of the body,** with `vestige_art/plates.py` for the shapes and `vestige_art/surfaces.py` for the materials. Render after each part.
-6. **Full textures,** then the comparison picture: concept and model side by side, front and back, at the same height.
-7. **Art review,** then the import into Unreal, then a look at it in the farm by day and at night.
+6. **Test it in the game** with a quick 1024 texture: in the sun, in shade and at night beside a lit door. Correct the colours here, before the textures are finished. Hob skipped this step, and it showed ([section 8](#8-what-the-game-showed)).
+7. **Full textures,** then the comparison picture: concept and model side by side, front and back, at the same height.
+8. **Art review,** then the final import into Unreal.
 
 Work in short rounds. A small test texture takes seconds and shows the shapes. A 1024 one takes under a minute and shows the wear. The full bake of Hob takes about seven minutes, so run it only when the rest is settled.
 
@@ -83,8 +84,10 @@ Work in short rounds. A small test texture takes seconds and shows the shapes. A
 | Cutting a hole in a shell failed | The shell must be one closed solid before `carve` |
 | Patches of second colour had blocky borders | The plate needs enough points for the border to follow: lower `step` or `most` |
 | Chips and rust hardly showed at first | Judge wear from the game camera, and make it stronger than looks right close up |
+| At night the body was a dim shape and only the eyes read | The light causes this, so more texture detail doesn't help. Rely on the outline and a glowing face. Larger pale areas, dark metal and leather made lighter than looks right in Blender, and a second small glow may help too *(untested)* |
 | Cloth looked like a pleated curtain | Uneven folds of different width and depth, and a torn hem |
 | The texture broke up into thousands of small pieces | Let `plates.py` lay out its own strips. Only leftovers go to the automatic layout |
+| Black from the empty parts of the texture can bleed into the edges at a distance (a risk the import's art review named, not visible in the shots) | Fill the gaps between the pieces with the nearest colour. `surfaces.py` fills only 16 pixels round each piece at 2048 today |
 | The quick check failed because its texture was too small | The pieces need gaps. Hob needs at least 512 for the check |
 
 ### Before the review
@@ -99,10 +102,10 @@ Work in short rounds. A small test texture takes seconds and shows the shapes. A
 
 | | Hob | For the next robot |
 | --- | --- | --- |
-| **Triangles** | 65,494 | Not a target. Hob is a rigid mesh, which Unreal's Nanite simplifies with distance by itself. The project draws characters with a skeleton without Nanite ([Architecture.md, section 10](Architecture.md#10-performance-by-design)), so a walking robot needs simpler versions for distance and probably fewer triangles up close. Measure one before making the rest *(untested)*. The automatic check for skeleton meshes in `vestige_art` stops at 8,000 triangles and knows only the farmer's body, so it needs extending first |
-| **Textures** | One set of three at 2048 | The same for a main character, 1024 for a background robot. A 2048 set is about 11 MB in memory (calculated, not measured), so a cast of ten is worth planning |
+| **Triangles** | 65,494 | 20,000 to 30,000, spent on the outline, the head and the hands (the art review's estimate). Hob has more than the camera can show, and stays that way because Unreal's Nanite simplifies a rigid mesh with distance by itself. The project draws characters with a skeleton without Nanite ([Architecture.md, section 10](Architecture.md#10-performance-by-design)), so a walking robot also needs simpler versions for distance. Measure one before making the rest *(untested)*. The automatic check for skeleton meshes in `vestige_art` stops at 8,000 triangles and knows only the farmer's body, so it needs extending first |
+| **Textures** | One set of three at 2048 | 1024, unless the character gets real close-ups. At 270 pixels tall, 2048 is more than the screen shows (the art review's estimate, the two weren't compared). The [decision log](DecisionLog.md) chose 2048 for Hob so that chips stay sharp in a talk, before Hob's size on screen was known. Bake at 2048 once, compare both in the game and keep the smaller one if nobody sees the difference. A 2048 set is about 11 MB in memory and a 1024 set about a quarter of that (calculated, not measured) |
 | **Material slots** | 2: body and eyes | The same. Each slot is a separate draw |
-| **Wasted texture** | 41% empty, and 18% of the used part on faces nobody can see | Fix the layout first ([Roadmap.md, 4.4](Roadmap.md#44-the-caretaker-robot)) |
+| **Wasted texture** | 41% empty, and 18% of the used part on faces nobody can see | Most of the texture goes to the face and chest, and faces nobody sees are deleted. Fix the layout first ([Roadmap.md, 4.4](Roadmap.md#44-the-caretaker-robot)) |
 
 **Background robots** should share one body per maker, with other heads, colours and carried things, and not be modelled one by one *(untested)*.
 
@@ -114,10 +117,17 @@ So don't start on a human character by adapting `make_hob.py`. Try one head firs
 
 ## 8. What the game showed
 
-Filled in when Hob is in the farm. Add a dated line for each answer, and correct the sections above when one proves them wrong.
+Hob has been in the farm since 2026-12-24. These are the findings of that import and its art review, from off-screen shots at 1080p. The sections above are already corrected to match.
 
-- **Colour and wear** in the game's light, by day and at night: *open*
-- **The face from the game camera,** and the detail during a talk: *open*
-- **Head and hands** beside the farmer, too large or right: *open*
-- **Seams or shading faults** that Blender didn't show: *open*
-- **The measured cost** of Hob in the frame: *open*
+- **By day** Hob reads well from the game camera: a small, patched, cream and green robot with clear cyan eyes. The two or three large colours and the face do the work, the small parts don't.
+- **At night,** beside the lit farmhouse door, Hob is a dim orange-brown shape and the eyes carry the character. The art review measured this as a matter of the light, not of the materials. Nights stay properly dark, so a character has to be built for them.
+- **Size and detail** were more than the camera can show, in both triangles and texture ([section 6](#6-cost)).
+- **Feet.** A standing character floats about 2 cm above the ground in Unreal, so Hob's body sits at -77 in its capsule and not at -75. Check the feet and their shadow in a shot.
+- **Every material** on a Nanite mesh needs "Used with Nanite" switched on, which was missing on Hob's eyes. The editor hides the mistake, and a packaged game draws the engine's default material instead. A walking robot needs "Used with Skeletal Mesh" in the same way.
+- **Import with `-AllowCommandletRendering`.** With `-nullrhi` no material is compiled and no error is reported. `EditorScripts/ImportProp.py` now refuses to import textures that way.
+
+Still open. Add a dated line for each answer, and correct the sections above when one proves them wrong:
+
+- **Whether Hob looks right in this light** to @DunderGG, with the head and hands beside the farmer
+- **What Hob costs** in the frame, which hasn't been measured
+- **How it looks on a handheld screen** at 1280x800, where Hob is smaller still
