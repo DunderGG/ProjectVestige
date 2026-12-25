@@ -19,6 +19,7 @@ This folder contains project documentation for setting up, designing, building, 
 | [`Design/`](Design/README.md) | Detailed designs for single parts of the game: the HUD, the title screen, the music, the character models and character creation. |
 | [`Roadmap.md`](Roadmap.md) | Track the open work and planned milestones. |
 | [`RoadmapArchive.md`](RoadmapArchive.md) | Keep the finished roadmap items, under the roadmap's headings. |
+| [`Unreal59Upgrade.md`](Unreal59Upgrade.md) | Plan the move to Unreal Engine 5.9: what may break, the steps, and what the maintainer does. Deleted once the move is done. |
 | [`RoadmapSuggestions.md`](RoadmapSuggestions.md) | Collect ideas for the roadmap that are not approved items. |
 | [`PlayTest.md`](PlayTest.md) | List pending in-editor checks and the project's manual smoke test. |
 | [`PlayTestArchive.md`](PlayTestArchive.md) | Keep the play-test checks that have all passed, as the record of what was checked by hand. |
