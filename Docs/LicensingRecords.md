@@ -80,6 +80,8 @@ Not recorded yet: `.editorconfig` and `.vsconfig`, whose origin nobody wrote dow
 | `Images/ConceptArt/project-vestige-art-reel-claude.webp` and other files ending in `-claude` | David Bennehag | AI terms | The looping concept reel at the top of `Images/README.md` and the full reel as an MP4, made with Claude (Anthropic) from the AI-generated concept sheets in `Images/ConceptArt/`. The MP4 is also [hosted on GitHub](https://github.com/user-attachments/assets/df8a3435-b134-425f-a595-67997d8253e2) | No |
 | `Images/ConceptArt/HUDDesign-Concept-2026-12-14.png` | David Bennehag | AI terms | Generated with OpenAI's image-generation tool through Codex (model ID not exposed), from @DunderGG's HUD direction, a gameplay screenshot, the Hob concept sheet and the Hearthwell brand image. A design reference, not game art | No |
 | `Images/ConceptArt/TitleScreen-Concept-Codex.png` | David Bennehag | AI terms | Generated with OpenAI's image-generation tool through Codex (model ID not exposed), from @DunderGG's direction and `Images/Promotional/Vestige-Social-Preview-CGPT.jpg`. A design reference, not game art | No |
+| `Images/ConceptArt/HomeFarm/*-Codex.png` | David Bennehag | AI terms | Eight original PNG references generated with OpenAI's image-generation tool through Codex (model ID not exposed) from @DunderGG's direction, the title painting and successive [farm studies](../Images/ConceptArt/HomeFarm/README.md). No game import | No |
+| `Docs/Spoilers/Art/HomeFarmPhoto-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), from @DunderGG's direction and the Concept E painting. Story reference only | No |
 
 ### Sounds from recordings
 
