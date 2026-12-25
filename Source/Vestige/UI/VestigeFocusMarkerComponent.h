@@ -10,17 +10,22 @@
 
 class APawn;
 class UAbilitySystemComponent;
+class UCameraComponent;
+class UMaterialInterface;
+class UMeshComponent;
 class UVestigeFocusPromptWidget;
 class UVestigeHudWidget;
 class UVestigeInteractionComponent;
 struct FGameplayTag;
 
 /**
- * Owns the mark on what the interact key would use, for the HUD it is on (Systems.md, section 7): whether it shows and where its key
- * prompt stands. It shows while the followed pawn's interaction component has a focus, nothing holds the screen and no tool is in
- * use, all learned from events, and Refresh is the one place that decides. The prompt's words are the HUD's, its look the widget's.
- * It ticks only while the mark shows: the prompt follows the camera, which changes with no event, so each frame projects the thing's
- * place again, after the camera's update.
+ * Owns the mark on what the interact key would use, for the HUD it is on (Systems.md, section 7): whether it shows, the outline round
+ * the thing and where its key prompt stands. It shows while the followed pawn's interaction component has a focus, nothing holds the
+ * screen and no tool is in use, all learned from events, and Refresh is the one place that decides. The prompt's words are the
+ * HUD's, its look the widget's.
+ * The outline is custom depth on the thing's meshes and one post-process material on the pawn's camera, whose weight is the fade
+ * (Systems.md, section 15). It ticks only while the mark shows or its outline fades: the prompt follows the camera, which changes
+ * with no event, so each frame projects the thing's place again, after the camera's update.
  */
 UCLASS()
 class UVestigeFocusMarkerComponent : public UActorComponent
@@ -62,6 +67,21 @@ private:
 	/** Decides whether the mark shows, and on what. Every event ends here. */
 	void Refresh();
 
+	/** Outlines the marked actor, unless its option is about a place on it; leaves an outline that lost its mark to fade out. */
+	void RefreshOutline();
+
+	/** Switches custom depth on for the outlined actor's visible meshes and off for the ones that went, and only for those. */
+	void SwitchOutlinedMeshes();
+
+	/** Takes the outline away at once. */
+	void ClearOutline();
+
+	/** Moves the outline's strength toward shown or gone, and takes it away when it has faded out. */
+	void UpdateFade(float DeltaTime);
+
+	/** Gives the outline's material this weight on the followed pawn's camera; at 0 it is removed, so its pass costs nothing. */
+	void SetFade(float NewFade);
+
 	/** Bound to the ability system's event for Vestige.State.UsingTool. */
 	void RefreshForToolUse(const FGameplayTag Tag, int32 NewCount);
 
@@ -73,6 +93,14 @@ private:
 
 	/** Moves the prompt to its place on the screen for this frame's camera. */
 	void PlacePrompt() const;
+
+	/** Draws the outline round what renders custom depth. Without one, only the prompt shows. */
+	UPROPERTY(EditDefaultsOnly, Category = "Outline")
+	TObjectPtr<UMaterialInterface> OutlineMaterial;
+
+	/** How long the outline takes to fade in or out, in seconds. */
+	UPROPERTY(EditDefaultsOnly, Category = "Outline", meta = (ClampMin = 0))
+	float FadeSeconds = 0.1f;
 
 	/** A thing taller than this, in cm, gets its prompt at TallPromptHeight; a lower one just over its top. */
 	UPROPERTY(EditDefaultsOnly, Category = "Prompt", meta = (ClampMin = 0))
@@ -95,6 +123,7 @@ private:
 	TWeakObjectPtr<UAbilitySystemComponent> AbilitySystem;
 	TWeakObjectPtr<APawn> FollowedPawn;
 	TWeakObjectPtr<UVestigeInteractionComponent> Interaction;
+	TWeakObjectPtr<UCameraComponent> Camera;
 
 	/** The marked interactable, or none while the mark is hidden. */
 	TWeakObjectPtr<AActor> MarkedActor;
@@ -102,6 +131,15 @@ private:
 	/** The marked thing's middle and the prompt's place over it, relative to the marked actor, so they move with it. */
 	FVector LocalCenter = FVector::ZeroVector;
 	FVector LocalAnchor = FVector::ZeroVector;
+
+	/** The actor with the outline: the marked one, or the last one while its outline fades out. */
+	TWeakObjectPtr<AActor> OutlinedActor;
+
+	/** The meshes this component switched custom depth on for, and so the only ones it switches off. */
+	TArray<TWeakObjectPtr<UMeshComponent>> OutlinedMeshes;
+
+	/** How strong the outline is, from 0 (gone) to 1. */
+	float Fade = 0.f;
 
 	EVestigeIdleHold Holds = EVestigeIdleHold::None;
 };

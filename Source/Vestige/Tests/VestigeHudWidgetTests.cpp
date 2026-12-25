@@ -22,6 +22,7 @@
 #include "Farming/FarmTargetingComponent.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameModeBase.h"
+#include "Materials/Material.h"
 #include "Input/UIActionBindingHandle.h"
 #include "Player/VestigeKeyHints.h"
 #include "Player/VestigePlayerCharacter.h"
@@ -31,6 +32,7 @@
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeDialogueWidget.h"
 #include "UI/VestigeFeedbackResponses.h"
+#include "UI/VestigeFocusMarkerComponent.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
 #include "UI/VestigeBagWidget.h"
@@ -102,6 +104,34 @@ namespace VestigeHudWidgetTests
 			const TSubclassOf<UVestigeHudWidget> WidgetClass = HudActorClass->GetDefaultObject<AVestigeHUD>()->GetHudWidgetClass();
 			ASSERT_THAT(IsNotNull(WidgetClass.Get()));
 			ASSERT_THAT(IsNotNull(WidgetClass->GetDefaultObject<UVestigeHudWidget>()->GetMessageWidgetClass().Get()));
+		}
+
+		/** The marker draws the outline with the material its HUD Blueprint names; without one only the prompt shows. */
+		TEST_METHOD(TheHudNamesTheOutlineMaterial)
+		{
+			const UClass* HudActorClass = LoadClass<AVestigeHUD>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_HUD.BP_HUD_C"));
+			ASSERT_THAT(IsNotNull(HudActorClass));
+			const UVestigeFocusMarkerComponent* Marker =
+				HudActorClass->GetDefaultObject<AVestigeHUD>()->FindComponentByClass<UVestigeFocusMarkerComponent>();
+			ASSERT_THAT(IsNotNull(Marker));
+			const FObjectProperty* Property =
+				FindFProperty<FObjectProperty>(UVestigeFocusMarkerComponent::StaticClass(), TEXT("OutlineMaterial"));
+			ASSERT_THAT(IsNotNull(Property));
+			const UMaterialInterface* Outline = Cast<UMaterialInterface>(Property->GetObjectPropertyValue_InContainer(Marker));
+			ASSERT_THAT(IsNotNull(Outline));
+
+			// After the tone mapper the line is the same by day and at night, and the material encodes its colours for that.
+			const UMaterial* Parent = Outline->GetMaterial();
+			ASSERT_THAT(IsTrue(Parent->MaterialDomain == MD_PostProcess));
+			ASSERT_THAT(IsTrue(Parent->BlendableLocation == BL_SceneColorAfterTonemapping));
+
+			// The fade blends the parent's strength toward the instance's.
+			float ParentStrength = -1.f;
+			float Strength = -1.f;
+			ASSERT_THAT(IsTrue(Parent->GetScalarParameterValue(FName(TEXT("Strength")), ParentStrength)));
+			ASSERT_THAT(IsTrue(Outline->GetScalarParameterValue(FName(TEXT("Strength")), Strength)));
+			ASSERT_THAT(IsNear(0.f, ParentStrength, 0.001f));
+			ASSERT_THAT(IsNear(1.f, Strength, 0.001f));
 		}
 
 		TEST_METHOD(TheHudHasNoHintsBox)

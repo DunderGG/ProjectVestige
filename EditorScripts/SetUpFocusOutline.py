@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
 """Make the focus outline's material, M_FocusOutline, and its instance MI_FocusOutline in /Game/Vestige/Materials
-(Docs/Systems/15-EffectsAndFeedback.md, "The focus outline").
+(Docs/Systems/15-EffectsAndFeedback.md, "The focus outline"), and set the instance on BP_HUD's focus marker component.
 
 The material is a post-process pass after the tone mapper. It reads custom depth on two rings round each pixel: a pixel outside the
 thing with a hit on the inner ring is the line, and with a hit only on the outer ring the dark edge. Its Strength is 0 and the
@@ -27,6 +27,7 @@ FOLDER = "/Game/Vestige/Materials"
 MATERIAL = "M_FocusOutline"
 INSTANCE = "MI_FocusOutline"
 GROUP = "FocusOutline"
+HUD = "/Game/Vestige/Blueprints/BP_HUD"
 
 # The tile frame's yellow as it looks on the screen at noon, not the frame's own parameter, and the cards' dark text brown.
 LINE_COLOR = "C1B840"
@@ -198,8 +199,17 @@ def make_instance(material):
     return instance
 
 
+def set_on_hud(instance):
+    blueprint = Shared.load(HUD, fail)
+    marker = unreal.get_default_object(blueprint.generated_class()).get_editor_property("focus_marker")
+    if Shared.set_property_if_different(marker, "outline_material", instance):
+        blueprint.modify()
+        Shared.save(blueprint, log, fail)
+    log("BP_HUD's marker draws with " + marker.get_editor_property("outline_material").get_path_name())
+
+
 def main():
-    make_instance(make_material())
+    set_on_hud(make_instance(make_material()))
     log("Focus outline made.")
 
 

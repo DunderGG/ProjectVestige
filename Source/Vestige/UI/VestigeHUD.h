@@ -175,7 +175,7 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "HUD")
 	TObjectPtr<UVestigeVoiceComponent> Voice;
 
-	/** Shows the prompt at what the interact key would use. Handed the pawn in FollowPawn and the widgets at BeginPlay. */
+	/** Outlines what the interact key would use and shows the prompt at it. Handed the pawn in FollowPawn and the widgets at BeginPlay. */
 	UPROPERTY(VisibleAnywhere, Category = "HUD")
 	TObjectPtr<UVestigeFocusMarkerComponent> FocusMarker;
 

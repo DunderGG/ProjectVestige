@@ -6,33 +6,50 @@
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "AbilitySystemComponent.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
+#include "Camera/CameraComponent.h"
 #include "Components/MeshComponent.h"
+#include "Core/VestigeLog.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Interaction/VestigeInteractionComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "UI/VestigeFocusPromptWidget.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigePromptPlacement.h"
 
 namespace VestigeFocusMarker
 {
+	/** Room for an actor's meshes without an allocation; the spring, the actor with the most, has 12. */
+	using FMeshes = TArray<UMeshComponent*, TInlineAllocator<16>>;
+
 	/**
-	 * The world bounds of every mesh the player sees of Actor and its child actors. A hidden mesh, such as an invisible blocking shape,
-	 * and a component without a mesh count for nothing. Not valid when there are none.
+	 * Every mesh the player sees of Actor and its child actors. A hidden mesh, such as an invisible blocking shape, and a component
+	 * without a mesh count for nothing.
 	 */
-	FBox GetVisibleMeshBounds(const AActor& Actor)
+	FMeshes GetVisibleMeshes(const AActor& Actor)
 	{
-		FBox Bounds(ForceInit);
+		FMeshes Meshes;
 		constexpr bool bIncludeFromChildActors = true;
 		Actor.ForEachComponent<UMeshComponent>(bIncludeFromChildActors,
-			[&Bounds](const UMeshComponent* Mesh)
+			[&Meshes](UMeshComponent* Mesh)
 			{
 				if (Mesh->ShouldRender() && Mesh->GetNumMaterials() > 0)
 				{
-					Bounds += Mesh->Bounds.GetBox();
+					Meshes.Add(Mesh);
 				}
 			});
+		return Meshes;
+	}
+
+	/** The world bounds of every mesh the player sees of Actor. Not valid when there are none. */
+	FBox GetVisibleMeshBounds(const AActor& Actor)
+	{
+		FBox Bounds(ForceInit);
+		for (const UMeshComponent* Mesh : GetVisibleMeshes(Actor))
+		{
+			Bounds += Mesh->Bounds.GetBox();
+		}
 		return Bounds;
 	}
 
@@ -51,7 +68,7 @@ namespace VestigeFocusMarker
 
 UVestigeFocusMarkerComponent::UVestigeFocusMarkerComponent()
 {
-	// The prompt follows the camera, which the world updates before PostUpdateWork. Enabled only while the mark shows.
+	// The prompt follows the camera, which the world updates before PostUpdateWork. Enabled only while the mark shows or fades.
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bStartWithTickEnabled = false;
 	PrimaryComponentTick.TickGroup = TG_PostUpdateWork;
@@ -74,6 +91,11 @@ void UVestigeFocusMarkerComponent::Start(
 	Prompt = InPrompt;
 	HudWidget = InHudWidget;
 	AbilitySystem = InAbilitySystem;
+	if (!OutlineMaterial)
+	{
+		VESTIGE_LOG(this, LogVestige, Warning,
+			"The focus marker has no outline material, so what the interact key would use gets only its prompt. Set it on BP_HUD.");
+	}
 	if (InAbilitySystem)
 	{
 		InAbilitySystem->RegisterGameplayTagEvent(VestigeGameplayTags::State_UsingTool)
@@ -90,7 +112,10 @@ void UVestigeFocusMarkerComponent::Follow(APawn* Pawn)
 		OldInteraction->OnFocusChanged.RemoveAll(this);
 		OldInteraction->OnFocusMoved.RemoveAll(this);
 	}
+	// The outline's material is on the old pawn's camera, so it can't fade there.
+	ClearOutline();
 	FollowedPawn = Pawn;
+	Camera = Pawn ? Pawn->FindComponentByClass<UCameraComponent>() : nullptr;
 	Interaction = Pawn ? Pawn->FindComponentByClass<UVestigeInteractionComponent>() : nullptr;
 	if (UVestigeInteractionComponent* NewInteraction = Interaction.Get())
 	{
@@ -134,7 +159,8 @@ void UVestigeFocusMarkerComponent::Refresh()
 {
 	const bool bMark = ShouldMark();
 	MarkedActor = bMark ? Interaction->GetFocusedActor() : nullptr;
-	SetComponentTickEnabled(bMark);
+	RefreshOutline();
+	SetComponentTickEnabled(bMark || OutlinedActor.IsValid());
 	if (bMark)
 	{
 		UpdateAnchor();
@@ -149,13 +175,117 @@ void UVestigeFocusMarkerComponent::Refresh()
 void UVestigeFocusMarkerComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	if (!MarkedActor.IsValid())
+	if (MarkedActor.IsStale() || OutlinedActor.IsStale())
 	{
 		// The marked actor was destroyed, which the interaction component only notices at its next scan.
 		Refresh();
 		return;
 	}
-	PlacePrompt();
+	UpdateFade(DeltaTime);
+	if (MarkedActor.IsValid())
+	{
+		PlacePrompt();
+	}
+}
+
+void UVestigeFocusMarkerComponent::RefreshOutline()
+{
+	AActor* Marked = MarkedActor.Get();
+	if (!Marked && OutlinedActor.IsValid() && Holds == EVestigeIdleHold::None)
+	{
+		// The focus was lost or a tool is in use: the tick fades the outline out. A talk or a screen takes it away at once.
+		return;
+	}
+	// An option with a location is about a place on a larger actor (a tile), which has a frame of its own.
+	const bool bOutline = Marked && OutlineMaterial && Camera.IsValid() && !Interaction->GetFocusedOption().bHasLocation;
+	if (!bOutline || OutlinedActor != Marked)
+	{
+		// Only one thing is outlined at a time: the last one's goes at once and the new one fades in.
+		ClearOutline();
+	}
+	if (bOutline)
+	{
+		OutlinedActor = Marked;
+		SwitchOutlinedMeshes();
+	}
+}
+
+void UVestigeFocusMarkerComponent::SwitchOutlinedMeshes()
+{
+	const VestigeFocusMarker::FMeshes Meshes = VestigeFocusMarker::GetVisibleMeshes(*OutlinedActor);
+	for (int32 Index = OutlinedMeshes.Num() - 1; Index >= 0; --Index)
+	{
+		UMeshComponent* Mesh = OutlinedMeshes[Index].Get();
+		if (!Meshes.Contains(Mesh))
+		{
+			if (Mesh)
+			{
+				Mesh->SetRenderCustomDepth(false);
+			}
+			OutlinedMeshes.RemoveAtSwap(Index);
+		}
+	}
+	for (UMeshComponent* Mesh : Meshes)
+	{
+		// One that renders custom depth already is in the list from before, or is someone else's to switch.
+		if (!Mesh->bRenderCustomDepth)
+		{
+			Mesh->SetRenderCustomDepth(true);
+			OutlinedMeshes.Add(Mesh);
+		}
+	}
+}
+
+void UVestigeFocusMarkerComponent::ClearOutline()
+{
+	for (const TWeakObjectPtr<UMeshComponent>& OutlinedMesh : OutlinedMeshes)
+	{
+		if (UMeshComponent* Mesh = OutlinedMesh.Get())
+		{
+			Mesh->SetRenderCustomDepth(false);
+		}
+	}
+	OutlinedMeshes.Reset();
+	OutlinedActor.Reset();
+	SetFade(0.f);
+}
+
+void UVestigeFocusMarkerComponent::UpdateFade(float DeltaTime)
+{
+	if (!OutlinedActor.IsValid())
+	{
+		return;
+	}
+	const bool bShown = OutlinedActor == MarkedActor;
+	const float Step = FadeSeconds > 0.f ? DeltaTime / FadeSeconds : 1.f;
+	const float NewFade = FMath::Clamp(Fade + (bShown ? Step : -Step), 0.f, 1.f);
+	if (!bShown && NewFade <= 0.f)
+	{
+		ClearOutline();
+		SetComponentTickEnabled(IsMarking());
+	}
+	else if (NewFade != Fade)
+	{
+		SetFade(NewFade);
+	}
+}
+
+void UVestigeFocusMarkerComponent::SetFade(float NewFade)
+{
+	Fade = NewFade;
+	UCameraComponent* CurrentCamera = Camera.Get();
+	if (!CurrentCamera || !OutlineMaterial)
+	{
+		return;
+	}
+	if (Fade > 0.f)
+	{
+		CurrentCamera->AddOrUpdateBlendable(OutlineMaterial.Get(), Fade);
+	}
+	else
+	{
+		CurrentCamera->RemoveBlendable(OutlineMaterial.Get());
+	}
 }
 
 void UVestigeFocusMarkerComponent::UpdateAnchor()
