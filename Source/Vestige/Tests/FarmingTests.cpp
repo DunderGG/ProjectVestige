@@ -29,6 +29,7 @@
 #include "Farming/FarmWaterQuality.h"
 #include "Farming/FarmWateringCan.h"
 #include "Farming/VestigeBed.h"
+#include "Game/VestigeGameMode.h"
 #include "Farming/VestigeGameplayAbility_UseTool.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -1633,6 +1634,43 @@ namespace FarmingTests
 			}
 			ASSERT_THAT(IsFalse(bInteractActive));
 			FarmingComponent->StopUsingTool();
+		}
+
+		/** The harvest has a block of its own, which the interact key's block no longer lets FDuringAToolUseDoesntHarvest reach. */
+		TEST_METHOD(HarvestDuringAToolUseDoesNothing)
+		{
+			ASSERT_THAT(IsNotNull(GrowRipeCropAt(TargetCoordinates)));
+			Hold(TEXT("Base.Hoe"), 0);
+			FarmingComponent->StartUsingTool();
+			ASSERT_THAT(IsTrue(IsUsingTool()));
+
+			FarmingComponent->Harvest();
+
+			ASSERT_THAT(IsTrue(TargetTile()->IsRipe()));
+			FarmingComponent->StopUsingTool();
+		}
+
+		/** The mark on what F would use is hidden during a tool use, so F must not act then on anything, the bed above all. */
+		TEST_METHOD(FDuringAToolUseDoesntSleep)
+		{
+			Spawner.SpawnActor<AVestigeGameMode>().DispatchBeginPlay();
+			AVestigeBed& Bed = PlaceBedAlongTheEdge();
+			Hold(TEXT("Base.Hoe"), 0);
+			// Facing the bed's long side from beyond the field.
+			StandAt(FVector(320.f, -142.f, 0.f), FVector(0.f, 1.f, 0.f));
+			GetInteraction().Scan();
+			ASSERT_THAT(IsTrue(GetInteraction().GetFocusedActor() == &Bed));
+			const int32 Day = Clock().GetCurrentDay();
+
+			FarmingComponent->StartUsingTool();
+			ASSERT_THAT(IsTrue(IsUsingTool()));
+			GetInteraction().Interact();
+			ASSERT_THAT(AreEqual(Clock().GetCurrentDay(), Day));
+
+			FarmingComponent->StopUsingTool();
+			AbilitySystem->CancelAllAbilities();
+			GetInteraction().Interact();
+			ASSERT_THAT(AreEqual(Clock().GetCurrentDay(), Day + 1));
 		}
 
 		/** Tills, plants a turnip in, waters once and withers the target tile, through the field's rules. */

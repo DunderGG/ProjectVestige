@@ -38,9 +38,9 @@ namespace VestigeGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Exhausted);
 
 	/**
-	 * Owned by a tool ability while it is active, and blocks every tool ability, so one tool use runs at a time. Also held while
-	 * the use key is down and the ability waits for a tile it can change, so it means "a tool ability is active", not "a use is
-	 * under way".
+	 * Owned by a tool ability while it is active, and blocks every tool ability, so one tool use runs at a time, and the interact
+	 * ability, so the interact key does nothing meanwhile. Also held while the use key is down and the ability waits for a tile it
+	 * can change, so it means "a tool ability is active", not "a use is under way".
 	 */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_UsingTool);
 

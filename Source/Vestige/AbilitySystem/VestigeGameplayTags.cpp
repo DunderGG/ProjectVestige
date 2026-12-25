@@ -21,8 +21,8 @@ namespace VestigeGameplayTags
 		GameplayCue_Farm_ClearWithered, "GameplayCue.Farm.ClearWithered", "Cosmetic sound and effects for clearing a withered crop.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		State_Exhausted, "Vestige.State.Exhausted", "Exhausted from a late night: the day started with less stamina.");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
-		State_UsingTool, "Vestige.State.UsingTool", "A tool ability is active: no other tool ability can start.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_UsingTool, "Vestige.State.UsingTool",
+		"A tool ability is active: no other tool ability can start, and nothing can be interacted with.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_OutOfStamina, "Vestige.State.OutOfStamina", "Stamina is at zero: actions take longer.");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Tool_NoTarget, "Vestige.Feedback.Tool.NoTarget", "Feedback: the farmer faces no farm tile.");

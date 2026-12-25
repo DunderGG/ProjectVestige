@@ -22,6 +22,10 @@ UVestigeGameplayAbility_Interact::UVestigeGameplayAbility_Interact()
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalOnly;
 
 	SetAssetTags(FGameplayTagContainer(VestigeGameplayTags::Ability_Interact));
+
+	// The mark on what the interact key would use is hidden during a tool use, so the key must not act then: at the bed it would
+	// end the day.
+	ActivationBlockedTags.AddTag(VestigeGameplayTags::State_UsingTool);
 }
 
 void UVestigeGameplayAbility_Interact::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,

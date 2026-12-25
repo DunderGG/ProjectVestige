@@ -8,9 +8,9 @@
 #include "VestigeGameplayAbility_Interact.generated.h"
 
 /**
- * Using the focused interactable, as an ability, so tags can block it later (in a menu, in dialogue). The avatar's
- * UVestigeInteractionComponent finds the interactable and uses its first option; this ability has no cost and ends at
- * once. An interaction that takes time later stays active for that time, as the use-tool ability does.
+ * Using the focused interactable, as an ability, so tags can block it: Vestige.State.UsingTool does, so interacting waits until
+ * a tool use has ended. The avatar's UVestigeInteractionComponent finds the interactable and uses its first option; this ability
+ * has no cost and ends at once. An interaction that takes time later stays active for that time, as the use-tool ability does.
  * Activated by its asset tag, Vestige.Ability.Interact, and granted by DA_AbilitySet_Player.
  */
 UCLASS()
