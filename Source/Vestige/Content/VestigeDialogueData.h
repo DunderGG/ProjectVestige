@@ -128,13 +128,8 @@ public:
 
 	EVestigeDialogueDelivery GetDelivery() const { return Delivery; }
 
-	const TArray<TObjectPtr<UVestigeDialogueCondition>>& GetConditions() const { return Conditions; }
-
 	/** The lines in play order: the talk starts at the first. */
 	const TArray<FVestigeDialogueLine>& GetLines() const { return Lines; }
-
-	/** The line with this ID, or nullptr. */
-	const FVestigeDialogueLine* FindLine(FName LineId) const;
 
 	/** Whether every condition holds for Context. A null condition counts as not holding. */
 	bool AreConditionsMet(const FVestigeDialogueContext& Context) const;

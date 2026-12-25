@@ -34,9 +34,6 @@ public:
 #endif
 
 #if WITH_DEV_AUTOMATION_TESTS
-	/** For tests only. Characters get their tags in the editor. */
-	void SetCharacterTagsForTests(const FGameplayTagContainer& InCharacterTags) { CharacterTags = InCharacterTags; }
-
 	/** For tests only. Characters get their trust points in the editor. */
 	void SetTrustFromMilestonesForTests(const TMap<FGameplayTag, int32>& InTrustFromMilestones)
 	{

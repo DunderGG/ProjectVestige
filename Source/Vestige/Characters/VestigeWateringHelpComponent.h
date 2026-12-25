@@ -35,16 +35,6 @@ public:
 	/** Most tiles watered in a morning. */
 	int32 GetMaxTiles() const { return MaxTiles; }
 
-#if WITH_DEV_AUTOMATION_TESTS
-	/** For tests only. The Blueprint sets these. */
-	void SetHelpForTests(const FGameplayTag& InRequiredFlag, const FGameplayTag& InHelpedFlag, int32 InMaxTiles)
-	{
-		RequiredFlag = InRequiredFlag;
-		HelpedFlag = InHelpedFlag;
-		MaxTiles = InMaxTiles;
-	}
-#endif
-
 protected:
 	/** Listens for the end of the farm's night. */
 	virtual void BeginPlay() override;

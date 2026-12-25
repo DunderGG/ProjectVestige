@@ -26,15 +26,6 @@ const FText& FVestigeDialogueLine::PickText(int32 Day, int32 TalksTodayBefore) c
 	return Texts[(Day + TalksTodayBefore) % Texts.Num()];
 }
 
-const FVestigeDialogueLine* UVestigeDialogueData::FindLine(FName LineId) const
-{
-	return Lines.FindByPredicate(
-		[LineId](const FVestigeDialogueLine& Line)
-		{
-			return Line.LineId == LineId;
-		});
-}
-
 bool UVestigeDialogueData::AreConditionsMet(const FVestigeDialogueContext& Context) const
 {
 	for (const UVestigeDialogueCondition* Condition : Conditions)

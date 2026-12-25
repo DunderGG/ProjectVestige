@@ -120,9 +120,6 @@ public:
 	/** Queues travel from the title. False if the request was stale or could not start. */
 	bool StartFromTitle(FName FarmMap, EVestigeTitleChoice Choice);
 
-	/** False once a save couldn't be loaded, so no new day can overwrite it. */
-	bool IsSavingAllowed() const { return bSavingAllowed; }
-
 private:
 	enum class EVestigeMapStart : uint8
 	{
@@ -180,6 +177,7 @@ private:
 	/** True once the save has been loaded, or a new game started. Nothing is saved before. */
 	bool bGameStarted = false;
 
+	/** False once a save couldn't be loaded, so no new day can overwrite it. */
 	bool bSavingAllowed = true;
 
 	/** The slot holding the newest good save, which the next save must not overwrite. INDEX_NONE before there is one. */
