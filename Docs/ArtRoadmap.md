@@ -10,7 +10,7 @@ The [farm art pass](Roadmap.md#46-interface-and-input) needs a house, a dirty wa
 
 | ID | Brief | Priority | Status |
 |---|---|---|---|
-| ART-001 | [Home farm from the play camera](Art/HomeFarm.md) | High | Ready |
+| ART-001 | [Home farm from the play camera](Art/HomeFarm.md) · [woodland direction selected](Levels/HomeFarm/README.md#full-property-master-plan) | High | Ready |
 | ART-002 | [Farmhouse exterior](Art/Farmhouse.md) | High | Planned |
 | ART-003 | [Farmhouse interior](Art/Farmhouse.md) | High | Planned |
 | ART-004 | [Modular elevations](Art/Farmhouse.md) | High | Planned |

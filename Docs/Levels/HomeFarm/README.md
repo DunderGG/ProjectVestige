@@ -1,5 +1,43 @@
 # Home farm layout plan
 
+## Full property master plan
+
+@DunderGG chose [Concept E and the woodland studies](../../../Images/ConceptArt/HomeFarm/README.md) for the visual direction on 2026-12-25. Use this plan for new environment studies. The [slice coordinate sheet](#coordinate-sheet) still describes the playable blockout. Its measurements, tests and existing gameplay decisions remain in force until a replacement layout has been tested.
+
+![Proposed full property with the orchard sightline and optional fields](HomeFarmConcept.svg)
+
+### From the gate to the valley
+
+Follow the curved lane from the proposed south gate past the shipping bin and mailbox. The old tree marks the turn between the cottage on the left and the workshop barn on the right. Keep the well close to the porch in concept views. Leave a clear approach to the starter plot. The shop dispensers are temporary economy test fixtures. Keep them out of permanent landscaping.
+
+Walk around the west side of the cottage and look northwest along the dashed arrow. The ground falls **gently away from the house** across usable land. Keep the steep descent beyond the property. The inherited farm has mixed woodland here, with fallen branches, saplings and a few old fruit trees. A faded track leads through a break in the canopy. The river valley should just be visible.
+
+In the restored study, the same track opens into a grassy lane between fruit trees. Keep the greenhouse and mature crowns to the sides. The view widens as brush clears. Keep woodland around the edges. The orchard is one possible use of the land. No cliff excavation or mandatory clear-cutting is assumed.
+
+| From west of the cottage | After orchard restoration |
+|---|---|
+| [![Woodland and a glimpse of the valley](../../../Images/ConceptArt/HomeFarm/StandingWild-Codex.png)](../../../Images/ConceptArt/HomeFarm/StandingWild-Codex.png) | [![Grass lane between flowering trees](../../../Images/ConceptArt/HomeFarm/Standing-Codex.png)](../../../Images/ConceptArt/HomeFarm/Standing-Codex.png) |
+
+### Room to grow
+
+The drawing uses the full 100 × 80 m property with north up. Its field numbers describe area, not unlock order. Count one square metre per tile. The orchard, pasture, greenhouse, routes and buildings are separate.
+
+| Plot | Footprint | Extra tiles | Total if used |
+|---|---|---:|---:|
+| 1 · Starter | 8 × 8 m | 64 | 64 |
+| 2 · Two extensions | 8 × 8 m each | 128 | 192 |
+| 3 · East | 16 × 16 m | 256 | 448 |
+| 4 · Optional west field | 16 × 20 m | 320 | 768 |
+| 5 · Optional quarry floor | 16 × 12 m | 192 | 960 |
+
+The west field could replace stumps and rough grass. The northeast quarry behind the barn could expose a planting shelf after rubble removal and soil restoration. This is separate from the gentle orchard slope. The last two plots are a space study. They add no mining, animal, irrigation or extra farming rules.
+
+### Before changing the level
+
+Compare [the existing reservations](HomeFarmFull.svg) with the master plan. Test the porch well against the current 9 m refill trip and the gate bin against the harvest route from both fields. Check the southern approach with the town still east, the spring's shortcut, the contamination gradient and room for house extensions, utilities and future buildings. Walk the slope in both directions. Check the [valley view](Backdrop.md#the-view-from-the-cottage) through mature foliage from the normal play camera. Verify access, watering capacity and performance before counting optional land as usable.
+
+## Current vertical slice
+
 **Status:** the plan for laying out `/Game/Maps/L_Farm` for the vertical slice (roadmap item in [Roadmap.md, section 4.7](../../Roadmap.md#47-starting-and-testing-the-slice)). Rewritten on 2026-11-25 from the plan of 2026-11-14, which came before the well, the shipping bin, the seed dispensers and the contamination bands. Extended on 2026-12-04 with the metrics, a coordinate sheet, how the blockout is built and checked, and the art pass that follows it. Extended on 2026-12-05 with the full farm around this core, the land it grows into over the game ([how the farm grows](#how-the-farm-grows)); the core's layout didn't change.
 **Map:** work in `L_Farm` itself, not in a copy. Commit the map before starting, so Git is the way back.
 

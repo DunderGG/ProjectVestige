@@ -3,7 +3,7 @@
 <desc id="d">Top-down sketch of the full home farm, north up, east = +X, at 6 pixels per metre: the 60 by 35 m core of the vertical slice in the middle with the farmhouse, the 8 by 8 field, the service yard and the spring; the full farm of 100 by 80 m around it in four stage strips (north, south, west, east); reserved land for the field's rows to the south, a second field south-east of the yard, water and energy works to the north, a greenhouse plot to the south-west, the reserved house plot inside the core, and homestead plots in the stage 3 strip farther west, a farm road leaving east and a late plot in the east. Positions in metres from the field's north-west corner.</desc>
 <style>text{font-family:"Segoe UI",Arial,sans-serif;fill:#263638}.h{font-size:24px;font-weight:700}.s{font-size:14px;fill:#4a5a5c}.l{font-size:13px;font-weight:700}.n{font-size:12px}.m{font-size:11px;fill:#4a5a5c}</style>
 <rect width="1000" height="640" fill="#f4f2ea"/>
-<text class="h" x="40" y="44">Home farm: the full farm (top-down)</text>
+<text class="h" x="40" y="44">Home farm: existing land reservations</text>
 <text class="s" x="40" y="68">The slice uses only the core. Reserved land is planned, not built. Each square is 10 m. Positions are measured from the field's north-west corner.</text>
 <!-- 6 px/m, with the field origin at (280, 302). -->
 <rect id="full-farm" x="40" y="110" width="600" height="480" fill="#cfc6ad" stroke="#5a5040" stroke-width="3" stroke-dasharray="10 6"/>

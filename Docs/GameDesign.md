@@ -426,6 +426,8 @@ The details, decided by the game designer within its limits (2026-11-22, [sectio
 
 ### The home farm's land
 
+**Visual direction, 2026-12-25.** @DunderGG selected the [woodland and orchard studies](Levels/HomeFarm/README.md#full-property-master-plan). Behind the cottage a gentle, reclaimable slope falls northwest towards the valley. The orchard opens up a view first glimpsed through woodland. The [master plan](Levels/HomeFarm/HomeFarmConcept.svg) explores a different layout within the same property. The distances, reservations and stages below remain the gameplay baseline pending blockout checks.
+
 The farm grows over the game: more field, and room for the buildings and machines of [section 6](#buildings-and-machines). The daily core stays compact and the new land lies around it, laid out in the [home farm plan](Levels/HomeFarm/README.md#how-the-farm-grows). Decided by the game designer on 2026-12-05 at @DunderGG's request ([section 14](#14-decision-log)). Positions are in metres from the field's north-west corner, east +X and south +Y.
 
 - **The core is the slice's farm, and it doesn't stretch:** 60 by 35 m (X -30 to 30, Y -12 to 23; 50 by 35 m until its west end grew on 2026-12-06 to hold the house plot), with the farmhouse, the field, the service yard and the spring at the distances the plan sets. A day's chores keep their walks however big the farm gets.

@@ -18,6 +18,12 @@
 
 Later maps (the town, the wasteland zones, the world map screen) keep these directions, so the farm's horizon stays true when the player gets there.
 
+## The view from the cottage
+
+The [master plan](README.md#full-property-master-plan) marks the view northwest from just west of the cottage. The orchard slope belongs to the playable farm. Continue it into distant woodland and layered hills beyond the property. Leave the low broadcast hill to the west-northwest and the mountains to the north. The valley sits between them. The painted river is a distant visual reference. It implies no new route or playable water.
+
+Compare the [overgrown](../../../Images/ConceptArt/HomeFarm/StandingWild-Codex.png) and [restored](../../../Images/ConceptArt/HomeFarm/Standing-Codex.png) views in the same daylight and haze. The first retains a glimpse of the valley through branches. The second opens the view between the rows. Avoid a ridge rising behind the cottage or a cliff at the back door. Check the sightline from standing height as well as the third-person camera. A southern gate can lead to a road bending east without moving the town silhouette.
+
 ## What it is for
 
 - **Frame the farm, don't box it in.** The farm sits in a shallow valley open to the south. High ground closes one side (north) and lower hills the sides; the south stays open and flat to the horizon.
@@ -52,6 +58,8 @@ Four rings, out from the farm. Distances are from the farmhouse. Every piece is 
 **The sun's bearing:** the plan assumes the sun rises in the east (+X) and crosses the south. The build reads `AVestigeSkyLighting`'s placed yaw in `L_Farm` first; if the sun doesn't rise in the east, that is fixed in the sun's placed yaw (the lighting guide's value), not by turning the region.
 
 ## Haze and the time of day
+
+Treat the [reference paintings](../../../Images/ConceptArt/HomeFarm/README.md) as studies of terrain and framing. For colour, follow [land health and the haze](../../GameDesign.md#land-health-and-the-haze). Test a copper tint in the air near disturbed ground. Clearing a gap through trees reveals the valley geometrically. Thinning local dust helps nearby detail, while distant visibility still depends on regional weather.
 
 Nothing here adds a fog or a haze. The far layers get theirs for free from what the [lighting guide](../../Systems/29-Lighting.md) already places:
 
