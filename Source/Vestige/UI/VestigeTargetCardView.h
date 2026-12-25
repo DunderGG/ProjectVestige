@@ -33,6 +33,9 @@ struct FVestigeTargetCardView
 	/** The item whose icon is the card's picture. Unset, or an item without an icon, leaves the text the card's full width. */
 	TWeakObjectPtr<const UVestigeItemData> PictureItem;
 
+	/** Whether the interact key does something with the target. The prompt at the target says what, so the card needs no filler text. */
+	bool bOffersAction = false;
+
 	/** Whether this is the idle note: it never gets the filler text. */
 	bool bIdle = false;
 };

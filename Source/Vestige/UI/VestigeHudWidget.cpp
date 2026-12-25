@@ -24,6 +24,7 @@
 #include "Slate/SceneViewport.h"
 #include "UnrealClient.h"
 #include "UI/VestigeCompassWidget.h"
+#include "UI/VestigeFocusPromptWidget.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
@@ -185,6 +186,27 @@ void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits)
 	}
 }
 
+FBox2D UVestigeHudWidget::GetPromptArea(const FVector2D& ViewportSizeInLayoutUnits) const
+{
+	const UCanvasPanelSlot* StatusSlot = StatusCardSlot.Get();
+	const double SideMargin = StatusSlot ? FMath::Abs(StatusSlot->GetPosition().X) : 0.0;
+	const UCanvasPanelSlot* CompassSlot = Compass ? Cast<UCanvasPanelSlot>(Compass->Slot) : nullptr;
+	const double Top = CompassSlot ? CompassSlot->GetPosition().Y + CompassSlot->GetSize().Y : 0.0;
+
+	// The cards and the tray stand on the screen's lower edge and grow upward, so their heights now say how far up they reach.
+	double Bottom = ViewportSizeInLayoutUnits.Y;
+	const TPair<const UCanvasPanelSlot*, const UWidget*> LowerParts[] = {
+		{StatusSlot, StatusCardSize}, {TargetCardSlot.Get(), TargetCardSize}, {HotbarSlot.Get(), HotbarSize}};
+	for (const TPair<const UCanvasPanelSlot*, const UWidget*>& Part : LowerParts)
+	{
+		if (Part.Key)
+		{
+			Bottom = FMath::Min(Bottom, ViewportSizeInLayoutUnits.Y + Part.Key->GetPosition().Y - Part.Value->GetDesiredSize().Y);
+		}
+	}
+	return FBox2D(FVector2D(SideMargin, Top), FVector2D(ViewportSizeInLayoutUnits.X - SideMargin, Bottom));
+}
+
 TOptional<FUIInputConfig> UVestigeHudWidget::GetDesiredInputConfig() const
 {
 	// Menu with no capture is Common UI's default config, which would take the input from the game.
@@ -274,7 +296,7 @@ void UVestigeHudWidget::UpdateStaminaPulse()
 
 void UVestigeHudWidget::SetPrompt(const FVestigeKeyHint& Hint, const FVestigeKeyHint& StepHint)
 {
-	TargetCard->SetPrompt(Hint, StepHint);
+	FocusPrompt->SetPrompt(Hint, StepHint);
 	OnPromptChanged(!Hint.Key.IsEmpty() || !Hint.Action.IsEmpty());
 }
 
@@ -302,7 +324,6 @@ void UVestigeHudWidget::SetSettingsOpen(bool bInSettingsOpen)
 void UVestigeHudWidget::ApplyScreenVisibility()
 {
 	const bool bHidden = bTalking || bBagOpen || bSettingsOpen;
-	TargetCard->SetPromptHidden(bHidden);
 	if (Hotbar)
 	{
 		Hotbar->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);

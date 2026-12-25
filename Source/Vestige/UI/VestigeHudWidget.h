@@ -22,6 +22,7 @@ class USizeBox;
 class FViewport;
 class UVestigeHotbarWidget;
 class UVestigeCompassWidget;
+class UVestigeFocusPromptWidget;
 class UVestigeTargetCardWidget;
 class UVestigeHudMessageWidget;
 class UVestigeZoneData;
@@ -36,7 +37,9 @@ struct FVestigeTargetCardView;
  * Blueprint can restyle from the event (a stamina bar from the numbers) without C++, and needs no graph to work.
  * Each feedback message shows in a box of its own (UVestigeHudMessageWidget), made once and reused. The money line is a widget of its
  * own (UVestigeMoneyWidget, WBP_Money) that finds its wallet itself, so this one holds none of it. The target card is a widget
- * of its own too (UVestigeTargetCardWidget, WBP_TargetCard): this one forwards the card's view and prompt.
+ * of its own too (UVestigeTargetCardWidget, WBP_TargetCard), and so is the key prompt that stands at the target
+ * (UVestigeFocusPromptWidget, WBP_FocusPrompt): this one forwards the card's view and the prompt's words, and says which part of the
+ * screen is free for the prompt (GetPromptArea).
  * WBP_Hud places the cards and hotbar in SizeBoxes on point anchors. The cards sit level with the hotbar and grow upward
  * as text wraps. This widget stacks the cards above the hotbar when
  * the viewport is too narrow to put them beside it, reading every size and margin from those authored widgets.
@@ -64,10 +67,19 @@ public:
 	void SetStamina(const FText& Text, int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted);
 
 	/**
-	 * The target card's prompt, a key cap and a verb ("F", "Sleep"), and the step hint under it ("Q / R", "Change"); an empty hint
-	 * collapses its row. Fires OnPromptChanged for the prompt.
+	 * The words of the prompt at the target, a key cap and a verb ("F", "Sleep"), and of the step hint under it ("Q / R", "Change"); an
+	 * empty hint collapses its row. Whether the prompt shows, and where, is the focus marker's. Fires OnPromptChanged.
 	 */
 	void SetPrompt(const FVestigeKeyHint& Hint, const FVestigeKeyHint& StepHint = {});
+
+	/** The prompt that stands at the target, for the focus marker, which shows and places it. */
+	UVestigeFocusPromptWidget* GetFocusPrompt() const { return FocusPrompt; }
+
+	/**
+	 * The part of the screen the prompt may cover, in layout units from the top left corner of a viewport of this size: between the
+	 * cards' side margins, from under the compass to above the hotbar and the cards, whichever reaches highest now.
+	 */
+	FBox2D GetPromptArea(const FVector2D& ViewportSizeInLayoutUnits) const;
 
 	/** Show the target card's picture, name, state, growth meter and contamination line. */
 	void SetTargetCard(const FVestigeTargetCardView& View);
@@ -95,15 +107,14 @@ public:
 	void SetCompassAvailable(bool bAvailable);
 
 	/**
-	 * Hides the prompt box, the hotbar row and both cards while a talk runs, and shows them again after: the dialogue box has its own
-	 * hint and reaches over the cards, and the prompt is about the world. The compass and the feedback messages stay. Fires
-	 * OnTalkingChanged.
+	 * Hides the hotbar row and both cards while a talk runs, and shows them again after: the dialogue box has its own hint and reaches
+	 * over the cards. The compass and the feedback messages stay. Fires OnTalkingChanged.
 	 */
 	void SetTalking(bool bInTalking);
 
 	/**
-	 * Hides the prompt box and the hotbar row while the bag screen is open, which draws a row of its own in the hotbar's place and has
-	 * its own hint. The cards stay. A part stays hidden while either a talk or the bag holds. Fires OnBagOpenChanged.
+	 * Hides the hotbar row while the bag screen is open, which draws a row of its own in the hotbar's place. The cards stay. A part
+	 * stays hidden while either a talk or the bag holds. Fires OnBagOpenChanged.
 	 */
 	void SetBagOpen(bool bInBagOpen);
 
@@ -130,11 +141,11 @@ protected:
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 
-	/** After the prompt and hotbar have been hidden for the bag screen or shown again. */
+	/** After the hotbar has been hidden for the bag screen or shown again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnBagOpenChanged(bool bInBagOpen);
 
-	/** After the prompt and hotbar have been hidden for the settings screen or shown again. */
+	/** After the hotbar has been hidden for the settings screen or shown again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnSettingsOpenChanged(bool bInSettingsOpen);
 
@@ -142,11 +153,11 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnStaminaChanged(int32 Stamina, int32 MaxStamina, bool bOutOfStamina, bool bExhausted);
 
-	/** After the prompt box has been shown or collapsed. */
+	/** After the prompt's words have been set: whether there is a prompt. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnPromptChanged(bool bShown);
 
-	/** After the prompt, the hotbar and both cards have been hidden for a talk or shown again. */
+	/** After the hotbar and both cards have been hidden for a talk or shown again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnTalkingChanged(bool bInTalking);
 
@@ -172,16 +183,16 @@ private:
 	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;
 
-	/** Collapses the prompt box and the hotbar while a talk runs or the bag or the settings are open, and both cards during a talk only. */
+	/** Collapses the hotbar while a talk runs or the bag or the settings are open, and both cards during a talk only. */
 	void ApplyScreenVisibility();
 
-	/** Whether a talk runs, which hides the prompt, the hotbar and both cards. */
+	/** Whether a talk runs, which hides the hotbar and both cards. */
 	bool bTalking = false;
 
-	/** Whether the bag screen is open, which hides the prompt and the hotbar. */
+	/** Whether the bag screen is open, which hides the hotbar. */
 	bool bBagOpen = false;
 
-	/** Whether the settings screen is open, which hides the prompt and the hotbar. */
+	/** Whether the settings screen is open, which hides the hotbar. */
 	bool bSettingsOpen = false;
 
 	/** The date. It keeps its name, which WBP_Hud and the captures know; the clock has ClockText. */
@@ -208,9 +219,13 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<USizeBox> HotbarSize;
 
-	/** The target card (WBP_TargetCard) in TargetCardSize: name, details, growth meter, tile lines and prompt. This widget forwards to it. */
+	/** The target card (WBP_TargetCard) in TargetCardSize: name, details, growth meter and tile lines. This widget forwards to it. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVestigeTargetCardWidget> TargetCard;
+
+	/** The key prompt at the target (WBP_FocusPrompt), in the canvas on a point anchor at the top left corner (SetUpHudFocusPrompt.py). */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UVestigeFocusPromptWidget> FocusPrompt;
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> StaminaWarningText;

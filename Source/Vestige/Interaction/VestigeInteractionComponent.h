@@ -12,6 +12,7 @@
 class UPrimitiveComponent;
 
 DECLARE_MULTICAST_DELEGATE(FOnVestigeInteractionFocusChanged);
+DECLARE_MULTICAST_DELEGATE(FOnVestigeInteractionFocusMoved);
 DECLARE_DELEGATE_RetVal(FVector, FVestigeFacingDirection);
 
 /**
@@ -57,6 +58,12 @@ public:
 	FOnVestigeInteractionFocusChanged OnFocusChanged;
 
 	/**
+	 * Broadcast when only the place of the focused option changes: the interactable and what the option shows stay the same (from
+	 * one ripe tile to the next). OnFocusChanged covers every other change, so a listener that needs the place binds both.
+	 */
+	FOnVestigeInteractionFocusMoved OnFocusMoved;
+
+	/**
 	 * The direction the owner faces on the ground, for choosing what it means to use. Bound by the owner (the farmer binds its
 	 * aim); unbound or zero, the owner's forward vector is used.
 	 */
@@ -69,7 +76,7 @@ protected:
 private:
 	/**
 	 * Focuses Actor with Option, keeping the latest option, and tells listeners if the actor or what the option shows
-	 * (FVestigeInteractionOption::IsSameAs) changed. A null Actor clears the focus.
+	 * (FVestigeInteractionOption::IsSameAs) changed, or else if the option's place did. A null Actor clears the focus.
 	 */
 	void SetFocus(AActor* Actor, const FVestigeInteractionOption& Option);
 

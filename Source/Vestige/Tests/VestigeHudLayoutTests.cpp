@@ -15,8 +15,10 @@
 #include "Engine/UserInterfaceSettings.h"
 #include "Inventory/VestigeInventorySaveData.h"
 #include "Tests/VestigeTestSeatedFarmer.h"
+#include "Player/VestigeKeyHints.h"
 #include "Tests/VestigeWidgetLayout.h"
 #include "UI/VestigeCompassWidget.h"
+#include "UI/VestigeFocusPromptWidget.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeMoneyWidget.h"
 #include "UI/VestigeTargetCardView.h"
@@ -92,7 +94,10 @@ namespace VestigeHudLayoutTests
 			ASSERT_THAT(IsNotNull(Hud));
 		}
 
-		/** Lays the HUD out for a window of PixelSize at UIScalePercent and checks that no two parts overlap and all stay on screen. */
+		/**
+		 * Lays the HUD out for a window of PixelSize at UIScalePercent and checks that no two parts overlap and all stay on screen,
+		 * and that the area the focus prompt may stand in clears them all and holds the longest prompt.
+		 */
 		void CheckPartsDoNotOverlap(const FIntPoint& PixelSize, int32 UIScalePercent)
 		{
 			const float DpiScale = GetDefault<UUserInterfaceSettings>()->GetDPIScaleBasedOnSize(PixelSize) * UIScalePercent / 100.f;
@@ -109,7 +114,22 @@ namespace VestigeHudLayoutTests
 				Parts.Add(Part);
 			}
 
+			UVestigeFocusPromptWidget* Prompt = Hud->GetFocusPrompt();
+			ASSERT_THAT(IsNotNull(Prompt));
+			Prompt->SetShown(true);
+			Hud->SetPrompt({FText::FromString(TEXT("F")), FText::FromString(TEXT("Buy Cabbage Seeds (40)"))},
+				{FText::FromString(TEXT("Q / R")), FText::FromString(TEXT("Change"))});
+
 			const TMap<const UWidget*, FSlateRect> Rects = VestigeWidgetLayout::ArrangeInWindow(*Hud, WindowSize, Parts);
+			const FBox2D Area = Hud->GetPromptArea(WindowSize);
+			const FSlateRect AreaRect(Area.Min.X, Area.Min.Y, Area.Max.X, Area.Max.Y);
+			const FString At = FString::Printf(TEXT("at %dx%d, %d%%"), PixelSize.X, PixelSize.Y, UIScalePercent);
+			ASSERT_THAT(IsTrue(Area.Min.X >= 0.0 && Area.Min.Y >= 0.0 && Area.Max.X <= WindowSize.X && Area.Max.Y <= WindowSize.Y,
+				*(TEXT("The prompt area leaves the screen ") + At)));
+			const FVector2D PromptSize = Prompt->GetDesiredSize();
+			ASSERT_THAT(
+				IsTrue(PromptSize.X > 0.0 && PromptSize.Y > 0.0 && PromptSize.X <= Area.GetSize().X && PromptSize.Y <= Area.GetSize().Y,
+					*(TEXT("The prompt area doesn't hold the longest prompt ") + At)));
 			for (int32 Index = 0; Index < Parts.Num(); ++Index)
 			{
 				const FSlateRect* Rect = Rects.Find(Parts[Index]);
@@ -119,6 +139,7 @@ namespace VestigeHudLayoutTests
 					&& Rect->Right <= WindowSize.X + OverlapTolerance && Rect->Bottom <= WindowSize.Y + OverlapTolerance;
 				ASSERT_THAT(
 					IsTrue(bInside, *FString::Printf(TEXT("%s leaves the screen at %dx%d"), Names[Index], PixelSize.X, PixelSize.Y)));
+				ASSERT_THAT(IsFalse(Overlap(*Rect, AreaRect), *FString::Printf(TEXT("The prompt area reaches %s %s"), Names[Index], *At)));
 				for (int32 Other = Index + 1; Other < Parts.Num(); ++Other)
 				{
 					const FSlateRect* OtherRect = Rects.Find(Parts[Other]);
@@ -186,12 +207,13 @@ namespace VestigeHudLayoutTests
 			for (const UWidget* Card : {Status, Target})
 			{
 				const FSlateRect* Rect = Rects.Find(Card);
-				const FString Where = FString::Printf(TEXT("%s at %dx%d, %d%%"), *Card->GetName(), PixelSize.X, PixelSize.Y, UIScalePercent);
+				const FString Where =
+					FString::Printf(TEXT("%s at %dx%d, %d%%"), *Card->GetName(), PixelSize.X, PixelSize.Y, UIScalePercent);
 				ASSERT_THAT(IsTrue(Rect != nullptr, *Where));
 				const bool bAbove = Rect->Bottom <= TrayRect->Top + OverlapTolerance;
 				ASSERT_THAT(IsTrue(bAbove == bExpectedAbove,
-					*FString::Printf(TEXT("%s is %s the hotbar (card bottom %.1f, hotbar top %.1f)"), *Where, bAbove ? TEXT("above") : TEXT("beside"),
-						Rect->Bottom, TrayRect->Top)));
+					*FString::Printf(TEXT("%s is %s the hotbar (card bottom %.1f, hotbar top %.1f)"), *Where,
+						bAbove ? TEXT("above") : TEXT("beside"), Rect->Bottom, TrayRect->Top)));
 			}
 		}
 
@@ -276,7 +298,8 @@ namespace VestigeHudLayoutTests
 			ASSERT_THAT(IsFalse(VestigeWidgetLayout::ArrangeAgain(Window, Parts).IsEmpty(), TEXT("The row takes no space when exhausted")));
 
 			Hud->SetStamina(FText::FromString(TEXT("Stamina 50 / 100")), 50, 100, false, false);
-			ASSERT_THAT(IsTrue(VestigeWidgetLayout::ArrangeAgain(Window, Parts).IsEmpty(), TEXT("The row keeps its space after the warning ends")));
+			ASSERT_THAT(
+				IsTrue(VestigeWidgetLayout::ArrangeAgain(Window, Parts).IsEmpty(), TEXT("The row keeps its space after the warning ends")));
 		}
 
 		/**
@@ -309,8 +332,9 @@ namespace VestigeHudLayoutTests
 					Hud->SetDateText(FText::FromString(TEXT("Fruehling, Tag 28, noch sieben Tage bis zum naechsten Markt am Fluss")));
 					Hud->SetClockText(FText::FromString(TEXT("21:30")));
 					Hud->SetTargetCard(FVestigeTargetCardView{FText::FromString(TEXT("Neighboring farm tile with a very long name")),
-						FText::FromString(TEXT("Growth 2/3. No growth tonight: this plot needs 1 more watered night before it can grow, and the "
-											   "water it holds will have dried out by morning if nobody comes by to refill it."))});
+						FText::FromString(
+							TEXT("Growth 2/3. No growth tonight: this plot needs 1 more watered night before it can grow, and the "
+								 "water it holds will have dried out by morning if nobody comes by to refill it."))});
 					const TMap<const UWidget*, FSlateRect> After = VestigeWidgetLayout::ArrangeAgain(Window, Parts);
 
 					const FString Where = FString::Printf(TEXT("at %dx%d, %d%%"), PixelSize.X, PixelSize.Y, UIScalePercent);
@@ -321,7 +345,8 @@ namespace VestigeHudLayoutTests
 						const FSlateRect* Was = Before.Find(Card);
 						const FSlateRect* Now = After.Find(Card);
 						ASSERT_THAT(IsTrue(Was && Now, *(Card->GetName() + TEXT(" was not laid out ") + Where)));
-						ASSERT_THAT(IsNear(Now->Bottom, Was->Bottom, OverlapTolerance, *(Card->GetName() + TEXT(" bottom moved ") + Where)));
+						ASSERT_THAT(
+							IsNear(Now->Bottom, Was->Bottom, OverlapTolerance, *(Card->GetName() + TEXT(" bottom moved ") + Where)));
 						ASSERT_THAT(IsTrue(Now->Top <= Was->Top + OverlapTolerance, *(Card->GetName() + TEXT(" shrank ") + Where)));
 						ASSERT_THAT(IsTrue(Now->Top >= -OverlapTolerance, *(Card->GetName() + TEXT(" leaves the screen ") + Where)));
 						ASSERT_THAT(IsFalse(Overlap(*Now, *CompassRect), *(Card->GetName() + TEXT(" reaches the compass ") + Where)));
@@ -329,19 +354,24 @@ namespace VestigeHudLayoutTests
 					const FSlateRect& TargetBefore = Before.FindChecked(Target);
 					const FSlateRect& TargetAfter = After.FindChecked(Target);
 					ASSERT_THAT(IsTrue(TargetAfter.Top < TargetBefore.Top - OverlapTolerance,
-						*FString::Printf(TEXT("The target card did not grow upward %s (%.1f to %.1f)"), *Where, TargetBefore.Top, TargetAfter.Top)));
+						*FString::Printf(
+							TEXT("The target card did not grow upward %s (%.1f to %.1f)"), *Where, TargetBefore.Top, TargetAfter.Top)));
 				});
 		}
 
 		TEST_METHOD(ALongerTranslationGrowsTheCardUpward) { CheckALongerTextGrowsTheCardsUpward(FIntPoint(1280, 800), 100); }
 
-		TEST_METHOD(ALongerTranslationGrowsTheCardUpwardWhenTheCardsAreStacked) { CheckALongerTextGrowsTheCardsUpward(FIntPoint(1280, 800), 150); }
+		TEST_METHOD(ALongerTranslationGrowsTheCardUpwardWhenTheCardsAreStacked)
+		{
+			CheckALongerTextGrowsTheCardsUpward(FIntPoint(1280, 800), 150);
+		}
 
 		/**
 		 * The heights of the stamina and coin lines with the given texts, in a new HUD laid out once for a window of PixelSize at 100%:
 		 * a text block that wrapped remembers the width it had, so no text follows another in the same window.
 		 */
-		TOptional<TPair<float, float>> MeasureStaminaAndCoinLines(const FIntPoint& PixelSize, const FText& StaminaLine, const FText& CoinLine)
+		TOptional<TPair<float, float>> MeasureStaminaAndCoinLines(
+			const FIntPoint& PixelSize, const FText& StaminaLine, const FText& CoinLine)
 		{
 			UVestigeHudWidget* Fresh = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), Hud->GetClass());
 			const FVector2D WindowSize = WindowSizeInLayoutUnits(PixelSize, 100);
@@ -379,16 +409,18 @@ namespace VestigeHudLayoutTests
 				MeasureStaminaAndCoinLines(PixelSize, FText::FromString(TEXT("Stamina 100 / 100")), Digit);
 			ASSERT_THAT(IsTrue(Stamina.IsSet()));
 			ASSERT_THAT(IsTrue(Stamina->Key <= OneLine->Key + OverlapTolerance,
-				*FString::Printf(TEXT("The stamina line wraps at %dx%d (height %.1f against %.1f)"), PixelSize.X, PixelSize.Y, Stamina->Key, OneLine->Key)));
+				*FString::Printf(TEXT("The stamina line wraps at %dx%d (height %.1f against %.1f)"), PixelSize.X, PixelSize.Y, Stamina->Key,
+					OneLine->Key)));
 
 			// The wallet holds up to 999,999,999; a line that fits the largest amount fits every smaller one.
 			for (const int32 Money : {250, 999999999})
 			{
-				const TOptional<TPair<float, float>> Coins = MeasureStaminaAndCoinLines(PixelSize, Digit, UVestigeMoneyWidget::FormatMoney(Money));
+				const TOptional<TPair<float, float>> Coins =
+					MeasureStaminaAndCoinLines(PixelSize, Digit, UVestigeMoneyWidget::FormatMoney(Money));
 				ASSERT_THAT(IsTrue(Coins.IsSet()));
 				ASSERT_THAT(IsTrue(Coins->Value <= OneLine->Value + OverlapTolerance,
-					*FString::Printf(TEXT("The coin line wraps with %d coins at %dx%d (height %.1f against %.1f)"), Money, PixelSize.X, PixelSize.Y,
-						Coins->Value, OneLine->Value)));
+					*FString::Printf(TEXT("The coin line wraps with %d coins at %dx%d (height %.1f against %.1f)"), Money, PixelSize.X,
+						PixelSize.Y, Coins->Value, OneLine->Value)));
 			}
 		}
 
@@ -557,17 +589,18 @@ namespace VestigeHudLayoutTests
 				for (const UWidget* Card : Cards)
 				{
 					const FSlateRect& CardRect = Rects.FindChecked(Card);
-					const FString Message = FString::Printf(TEXT("%s [%.0f,%.0f,%.0f,%.0f] overlaps %s [%.0f,%.0f,%.0f,%.0f] %s"), *Tab->GetName(),
-						TabRect.Left, TabRect.Top, TabRect.Right, TabRect.Bottom, *Card->GetName(), CardRect.Left, CardRect.Top, CardRect.Right,
-						CardRect.Bottom, *Where);
+					const FString Message = FString::Printf(TEXT("%s [%.0f,%.0f,%.0f,%.0f] overlaps %s [%.0f,%.0f,%.0f,%.0f] %s"),
+						*Tab->GetName(), TabRect.Left, TabRect.Top, TabRect.Right, TabRect.Bottom, *Card->GetName(), CardRect.Left,
+						CardRect.Top, CardRect.Right, CardRect.Bottom, *Where);
 					ASSERT_THAT(IsFalse(Overlap(TabRect, Rects.FindChecked(Card)), *Message));
 				}
 			}
 			for (const UWidget* Card : Cards)
 			{
 				const FSlateRect& CardRect = Rects.FindChecked(Card);
-				const FString Message = FString::Printf(TEXT("%s [%.0f,%.0f,%.0f,%.0f] overlaps the tray [%.0f,%.0f,%.0f,%.0f] %s"), *Card->GetName(),
-					CardRect.Left, CardRect.Top, CardRect.Right, CardRect.Bottom, TrayRect.Left, TrayRect.Top, TrayRect.Right, TrayRect.Bottom, *Where);
+				const FString Message = FString::Printf(TEXT("%s [%.0f,%.0f,%.0f,%.0f] overlaps the tray [%.0f,%.0f,%.0f,%.0f] %s"),
+					*Card->GetName(), CardRect.Left, CardRect.Top, CardRect.Right, CardRect.Bottom, TrayRect.Left, TrayRect.Top,
+					TrayRect.Right, TrayRect.Bottom, *Where);
 				ASSERT_THAT(IsFalse(Overlap(TrayRect, CardRect), *Message));
 			}
 		}

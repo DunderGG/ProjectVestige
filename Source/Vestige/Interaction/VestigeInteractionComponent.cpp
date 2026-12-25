@@ -166,14 +166,21 @@ bool UVestigeInteractionComponent::IsFaced(const FVestigeInteractionOption& Opti
 	OutDistanceSquared = FVector::DistSquared2D(Origin, Hit.ImpactPoint);
 	return true;
 }
+
 void UVestigeInteractionComponent::SetFocus(AActor* Actor, const FVestigeInteractionOption& Option)
 {
 	// The latest option is kept even when its prompt is the same (another ripe tile), so its location stays current.
 	const bool bChanged = Actor != FocusedActor.Get() || !Option.IsSameAs(FocusedOption);
+	const bool bMoved =
+		Option.bHasLocation != FocusedOption.bHasLocation || (Option.bHasLocation && Option.Location != FocusedOption.Location);
 	FocusedActor = Actor;
 	FocusedOption = Actor ? Option : FVestigeInteractionOption();
 	if (bChanged)
 	{
 		OnFocusChanged.Broadcast();
+	}
+	else if (Actor && bMoved)
+	{
+		OnFocusMoved.Broadcast();
 	}
 }

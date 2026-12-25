@@ -106,7 +106,7 @@ namespace VestigeHudWidgetTests
 
 		TEST_METHOD(TheHudHasNoHintsBox)
 		{
-			// The hotbar's use key, the bag tab and the target card's prompt show the keys the box once listed.
+			// The hotbar's use key, the bag tab and the prompt at the target show the keys the box once listed.
 			ASSERT_THAT(IsNotNull(Hud->WidgetTree));
 			for (const TCHAR* Name : {TEXT("KeyHintsText"), TEXT("ActionHintsPanel"), TEXT("ActionHints")})
 			{
@@ -212,11 +212,9 @@ namespace VestigeHudWidgetTests
 			ASSERT_THAT(IsTrue(MessageBox->GetRenderOpacity() == 0.f));
 		}
 
-		TEST_METHOD(ATalkOrAScreenHidesThePromptAndHotbarUntilTheLastOneCloses)
+		TEST_METHOD(ATalkOrAScreenHidesTheHotbarUntilTheLastOneCloses)
 		{
-			const UWidget* PromptBox = VestigeTestTargetCard::FindPart(Hud, TEXT("PromptBox"));
 			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
-			ASSERT_THAT(IsNotNull(PromptBox));
 			ASSERT_THAT(IsNotNull(Hotbar));
 
 			// What takes the screen over: a talk, the bag, the settings. Each row is one of them.
@@ -228,13 +226,11 @@ namespace VestigeHudWidgetTests
 			const FHolder Holders[] = {{TEXT("talk"), &UVestigeHudWidget::SetTalking}, {TEXT("bag"), &UVestigeHudWidget::SetBagOpen},
 				{TEXT("settings"), &UVestigeHudWidget::SetSettingsOpen}};
 
-			Hud->SetPrompt({LOCTEXT("SleepKey", "F"), LOCTEXT("Sleep", "Sleep")});
 			const auto ExpectParts = [&](bool bShown, const FString& When)
 			{
 				const ESlateVisibility Visible = ESlateVisibility::HitTestInvisible;
 				const ESlateVisibility Hidden = ESlateVisibility::Collapsed;
 				const ESlateVisibility Expected = bShown ? Visible : Hidden;
-				ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == Expected, *FString::Printf(TEXT("prompt %s"), *When)));
 				ASSERT_THAT(IsTrue(Hotbar->GetVisibility() == Expected, *FString::Printf(TEXT("hotbar %s"), *When)));
 			};
 
@@ -243,13 +239,8 @@ namespace VestigeHudWidgetTests
 				(Hud->*Holder.SetOpen)(true);
 				ExpectParts(false, FString::Printf(TEXT("while the %s holds"), Holder.Name));
 
-				// A prompt that changes meanwhile stays hidden.
-				Hud->SetPrompt({LOCTEXT("TalkKey", "F"), LOCTEXT("Talk", "Talk to Hob")});
-				ASSERT_THAT(IsTrue(PromptBox->GetVisibility() == ESlateVisibility::Collapsed, Holder.Name));
-
 				(Hud->*Holder.SetOpen)(false);
 				ExpectParts(true, FString::Printf(TEXT("after the %s closes"), Holder.Name));
-				Hud->SetPrompt({LOCTEXT("SleepKey", "F"), LOCTEXT("Sleep", "Sleep")});
 			}
 
 			// Two at once, in every order of closing: the parts stay hidden until the last one closes.
@@ -552,10 +543,7 @@ namespace VestigeHudWidgetTests
 		// The tile line's binding (Systems/27-Contamination.md, "Binding lifetime"). The HUD is spawned without a player, so
 		// it makes no widget of its own: the test gives it the WBP_Hud made above and a pawn to follow.
 
-		UTextBlock* TileTextBlock()
-		{
-			return CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TileText")));
-		}
+		UTextBlock* TileTextBlock() { return CastChecked<UTextBlock>(VestigeTestTargetCard::FindPart(Hud, TEXT("TileText"))); }
 
 		FString TileLine() { return TileTextBlock()->GetText().ToString(); }
 

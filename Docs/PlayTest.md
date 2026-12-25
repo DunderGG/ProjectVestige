@@ -144,6 +144,12 @@ For the milestone 2 play-test. Commit "Make dry soil and thirsty crops read as d
 
 - [ ] **Which crops still need water** (why a person: whether it reads at a glance, in motion): in Play in Editor at High, plant a few rows and water about half. Walk away and turn round. Can you point at the crops that still need water without walking up to them, and does the dry part look thirsty rather than dead?
 
+### The interact prompt at its target, 2026-12-25
+
+**For the milestone 2 play-test.** The "F ..." prompt moved off the card in the lower right corner and now stands at the thing the key would use (`Show the interact prompt at its target`). When it shows and hides, what it reads, that it stays on screen and clear of the HUD, and that F waits out a tool use are automated (`Vestige.FocusMarker.*`, `Vestige.FocusPrompt.*`, `Vestige.PromptPlacement.*`, `Vestige.HudLayout.*`, `Vestige.Smoke.*`). Press Play on the farm.
+
+- [ ] **The prompt while working** (why a person: feel, real hardware): harvest a row of ripe crops with F (grow them with `SkipDay`), and use a seed dispenser with a gamepad or on the handheld. Does the prompt keep up as you move from tile to tile, is it in the way, and does it read well?
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).
@@ -152,7 +158,7 @@ Changes only the editor can make safely. None are open: the earlier ones (re-sav
 
 Run it before pushing and at the end of each milestone, and after any editor chore. It has two parts.
 
-**The automated run, first.** `Tools\Verify-Vestige.ps1 -Game -Filter Vestige.Smoke` (a few minutes, [Before you test](#1-before-you-test)) starts new games on the real `L_Farm` and plays what used to be most of this list, checking every result: the start (day 1 at 06:00, the HUD texts, the starting bag, no `LogVestige*` or `LogFarm` errors), the start point and the farm's edge, every tool with its messages and stamina, growing and harvesting, staying up past midnight and passing out at 06:00, saving in bed and loading again, the season change, seeds and the season, withering, the well, selling, stepping through the seed dispenser and buying, contamination, the talks with Hob and his trust, the bag and the settings screen. The tests are in `Source/Vestige/Tests/VestigeSmokeTests.cpp`. If it fails, the failed test's name says which part broke; tell the agent and skip the manual part until it is fixed.
+**The automated run, first.** `Tools\Verify-Vestige.ps1 -Game -Filter Vestige.Smoke` (a few minutes, [Before you test](#1-before-you-test)) starts new games on the real `L_Farm` and plays what used to be most of this list, checking every result: the start (day 1 at 06:00, the HUD texts, the starting bag, no `LogVestige*` or `LogFarm` errors), the start point and the farm's edge, every tool with its messages and stamina, growing and harvesting, staying up past midnight and passing out at 06:00, saving in bed and loading again, the season change, seeds and the season, withering, the well, the prompt at what F would use, selling, stepping through the seed dispenser and buying, contamination, the talks with Hob and his trust, the bag and the settings screen. The tests are in `Source/Vestige/Tests/VestigeSmokeTests.cpp`. If it fails, the failed test's name says which part broke; tell the agent and skip the manual part until it is fixed.
 
 **The manual part, about five minutes** in `L_Farm`, in Play in Editor at High, only for what a test can't judge. Back up `Saved/SaveGames/` first; the console commands are in [Before you test](#1-before-you-test).
 

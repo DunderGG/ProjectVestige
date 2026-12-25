@@ -93,7 +93,7 @@ DATE_RIGHT_PADDING = 18
 HOLDER = "CardPartsHolder"
 PARTS = ("StatusText", "StaminaText", "StaminaMeter", "StaminaWarningText", "ExhaustedText", "MoneyLine", "ZoneVignette",
          "StaminaLens", "StaminaLight", "TargetCard", "Hotbar")
-# The key hints box, removed: the hotbar's use key, the bag tab and the target card's prompt show its keys.
+# The key hints box, removed: the hotbar's use key, the bag tab and the prompt at the target show its keys.
 HINTS_BOX_PARTS = ("KeyHintsText", "ActionHintsPanel", "ActionHints")
 CONTAINERS = ("StatusCardSize", "StatusCard", "StaminaWarnings", "TargetCardSize", "HotbarSize")
 

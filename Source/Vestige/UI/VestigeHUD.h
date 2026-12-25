@@ -27,6 +27,7 @@ class UVestigeBagWidget;
 class UVestigeConversationComponent;
 class UVestigeDialogueWidget;
 class UVestigeFeedbackResponses;
+class UVestigeFocusMarkerComponent;
 class UVestigeHudWidget;
 class UVestigeInteractionComponent;
 class UVestigeLayoutWidget;
@@ -46,11 +47,11 @@ struct FVestigeFeedbackReport;
  * It creates the root layout (LayoutWidgetClass, WBP_Layout) for a local player at BeginPlay, adds it to the screen, pushes its
  * HudWidgetClass widget (WBP_Hud, set on BP_HUD) onto the layout's game layer, builds each text when an event says what it shows
  * has changed, and pushes it to the widget; the messages are the one thing it keeps, and only until they fade. When a talk starts
- * it pushes DialogueWidgetClass (WBP_Dialogue) onto the menu layer and has the HUD widget hide the prompt and hotbar until the
+ * it pushes DialogueWidgetClass (WBP_Dialogue) onto the menu layer and has the HUD widget hide the hotbar and cards until the
  * talk ends; the box runs itself. When the farmer asks for the bag it pushes BagWidgetClass (WBP_Bag) the same way. The hotbar row
  * and the item in hand are a widget of their own that finds its data. The note on the target card while nothing is targeted is
- * FVestigeIdleRotation's; the HUD tells it when a target, a talk, a screen or pause starts and ends. New HUD parts find their
- * own data rather than growing this class (Systems.md, section 6).
+ * FVestigeIdleRotation's, and showing the prompt at its target is UVestigeFocusMarkerComponent's; the HUD tells both when a talk, a
+ * screen or pause starts and ends. New HUD parts find their own data rather than growing this class (Systems.md, section 6).
  */
 UCLASS()
 class AVestigeHUD : public AHUD
@@ -174,6 +175,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "HUD")
 	TObjectPtr<UVestigeVoiceComponent> Voice;
 
+	/** Shows the prompt at what the interact key would use. Handed the pawn in FollowPawn and the widgets at BeginPlay. */
+	UPROPERTY(VisibleAnywhere, Category = "HUD")
+	TObjectPtr<UVestigeFocusMarkerComponent> FocusMarker;
+
 	/** Follows the new pawn's interaction component and prompt. Bound to the controller's OnPossessedPawnChanged. */
 	UFUNCTION()
 	void FollowPawn(APawn* OldPawn, APawn* NewPawn);
@@ -229,13 +234,16 @@ private:
 	/** Starts the idle notes, sending their text to the HUD widget, which must exist. The next RefreshTargetCard shows the first. */
 	void StartIdleRotation(const TArray<FText>& Tips, const TArray<FText>& Lore);
 
+	/** Tells the idle rotation and the focus marker that Hold holds the screen, or no longer does. */
+	void SetScreenHold(EVestigeIdleHold Hold, bool bHeld);
+
 	/** Bound to the player controller's pause state event. */
 	void HandlePauseChanged(bool bPaused);
 
 	/** Binds the bag instance's activation events, once per instance, before the stack activates it. */
 	void BindBag(UVestigeBagWidget& Instance);
 
-	/** Hide the prompt and hotbar while the bag is active, and show them again. Bound to the bag's OnActivated and OnDeactivated. */
+	/** Hide the prompt and the hotbar while the bag is active, and show them again. Bound to the bag's OnActivated and OnDeactivated. */
 	void ShowBagOpen();
 	void ShowBagClosed();
 
@@ -252,10 +260,10 @@ private:
 	 */
 	void FollowConversation();
 
-	/** Pushes the dialogue box onto the menu layer and hides the prompt and hotbar. Bound to OnConversationStarted. */
+	/** Pushes the dialogue box onto the menu layer and hides the prompt, the hotbar and the cards. Bound to OnConversationStarted. */
 	void ShowDialogue();
 
-	/** Shows the prompt and hotbar again. Bound to OnConversationEnded; the box closes itself. */
+	/** Shows what the talk hid again. Bound to OnConversationEnded; the box closes itself. */
 	void HideDialogue();
 
 	/** Follows the stamina on the player state's ability system, which outlives the pawn, so this happens once, at BeginPlay. */

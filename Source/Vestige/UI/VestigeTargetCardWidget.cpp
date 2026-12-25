@@ -23,8 +23,7 @@ UVestigeTargetCardWidget::UVestigeTargetCardWidget(const FObjectInitializer& Obj
 void UVestigeTargetCardWidget::NativePreConstruct()
 {
 	Super::NativePreConstruct();
-	for (UTextBlock* Text : {TargetNameText.Get(), TargetDetailsText.Get(), TargetNoteText.Get(), PromptKeyText.Get(),
-			 PromptActionText.Get(), StepKeyText.Get(), StepActionText.Get()})
+	for (UTextBlock* Text : {TargetNameText.Get(), TargetDetailsText.Get(), TargetNoteText.Get()})
 	{
 		if (Text)
 		{
@@ -56,9 +55,13 @@ void UVestigeTargetCardWidget::SetCard(const FVestigeTargetCardView& View)
 		TargetRule->SetVisibility(bHasName ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 
-	ShownDetails = View.Details;
-	bFillsEmptyDetails = !View.bIdle && bHasName && View.Details.IsEmpty() && View.Note.IsEmpty();
-	ApplyDetails();
+	if (TargetDetailsText)
+	{
+		const bool bShowsFiller = !View.bIdle && !View.bOffersAction && bHasName && View.Details.IsEmpty() && View.Note.IsEmpty();
+		const FText Shown = bShowsFiller ? LOCTEXT("NoTargetDetails", "No further details.") : View.Details;
+		TargetDetailsText->SetText(Shown);
+		TargetDetailsText->SetVisibility(Shown.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
 
 	if (GrowthMeter)
 	{
@@ -100,18 +103,6 @@ FText UVestigeTargetCardWidget::GetContaminationName(int32 Contamination) const
 	return ContaminationLevelNames[FMath::Min(Contamination, ContaminationLevelNames.Num()) - 1];
 }
 
-void UVestigeTargetCardWidget::ApplyDetails()
-{
-	if (!TargetDetailsText)
-	{
-		return;
-	}
-	const bool bShowsFiller = bFillsEmptyDetails && !bPromptHasText;
-	const FText Shown = bShowsFiller ? LOCTEXT("NoTargetDetails", "No further details.") : ShownDetails;
-	TargetDetailsText->SetText(Shown);
-	TargetDetailsText->SetVisibility(Shown.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-}
-
 void UVestigeTargetCardWidget::ApplyPicture()
 {
 	const UVestigeItemData* Item = PictureItem.Get();
@@ -147,46 +138,6 @@ void UVestigeTargetCardWidget::ApplyPicture()
 			PictureBox->SetVisibility(ESlateVisibility::Collapsed);
 			break;
 		}
-	}
-}
-
-void UVestigeTargetCardWidget::SetPrompt(const FVestigeKeyHint& Hint, const FVestigeKeyHint& StepHint)
-{
-	bPromptHasText = !Hint.Key.IsEmpty() || !Hint.Action.IsEmpty();
-	PromptKeyText->SetText(Hint.Key);
-	PromptActionText->SetText(Hint.Action);
-	if (PromptKeyCap)
-	{
-		PromptKeyCap->SetVisibility(Hint.Key.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
-	}
-
-	bStepHasKey = !StepHint.Key.IsEmpty();
-	if (StepKeyText)
-	{
-		StepKeyText->SetText(StepHint.Key);
-	}
-	if (StepActionText)
-	{
-		StepActionText->SetText(StepHint.Action);
-	}
-	ApplyPromptVisibility();
-	ApplyDetails();
-}
-
-void UVestigeTargetCardWidget::SetPromptHidden(bool bHidden)
-{
-	bPromptHidden = bHidden;
-	ApplyPromptVisibility();
-}
-
-void UVestigeTargetCardWidget::ApplyPromptVisibility()
-{
-	const bool bShown = bPromptHasText && !bPromptHidden;
-	PromptBox->SetVisibility(bShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
-	if (StepBox)
-	{
-		const bool bStepShown = bStepHasKey && !bPromptHidden;
-		StepBox->SetVisibility(bStepShown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
 }
 

@@ -41,8 +41,9 @@ struct FVestigeTargetCardPresenter
 {
 	/**
 	 * The view for Target: the focused actor's own text, else the tile's, else a plain grid tile. Unset when nothing is targeted.
-	 * Details stay empty when the target has nothing to add to its name (or only repeats the option's text, as the well does): the
-	 * card decides whether its prompt makes that enough. A focused actor's picture is its option's item, when the option names one.
+	 * Details stay empty when the target has nothing to add to its name (or only repeats the option's text, as the well does), and
+	 * bOffersAction says whether the focused option has a text, for the card to decide whether that is enough. A focused actor's
+	 * picture is its option's item, when the option names one.
 	 */
 	TOptional<FVestigeTargetCardView> Present(const FVestigeTargetCardTarget& Target) const;
 

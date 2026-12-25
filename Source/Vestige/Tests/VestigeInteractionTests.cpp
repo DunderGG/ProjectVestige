@@ -375,23 +375,41 @@ namespace VestigeInteractionTests
 			ASSERT_THAT(IsTrue(Interaction.GetFocusedActor() == &Beside));
 		}
 
-		TEST_METHOD(MovingBetweenOptionsWithTheSamePromptUpdatesTheLocation)
+		/** From one ripe tile to the next: the place is kept current, and only the listeners that need it hear of it. */
+		TEST_METHOD(AMovedLocationBroadcastsOnlyFocusMoved)
 		{
 			UVestigeInteractionComponent& Interaction = MakeInteractor();
 			AVestigeTestInteractable& Interactable = MakeInteractableAt(FVector(40.f, 0.f, 0.f), Open);
 			int32 Changes = 0;
+			int32 Moves = 0;
 			Interaction.OnFocusChanged.AddLambda(
 				[&Changes]()
 				{
 					++Changes;
 				});
+			Interaction.OnFocusMoved.AddLambda(
+				[&Moves]()
+				{
+					++Moves;
+				});
 			Interaction.Scan();
+			Interaction.Scan();
+			// A new focus is a change, not a move, and a focus that stays put is neither.
+			ASSERT_THAT(AreEqual(Changes, 1));
+			ASSERT_THAT(AreEqual(Moves, 0));
 
 			Interactable.MoveOffersTo(FVector(60.f, 10.f, 0.f));
 			Interaction.Scan();
 
-			ASSERT_THAT(IsTrue(Changes == 1));
+			ASSERT_THAT(AreEqual(Changes, 1));
+			ASSERT_THAT(AreEqual(Moves, 1));
 			ASSERT_THAT(IsTrue(Interaction.GetFocusedOption().Location.Equals(FVector(60.f, 10.f, 0.f))));
+
+			// Losing the focus is a change only.
+			Interactable.SetActorLocation(FVector(500.f, 0.f, 0.f));
+			Interaction.Scan();
+			ASSERT_THAT(AreEqual(Changes, 2));
+			ASSERT_THAT(AreEqual(Moves, 1));
 		}
 
 		TEST_METHOD(TheBedOffersNothingToAnActorThatCantSleep)

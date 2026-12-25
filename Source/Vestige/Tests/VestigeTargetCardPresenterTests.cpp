@@ -79,6 +79,10 @@ namespace VestigeTargetCardPresenterTests
 			ASSERT_THAT(IsTrue(View.IsSet()));
 			ASSERT_THAT(AreEqual(View->Name.ToString(), FString(TEXT("Open"))));
 			ASSERT_THAT(IsTrue(View->Details.IsEmpty(), *View->Details.ToString()));
+			// The card's filler steps aside for the prompt only when the option has a text for one.
+			ASSERT_THAT(IsTrue(View->bOffersAction));
+			Option.Text = FText::GetEmpty();
+			ASSERT_THAT(IsFalse(FVestigeTargetCardPresenter().Present(Target)->bOffersAction));
 		}
 
 		TEST_METHOD(TheFocusedGridShowsItsTile)
@@ -92,6 +96,16 @@ namespace VestigeTargetCardPresenterTests
 			const TOptional<FVestigeTargetCardView> View = FVestigeTargetCardPresenter().Present(Target);
 			ASSERT_THAT(IsTrue(View.IsSet()));
 			ASSERT_THAT(AreEqual(View->Name.ToString(), FString(TEXT("Grass"))));
+			ASSERT_THAT(IsFalse(View->bOffersAction));
+
+			FVestigeInteractionOption Option;
+			Option.Text = FText::FromString(TEXT("Harvest"));
+			Target.Option = &Option;
+			ASSERT_THAT(IsTrue(FVestigeTargetCardPresenter().Present(Target)->bOffersAction));
+			// The same tile only aimed at, with nothing focused: F would do nothing.
+			Target.Focus = nullptr;
+			Target.bFocusIsGrid = false;
+			ASSERT_THAT(IsFalse(FVestigeTargetCardPresenter().Present(Target)->bOffersAction));
 		}
 
 		TEST_METHOD(TheFocusedGridWithoutATileIsAPlainFarmTile)

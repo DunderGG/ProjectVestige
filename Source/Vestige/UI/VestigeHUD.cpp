@@ -43,6 +43,7 @@
 #include "UI/VestigeCompassWidget.h"
 #include "UI/VestigeDialogueWidget.h"
 #include "UI/VestigeFeedbackResponses.h"
+#include "UI/VestigeFocusMarkerComponent.h"
 #include "UI/VestigeHudSettings.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeLayoutWidget.h"
@@ -87,6 +88,7 @@ AVestigeHUD::AVestigeHUD()
 	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
 
 	Voice = CreateDefaultSubobject<UVestigeVoiceComponent>(TEXT("Voice"));
+	FocusMarker = CreateDefaultSubobject<UVestigeFocusMarkerComponent>(TEXT("FocusMarker"));
 }
 
 void AVestigeHUD::BeginPlay()
@@ -179,7 +181,7 @@ void AVestigeHUD::BeginPlay()
 	// Before the idle rotation starts, so the first note waits for FollowPawn, which knows whether something is targeted.
 	if (IVestigePauseStateSource* PauseSource = Cast<IVestigePauseStateSource>(PlayerOwner))
 	{
-		IdleRotation.SetHold(EVestigeIdleHold::Pause, PlayerOwner->IsPaused());
+		SetScreenHold(EVestigeIdleHold::Pause, PlayerOwner->IsPaused());
 		PauseSource->GetPauseStateChanged().AddUObject(this, &AVestigeHUD::HandlePauseChanged);
 	}
 	if (ZoneData)
@@ -200,6 +202,7 @@ void AVestigeHUD::BeginPlay()
 	FollowShipment();
 	FollowConversation();
 	FollowAbilitySystem();
+	FocusMarker->Start(HudWidget->GetFocusPrompt(), HudWidget, AbilitySystem.Get());
 	if (!FeedbackResponses)
 	{
 		VESTIGE_LOG(this, LogVestige, Error, "No Feedback Responses are set, so the HUD shows no messages. Set them on BP_HUD.");
@@ -424,6 +427,7 @@ void AVestigeHUD::FollowPawn(APawn* OldPawn, APawn* NewPawn)
 		NewInteraction->OnFocusChanged.AddUObject(this, &AVestigeHUD::RefreshPromptText);
 	}
 	RefreshPromptText();
+	FocusMarker->Follow(NewPawn);
 
 	Targeting = NewPawn ? NewPawn->FindComponentByClass<UFarmTargetingComponent>() : nullptr;
 	if (UFarmTargetingComponent* NewTargeting = Targeting.Get())
@@ -435,6 +439,7 @@ void AVestigeHUD::FollowPawn(APawn* OldPawn, APawn* NewPawn)
 
 void AVestigeHUD::StopFollowingPawn()
 {
+	FocusMarker->Follow(nullptr);
 	if (AVestigePlayerCharacter* OldFarmer = Farmer.Get())
 	{
 		OldFarmer->OnBagRequested.RemoveAll(this);
@@ -576,9 +581,15 @@ void AVestigeHUD::StartIdleRotation(const TArray<FText>& Tips, const TArray<FTex
 		FOnVestigeIdleTextChanged::CreateUObject(HudWidget.Get(), &UVestigeHudWidget::SetIdleCardText));
 }
 
+void AVestigeHUD::SetScreenHold(EVestigeIdleHold Hold, bool bHeld)
+{
+	IdleRotation.SetHold(Hold, bHeld);
+	FocusMarker->SetHold(Hold, bHeld);
+}
+
 void AVestigeHUD::HandlePauseChanged(bool bPaused)
 {
-	IdleRotation.SetHold(EVestigeIdleHold::Pause, bPaused);
+	SetScreenHold(EVestigeIdleHold::Pause, bPaused);
 }
 
 void AVestigeHUD::RefreshPromptText()
@@ -619,7 +630,7 @@ void AVestigeHUD::FollowConversation()
 
 void AVestigeHUD::ShowDialogue()
 {
-	IdleRotation.SetHold(EVestigeIdleHold::Talk, true);
+	SetScreenHold(EVestigeIdleHold::Talk, true);
 	if (HudWidget)
 	{
 		HudWidget->SetTalking(true);
@@ -636,7 +647,7 @@ void AVestigeHUD::ShowDialogue()
 
 void AVestigeHUD::HideDialogue()
 {
-	IdleRotation.SetHold(EVestigeIdleHold::Talk, false);
+	SetScreenHold(EVestigeIdleHold::Talk, false);
 	if (HudWidget)
 	{
 		HudWidget->SetTalking(false);
@@ -677,7 +688,7 @@ void AVestigeHUD::BindBag(UVestigeBagWidget& Instance)
 
 void AVestigeHUD::ShowBagOpen()
 {
-	IdleRotation.SetHold(EVestigeIdleHold::Bag, true);
+	SetScreenHold(EVestigeIdleHold::Bag, true);
 	if (HudWidget)
 	{
 		HudWidget->SetBagOpen(true);
@@ -686,7 +697,7 @@ void AVestigeHUD::ShowBagOpen()
 
 void AVestigeHUD::ShowBagClosed()
 {
-	IdleRotation.SetHold(EVestigeIdleHold::Bag, false);
+	SetScreenHold(EVestigeIdleHold::Bag, false);
 	if (HudWidget)
 	{
 		HudWidget->SetBagOpen(false);
@@ -727,7 +738,7 @@ void AVestigeHUD::BindSettings(UVestigeSettingsWidget& Instance)
 
 void AVestigeHUD::ShowSettingsOpen()
 {
-	IdleRotation.SetHold(EVestigeIdleHold::Settings, true);
+	SetScreenHold(EVestigeIdleHold::Settings, true);
 	if (HudWidget)
 	{
 		HudWidget->SetSettingsOpen(true);
@@ -736,7 +747,7 @@ void AVestigeHUD::ShowSettingsOpen()
 
 void AVestigeHUD::ShowSettingsClosed()
 {
-	IdleRotation.SetHold(EVestigeIdleHold::Settings, false);
+	SetScreenHold(EVestigeIdleHold::Settings, false);
 	if (HudWidget)
 	{
 		HudWidget->SetSettingsOpen(false);

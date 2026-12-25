@@ -9,6 +9,7 @@
 #include "Characters/VestigeConversationComponent.h"
 #include "Characters/VestigeNpcCharacter.h"
 #include "Characters/VestigeRelationshipComponent.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/BoxComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/TextBlock.h"
@@ -36,6 +37,7 @@
 #include "Farming/VestigeBed.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/VestigePlayerController.h"
+#include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/PlayerState.h"
@@ -66,6 +68,8 @@
 #include "UI/VestigeDialogueWidget.h"
 #include "UI/VestigeHotbarWidget.h"
 #include "UI/VestigeHudMessageWidget.h"
+#include "UI/VestigeFocusMarkerComponent.h"
+#include "UI/VestigeFocusPromptWidget.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeMoneyWidget.h"
 #include "UI/VestigeSettingRow.h"
@@ -269,15 +273,23 @@ namespace VestigeSmokeTests
 		return Property ? Cast<UTextBlock>(Property->GetObjectPropertyValue_InContainer(Owner)) : nullptr;
 	}
 
-	/** What a text block of the HUD widget shows: one of its own, or one of its target card's. */
+	/** What a text block of the HUD widget shows: one of its own, or one of its target card's or its focus prompt's. */
 	const UTextBlock* ReadHudBlock(const UVestigeHudWidget* Hud, const TCHAR* PropertyName)
 	{
 		if (const UTextBlock* Block = ReadBoundBlock(Hud, PropertyName))
 		{
 			return Block;
 		}
-		const FObjectProperty* CardProperty = Hud ? FindFProperty<FObjectProperty>(UVestigeHudWidget::StaticClass(), TEXT("TargetCard")) : nullptr;
-		return CardProperty ? ReadBoundBlock(Cast<UUserWidget>(CardProperty->GetObjectPropertyValue_InContainer(Hud)), PropertyName) : nullptr;
+		for (const TCHAR* PartName : {TEXT("TargetCard"), TEXT("FocusPrompt")})
+		{
+			const FObjectProperty* Part = Hud ? FindFProperty<FObjectProperty>(UVestigeHudWidget::StaticClass(), PartName) : nullptr;
+			const UUserWidget* PartWidget = Part ? Cast<UUserWidget>(Part->GetObjectPropertyValue_InContainer(Hud)) : nullptr;
+			if (const UTextBlock* Block = ReadBoundBlock(PartWidget, PropertyName))
+			{
+				return Block;
+			}
+		}
+		return nullptr;
 	}
 
 	FText ReadHudText(const UVestigeHudWidget* Hud, const TCHAR* PropertyName)
@@ -868,7 +880,8 @@ namespace VestigeSmokeTests
 	{
 		const UVestigeRelationshipComponent* Relationships = FindRelationships();
 		const FGameplayTag Flag = FGameplayTag::RequestGameplayTag(FName(*(FString(RelationshipTagPrefix) + Name)), false);
-		return Relationships && Flag.IsValid() && Relationships->HasFlag(FPrimaryAssetId(UVestigeCharacterData::AssetType, HobContentId), Flag);
+		return Relationships && Flag.IsValid()
+			&& Relationships->HasFlag(FPrimaryAssetId(UVestigeCharacterData::AssetType, HobContentId), Flag);
 	}
 
 	/** What the settings file on disk holds for Key, in whichever section it saved it. Empty if the file or the key is missing. */
@@ -1607,7 +1620,9 @@ namespace VestigeSmokeTests
 				TEXT("the crop card says it is dry"),
 				[]()
 				{
-					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetNoteText")).ToString().Contains(TEXT("Dry · no growth tonight"));
+					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetNoteText"))
+						.ToString()
+						.Contains(TEXT("Dry · no growth tonight"));
 				},
 				StepTimeout);
 			TapSlot(WateringCanSlot);
@@ -1623,15 +1638,29 @@ namespace VestigeSmokeTests
 			{
 				const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ScreenShotDir() / TEXT("HudCropLive.png"));
 				const TSharedRef<double> SettledAt = MakeShared<double>(0.0);
-				TestCommandBuilder.Then([]() { RunConsoleCommand(TEXT("SkipToTime 1200")); });
+				TestCommandBuilder.Then(
+					[]()
+					{
+						RunConsoleCommand(TEXT("SkipToTime 1200"));
+					});
 				TestCommandBuilder.Until(
 					TEXT("the clock reaches midday"),
-					[]() { return ClockLine().StartsWith(TEXT("12:")); },
+					[]()
+					{
+						return ClockLine().StartsWith(TEXT("12:"));
+					},
 					StepTimeout);
-				TestCommandBuilder.Then([SettledAt]() { *SettledAt = FPlatformTime::Seconds(); });
+				TestCommandBuilder.Then(
+					[SettledAt]()
+					{
+						*SettledAt = FPlatformTime::Seconds();
+					});
 				TestCommandBuilder.Until(
 					TEXT("the crop card settles"),
-					[SettledAt]() { return FPlatformTime::Seconds() - *SettledAt >= 3.0; },
+					[SettledAt]()
+					{
+						return FPlatformTime::Seconds() - *SettledAt >= 3.0;
+					},
 					StepTimeout);
 				TestCommandBuilder.Then(
 					[this, Path]()
@@ -1642,10 +1671,17 @@ namespace VestigeSmokeTests
 					});
 				TestCommandBuilder.Until(
 					TEXT("the live crop screenshot is written"),
-					[Path]() { return IFileManager::Get().FileExists(*Path); },
+					[Path]()
+					{
+						return IFileManager::Get().FileExists(*Path);
+					},
 					StepTimeout);
 			}
-			WalkUpTo([]() { return FindHob(); });
+			WalkUpTo(
+				[]()
+				{
+					return FindHob();
+				});
 			ExpectPrompt(TEXT("Talk to Hob"));
 			TestCommandBuilder.Until(
 				TEXT("the target card describes the conversation"),
@@ -2184,7 +2220,10 @@ namespace VestigeSmokeTests
 					});
 				TestCommandBuilder.Until(
 					TEXT("the live bin screenshot is written"),
-					[Path]() { return IFileManager::Get().FileExists(*Path); },
+					[Path]()
+					{
+						return IFileManager::Get().FileExists(*Path);
+					},
 					StepTimeout);
 			}
 			SleepInBed();
@@ -2843,6 +2882,94 @@ namespace VestigeSmokeTests
 				});
 		}
 
+		/**
+		 * The prompt stands at what F would use: the middle of its lower edge on the marker's anchor as the camera projects it, inside
+		 * the prompt's area. A screen such as the bag takes it away.
+		 */
+		TEST_METHOD(ThePromptStandsAtTheTargetAndTheBagHidesIt)
+		{
+			StartANewGame();
+			WalkUpTo(
+				[]()
+				{
+					return FindActor<AFarmWell>();
+				});
+			ExpectPrompt(TEXT("Fill can"));
+			// The camera on the well, so the prompt is in the middle of the screen and its area doesn't have to move it.
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						const AVestigePlayerCharacter* Farmer = FindFarmer();
+						const AFarmWell* Well = FindActor<AFarmWell>();
+						APlayerController* Controller = FindController();
+						ASSERT_THAT(IsTrue(Farmer && Well && Controller));
+						const float Yaw = (Well->GetActorLocation() - Farmer->GetActorLocation()).Rotation().Yaw;
+						Controller->SetControlRotation(FRotator(-20.f, Yaw, 0.f));
+					})
+				.Until(
+					TEXT("the prompt stands at the well, inside its area"),
+					[]()
+					{
+						const UVestigeHudWidget* Hud = FindWidget<UVestigeHudWidget>();
+						const UVestigeFocusPromptWidget* Prompt = Hud ? Hud->GetFocusPrompt() : nullptr;
+						const APlayerController* Controller = FindController();
+						const AHUD* GameHud = Controller ? Controller->GetHUD() : nullptr;
+						const UVestigeFocusMarkerComponent* Marker =
+							GameHud ? GameHud->FindComponentByClass<UVestigeFocusMarkerComponent>() : nullptr;
+						FVector2D Anchor;
+						if (!Prompt || !Marker || Prompt->GetVisibility() != ESlateVisibility::HitTestInvisible
+							|| !Controller->ProjectWorldLocationToScreen(Marker->GetPromptAnchorForTests(), Anchor, true))
+						{
+							return false;
+						}
+						int32 Width = 0;
+						int32 Height = 0;
+						Controller->GetViewportSize(Width, Height);
+						const float Scale = UWidgetLayoutLibrary::GetViewportScale(Prompt);
+						const FBox2D Area = Hud->GetPromptArea(FVector2D(Width, Height) / Scale);
+						const FVector2D TopLeft = Prompt->GetRenderTransform().Translation;
+						const FVector2D BottomRight = TopLeft + Prompt->GetDesiredSize();
+						// A unit of slack for the rounding to whole pixels.
+						const bool bInArea = TopLeft.X >= Area.Min.X - 1.0 && TopLeft.Y >= Area.Min.Y - 1.0
+							&& BottomRight.X <= Area.Max.X + 1.0 && BottomRight.Y <= Area.Max.Y + 1.0;
+						// The widget is placed in layout units and the camera projects to pixels.
+						const FVector2D Foot = FVector2D((TopLeft.X + BottomRight.X) / 2.0, BottomRight.Y) * Scale;
+						return bInArea && Foot.Equals(Anchor, 2.0);
+					},
+					StepTimeout)
+				.Then(
+					[this]()
+					{
+						AVestigePlayerCharacter* Farmer = FindFarmer();
+						ASSERT_THAT(IsNotNull(Farmer));
+						Farmer->RequestBag();
+					})
+				.Until(
+					TEXT("the bag is open and the prompt is gone"),
+					[]()
+					{
+						const UVestigeFocusPromptWidget* Prompt = FindWidget<UVestigeFocusPromptWidget>();
+						return IsBagOpen() && Prompt && Prompt->GetVisibility() == ESlateVisibility::Collapsed;
+					},
+					StepTimeout)
+				.Then(
+					[this]()
+					{
+						UVestigeBagWidget* Bag = FindWidget<UVestigeBagWidget>();
+						ASSERT_THAT(IsNotNull(Bag));
+						Bag->PressBack();
+					})
+				.Until(
+					TEXT("the prompt is back with the bag closed"),
+					[]()
+					{
+						const UVestigeFocusPromptWidget* Prompt = FindWidget<UVestigeFocusPromptWidget>();
+						return !IsBagOpen() && Prompt && Prompt->GetVisibility() == ESlateVisibility::HitTestInvisible;
+					},
+					StepTimeout);
+		}
+
 		/** Step 17: the bag stops the clock and hides the hotbar, moves a stack, closes with back, and the arrangement comes back from a save. */
 		TEST_METHOD(TheBagHoldsTheClockMovesAStackAndKeepsItAcrossASave)
 		{
@@ -2961,8 +3088,10 @@ namespace VestigeSmokeTests
 					}
 					VSync->Step(Found.bVSync ? -1 : 1);
 					// Each row's step changes its setting at once, in tens.
-					ASSERT_THAT(AreEqual(VestigeVolume::MaxPercent - VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Master)));
-					ASSERT_THAT(AreEqual(VestigeVolume::MaxPercent - MusicSteps * VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Music)));
+					ASSERT_THAT(
+						AreEqual(VestigeVolume::MaxPercent - VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Master)));
+					ASSERT_THAT(AreEqual(
+						VestigeVolume::MaxPercent - MusicSteps * VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Music)));
 					ASSERT_THAT(IsTrue(Settings->IsVSyncEnabled() != Found.bVSync));
 					Screen->PressClose();
 				});
@@ -2978,7 +3107,8 @@ namespace VestigeSmokeTests
 				{
 					// Closing the screen saved the settings: the file on disk holds the changed values.
 					ASSERT_THAT(AreEqual(FString::FromInt(VestigeVolume::MaxPercent - VolumeStep), ReadSavedSetting(TEXT("MasterVolume"))));
-					ASSERT_THAT(AreEqual(FString::FromInt(VestigeVolume::MaxPercent - MusicSteps * VolumeStep), ReadSavedSetting(TEXT("MusicVolume"))));
+					ASSERT_THAT(AreEqual(
+						FString::FromInt(VestigeVolume::MaxPercent - MusicSteps * VolumeStep), ReadSavedSetting(TEXT("MusicVolume"))));
 					ASSERT_THAT(IsTrue(FCString::ToBool(*ReadSavedSetting(TEXT("bUseVSync"))) != Found.bVSync));
 
 					// What a restart does: the settings are read from the file again, over whatever the game held in memory.
@@ -2987,8 +3117,10 @@ namespace VestigeSmokeTests
 					Settings->SetVolumePercent(EVestigeVolumeCategory::Master, VestigeVolume::MinPercent);
 					Settings->SetVolumePercent(EVestigeVolumeCategory::Music, VestigeVolume::MinPercent);
 					Settings->LoadSettings(true);
-					ASSERT_THAT(AreEqual(VestigeVolume::MaxPercent - VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Master)));
-					ASSERT_THAT(AreEqual(VestigeVolume::MaxPercent - MusicSteps * VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Music)));
+					ASSERT_THAT(
+						AreEqual(VestigeVolume::MaxPercent - VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Master)));
+					ASSERT_THAT(AreEqual(
+						VestigeVolume::MaxPercent - MusicSteps * VolumeStep, Settings->GetVolumePercent(EVestigeVolumeCategory::Music)));
 					ASSERT_THAT(IsTrue(Settings->IsVSyncEnabled() != Found.bVSync));
 				});
 		}

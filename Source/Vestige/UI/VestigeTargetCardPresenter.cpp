@@ -16,6 +16,7 @@
 TOptional<FVestigeTargetCardView> FVestigeTargetCardPresenter::Present(const FVestigeTargetCardTarget& Target) const
 {
 	FVestigeTargetCardView View;
+	const bool bOffersAction = Target.Focus && Target.Option && !Target.Option->Text.IsEmpty();
 	if (Target.Focus && !Target.bFocusIsGrid)
 	{
 		if (Target.Option && Target.Focus->Implements<UVestigeInteractable>())
@@ -35,16 +36,19 @@ TOptional<FVestigeTargetCardView> FVestigeTargetCardPresenter::Present(const FVe
 		{
 			View.PictureItem = Target.Catalog->Find<UVestigeItemData>(Target.Option->ItemId);
 		}
+		View.bOffersAction = bOffersAction;
 		return View;
 	}
 	if (Target.Tile)
 	{
 		FormatTile(*Target.Tile, View, Target.Catalog);
+		View.bOffersAction = bOffersAction;
 		return View;
 	}
 	if (Target.Focus)
 	{
 		View.Name = LOCTEXT("FarmTile", "Farm tile");
+		View.bOffersAction = bOffersAction;
 		return View;
 	}
 	return TOptional<FVestigeTargetCardView>();
@@ -95,14 +99,14 @@ void FVestigeTargetCardPresenter::FormatTile(
 		View.Note = LOCTEXT("DryTonight", "Dry · no growth tonight");
 		break;
 	case EFarmNextNightGrowth::Partial:
-		View.Note = FText::FormatNamed(
-			LOCTEXT("Partial", "No growth tonight · {Count} more watered {Count}|plural(one=night,other=nights)"), TEXT("Count"),
-			FText::AsNumber(Growth.RemainingNights));
+		View.Note =
+			FText::FormatNamed(LOCTEXT("Partial", "No growth tonight · {Count} more watered {Count}|plural(one=night,other=nights)"),
+				TEXT("Count"), FText::AsNumber(Growth.RemainingNights));
 		break;
 	case EFarmNextNightGrowth::Grows:
 		View.bWatered = true;
-		View.Note = FText::FormatNamed(
-			LOCTEXT("Grows", "Water {Level} · grows tonight"), TEXT("Level"), FText::AsNumber(Tile.GetWaterLevel()));
+		View.Note =
+			FText::FormatNamed(LOCTEXT("Grows", "Water {Level} · grows tonight"), TEXT("Level"), FText::AsNumber(Tile.GetWaterLevel()));
 		break;
 	case EFarmNextNightGrowth::NotGrowing:
 		break;
