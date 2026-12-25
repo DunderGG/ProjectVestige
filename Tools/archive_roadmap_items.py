@@ -42,7 +42,8 @@ def read_lines(path):
 
 
 def write_lines(path, lines, newline):
-    path.write_text(newline.join(lines), encoding="utf-8", newline="")
+    with path.open("w", encoding="utf-8", newline="") as file:
+        file.write(newline.join(lines))
 
 
 def heading_level(line):
