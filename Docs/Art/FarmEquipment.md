@@ -2,7 +2,7 @@
 
 ## ART-005 · Dirty water source
 
-@DunderGG approved the spring's visual direction on 2026-12-26. Use the second study for the overall form and the third for the submerged outlet. The farmer, farm layout and exact dimensions are illustrative. The [mesh task](../Roadmap.md#46-interface-and-input) remains open.
+@DunderGG approved the spring concept and the Unreal blockout on 2026-12-26. Use the [r4 sheet](#production-handoff) for dimensions, r2 for the overall form and r3 for the submerged outlet. The [mesh task](../Roadmap.md#46-interface-and-input) remains open.
 
 ### The spring beside the field
 
@@ -32,7 +32,28 @@ The Codex artist directed these five original PNGs for @DunderGG on 2026-12-26. 
 
 ### Production handoff
 
-1. **Measure and test the fit.** Capture the [well](../../Art/Blender/make_well.py) and placed `BP_DirtyWaterSource` at the same camera distance. Earlier 1280 × 800 captures differed in angle and occlusion. The well has a 90 cm ring, 55 cm rim and 130 cm pump height. The [setup script](../../EditorScripts/SetUpDirtyWaterSource.py) specifies a 120 × 84 × 54 cm blocker, 108 × 67 cm water surface at 14 cm, 42 cm backing stone and 8 cm feeder. The [interaction box](../../Source/Vestige/Farming/FarmDirtyWaterSource.cpp) measures 140 × 104 × 130 cm. Verify placed bounds and rotation in Unreal.
-2. **Try the larger footprint.** Start at 3.5–4 m wide, 2.5–3 m deep and 1.2–1.5 m high. Check the [home farm approach](../Levels/HomeFarm/README.md), collision, interaction reach, camera clearance and the shortcut from the field before fixing dimensions.
-3. **Prepare the modelling sheet.** Show neutral front, side and three-quarter views at one scale. Dimension the base, peaks, waterline and hand contact area. Show the ledges, scoop stone and submerged opening. Separate geometry from painted grime, moss, mineral residue and wet edges. Call out water, light and optional sediment motion separately. Repeat the greyscale thumbnail comparison without prompts and obtain independent review and visual approval.
-4. **Verify the build.** Compare the finished spring with the sheet in daylight and darkness using the normal centred camera and HUD. Check that the player can see the inlet, approach the low bank and spot the drain through reflections. Record evidence under the [art workflow](README.md#brief-and-handoff-template).
+**ART-005 r4 · 2026-12-26 · Awaiting visual approval.** The Codex artist projected the tested solids at one scale. The coordinator added dimensions and produced the separate finish study. The [editable SVG](../../Images/ConceptArt/Equipment/ART-005-r4-Dimensions.svg) and [2800 × 2320 PNG](../../Images/ConceptArt/Equipment/ART-005-r4-Dimensions.png) show the same geometry.
+
+![Front and east elevations, plan and three-quarter projection of the dirty spring](../../Images/ConceptArt/Equipment/ART-005-r4-Dimensions.png)
+
+Use the [material reference](../../Images/ConceptArt/Equipment/ART-005-r4-Materials-Codex.png) for weathered granite, moss, mineral stains and translucent water. It draws on the tested daytime view and the r2 and r3 daylight paintings. Follow the drawing for the scoop stone, crack length and rock placement. Round and break up the block shapes within the envelope.
+
+#### Modelling dimensions
+
+All measurements are in centimetres relative to the spring pivot. In Unreal +X is east, +Y faces the field and +Z is up. The drawing clips buried rock at grade. The lowest corner extends 24.3 below grade.
+
+| Feature | Measured blockout or modelling guide |
+|---|---|
+| Base | Reserve 400 × 300. Visible span 393.57 × 297.04. West peak 108.3, east peak 143.0. |
+| Inlet | Recess marker 88 × 40 under a 141 × 54 × 25 slab. Centre the flow at X 15. Step tops 44.5 and 31.7. |
+| Pool | Surface 368 × 245 centred at (0, 15), waterline Z 19. Keep the low shore accessible. |
+| Hand access | Flat stone 90 × 38 centred at (−33, 125), top 21.9. Leave 150 clear in front of the full bank. |
+| Drain | The two surface markers are 33 × 6 and 23 × 4 centred at (−49, 56) and (−24, 50). Use them to place one tapered seam below the water. Depth remains open. |
+
+#### Placement evidence and remaining work
+
+The temporary UE 5.8 study on `L_Farm` kept the [planned position](../Levels/HomeFarm/README.md) at world (1280, −240, −0.5), yaw 0°, 4.24 m from the field's northeast corner. It used a 400 × 300 × 54 blocker and an interaction box with half extents (210, 160, 65) centred at Z 65. The saved `BP_DirtyWaterSource` still uses the [original shapes](../../EditorScripts/SetUpDirtyWaterSource.py).
+
+The well and original spring were captured from 220 cm away. The enlarged spring remained distinct from the pump well in greyscale thumbnails without prompts. The full approach cleared the overlap check. The farmer walked around the spring and on to the well, stopped 185.1 cm from the spring centre along Y with a live capsule radius of 35, and filled an empty can to 8/8 dirty. The camera stayed 400 cm from the pawn in all 13 enlarged views.
+
+After approval, model the banks and ledges first. Fit collision to the irregular shore and repeat the reach and route checks. Verify the submerged seam from the centred camera and an oblique angle with the HUD visible. The farmer partly hides it head-on. At night the unlit inlet disappeared. Test a restrained local glow without the bright reflections of the temporary lights. Record the final comparison under the [art workflow](README.md#brief-and-handoff-template).
