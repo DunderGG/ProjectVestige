@@ -38,6 +38,9 @@ AFarmDirtyWaterSource::AFarmDirtyWaterSource()
 	InteractionVolume->SetRelativeLocation(FarmDirtyWaterInteraction::Location);
 	InteractionVolume->SetCollisionProfileName(VestigeInteraction::CollisionProfile);
 	InteractionVolume->SetGenerateOverlapEvents(false);
+
+	// For translators: a spring of water, not the season. "Dirty" means contaminated, as in "dirty water".
+	DisplayName = LOCTEXT("SpringName", "Dirty spring");
 }
 
 void AFarmDirtyWaterSource::GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const
@@ -52,7 +55,8 @@ void AFarmDirtyWaterSource::GetInteractionOptions_Implementation(AActor* Interac
 	static const FText FillText = LOCTEXT("Fill", "Fill with dirty water (contaminates soil)");
 	static const FText HoldsCleanText = LOCTEXT("HoldsClean", "Can holds clean water: use it first");
 	FVestigeInteractionOption& FillOption = OutOptions.AddDefaulted_GetRef();
-	FillOption.Text = FarmWateringCan::HoldsCleanWater(*Inventory, Slot) ? HoldsCleanText : FillText;
+	FillOption.bIsReason = FarmWateringCan::HoldsCleanWater(*Inventory, Slot);
+	FillOption.Text = FillOption.bIsReason ? HoldsCleanText : FillText;
 	FillOption.Action = FillAction;
 }
 
@@ -86,6 +90,13 @@ void AFarmDirtyWaterSource::Interact_Implementation(AActor* Interactor, const FV
 	{
 		UVestigeFeedbackSubsystem::Report(GetWorld(), VestigeGameplayTags::Feedback_Water_DirtyCanFilled);
 	}
+}
+
+void AFarmDirtyWaterSource::GetTargetCardInfo_Implementation(
+	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
+{
+	OutName = DisplayName;
+	OutDetails = LOCTEXT("SpringDetails", "Its water contaminates soil.");
 }
 
 #undef LOCTEXT_NAMESPACE

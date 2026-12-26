@@ -24,6 +24,8 @@ public:
 	static const FName FillAction;
 
 	virtual void GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const override;
+	virtual void GetTargetCardInfo_Implementation(
+		AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const override;
 	virtual void Interact_Implementation(AActor* Interactor, const FVestigeInteractionOption& Option) override;
 
 private:
@@ -34,4 +36,8 @@ private:
 	/** The query box around the basin, sized for the interaction scan. */
 	UPROPERTY(VisibleAnywhere, Category = "Interaction")
 	TObjectPtr<UBoxComponent> InteractionVolume;
+
+	/** The name the target card shows. Editable per placed source. */
+	UPROPERTY(EditAnywhere, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
+	FText DisplayName;
 };

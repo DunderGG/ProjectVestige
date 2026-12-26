@@ -610,7 +610,9 @@ void AVestigeHUD::RefreshPromptText()
 	const FVestigeInteractionOption& Option = CurrentInteraction->GetFocusedOption();
 	const FVestigeKeyHint StepHint =
 		Option.StepText.IsEmpty() ? FVestigeKeyHint() : FVestigeKeyHint{CurrentFarmer->GetStepKeys(HintDevice), Option.StepText};
-	HudWidget->SetPrompt({CurrentFarmer->GetInteractKey(HintDevice), Option.Text}, StepHint);
+	// A key in front of a reason would read as an offer.
+	const FText InteractKey = Option.bIsReason ? FText::GetEmpty() : CurrentFarmer->GetInteractKey(HintDevice);
+	HudWidget->SetPrompt({InteractKey, Option.Text}, StepHint);
 }
 
 void AVestigeHUD::FollowConversation()

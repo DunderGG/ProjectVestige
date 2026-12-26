@@ -8,6 +8,7 @@
 #include "AbilitySystemComponent.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/TextBlock.h"
 #include "Content/FarmWaterContainerFragment.h"
 #include "Content/VestigeGameData.h"
 #include "Content/VestigeItemData.h"
@@ -36,8 +37,11 @@
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
 #include "Tests/VestigeTestInstantTools.h"
+#include "Tests/VestigeTestTargetCard.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "TimerManager.h"
+#include "UI/VestigeHUD.h"
+#include "UI/VestigeHudWidget.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace FarmWaterTests
@@ -1022,6 +1026,7 @@ namespace FarmWaterTests
 				ASSERT_THAT(IsTrue(Options.Num() == 1, Context));
 				ASSERT_THAT(IsTrue(Options[0].Action == AFarmDirtyWaterSource::FillAction, Context));
 				ASSERT_THAT(IsTrue(Options[0].Text.ToString() == TEXT("Can holds clean water: use it first"), Context));
+				ASSERT_THAT(IsTrue(Options[0].bIsReason, Context));
 
 				int32 InventoryChanges = 0;
 				const FDelegateHandle InventoryEvent = Inventory->OnInventoryChanged.AddLambda(
@@ -1040,6 +1045,67 @@ namespace FarmWaterTests
 			}
 		}
 
+		/** The HUD following a farmer who stands at the placed spring, facing it, with a can of clean water in hand. */
+		UVestigeHudWidget* ShowTheHudAtTheSpring()
+		{
+			UClass* SourceClass =
+				LoadClass<AFarmDirtyWaterSource>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_DirtyWaterSource.BP_DirtyWaterSource_C"));
+			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C"));
+			check(SourceClass && HudClass);
+			Spawner.SpawnActor<AFarmDirtyWaterSource>(FActorSpawnParameters(), SourceClass).SetActorLocation(WellLocation);
+			HoldCan();
+			UVestigeHudWidget* Widget = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
+			AVestigeHUD& Hud = Spawner.SpawnActor<AVestigeHUD>();
+			Hud.DispatchBeginPlay();
+			Hud.SetHudWidgetForTests(Widget);
+			Hud.FollowPawnForTests(Farmer);
+
+			const FVector Offset(103.f, 0.f, 0.f);
+			Farmer->SetActorLocation(WellLocation + Offset + FVector(0.f, 0.f, 90.f));
+			Farmer->FindComponentByClass<UFarmTargetingComponent>()->AimAt(-Offset.GetSafeNormal());
+			Farmer->FindComponentByClass<UVestigeInteractionComponent>()->Scan();
+			return Widget;
+		}
+
+		TEST_METHOD(TheSpringsPromptHasNoKeyWhileItOnlySaysWhyNot)
+		{
+			const UVestigeHudWidget* Widget = ShowTheHudAtTheSpring();
+			ASSERT_THAT(IsNotNull(Widget));
+			const UUserWidget* Prompt = Cast<UUserWidget>(Widget->GetWidgetFromName(TEXT("FocusPrompt")));
+			ASSERT_THAT(IsNotNull(Prompt));
+			const UWidget* KeyCap = Prompt->GetWidgetFromName(TEXT("PromptKeyCap"));
+			const UTextBlock* Key = Cast<UTextBlock>(Prompt->GetWidgetFromName(TEXT("PromptKeyText")));
+			const UTextBlock* Action = Cast<UTextBlock>(Prompt->GetWidgetFromName(TEXT("PromptActionText")));
+			ASSERT_THAT(IsTrue(KeyCap && Key && Action));
+
+			ASSERT_THAT(AreEqual(Action->GetText().ToString(), FString(TEXT("Can holds clean water: use it first"))));
+			ASSERT_THAT(IsTrue(KeyCap->GetVisibility() == ESlateVisibility::Collapsed));
+
+			// The key still reaches the spring, which says why.
+			ListenToFeedback();
+			Farmer->FindComponentByClass<UVestigeInteractionComponent>()->Interact();
+			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_CanHoldsClean}));
+
+			// With the clean water used up there is something to do, so the key is back.
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(0, VestigeGameplayTags::ItemStat_Water_Clean, 0)));
+			Farmer->FindComponentByClass<UVestigeInteractionComponent>()->Scan();
+			ASSERT_THAT(AreEqual(Action->GetText().ToString(), FString(TEXT("Fill with dirty water (contaminates soil)"))));
+			ASSERT_THAT(IsTrue(KeyCap->GetVisibility() == ESlateVisibility::HitTestInvisible));
+			ASSERT_THAT(AreEqual(Key->GetText().ToString(), FString(TEXT("F"))));
+		}
+
+		TEST_METHOD(TheSpringsCardNamesItAndSaysWhatItsWaterDoes)
+		{
+			UVestigeHudWidget* Widget = ShowTheHudAtTheSpring();
+			ASSERT_THAT(IsNotNull(Widget));
+			const UTextBlock* Name = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetNameText")));
+			const UTextBlock* Details = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetDetailsText")));
+			ASSERT_THAT(IsTrue(Name && Details));
+
+			ASSERT_THAT(AreEqual(Name->GetText().ToString(), FString(TEXT("Dirty spring"))));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), FString(TEXT("Its water contaminates soil."))));
+		}
+
 		TEST_METHOD(TheDirtySourceStillTopsUpADirtyCanAndFillsAnEmptyOne)
 		{
 			AFarmDirtyWaterSource& Source = Spawner.SpawnActor<AFarmDirtyWaterSource>();
@@ -1050,6 +1116,7 @@ namespace FarmWaterTests
 			IVestigeInteractable::Execute_GetInteractionOptions(&Source, Farmer, Options);
 			ASSERT_THAT(IsTrue(Options.Num() == 1));
 			ASSERT_THAT(IsTrue(Options[0].Text.ToString() == TEXT("Fill with dirty water (contaminates soil)")));
+			ASSERT_THAT(IsFalse(Options[0].bIsReason));
 
 			IVestigeInteractable::Execute_Interact(&Source, Farmer, Options[0]);
 

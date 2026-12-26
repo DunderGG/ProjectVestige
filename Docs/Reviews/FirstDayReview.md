@@ -12,7 +12,7 @@ Update this table when a finding changes status. The review below keeps the orig
 | --- | --- | --- |
 | [P-01 · A second press at the bed skips a whole day](#p-01--a-second-press-at-the-bed-skips-a-whole-day) | ✅ Done | The bed offers no Sleep for 3 seconds after waking. The fade comes after the test ([roadmap 4.7](../Roadmap.md#47-starting-and-testing-the-slice)). |
 | [P-02 · Nothing says that the farmer aims by walking](#p-02--nothing-says-that-the-farmer-aims-by-walking) | ✅ Done | The messages and the first tip say to walk, and F answers. The aiming rule stays. |
-| [P-03 · The spring offers a key that only refuses, and has no name](#p-03--the-spring-offers-a-key-that-only-refuses-and-has-no-name) | 🔴 Open | **Before the day-one test.** |
+| [P-03 · The spring offers a key that only refuses, and has no name](#p-03--the-spring-offers-a-key-that-only-refuses-and-has-no-name) | ✅ Done | The spring has a name and a line on its card, and no key while the can holds clean water. |
 | [P-04 · Every message is gone after 3 seconds](#p-04--every-message-is-gone-after-3-seconds) | 🔴 Open | **Before the day-one test.** |
 | [P-05 · The observer's sheet describes the old prompt](#p-05--the-observers-sheet-describes-the-old-prompt) | 🔴 Open | **Before the day-one test.** |
 | [P-06 · Nothing tells the basic keys or a first goal](#p-06--nothing-tells-the-basic-keys-or-a-first-goal) | ⏸️ Deferred | Hob's tutorial ([roadmap 4.4](../Roadmap.md#44-the-caretaker-robot)). The day-one test is there to measure this. |

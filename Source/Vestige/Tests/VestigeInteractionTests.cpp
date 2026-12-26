@@ -287,6 +287,11 @@ namespace VestigeInteractionTests
 			Second = First;
 			Second.StepText = LOCTEXT("Change", "Change");
 			ASSERT_THAT(IsFalse(First.IsSameAs(Second)));
+
+			// The prompt drops its key for a reason, so it is rebuilt when only that differs.
+			Second = First;
+			Second.bIsReason = true;
+			ASSERT_THAT(IsFalse(First.IsSameAs(Second)));
 		}
 
 		/** The bindings themselves: R (next) steps forward and Q (previous) steps back. */

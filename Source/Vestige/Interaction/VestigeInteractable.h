@@ -43,6 +43,13 @@ struct FVestigeInteractionOption
 	FText StepText;
 
 	/**
+	 * Whether Text is a reason why the option can't be done now rather than something to do: "Can holds clean water: use it
+	 * first". The prompt then shows it without the interact key. Interacting still reaches the interactable, which answers.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
+	bool bIsReason = false;
+
+	/**
 	 * Whether Location is set: the option is somewhere else than its actor's location (a tile of a large actor). The player
 	 * must face that location to be offered it. Without one, the player must face the actor's interaction shape.
 	 */
@@ -53,7 +60,7 @@ struct FVestigeInteractionOption
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction", meta = (EditCondition = "bHasLocation"))
 	FVector Location = FVector::ZeroVector;
 
-	/** Whether Other is the same option with the same texts and item, so a prompt and a card showing this one needn't change. */
+	/** Whether Other is the same option with the same texts, item and bIsReason, so a prompt and a card showing this one needn't change. */
 	bool IsSameAs(const FVestigeInteractionOption& Other) const;
 };
 
