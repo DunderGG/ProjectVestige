@@ -115,7 +115,8 @@ namespace VestigeTitleTests
 			const FText Failure = FText::FromString(TEXT("It failed."));
 
 			Menu->ShowChoices(EVestigeLoadOutcome::NewGame, FText::GetEmpty());
-			ASSERT_THAT(AreEqual(Status(), FString(TEXT("No saved farm yet."))));
+			// A new game says nothing: the greyed Continue button already does.
+			ASSERT_THAT(AreEqual(Status(), FString()));
 			Menu->ShowChoices(EVestigeLoadOutcome::Load, Morning);
 			ASSERT_THAT(AreEqual(Status(), FString(TEXT("Continue from Summer, Day 3"))));
 			Menu->ShowChoices(EVestigeLoadOutcome::Load, FText::GetEmpty());

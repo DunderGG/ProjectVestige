@@ -22,7 +22,8 @@ namespace VestigeTitleStatus
 		switch (Outcome)
 		{
 		case EVestigeLoadOutcome::NewGame:
-			return LOCTEXT("NoFarm", "No saved farm yet.");
+			// The disabled Continue button already says it.
+			return FText::GetEmpty();
 		case EVestigeLoadOutcome::Load:
 			return SavedMorning.IsEmpty() ? FText::GetEmpty()
 										  : FText::FormatNamed(LOCTEXT("SavedMorning", "Continue from {Date}"), TEXT("Date"), SavedMorning);
