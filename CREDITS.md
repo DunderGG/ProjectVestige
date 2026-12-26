@@ -58,6 +58,7 @@ Much of Project Vestige is made with AI tools, directed by David Bennehag. [LICE
 - **Claude Code** (Anthropic), **Codex** (OpenAI) and **GitHub Copilot** (GitHub): code, tools and documentation, and the scripts that build models, textures, animations, sounds and music.
 - **OpenAI's image generation**, through ChatGPT and Codex: concept art, promotional images, the title screen's art, and the HUD's frames, lamps and compass landmarks.
   - The [home farm studies](Images/ConceptArt/HomeFarm/README.md) were generated through Codex from @DunderGG's direction and the project's own artwork.
+  - The [photograph studies](Docs/Spoilers/Art/README.md#home-farm-photograph) (spoilers) also draw on the project's devlog photographs and title concept. OpenAI image generation through Codex, directed by @DunderGG.
 - **Google Gemini**: concept art of the world's brands and characters.
 - **Claude** (Anthropic): the concept art reel.
 - **Qwen3-TTS** (Qwen team, Alibaba Cloud; Apache-2.0): Hob's voice in the game and Morrow's voice on the devlog. No real person's voice was recorded, cloned or imitated.

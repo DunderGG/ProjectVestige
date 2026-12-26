@@ -82,6 +82,7 @@ Not recorded yet: `.editorconfig` and `.vsconfig`, whose origin nobody wrote dow
 | `Images/ConceptArt/TitleScreen-Concept-Codex.png` | David Bennehag | AI terms | Generated with OpenAI's image-generation tool through Codex (model ID not exposed), from @DunderGG's direction and `Images/Promotional/Vestige-Social-Preview-CGPT.jpg`. A design reference, not game art | No |
 | `Images/ConceptArt/HomeFarm/*-Codex.png` | David Bennehag | AI terms | Eight original PNG references generated with OpenAI's image-generation tool through Codex (model ID not exposed) from @DunderGG's direction, the title painting and successive [farm studies](../Images/ConceptArt/HomeFarm/README.md). No game import | No |
 | `Docs/Spoilers/Art/HomeFarmPhoto-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), from @DunderGG's direction and the Concept E painting. Story reference only | No |
+| `Docs/Spoilers/Art/HomeFarmPhotoR2-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), 2026-12-26. @DunderGG's direction, Concept E, the earlier print, the project's devlog photograph and title concept. [Revision history](Spoilers/Art/README.md#revision-history) (spoilers). Story reference only | No |
 
 ### Sounds from recordings
 

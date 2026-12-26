@@ -2,7 +2,28 @@
 
 ## Home farm photograph
 
-[The parents’ photograph study](HomeFarmPhoto-Codex.png) uses the [original composition](../../../Images/ConceptArt/HomeFarm/ConceptE-Codex.png). Compare the swing in the print with the bare branch in the [inherited view](../../../Images/ConceptArt/HomeFarm/Inheritance-Codex.png). The proposed opening lets the player see the print indoors before stepping outside. The tricycle, swing repair and opening sequence remain ideas for the writer and game designer. Keep this study out of spoiler-free galleries.
+**Approved visual reference · 2026-12-26 · [Family photograph r2](HomeFarmPhotoR2-Codex.png)**
+
+@DunderGG selected r2 for the pre-war family print. Keep this study out of spoiler-free galleries. It connects the ART-001 farm composition to the ART-022 swing and is a candidate for an ART-018 prop. The tree sheet, opening sequence and in-game use each need their own review.
+
+### Revision history
+
+Codex coordinated the artist and OpenAI image generation on 2026-12-26. The first pass combined Concept E, the earlier print and the second devlog photograph below. The second pass used the first pass and the title concept. The writer cleared the family resemblance with identities open. Independent art review approved both revisions with a minor concern about foliage. The linked r2 PNG is the full unlettered master. Keep the whole frame so the gate and tree survive the crop.
+
+### What to preserve
+
+- The parents kept an ordinary, slightly faded colour snapshot. Use natural side light, mild grain, healthy fields, no captions or posed faces. Both reviews found some painterly foliage. If revisiting realism, address the grass and blossoms first.
+- Follow [Original Concept E](../../../Images/ConceptArt/HomeFarm/ConceptE-Codex.png) from above the open gate. Keep the stone posts, red mailbox and chest, winding path, cottage and well on the left, glasshouse, flowering tree and red barn high on the right. The [earlier print](./HomeFarmPhoto-Codex.png) supplies the plank swing under the right limb, laundry and red tricycle.
+- Two early Hearthwell workers have rounded cream enamel shells, brass trim, binocular lenses, jointed arms and wheels. One handles produce on the left and the other cultivates on the right. See the sibling vestige-devlog repository, content/posts/2026-12-25-a-dashboard-for-the-farm/front-1.jpg through front-3.jpg, especially front-2.jpg. No named robot is implied.
+- In r1 the adults looked too alike. At @DunderGG’s suggestion r2 shows a blonde woman from behind carrying a basket through the gate, hair in a loose low bun, blue work blouse and brown trousers. A dark-haired adult pushes the child. The child’s blonde ponytail blows left like the [title-screen farmer’s](../../../Images/ConceptArt/TitleScreen-Concept-Codex.png). Shared colour suggests family resemblance. The ponytail invites the viewer to imagine the child grown up. Leave identities, kinship and the player's selectable appearance open.
+
+### Next review
+
+Show the print indoors, then cut to the [inherited view](../../../Images/ConceptArt/HomeFarm/Inheritance-Codex.png) in a two-frame study. Check whether the eye finds the same fork and now-empty branch without a caption. The elevated gate view may differ from the actual doorway sightline. Verify the reveal from the intended player camera before deciding staging with the writer and game designer. The tricycle and possible swing repair are ideas only.
+
+### Production handoff
+
+Before import, settle the print’s date, photographer, location, survival and inspection with the writer and game designer. Check reference rights and update the [AI disclosure](../../../LICENSING.md#ai-generated-images) before shipping. Test as a prop and in close-up. No game asset or interaction has been added.
 
 ## ART-018 · In-world print and photographs
 
