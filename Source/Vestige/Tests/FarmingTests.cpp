@@ -1494,6 +1494,311 @@ namespace FarmingTests
 					AbilitySystem->CancelAllAbilities();
 				});
 		}
+		/** Presses and releases the use key, as a tap does. */
+		void TapUse()
+		{
+			FarmingComponent->StartUsingTool();
+			FarmingComponent->StopUsingTool();
+		}
+
+		void Aim(double X, double Y) { Farmer->FindComponentByClass<UFarmTargetingComponent>()->AimAt(FVector(X, Y, 0.0)); }
+
+		// The tiles around the farmer, who stands on (2, 0): he starts aiming at (3, 0).
+		static inline const FIntPoint SideTile = FIntPoint(2, 1);
+		static inline const FIntPoint BackTile = FIntPoint(1, 0);
+
+		void AimAtTargetTile() { Aim(1.0, 0.0); }
+		void AimAtSideTile() { Aim(0.0, 1.0); }
+		void AimAtBackTile() { Aim(-1.0, 0.0); }
+		void AimOffTheField() { Aim(0.0, -1.0); }
+
+		EFarmTileState StateOf(const FIntPoint& Tile) const { return Grid->GetTile(Tile)->GetState(); }
+		int32 WaterOf(const FIntPoint& Tile) const { return Grid->GetTile(Tile)->GetWaterLevel(); }
+
+		TEST_METHOD(ATapDuringAUseWorksTheTileItWasOnWhenTheUseEnds)
+		{
+			SetImpact(TEXT("Base.Hoe"), 0.2f);
+			Hold(TEXT("Base.Hoe"), 0);
+			const TSharedRef<TArray<FIntPoint>> Started = MakeShared<TArray<FIntPoint>>();
+			FarmingComponent->OnToolUseStarted.AddLambda(
+				[Started](const FIntPoint& Tile)
+				{
+					Started->Add(Tile);
+				});
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+			// The aim moves on after the tap.
+			AimAtBackTile();
+
+			QueueTick(0.01f);
+			QueueTick(0.25f);
+			TestCommandBuilder.Then(
+				[this, Started]()
+				{
+					ASSERT_THAT(IsTrue(StateOf(TargetCoordinates) == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(*Started == TArray<FIntPoint>{TargetCoordinates}));
+				});
+			// The first use ends and the second swing starts: the soil changes at its own impact.
+			QueueTick(0.35f);
+			TestCommandBuilder.Then(
+				[this, Started]()
+				{
+					ASSERT_THAT(IsTrue(*Started == TArray<FIntPoint>{TargetCoordinates, SideTile}));
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Grass));
+				});
+			QueueTick(0.25f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(StateOf(BackTile) == EFarmTileState::Grass));
+					ASSERT_THAT(IsTrue(GetStamina() == GetMaxStamina() - 2.f * GetHeldTool().GetStaminaCost()));
+				});
+			QueueTick(0.35f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+				});
+		}
+
+		TEST_METHOD(OnlyTheLastTapDuringAUseIsRemembered)
+		{
+			Hold(TEXT("Base.Hoe"), 0);
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+			AimAtBackTile();
+			TapUse();
+
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(StateOf(BackTile) == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Grass));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(AQuickDoubleTapOnATileWatersItOnce)
+		{
+			Grid->GetField()->Till(TargetCoordinates);
+			Hold(TEXT("Base.WateringCan"), 0);
+			TapUse();
+			TapUse();
+
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(WaterOf(TargetCoordinates) == 1));
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+				});
+		}
+
+		TEST_METHOD(PressingTheWorkedTileAgainForgetsTheRememberedTap)
+		{
+			Grid->GetField()->Till(TargetCoordinates);
+			Grid->GetField()->Till(SideTile);
+			Hold(TEXT("Base.WateringCan"), 0);
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+			AimAtTargetTile();
+			FarmingComponent->StartUsingTool();
+
+			// Held on the tile being worked: the repeat is refused, so it isn't soaked, and the tap is gone.
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(WaterOf(TargetCoordinates) == 1));
+					ASSERT_THAT(IsTrue(WaterOf(SideTile) == 0));
+					FarmingComponent->StopUsingTool();
+					ASSERT_THAT(IsTrue(WaterOf(SideTile) == 0));
+				});
+		}
+
+		TEST_METHOD(ATapWithNoTargetForgetsTheRememberedTap)
+		{
+			Hold(TEXT("Base.Hoe"), 0);
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+			AimOffTheField();
+			TapUse();
+
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Grass));
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+				});
+		}
+
+		TEST_METHOD(TappingBackToTheFirstTileAddsItsSecondStepOfWater)
+		{
+			Grid->GetField()->Till(TargetCoordinates);
+			Grid->GetField()->Till(SideTile);
+			Hold(TEXT("Base.WateringCan"), 0);
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(WaterOf(SideTile) == 1));
+					AimAtTargetTile();
+					TapUse();
+				});
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(WaterOf(TargetCoordinates) == 2));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(ARememberedTapOnATileThatCantBeWorkedEndsQuietly)
+		{
+			Grid->GetField()->Till(SideTile);
+			Hold(TEXT("Base.Hoe"), 0);
+			ListenToFeedback();
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+					ASSERT_THAT(IsTrue(GetStamina() == GetMaxStamina() - GetHeldTool().GetStaminaCost()));
+				});
+		}
+
+		TEST_METHOD(ARememberedTapWithAnEmptyCanSaysSo)
+		{
+			Grid->GetField()->Till(TargetCoordinates);
+			Grid->GetField()->Till(SideTile);
+			Hold(TEXT("Base.WateringCan"), 0);
+			ASSERT_THAT(IsTrue(Inventory->SetSlotStat(0, VestigeGameplayTags::ItemStat_Water_Clean, 1)));
+			ListenToFeedback();
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Water_CanEmpty}));
+					ASSERT_THAT(IsTrue(WaterOf(SideTile) == 0));
+				});
+		}
+
+		TEST_METHOD(SelectingAnotherSlotDropsTheRememberedTap)
+		{
+			// Two hoes, so the tool and its grant stay and only the slot changes.
+			SetBag({{0, TEXT("Base.Hoe"), 1}, {1, TEXT("Base.Hoe"), 1}}, 0);
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+			ASSERT_THAT(IsTrue(Inventory->SelectHotbarSlot(1)));
+
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Grass));
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+				});
+		}
+
+		TEST_METHOD(WalkingAwayDropsTheRememberedTap)
+		{
+			Hold(TEXT("Base.Hoe"), 0);
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+			Farmer->SetActorLocation(FVector(550.f, 50.f, 0.f));
+
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Grass));
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+				});
+		}
+
+		TEST_METHOD(AJumpDropsTheRememberedTap)
+		{
+			Hold(TEXT("Base.Hoe"), 0);
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+			Farmer->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+
+			AfterOneUse(
+				[this]()
+				{
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+					Farmer->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Grass));
+				});
+		}
+
+		TEST_METHOD(ARememberedTapWorksAtZeroStamina)
+		{
+			Hold(TEXT("Base.Hoe"), 0);
+			EmptyStamina();
+			TapUse();
+			AimAtSideTile();
+			TapUse();
+
+			// A slow use takes 1.0 s.
+			QueueTick(0.01f);
+			QueueTick(1.1f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Tilled));
+					AbilitySystem->CancelAllAbilities();
+				});
+		}
+
+		TEST_METHOD(ADroppedHitForgetsTheRememberedTap)
+		{
+			SetImpact(TEXT("Base.Hoe"), 0.2f);
+			Hold(TEXT("Base.Hoe"), 0);
+			TapUse();
+			AimAtSideTile();
+			FarmingComponent->StartUsingTool();
+			// Something else tills the first tile during the wind-up, so its hit is dropped.
+			Grid->GetField()->Till(TargetCoordinates);
+
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Grass));
+					// The held key works the next tile aimed at, and is let go during that use.
+					AimAtBackTile();
+					FarmingComponent->StopUsingTool();
+				});
+			QueueTick(0.01f);
+			QueueTick(0.3f);
+			QueueTick(0.4f);
+			QueueTick(0.3f);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(StateOf(BackTile) == EFarmTileState::Tilled));
+					ASSERT_THAT(IsTrue(StateOf(SideTile) == EFarmTileState::Grass));
+					ASSERT_THAT(IsFalse(IsUsingTool()));
+				});
+		}
+
 		/** The farmer's interaction component, which finds what F would use. */
 		UVestigeInteractionComponent& GetInteraction() const { return *Farmer->FindComponentByClass<UVestigeInteractionComponent>(); }
 

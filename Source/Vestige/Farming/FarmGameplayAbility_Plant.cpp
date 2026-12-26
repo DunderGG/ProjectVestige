@@ -136,10 +136,14 @@ void UFarmGameplayAbility_Plant::OnPressRefused(const FIntPoint& Tile, const FVe
 	bWarnedThisPress = true;
 }
 
+void UFarmGameplayAbility_Plant::OnNewPress()
+{
+	bWarnedThisPress = false;
+}
+
 void UFarmGameplayAbility_Plant::LockUse(const FIntPoint& Tile)
 {
-	const UVestigeInventoryComponent* Inventory = GetInventory();
-	LockedSlot = Inventory ? Inventory->GetSelectedHotbarSlot() : INDEX_NONE;
+	LockedSlot = GetSelectedSlot();
 	LockedCrop = FindCropInHand();
 }
 

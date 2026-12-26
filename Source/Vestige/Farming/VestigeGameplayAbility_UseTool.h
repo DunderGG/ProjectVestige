@@ -27,7 +27,8 @@ struct FVestigeFeedbackReport;
  * as long while the player is out of stamina). While the key is held (the spec's InputPressed) the uses repeat: the next
  * starts when the last has finished, or when the target tile changes or the farmer lands, and only if it would change the
  * tile, so a repeat that would change nothing waits quietly. No use happens in the air. Releasing the key ends the
- * ability once a use under way has finished.
+ * ability once a use under way has finished. One press made during a use on another tile than the use's is remembered: that
+ * tile is worked once when the use ends, if the key is up by then.
  * A use locks its tile at the press, plays the tool's montage fitted to the use's time and changes the farm at the tool's
  * ImpactSeconds (at the press when that is 0), after a quiet re-check that drops the hit if the world no longer allows it.
  * While active it owns Vestige.State.UsingTool, which blocks every tool ability, so one tool use runs at a time.
@@ -53,6 +54,13 @@ protected:
 
 	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
+
+	/**
+	 * Remembers a press made during a use on another tile than the use's, to work that tile when the use ends. The last press
+	 * decides: one on the use's own tile, or with no target, only forgets an earlier one.
+	 */
+	virtual void InputPressed(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		const FGameplayAbilityActivationInfo ActivationInfo) override;
 
 	/** The use key was released: ends the ability now if it is waiting, or once the use under way has finished. */
 	virtual void InputReleased(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -114,6 +122,12 @@ protected:
 	 */
 	virtual void OnPressRefused(const FIntPoint& Tile, const FVestigeFeedbackReport& Refusal) {}
 
+	/**
+	 * A press made during the last use takes effect now: a subclass forgets what it kept for the press before. Must not end the
+	 * ability. Nothing by default.
+	 */
+	virtual void OnNewPress() {}
+
 	/** For CanUseOn: sets OutFailure to Reason with Arguments, the values its text uses, when it isn't null, and returns false. */
 	static bool FailBecause(FVestigeFeedbackReport* OutFailure, const FGameplayTag& Reason, FFormatNamedArguments Arguments = {});
 
@@ -128,6 +142,9 @@ protected:
 
 	/** The inventory on the ability system's owner, the player state, or nullptr if it has none. */
 	UVestigeInventoryComponent* GetInventory() const;
+
+	/** The hotbar slot selected now, or INDEX_NONE without an inventory. */
+	int32 GetSelectedSlot() const;
 
 	/**
 	 * For UseOn, after a use that changed the farm: executes CueTag on the owner's ability system at the centre of Tile, the
@@ -153,10 +170,23 @@ private:
 		WaitingForLanding
 	};
 
-	/** Starts the next use: the first after the press, or a repeat while the key is held. Ends the ability when there is none. */
-	void StartNextUse();
+	/** A press made during a use: the tile targeted and the hotbar slot selected then. */
+	struct FRememberedPress
+	{
+		FIntPoint Tile = FIntPoint::ZeroValue;
+		int32 Slot = INDEX_NONE;
+	};
 
-	/** Waits for another target while the key is held, or ends the ability. */
+	/**
+	 * Starts the next use: the first after the press, a repeat while the key is held, or the one a remembered press asked for.
+	 * Works PressedTile if set, else the target tile. Ends the ability when there is no use to start.
+	 */
+	void StartNextUse(const TOptional<FIntPoint>& PressedTile = {});
+
+	/** Whether Press can still be worked: the same slot, the grant not taken back, and the tile still next to the farmer. */
+	bool IsStillWanted(const FRememberedPress& Press) const;
+
+	/** Waits for another target while the key is held, or ends the ability. Either way a remembered press is forgotten. */
 	void WaitForTargetOrEnd();
 
 	/** Whether the use key is held now, read from the spec on every decision. */
@@ -181,7 +211,7 @@ private:
 	/** Uses the tool on LockedTile and, if the farm changed, pays for the use and waits out the rest of its time. */
 	void LandUse();
 
-	/** The use's time has passed. Bound to a WaitDelay task. */
+	/** The use's time has passed: repeats while the key is held, else works a remembered press. Bound to a WaitDelay task. */
 	UFUNCTION()
 	void FinishUse();
 
@@ -217,6 +247,9 @@ private:
 	FIntPoint LockedTile = FIntPoint::ZeroValue;
 	float LockedUseTime = 0.f;
 	float LockedImpactTime = 0.f;
+
+	/** The last press made during the use under way, if it targeted another tile. See InputPressed. */
+	TOptional<FRememberedPress> RememberedPress;
 
 	/** True while CanUseOn and UseOn are asked for the impact. See IsAtImpact. */
 	bool bAtImpact = false;

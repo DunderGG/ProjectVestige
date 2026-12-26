@@ -75,18 +75,17 @@ void UFarmGameplayAbility_Water::EndAbility(const FGameplayAbilitySpecHandle Han
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 
+void UFarmGameplayAbility_Water::OnNewPress()
+{
+	TilesWateredThisPress.Reset();
+}
+
 void UFarmGameplayAbility_Water::LockUse(const FIntPoint& Tile)
 {
-	const UVestigeInventoryComponent* Inventory = GetInventory();
-	LockedSlot = Inventory ? Inventory->GetSelectedHotbarSlot() : INDEX_NONE;
+	LockedSlot = GetSelectedSlot();
 }
 
 int32 UFarmGameplayAbility_Water::GetCanSlot() const
 {
-	if (IsAtImpact())
-	{
-		return LockedSlot;
-	}
-	const UVestigeInventoryComponent* Inventory = GetInventory();
-	return Inventory ? Inventory->GetSelectedHotbarSlot() : INDEX_NONE;
+	return IsAtImpact() ? LockedSlot : GetSelectedSlot();
 }

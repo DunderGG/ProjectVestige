@@ -81,10 +81,29 @@ void UVestigeGameplayAbility_UseTool::EndAbility(const FGameplayAbilitySpecHandl
 	Targeting.Reset();
 	Farming.Reset();
 	Step = EUseStep::Idle;
+	RememberedPress.Reset();
 	bAtImpact = false;
 	bFirstTry = false;
 	bToolRefusalReported = false;
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
+}
+
+void UVestigeGameplayAbility_UseTool::InputPressed(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilityActivationInfo ActivationInfo)
+{
+	if (Step != EUseStep::WaitingForImpact && Step != EUseStep::WaitingOutUse)
+	{
+		return;
+	}
+
+	// A press on the tile being worked isn't kept, so a quick double press never soaks it.
+	RememberedPress.Reset();
+	const UFarmTargetingComponent* TargetingComponent = Targeting.Get();
+	const TOptional<FIntPoint> Target = TargetingComponent ? TargetingComponent->GetTargetTile() : TOptional<FIntPoint>();
+	if (Target && *Target != LockedTile)
+	{
+		RememberedPress = FRememberedPress{*Target, GetSelectedSlot()};
+	}
 }
 
 void UVestigeGameplayAbility_UseTool::InputReleased(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -129,7 +148,7 @@ void UVestigeGameplayAbility_UseTool::ApplyCost(const FGameplayAbilitySpecHandle
 	ApplyGameplayEffectSpecToOwner(Handle, ActorInfo, ActivationInfo, Spec);
 }
 
-void UVestigeGameplayAbility_UseTool::StartNextUse()
+void UVestigeGameplayAbility_UseTool::StartNextUse(const TOptional<FIntPoint>& PressedTile)
 {
 	const bool bFirst = bFirstTry;
 	bFirstTry = false;
@@ -150,7 +169,8 @@ void UVestigeGameplayAbility_UseTool::StartNextUse()
 	}
 
 	const UFarmTargetingComponent* TargetingComponent = Targeting.Get();
-	const TOptional<FIntPoint> Target = TargetingComponent ? TargetingComponent->GetTargetTile() : TOptional<FIntPoint>();
+	const TOptional<FIntPoint> AimedTile = TargetingComponent ? TargetingComponent->GetTargetTile() : TOptional<FIntPoint>();
+	const TOptional<FIntPoint> Target = PressedTile ? PressedTile : AimedTile;
 	const UFarmField* TargetField = GetField();
 	if (!Target || !TargetField)
 	{
@@ -337,6 +357,8 @@ void UVestigeGameplayAbility_UseTool::LandUse()
 
 void UVestigeGameplayAbility_UseTool::WaitForTargetOrEnd()
 {
+	// Reached after a dropped hit too, where a press kept past it would work an old tile after a later use.
+	RememberedPress.Reset();
 	if (IsKeyHeld())
 	{
 		Step = EUseStep::WaitingForTarget;
@@ -365,12 +387,39 @@ void UVestigeGameplayAbility_UseTool::FinishUse()
 	{
 		return;
 	}
-	if (!IsKeyHeld())
+	const TOptional<FRememberedPress> Press = RememberedPress;
+	RememberedPress.Reset();
+	if (Press)
+	{
+		// A new press, whether its key is still held or not, so what was kept for the press before no longer counts.
+		bToolRefusalReported = false;
+		OnNewPress();
+	}
+	if (IsKeyHeld())
+	{
+		StartNextUse();
+		return;
+	}
+	if (!Press || !IsStillWanted(*Press))
 	{
 		EndUse();
 		return;
 	}
-	StartNextUse();
+	StartNextUse(Press->Tile);
+}
+
+bool UVestigeGameplayAbility_UseTool::IsStillWanted(const FRememberedPress& Press) const
+{
+	const FGameplayAbilitySpec* Spec = GetCurrentAbilitySpec();
+	const UFarmTargetingComponent* TargetingComponent = Targeting.Get();
+	return Spec && !Spec->RemoveAfterActivation && Press.Slot == GetSelectedSlot() && TargetingComponent
+		&& !TargetingComponent->GetDirectionToNeighbour(Press.Tile).IsZero();
+}
+
+int32 UVestigeGameplayAbility_UseTool::GetSelectedSlot() const
+{
+	const UVestigeInventoryComponent* Inventory = GetInventory();
+	return Inventory ? Inventory->GetSelectedHotbarSlot() : INDEX_NONE;
 }
 
 void UVestigeGameplayAbility_UseTool::ContinueAfterLanding(EMovementMode NewMovementMode)

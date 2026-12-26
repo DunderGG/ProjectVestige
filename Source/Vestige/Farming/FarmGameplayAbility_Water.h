@@ -26,6 +26,9 @@ protected:
 	/** Remembers the can's hotbar slot at the press, so the impact pours from the can that was pressed. */
 	virtual void LockUse(const FIntPoint& Tile) override;
 
+	/** Forgets the tiles the press before watered, so tapping back to one adds its next step. */
+	virtual void OnNewPress() override;
+
 	/** Forgets the tiles this press watered and the locked slot, before the base ends the activation. */
 	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;

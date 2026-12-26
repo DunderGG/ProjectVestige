@@ -150,7 +150,7 @@ void UFarmingComponent::StartUsingTool()
 	}
 
 	// Pressed before activating, so the ability sees the key held from its first use. If a use is still finishing, the
-	// press reaches it instead, and the repeat goes on.
+	// press reaches it instead: the repeat goes on, or the ability remembers the tile pressed.
 	AbilitySystem->AbilitySpecInputPressed(*Spec);
 	AbilitySystem->TryActivateAbility(GrantedSpec);
 }

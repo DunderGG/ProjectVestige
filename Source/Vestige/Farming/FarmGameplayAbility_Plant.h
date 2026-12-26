@@ -43,6 +43,9 @@ protected:
 	/** A too-late warning: the farming component remembers it for the crop and the day, and the rest of this press plants nothing. */
 	virtual void OnPressRefused(const FIntPoint& Tile, const FVestigeFeedbackReport& Refusal) override;
 
+	/** Forgets that the press before warned, so this one may plant too late. */
+	virtual void OnNewPress() override;
+
 private:
 	/** The crop the seed item in hand grows, or nullptr if the item in hand isn't a seed or its crop isn't loaded. */
 	const UFarmCropData* FindCropInHand() const;
@@ -59,7 +62,10 @@ private:
 	 */
 	bool IsTooLatePlantingConfirmed(const UFarmCropData& Crop, int32 Day) const;
 
-	/** Set when this press warned that its planting is too late, so a held key can't plant past the warning. Cleared on end. */
+	/**
+	 * Set when this press warned that its planting is too late, so a held key can't plant past the warning. Cleared on end and on
+	 * a new press.
+	 */
 	bool bWarnedThisPress = false;
 
 	/** The hotbar slot and the crop locked at the press (see LockUse). Cleared on end. */
