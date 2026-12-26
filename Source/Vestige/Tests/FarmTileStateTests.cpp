@@ -568,21 +568,59 @@ namespace FarmTileStateTests
 			ASSERT_THAT(IsTrue(State.CanPlant()));
 		}
 
-		TEST_METHOD(OnlyAWitheredTileCanBeCleared)
+		/** A crop that grows on clean and light soil and stops on heavy, as the base food crops do. */
+		UFarmCropData& MakeStoppedByHeavyCrop()
 		{
-			const UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
-			FFarmTileState Grass;
-			FFarmTileState Empty;
-			Empty.Till();
-			FFarmTileState Planted = MakePlanted(Crop);
+			UFarmCropData& Crop = Spawner.SpawnObject<UFarmCropData>();
+			Crop.SetDaysToMatureForTests(3);
+			Crop.SetContaminationResponseForTests({1, 2, 0}, 0, 0);
+			return Crop;
+		}
 
-			ASSERT_THAT(IsFalse(Grass.ClearWithered()));
-			ASSERT_THAT(IsFalse(Empty.ClearWithered()));
-			ASSERT_THAT(IsFalse(Planted.ClearWithered()));
+		TEST_METHOD(AnUnripeCropThatCantGrowIsClearedLeavingTheWaterAndContamination)
+		{
+			const UFarmCropData& Crop = MakeStoppedByHeavyCrop();
+			// Watered and dry: water doesn't decide it, only the crop's cadence on this contamination.
+			for (int32 Water : {2, 0})
+			{
+				FFarmTileState State = MakeGrowing(Crop, 1, 2, 0, Water);
+				ASSERT_THAT(IsTrue(State.CanClearWithered(), FString::FromInt(Water)));
 
-			ASSERT_THAT(IsTrue(Grass.GetState() == EFarmTileState::Grass));
-			ASSERT_THAT(IsTrue(Empty.GetState() == EFarmTileState::Tilled));
-			ASSERT_THAT(IsTrue(Planted.GetCrop() == &Crop));
+				ASSERT_THAT(IsTrue(State.ClearWithered()));
+
+				ASSERT_THAT(IsTrue(State.GetState() == EFarmTileState::Tilled));
+				ASSERT_THAT(IsNull(State.GetCrop()));
+				ASSERT_THAT(IsTrue(State.GetGrowthDays() == 0));
+				ASSERT_THAT(IsTrue(State.GetWateredNights() == 0));
+				ASSERT_THAT(IsTrue(State.GetWaterLevel() == Water));
+				ASSERT_THAT(IsTrue(State.GetContamination() == 2));
+				ASSERT_THAT(IsTrue(State.CanPlant()));
+			}
+		}
+
+		TEST_METHOD(ACropThatCanStillGrowARipeOneAndEmptySoilCantBeCleared)
+		{
+			const UFarmCropData& Crop = MakeStoppedByHeavyCrop();
+			FFarmTileState Clean = MakeGrowing(Crop, 1, 0, 0, 1);
+			FFarmTileState Light = MakeGrowing(Crop, 1, 1, 1, 1);
+			// Dry soil stalls a crop for a night, but watering still grows it.
+			FFarmTileState LightAndDry = MakeGrowing(Crop, 1, 1);
+			FFarmTileState RipeOnHeavy = MakeGrowing(Crop, Crop.GetDaysToMature(), 2);
+			FFarmTileState EmptyOnHeavy;
+			EmptyOnHeavy.Till();
+			EmptyOnHeavy.SetContamination(2, MaxContamination);
+			FFarmTileState GrassOnHeavy;
+			GrassOnHeavy.SetContamination(2, MaxContamination);
+
+			for (FFarmTileState* State : {&Clean, &Light, &LightAndDry, &RipeOnHeavy, &EmptyOnHeavy, &GrassOnHeavy})
+			{
+				const EFarmTileState Before = State->GetState();
+				const UFarmCropData* const CropBefore = State->GetCrop();
+				ASSERT_THAT(IsFalse(State->CanClearWithered()));
+				ASSERT_THAT(IsFalse(State->ClearWithered()));
+				ASSERT_THAT(IsTrue(State->GetState() == Before));
+				ASSERT_THAT(IsTrue(State->GetCrop() == CropBefore));
+			}
 		}
 
 		TEST_METHOD(ARestoredWitheredTileKeepsItsCropGrowthAndWater)

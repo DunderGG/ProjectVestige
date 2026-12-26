@@ -31,7 +31,7 @@ namespace VestigeGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Farm_Water);
 	/** Cosmetic cue for harvesting a ripe crop. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Farm_Harvest);
-	/** Cosmetic cue for clearing a withered crop. */
+	/** Cosmetic cue for clearing a withered crop or one that can't grow on its tile. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Farm_ClearWithered);
 
 	/** Granted by the exhausted effect (GE_Exhausted) while the player is exhausted from a late night. */

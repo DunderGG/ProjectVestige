@@ -146,7 +146,7 @@ The code changes that content depends on, so that adding a crop, tool or item la
 ### 4.2 Farming depth
 
 - [ ] Rename the soil's Blender material `M_Soil` in `Art/Blender/make_farm_assets.py` (`SM_Soil_Tilled`'s slot still carries the deleted material's name) at the next re-export, and reimport with no materials made (art review, 2026-11-20)
-- [ ] Rename `UFarmGameplayAbility_Harvest`, `HarvestToolId` and `UFarmingComponent::Harvest` now that the hand also clears withered crops, with `[CoreRedirects]` and a test, in a commit of its own (design review, 2026-11-20)
+- [ ] Rename `UFarmGameplayAbility_Harvest`, `HarvestToolId` and `UFarmingComponent::Harvest` now that the hand also clears withered crops and crops that can't grow, and `ClearWithered` and `CanClearWithered` (`FFarmTileState`, `UFarmField`) with them, with `[CoreRedirects]` and a test, in a commit of its own (design review, 2026-11-20)
 - [ ] A test for the "Welcome back" message's values (`Vestige.Feedback.Save.Loaded`, season and day of the season); the save subsystem builds that report privately, so the test needs a hook (code review, 2026-11-14)
 
 ### 4.3 Stamina and late nights

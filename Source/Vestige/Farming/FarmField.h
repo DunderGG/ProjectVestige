@@ -94,7 +94,7 @@ public:
 	 */
 	void WaterTiles(TConstArrayView<FIntPoint> Coordinates, TFunctionRef<int32(int32)> DrawWater);
 	bool Harvest(const FIntPoint& Coordinates);
-	/** Clears a withered crop, leaving tilled soil with its water. */
+	/** Clears a withered crop or one that can't grow at the tile's contamination, leaving tilled soil with its water and contamination. */
 	bool ClearWithered(const FIntPoint& Coordinates);
 
 	/**

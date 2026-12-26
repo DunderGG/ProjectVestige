@@ -97,7 +97,10 @@ public:
 	/** Turns an unripe planted crop into a withered one. Returns false, changing nothing, if CanWither is false. */
 	bool Wither();
 
-	/** Clears a withered crop, leaving empty tilled soil with its water. Returns false, changing nothing, if the tile isn't withered. */
+	/**
+	 * Clears a withered crop, or an unripe one that can't grow at the tile's contamination, leaving empty tilled soil with its water
+	 * and contamination. Returns false, changing nothing, if CanClearWithered is false.
+	 */
 	bool ClearWithered();
 
 	/**
@@ -145,8 +148,8 @@ public:
 	/** Whether Wither would change the tile: a planted crop that isn't ripe (ripe crops don't wither). */
 	bool CanWither() const { return State == EFarmTileState::Planted && !IsRipe(); }
 
-	/** Whether ClearWithered would change the tile now. */
-	bool CanClearWithered() const { return IsWithered(); }
+	/** Whether ClearWithered would change the tile now: its crop is withered, or unripe and can't grow at the tile's contamination. */
+	bool CanClearWithered() const { return IsWithered() || EvaluateNextNightGrowth().Result == EFarmNextNightGrowth::Blocked; }
 
 	// Whether the action would change the tile now, without doing it. Harvesting can when IsRipe.
 	bool CanTill() const { return State == EFarmTileState::Grass; }

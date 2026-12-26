@@ -73,9 +73,9 @@ public:
 	void StopUsingTool();
 
 	/**
-	 * Harvests a ripe target tile, or clears a withered one, once, whatever is in hand, by activating the harvest ability without
-	 * pressing it. Does nothing while a tool use is under way. Called when the player interacts with a ripe or withered tile
-	 * (AFarmGrid).
+	 * Harvests a ripe target tile, or clears a withered crop or one that can't grow there, once, whatever is in hand, by
+	 * activating the harvest ability without pressing it. Does nothing while a tool use is under way. Called when the player takes
+	 * AFarmGrid's Harvest or Clear.
 	 */
 	void Harvest();
 

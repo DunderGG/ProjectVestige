@@ -1827,6 +1827,146 @@ namespace FarmingTests
 			ASSERT_THAT(IsTrue(TargetTile()->IsWithered()));
 		}
 
+		/** Tills, plants a turnip in and pours dirty water on the target tile Pours times, through the field's rules. */
+		void SoilTargetCrop(int32 Pours)
+		{
+			UFarmField* Field = Grid->GetField();
+			const UFarmCropData* Crop = Catalog().Find<UFarmCropData>(FPrimaryAssetId(UFarmCropData::AssetType, TEXT("Base.Turnip")));
+			ASSERT_THAT(IsNotNull(Crop));
+			Field->Till(TargetCoordinates);
+			ASSERT_THAT(IsTrue(Field->Plant(TargetCoordinates, Crop)));
+			for (int32 Pour = 0; Pour < Pours; ++Pour)
+			{
+				ASSERT_THAT(IsTrue(Field->Water(TargetCoordinates, EFarmWaterQuality::Dirty,
+					[]()
+					{
+						return true;
+					})));
+			}
+			ASSERT_THAT(IsTrue(TargetTile()->GetContamination() == Pours));
+		}
+
+		TArray<FVestigeInteractionOption> GridOptions()
+		{
+			TArray<FVestigeInteractionOption> Options;
+			IVestigeInteractable::Execute_GetInteractionOptions(Grid, Farmer, Options);
+			return Options;
+		}
+
+		TEST_METHOD(FacingACropThatCantGrowOffersClear)
+		{
+			SoilTargetCrop(2);
+
+			const TArray<FVestigeInteractionOption> Options = GridOptions();
+
+			ASSERT_THAT(IsTrue(Options.Num() == 1));
+			ASSERT_THAT(IsTrue(Options[0].Action == AFarmGrid::ClearAction));
+			ASSERT_THAT(IsTrue(Options[0].bHasLocation));
+			ASSERT_THAT(IsTrue(Options[0].Location.Equals(Grid->GetTileTransform(TargetCoordinates).GetLocation())));
+		}
+
+		TEST_METHOD(ACropThatCanStillGrowOffersNoClear)
+		{
+			SoilTargetCrop(0);
+			ASSERT_THAT(IsTrue(GridOptions().IsEmpty()));
+			Grid->GetField()->SetContamination(TargetCoordinates, 1);
+			ASSERT_THAT(IsTrue(GridOptions().IsEmpty()));
+
+			HarvestAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Planted));
+			ASSERT_THAT(IsTrue(GetStamina() == GetMaxStamina()));
+		}
+
+		TEST_METHOD(ARipeCropOnHeavySoilOffersHarvestAndEmptySoilNothing)
+		{
+			ASSERT_THAT(IsNotNull(GrowRipeCropAt(TargetCoordinates)));
+			Grid->GetField()->SetContamination(TargetCoordinates, 2);
+			const TArray<FVestigeInteractionOption> Ripe = GridOptions();
+			ASSERT_THAT(IsTrue(Ripe.Num() == 1));
+			ASSERT_THAT(IsTrue(Ripe[0].Action == AFarmGrid::HarvestAction));
+
+			ASSERT_THAT(IsTrue(Grid->GetField()->Harvest(TargetCoordinates)));
+			ASSERT_THAT(IsTrue(TargetTile()->GetContamination() == 2));
+
+			ASSERT_THAT(IsTrue(GridOptions().IsEmpty()));
+		}
+
+		TEST_METHOD(InteractingWithACropThatCantGrowClearsItAndTheCleaningCropGoesIn)
+		{
+			SoilTargetCrop(2);
+			Hold(TEXT("Base.Hoe"), 0);
+			const TStrongObjectPtr<UVestigeTestEventRecorder> Recorder = ListenToBlueprintEvents();
+			const int32 WaterBefore = TargetTile()->GetWaterLevel();
+			const int32 TurnipsBefore = Inventory->GetItemCount(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Turnip")));
+
+			GetInteraction().Interact();
+			AbilitySystem->CancelAllAbilities();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+			ASSERT_THAT(IsNull(TargetTile()->GetCrop()));
+			ASSERT_THAT(IsTrue(TargetTile()->GetWaterLevel() == WaterBefore));
+			ASSERT_THAT(IsTrue(TargetTile()->GetContamination() == 2));
+			ASSERT_THAT(IsTrue(GetStamina() == GetMaxStamina() - GetBaseTool(TEXT("Base.Hand"))->GetStaminaCost()));
+			ASSERT_THAT(
+				IsTrue(Inventory->GetItemCount(FPrimaryAssetId(UVestigeItemData::AssetType, TEXT("Base.Turnip"))) == TurnipsBefore));
+			// No seed comes back either.
+			ASSERT_THAT(IsTrue(GetSeeds() == 0));
+			const TArray<FString> Expected = {FString::Printf(TEXT("ToolUsed Base.Hand %s"), *TargetCoordinates.ToString())};
+			ASSERT_THAT(IsTrue(Recorder->GetEvents() == Expected));
+
+			HoldSeeds(TEXT("Base.CleanupCropSeeds"), 1);
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsNotNull(TargetTile()->GetCrop()));
+			ASSERT_THAT(IsTrue(TargetTile()->GetCrop()->GetWateredNightsPerGrowthDay(2) > 0));
+		}
+
+		TEST_METHOD(AFullBagStillClearsACropThatCantGrowWithTheClearingCue)
+		{
+			SoilTargetCrop(2);
+			const UVestigeItemData* Seed = GetBaseItem(TurnipSeedsId().PrimaryAssetName);
+			ASSERT_THAT(IsNotNull(Seed));
+			TArray<FVestigeInventorySlotSaveData> FullBag;
+			for (int32 Slot = 0; Slot < Inventory->GetSlots().Num(); ++Slot)
+			{
+				FullBag.Add({Slot, Seed->GetContentId(), Seed->GetMaxStackSize()});
+			}
+			SetBag(MoveTemp(FullBag));
+			const int32 SeedsBefore = GetSeeds();
+			ListenToFeedback();
+			ExecutedCueTags.Reset();
+			ExecutedCueLocations.Reset();
+
+			HarvestAndFinish();
+
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Tilled));
+			ASSERT_THAT(IsTrue(GetSeeds() == SeedsBefore));
+			ASSERT_THAT(IsTrue(Reports.IsEmpty()));
+			ASSERT_THAT(IsTrue(ExecutedOnlyAtTargetTile(VestigeGameplayTags::GameplayCue_Farm_ClearWithered)));
+		}
+
+		TEST_METHOD(TheHoeAndSeedsOnACropThatCantGrowSayWhatTheySayOnAnyCrop)
+		{
+			SoilTargetCrop(2);
+			const UFarmCropData* const Crop = TargetTile()->GetCrop();
+			ListenToFeedback();
+
+			Hold(TEXT("Base.Hoe"), 0);
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Farm_CantTill}));
+			Reports.Reset();
+			Hold(TEXT("Base.Seeds"), 3);
+			UseToolAndFinish();
+
+			ASSERT_THAT(IsTrue(Reports == TArray<FGameplayTag>{VestigeGameplayTags::Feedback_Farm_CantPlant}));
+			ASSERT_THAT(IsTrue(GetSeeds() == 3));
+			ASSERT_THAT(IsTrue(GetStamina() == GetMaxStamina()));
+			ASSERT_THAT(IsTrue(TargetTile()->GetState() == EFarmTileState::Planted));
+			ASSERT_THAT(IsTrue(TargetTile()->GetCrop() == Crop));
+		}
+
 		TEST_METHOD(SuccessfulTillDispatchesCue)
 		{
 			Hold(TEXT("Base.Hoe"), 0);

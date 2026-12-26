@@ -38,7 +38,7 @@ bool UFarmGameplayAbility_Harvest::UseOn(const FIntPoint& Tile)
 	const FFarmTileState* State = Field ? Field->GetTile(Tile) : nullptr;
 	const UFarmCropData* Crop = State ? State->GetCrop() : nullptr;
 
-	// A withered crop is cleared, yields nothing and needs no room in the bag.
+	// A withered crop, or one that can't grow here, is cleared, yields nothing and needs no room in the bag.
 	if (State && State->CanClearWithered())
 	{
 		if (!Field->ClearWithered(Tile))

@@ -17,8 +17,8 @@ namespace VestigeGameplayTags
 		GameplayCue_Farm_Water, "GameplayCue.Farm.Water", "Cosmetic sound and effects for a successful watering.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		GameplayCue_Farm_Harvest, "GameplayCue.Farm.Harvest", "Cosmetic sound and effects for harvesting a ripe crop.");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
-		GameplayCue_Farm_ClearWithered, "GameplayCue.Farm.ClearWithered", "Cosmetic sound and effects for clearing a withered crop.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(GameplayCue_Farm_ClearWithered, "GameplayCue.Farm.ClearWithered",
+		"Cosmetic sound and effects for clearing a withered crop or one that can't grow on its tile.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		State_Exhausted, "Vestige.State.Exhausted", "Exhausted from a late night: the day started with less stamina.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_UsingTool, "Vestige.State.UsingTool",

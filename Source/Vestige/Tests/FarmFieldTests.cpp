@@ -485,6 +485,40 @@ namespace FarmFieldTests
 			ASSERT_THAT(IsTrue(Field.GetTile(Tile)->GetWaterLevel() == 1));
 		}
 
+		TEST_METHOD(ACropStoppedByDirtyWaterCanBeClearedAndTheCleaningCropPlanted)
+		{
+			UFarmCropData& Turnip = Spawner.SpawnObject<UFarmCropData>();
+			Turnip.SetContaminationResponseForTests({1, 2, 0}, 0, 0);
+			UFarmCropData& Cleaner = Spawner.SpawnObject<UFarmCropData>();
+			Cleaner.SetContaminationResponseForTests({0, 1, 1}, 1, 1);
+			UFarmField& Field = MakeField();
+			ASSERT_THAT(IsTrue(Field.Till(Tile)));
+			ASSERT_THAT(IsTrue(Field.Plant(Tile, &Turnip)));
+			const auto Consume = []()
+			{
+				return true;
+			};
+			ASSERT_THAT(IsTrue(Field.Water(Tile, EFarmWaterQuality::Dirty, Consume)));
+			ASSERT_THAT(IsFalse(Field.ClearWithered(Tile)));
+			ASSERT_THAT(IsTrue(Field.Water(Tile, EFarmWaterQuality::Dirty, Consume)));
+			ASSERT_THAT(IsTrue(Field.GetTile(Tile)->GetContamination() == 2));
+			const int32 Water = Field.GetTile(Tile)->GetWaterLevel();
+			TArray<FIntPoint> Changed;
+			Field.OnTileChanged.AddLambda(
+				[&Changed](const FIntPoint& Coordinates)
+				{
+					Changed.Add(Coordinates);
+				});
+
+			ASSERT_THAT(IsTrue(Field.ClearWithered(Tile)));
+
+			ASSERT_THAT(IsTrue(Changed == TArray<FIntPoint>{Tile}));
+			ASSERT_THAT(IsTrue(Field.GetTile(Tile)->GetState() == EFarmTileState::Tilled));
+			ASSERT_THAT(IsTrue(Field.GetTile(Tile)->GetWaterLevel() == Water));
+			ASSERT_THAT(IsTrue(Field.GetTile(Tile)->GetContamination() == 2));
+			ASSERT_THAT(IsTrue(Field.Plant(Tile, &Cleaner)));
+		}
+
 		// Contamination (Systems/27-Contamination.md).
 		static FFarmContaminationRules MakeContaminationRules(int32 MaxLevel, TArray<float> Chances)
 		{

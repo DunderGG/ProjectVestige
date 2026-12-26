@@ -164,14 +164,19 @@ void AFarmGrid::GetInteractionOptions_Implementation(AActor* Interactor, TArray<
 		return;
 	}
 	const FFarmTileState* Tile = GetTile(*Target);
-	if (!Tile || !(Tile->IsRipe() || Tile->IsWithered()))
+	if (!Tile)
+	{
+		return;
+	}
+	const bool bCanClear = Tile->CanClearWithered();
+	if (!bCanClear && !Tile->IsRipe())
 	{
 		return;
 	}
 
 	FVestigeInteractionOption& Option = OutOptions.AddDefaulted_GetRef();
-	Option.Text = Tile->IsWithered() ? LOCTEXT("Clear", "Clear") : LOCTEXT("Harvest", "Harvest");
-	Option.Action = Tile->IsWithered() ? ClearAction : HarvestAction;
+	Option.Text = bCanClear ? LOCTEXT("Clear", "Clear") : LOCTEXT("Harvest", "Harvest");
+	Option.Action = bCanClear ? ClearAction : HarvestAction;
 	Option.bHasLocation = true;
 	Option.Location = GetTileTransform(*Target).GetLocation();
 }
