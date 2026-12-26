@@ -7,8 +7,10 @@ Red is the crop field between the far fence and the near fence, weaker further a
 nothing at the tie and most at the loose ends. Blue is the painted plants in front (sunflowers, pink flowers, the leafy
 branches at the right edge), nothing at a stem and full over a head, so a head moves as one piece. Alpha is when each
 plant answers the wind, never 0 (Unreal's PNG import would replace the colours under a clear pixel). Red, green and blue
-are exactly 0 away from their outlines, so the fences' length, the figures, the table and the menu's side stay still;
-the crate, one fence post and the stones shift slightly within about 30 pixels of a sunflower head, in the soft edge round it.
+are exactly 0 away from their outlines, so the fences' length, the figures, the table, its cloth, the bench and the menu's
+side stay still. Four sunflowers stand still too, because the soft edge round them bent solid things: two in front of the
+crate (heads at (16, 652) and (96, 786)) and two beside the table (at (557, 818) and (633, 886)). One fence post and the
+stones may still shift slightly within about 30 pixels of another sunflower head, in that soft edge.
 The outlines are in the painting's pixels (1672x941); the mask is half that size, which its soft edges survive.
 
 Run python Art/Title/make_title_wind_mask.py with Python 3.9+, numpy, scipy and Pillow.
@@ -65,8 +67,6 @@ PLANTS = (
            ("spray", [(1262, 850), (1300, 832), (1370, 828), (1385, 880), (1330, 902), (1275, 890)], (1335, 935), 80, 0.8)]),
     (2.1, [("head", 763, 858, 30, (742, 925), 0.6), ("head", 797, 920, 22, None, 0.6),
            ("head", 824, 894, 21, None, 0.6), ("head", 849, 926, 23, None, 0.6)]),
-    (2.8, [("head", 557, 818, 34, (548, 895), 0.8), ("head", 633, 886, 37, (628, 940), 1.0)]),
-    (3.6, [("head", 16, 652, 62, None, 1.0), ("head", 96, 786, 52, (70, 900), 0.85)]),
 )
 # Around a head: full movement this far past its petals, then fading out over this much.
 HEAD_MARGIN, HEAD_FADE = 6.0, 24.0
