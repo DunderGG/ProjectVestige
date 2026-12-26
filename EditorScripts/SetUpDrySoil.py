@@ -48,7 +48,7 @@ GROUP = "DrySoil"
 SCALARS = {
     "WaterColorExponent": 0.32,  # one watering of two is 80 % of the way from dry to soaked
     "DryCrackStrength": 0.80,
-    "DryCrackContaminatedScale": 0.30,  # under the magenta, faint, so its broken lines stand out without colour
+    "DryCrackContaminatedScale": 0.65,  # under the magenta; a little fainter than clean, so dry soil still reads as dry
     "ContaminationDryBrightness": 0.65,  # the magenta on dry soil, of its brightness on watered soil (linear)
 }
 CRACK_COLOR = ("DryCrackColor", "4A3524")  # sRGB
