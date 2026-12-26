@@ -7,6 +7,7 @@
 #include "UI/VestigeTargetCardView.h"
 
 class AActor;
+class UFarmCropData;
 class UVestigeContentCatalog;
 struct FFarmTileState;
 struct FVestigeInteractionOption;
@@ -53,6 +54,13 @@ struct FVestigeTargetCardPresenter
 	 * picture doesn't give the mutation away early. Without a Catalog there is no picture.
 	 */
 	static void FormatTile(const FFarmTileState& Tile, FVestigeTargetCardView& View, const UVestigeContentCatalog* Catalog = nullptr);
+
+	/**
+	 * The note of a watered crop that needs RemainingNights more watered nights after tonight for its growth day: "Slowed by
+	 * contamination · 1 more watered night" when Crop needs more watered nights per growth day at Contamination than on clean
+	 * soil, otherwise "No growth tonight · 1 more watered night".
+	 */
+	static FText FormatSlowedNight(const UFarmCropData& Crop, int32 Contamination, int32 RemainingNights);
 
 	/** "Dry", or "Water 2". */
 	static FText FormatWater(int32 WaterLevel);

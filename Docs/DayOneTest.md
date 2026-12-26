@@ -110,7 +110,7 @@ Seen from the farmhouse, the field's two nearest columns are clean, the next fou
 
 | Watch for | What the game shows | Result | Time | What they did |
 |---|---|---|---|---|
-| Reacts to the contaminated soil: stops, says something, or moves to other tiles | Magenta cracks in the ground; the card says "Light contamination" or "Heavy contamination"; a watered crop in light soil says "No growth tonight · 1 more watered night" | | | |
+| Reacts to the contaminated soil: stops, says something, or moves to other tiles | Magenta cracks in the ground; the card says "Light contamination" or "Heavy contamination"; a watered crop in light soil says "Slowed by contamination · 1 more watered night" | | | |
 | Tries to plant in heavy soil | "This soil is too contaminated for these seeds to grow." | | | |
 | After that message, plants somewhere else | The same message; the other columns have fewer cracks or none | | | |
 

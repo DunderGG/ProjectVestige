@@ -99,9 +99,7 @@ void FVestigeTargetCardPresenter::FormatTile(
 		View.Note = LOCTEXT("DryTonight", "Dry · no growth tonight");
 		break;
 	case EFarmNextNightGrowth::Partial:
-		View.Note =
-			FText::FormatNamed(LOCTEXT("Partial", "No growth tonight · {Count} more watered {Count}|plural(one=night,other=nights)"),
-				TEXT("Count"), FText::AsNumber(Growth.RemainingNights));
+		View.Note = FormatSlowedNight(*Crop, Tile.GetContamination(), Growth.RemainingNights);
 		break;
 	case EFarmNextNightGrowth::Grows:
 		View.bWatered = true;
@@ -111,6 +109,17 @@ void FVestigeTargetCardPresenter::FormatTile(
 	case EFarmNextNightGrowth::NotGrowing:
 		break;
 	}
+}
+
+FText FVestigeTargetCardPresenter::FormatSlowedNight(const UFarmCropData& Crop, int32 Contamination, int32 RemainingNights)
+{
+	// 0 nights on clean soil means the crop doesn't grow there at all, so contamination isn't what slows it.
+	const int32 CleanNights = Crop.GetWateredNightsPerGrowthDay(0);
+	const bool bSlowedByContamination = CleanNights > 0 && Crop.GetWateredNightsPerGrowthDay(Contamination) > CleanNights;
+	const FText Pattern = bSlowedByContamination
+		? LOCTEXT("PartialContaminated", "Slowed by contamination · {Count} more watered {Count}|plural(one=night,other=nights)")
+		: LOCTEXT("Partial", "No growth tonight · {Count} more watered {Count}|plural(one=night,other=nights)");
+	return FText::FormatNamed(Pattern, TEXT("Count"), FText::AsNumber(RemainingNights));
 }
 
 FText FVestigeTargetCardPresenter::FormatWater(int32 WaterLevel)

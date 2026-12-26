@@ -100,7 +100,7 @@ namespace VestigeHudTargetTests
 			Tile.AddWater(1, 3);
 			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Grows tonight"))));
 			Tile.SetContamination(1, 2);
-			ASSERT_THAT(IsTrue(CheckDetails(TEXT("No growth tonight"))));
+			ASSERT_THAT(IsTrue(CheckDetails(TEXT("Slowed by contamination"))));
 			ASSERT_THAT(IsTrue(CheckDetails(TEXT("1 more watered"))));
 			Tile.AdvanceDay(1);
 			Tile.AddWater(1, 3);

@@ -72,7 +72,7 @@ Since 2026-12-16 the compass panorama is assembled from these images, as @Dunder
 
 | Target | Picture | Below the title |
 |---|---|---|
-| Growing crop | Its harvest item's icon | `Growth 2 / 3`, the growth meter, then one of `Dry · no growth tonight`, `Water 1 · grows tonight`, `No growth tonight · 1 more watered night` or `Cannot grow at this contamination` |
+| Growing crop | Its harvest item's icon | `Growth 2 / 3`, the growth meter, then one of `Dry · no growth tonight`, `Water 1 · grows tonight`, `No growth tonight · 1 more watered night` (`Slowed by contamination · 1 more watered night` where contamination slows the crop) or `Cannot grow at this contamination` |
 | Ripe crop | The icon of the item it will give, mutated or not | `Ready to harvest`, the full meter |
 | Withered crop | None | `Withered` |
 | Grass or tilled soil | None | The water level |

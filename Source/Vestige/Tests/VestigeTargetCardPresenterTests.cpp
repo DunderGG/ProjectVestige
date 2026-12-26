@@ -271,6 +271,39 @@ namespace VestigeTargetCardPresenterTests
 			ASSERT_THAT(IsFalse(View.PictureItem.IsValid()));
 		}
 
+		/** The note on a watered tile at Level whose crop takes these watered nights per growth day. */
+		FString PartialNote(const TArray<int32>& Cadences, int32 Level)
+		{
+			UFarmCropData& Slow = Spawner.SpawnObject<UFarmCropData>();
+			Slow.SetDaysToMatureForTests(2);
+			Slow.SetContaminationResponseForTests(Cadences, 0, 0);
+			FFarmTileState Tile;
+			Tile.Till();
+			Tile.Plant(&Slow);
+			Tile.SetContamination(Level, 2);
+			Tile.AddWater(1, 3);
+			return Show(Tile).Note.ToString();
+		}
+
+		TEST_METHOD(ASlowedCropOnContaminatedSoilSaysContaminationSlowsIt)
+		{
+			ASSERT_THAT(AreEqual(PartialNote({1, 2, 0}, 1), FString(TEXT("Slowed by contamination · 1 more watered night"))));
+			ASSERT_THAT(AreEqual(PartialNote({1, 3, 0}, 1), FString(TEXT("Slowed by contamination · 2 more watered nights"))));
+			ASSERT_THAT(AreEqual(PartialNote({1, 2, 3}, 2), FString(TEXT("Slowed by contamination · 2 more watered nights"))));
+		}
+
+		TEST_METHOD(ASlowCropOnCleanSoilDoesNotBlameContamination)
+		{
+			ASSERT_THAT(AreEqual(PartialNote({2, 2, 0}, 0), FString(TEXT("No growth tonight · 1 more watered night"))));
+			ASSERT_THAT(AreEqual(PartialNote({3, 3, 0}, 0), FString(TEXT("No growth tonight · 2 more watered nights"))));
+		}
+
+		TEST_METHOD(ACropNoSlowerThanOnCleanSoilKeepsTheCleanNote)
+		{
+			ASSERT_THAT(AreEqual(PartialNote({2, 2, 0}, 1), FString(TEXT("No growth tonight · 1 more watered night"))));
+			ASSERT_THAT(AreEqual(PartialNote({3, 3, 3}, 2), FString(TEXT("No growth tonight · 2 more watered nights"))));
+		}
+
 		TEST_METHOD(OnlyAWaterNoteTakesTheWaterColour)
 		{
 			UFarmCropData& Thirsty = Spawner.SpawnObject<UFarmCropData>();
