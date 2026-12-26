@@ -1698,7 +1698,7 @@ namespace VestigeSmokeTests
 				[]()
 				{
 					return ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetNameText")).ToString() == TEXT("Hob")
-						&& ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).IsEmpty();
+						&& !ReadHudText(FindWidget<UVestigeHudWidget>(), TEXT("TargetDetailsText")).IsEmpty();
 				},
 				StepTimeout);
 		}
