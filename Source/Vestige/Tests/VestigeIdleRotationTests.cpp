@@ -177,7 +177,7 @@ namespace VestigeIdleRotationTests
 					}));
 			Rotation.SetTargetShown(false);
 			ASSERT_THAT(AreEqual(1, Shown.Num()));
-			ASSERT_THAT(AreEqual(Shown[0], FString(TEXT("Face an object or farm tile to see details."))));
+			ASSERT_THAT(AreEqual(Shown[0], FString(TEXT("Walk toward an object or farm tile to see details."))));
 			ASSERT_THAT(IsFalse(Rotation.IsTimerRunning()));
 			ASSERT_THAT(AreEqual(FTextInspector::GetNamespace(Neutral).Get(FString()), FString(TEXT("VestigeHUD"))));
 			ASSERT_THAT(AreEqual(FTextInspector::GetKey(Neutral).Get(FString()), FString(TEXT("FaceTarget"))));

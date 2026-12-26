@@ -7,6 +7,7 @@
 #include "Components/ActorTestSpawner.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/VestigeFeedbackSubsystem.h"
 #include "CQTest.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
@@ -138,13 +139,74 @@ namespace VestigeInteractionTests
 			ASSERT_THAT(IsTrue(Interactable.GetInteractions()[0] == Open));
 		}
 
-		TEST_METHOD(InteractingWithNothingInRangeDoesNothing)
+		/** How many times the interact key has said there is nothing there, since CountNothingThereReports. */
+		int32 NothingThereReports = 0;
+
+		void CountNothingThereReports()
+		{
+			UVestigeFeedbackSubsystem* Feedback = Spawner.GetWorld().GetSubsystem<UVestigeFeedbackSubsystem>();
+			ASSERT_THAT(IsNotNull(Feedback));
+			Feedback->OnFeedback.AddLambda(
+				[this](const FVestigeFeedbackReport& Report)
+				{
+					NothingThereReports += Report.Tag == VestigeGameplayTags::Feedback_Interaction_NoTarget ? 1 : 0;
+				});
+		}
+
+		TEST_METHOD(APressWithNothingThereSaysSoOncePerPress)
 		{
 			UVestigeInteractionComponent& Interaction = MakeInteractor();
 			AVestigeTestInteractable& Interactable = MakeInteractable(500.f, Open);
+			CountNothingThereReports();
 
 			ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
+			ASSERT_THAT(AreEqual(NothingThereReports, 1));
+			ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
+			ASSERT_THAT(AreEqual(NothingThereReports, 2));
 			ASSERT_THAT(IsTrue(Interactable.GetInteractions().IsEmpty()));
+		}
+
+		TEST_METHOD(AnInteractableBehindDoesntSilenceAPressAtNothing)
+		{
+			UVestigeInteractionComponent& Interaction = MakeInteractor();
+			MakeInteractable(-40.f, Open);
+			MakeInteractable(-70.f);
+			CountNothingThereReports();
+
+			ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
+
+			ASSERT_THAT(AreEqual(NothingThereReports, 1));
+		}
+
+		TEST_METHOD(APressAtAThingWithNothingToOfferIsSilent)
+		{
+			UVestigeInteractionComponent& Interaction = MakeInteractor();
+			MakeInteractable(40.f);
+			CountNothingThereReports();
+
+			ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
+			ASSERT_THAT(AreEqual(NothingThereReports, 0));
+
+			// Turned away from it, the same press says there is nothing there.
+			Interaction.GetOwner()->SetActorRotation(FRotator(0.f, 180.f, 0.f));
+			ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
+			ASSERT_THAT(AreEqual(NothingThereReports, 1));
+		}
+
+		/** As on a field: inside a shape, whichever way the interactor faces counts as facing it. */
+		TEST_METHOD(APressInsideAThingWithNothingToOfferIsSilent)
+		{
+			UVestigeInteractionComponent& Interaction = MakeInteractor();
+			MakeInteractable(5.f);
+			CountNothingThereReports();
+
+			for (const float Yaw : {0.f, 90.f, 180.f, 270.f})
+			{
+				Interaction.GetOwner()->SetActorRotation(FRotator(0.f, Yaw, 0.f));
+				ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
+			}
+
+			ASSERT_THAT(AreEqual(NothingThereReports, 0));
 		}
 
 		/** An interactable within reach with two options to step through. */

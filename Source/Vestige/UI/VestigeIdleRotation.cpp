@@ -73,7 +73,7 @@ void FVestigeIdleRotation::Refresh()
 	if (!bShowingNote)
 	{
 		OnTextChanged.ExecuteIfBound(
-			Notes.IsEmpty() ? LOCTEXT("FaceTarget", "Face an object or farm tile to see details.") : Notes.GetCurrentText());
+			Notes.IsEmpty() ? LOCTEXT("FaceTarget", "Walk toward an object or farm tile to see details.") : Notes.GetCurrentText());
 		bShowingNote = true;
 	}
 	if (Notes.IsEmpty() || Holds != EVestigeIdleHold::None)

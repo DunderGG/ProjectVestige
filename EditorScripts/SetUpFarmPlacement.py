@@ -31,7 +31,7 @@ ICON_NAME = "T_Icon_Sprinkler"
 USE_ACTION = "/Game/Vestige/Input/IA_UseTool"
 FEEDBACK_PATH = "/Game/Vestige/UI/DA_FeedbackResponses"
 FEEDBACK_ROWS = {
-    "Farm.Placement.NoTarget": "Face a farm tile to place this.",
+    "Farm.Placement.NoTarget": "Walk toward a farm tile to place this.",
     "Farm.Placement.Blocked": "This tile is blocked. Choose another tile.",
     "Farm.TileOccupied": "A placed object is on this tile.",
 }

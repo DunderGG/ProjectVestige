@@ -56,6 +56,9 @@ namespace VestigeGameplayTags
 	/** The farming component, on the press: the hand holds nothing that can be used. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Tool_NothingInHand);
 
+	/** The interaction component, on the press: the interact key has nothing to use, and the farmer faces no interactable. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Interaction_NoTarget);
+
 	/** The till ability, on the press: the tile isn't grass. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Feedback_Farm_CantTill);
 

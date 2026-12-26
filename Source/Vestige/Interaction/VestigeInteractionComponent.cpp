@@ -8,6 +8,7 @@
 #include "AbilitySystemGlobals.h"
 #include "CollisionQueryParams.h"
 #include "Components/PrimitiveComponent.h"
+#include "Core/VestigeFeedbackSubsystem.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -52,6 +53,11 @@ bool UVestigeInteractionComponent::InteractWithFocus()
 	AActor* Focus = FocusedActor.Get();
 	if (!Focus)
 	{
+		// Telling the player to walk toward something would be wrong in front of a thing that only has nothing to offer now.
+		if (!bFacesIdleInteractable)
+		{
+			UVestigeFeedbackSubsystem::Report(GetWorld(), VestigeGameplayTags::Feedback_Interaction_NoTarget);
+		}
 		return false;
 	}
 
@@ -102,6 +108,7 @@ void UVestigeInteractionComponent::Scan()
 	AActor* Nearest = nullptr;
 	FVestigeInteractionOption NearestOption;
 	double NearestDistanceSquared = TNumericLimits<double>::Max();
+	bFacesIdleInteractable = false;
 	for (const FOverlapResult& Overlap : Overlaps)
 	{
 		AActor* Candidate = Overlap.GetActor();
@@ -114,8 +121,11 @@ void UVestigeInteractionComponent::Scan()
 		Options.Reset();
 		IVestigeInteractable::Execute_GetInteractionOptions(Candidate, OwningActor, Options);
 		double DistanceSquared = 0.0;
-		if (!Options.IsEmpty() && IsFaced(Options[0], Overlap.GetComponent(), Origin, Facing, DistanceSquared)
-			&& DistanceSquared < NearestDistanceSquared)
+		if (Options.IsEmpty())
+		{
+			bFacesIdleInteractable |= IsShapeFaced(Overlap.GetComponent(), Origin, Facing, DistanceSquared);
+		}
+		else if (IsFaced(Options[0], Overlap.GetComponent(), Origin, Facing, DistanceSquared) && DistanceSquared < NearestDistanceSquared)
 		{
 			Nearest = Candidate;
 			NearestOption = Options[0];
@@ -149,7 +159,12 @@ bool UVestigeInteractionComponent::IsFaced(const FVestigeInteractionOption& Opti
 		}
 		return FVector::DotProduct(ToOption.GetSafeNormal(), Facing) >= FMath::Cos(FMath::DegreesToRadians(FrontHalfAngleDegrees));
 	}
+	return IsShapeFaced(Shape, Origin, Facing, OutDistanceSquared);
+}
 
+bool UVestigeInteractionComponent::IsShapeFaced(
+	UPrimitiveComponent* Shape, const FVector& Origin, const FVector& Facing, double& OutDistanceSquared) const
+{
 	// One ray against the one shape the scan found, at the shape's centre height so any shape height works.
 	if (!Shape || Facing.IsNearlyZero())
 	{

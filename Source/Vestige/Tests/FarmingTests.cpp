@@ -1673,6 +1673,52 @@ namespace FarmingTests
 			ASSERT_THAT(AreEqual(Clock().GetCurrentDay(), Day + 1));
 		}
 
+		int32 CountNothingThereReports() const
+		{
+			return Reports
+				.FilterByPredicate(
+					[](const FGameplayTag& Tag)
+					{
+						return Tag == VestigeGameplayTags::Feedback_Interaction_NoTarget;
+					})
+				.Num();
+		}
+
+		TEST_METHOD(FOnTheFieldWithNothingRipeSaysNothing)
+		{
+			ListenToFeedback();
+
+			// On the field, facing along it and back off it.
+			for (const FVector& Aim : {FVector(1.f, 0.f, 0.f), FVector(-1.f, 0.f, 0.f)})
+			{
+				StandAt(FVector(250.f, 50.f, 0.f), Aim);
+				ASSERT_THAT(IsFalse(GetInteraction().InteractWithFocus(), Aim.ToString()));
+			}
+			ASSERT_THAT(AreEqual(CountNothingThereReports(), 0));
+
+			StandAt(FVector(-500.f, -500.f, 0.f), FVector(-1.f, 0.f, 0.f));
+			ASSERT_THAT(IsFalse(GetInteraction().InteractWithFocus()));
+			ASSERT_THAT(AreEqual(CountNothingThereReports(), 1));
+		}
+
+		TEST_METHOD(FDuringAToolUseSaysNothingAboutNothingThere)
+		{
+			ListenToFeedback();
+			Hold(TEXT("Base.Hoe"), 0);
+			FarmingComponent->StartUsingTool();
+			ASSERT_THAT(IsTrue(IsUsingTool()));
+			// Away from the field, where a free press would say there is nothing there.
+			StandAt(FVector(-500.f, -500.f, 0.f), FVector(-1.f, 0.f, 0.f));
+
+			GetInteraction().Interact();
+			ASSERT_THAT(AreEqual(CountNothingThereReports(), 0));
+
+			FarmingComponent->StopUsingTool();
+			AbilitySystem->CancelAllAbilities();
+			GetInteraction().Interact();
+			ASSERT_THAT(AreEqual(CountNothingThereReports(), 1));
+		}
+
 		/** Tills, plants a turnip in, waters once and withers the target tile, through the field's rules. */
 		void WitherTargetCrop()
 		{

@@ -28,6 +28,8 @@ namespace VestigeGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Tool_NoTarget, "Vestige.Feedback.Tool.NoTarget", "Feedback: the farmer faces no farm tile.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Feedback_Tool_NothingInHand, "Vestige.Feedback.Tool.NothingInHand", "Feedback: nothing in hand can be used.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		Feedback_Interaction_NoTarget, "Vestige.Feedback.Interaction.NoTarget", "Feedback: the farmer faces nothing to interact with.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Farm_CantTill, "Vestige.Feedback.Farm.CantTill", "Feedback: only grass can be tilled.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Feedback_Farm_PlacementNoTarget, "Vestige.Feedback.Farm.Placement.NoTarget",
 		"Feedback: the player is not facing a placement tile.");

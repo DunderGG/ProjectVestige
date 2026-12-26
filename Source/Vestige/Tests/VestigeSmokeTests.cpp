@@ -1754,7 +1754,7 @@ namespace VestigeSmokeTests
 					},
 					StepTimeout);
 			TapSlot(HoeSlot);
-			ExpectMessage(TEXT("Stand facing a farm tile."));
+			ExpectMessage(TEXT("Walk toward a farm tile to aim at it."));
 			TestCommandBuilder.Then(
 				[this, Stamina]()
 				{

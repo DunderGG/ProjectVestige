@@ -35,7 +35,8 @@ public:
 
 	/**
 	 * Uses the focused interactable's first option, after looking again so the focus is current. Called by the interact
-	 * ability. Returns false when nothing in range offers anything.
+	 * ability. Returns false when nothing in range offers anything, and then reports Vestige.Feedback.Interaction.NoTarget unless
+	 * the owner faces, or stands inside, an interactable that only has nothing to offer now (the bed just after waking).
 	 */
 	bool InteractWithFocus();
 
@@ -98,12 +99,21 @@ private:
 	bool IsFaced(const FVestigeInteractionOption& Option, UPrimitiveComponent* Shape, const FVector& Origin, const FVector& Facing,
 		double& OutDistanceSquared) const;
 
+	/**
+	 * Whether the facing ray from Origin hits Shape, and how far away. True at distance 0 when Origin is inside the shape, as on a
+	 * field: the engine's ray against a box counts a start inside it as a hit.
+	 */
+	bool IsShapeFaced(UPrimitiveComponent* Shape, const FVector& Origin, const FVector& Facing, double& OutDistanceSquared) const;
+
 	/** How far off the facing direction an option's location can be and still be faced, in degrees. */
 	UPROPERTY(EditDefaultsOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true", ClampMin = 0, ClampMax = 90))
 	float FrontHalfAngleDegrees = 50.f;
 
 	TWeakObjectPtr<AActor> FocusedActor;
 	FVestigeInteractionOption FocusedOption;
+
+	/** Whether the last scan found an interactable that the owner faces or stands inside and that offered nothing. */
+	bool bFacesIdleInteractable = false;
 
 	// Kept between scans so a scan reuses their memory instead of allocating.
 	TArray<FOverlapResult> Overlaps;

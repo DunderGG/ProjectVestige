@@ -148,7 +148,7 @@ namespace VestigeHudTargetTests
 			Hud.StartIdleForTests({}, {});
 			const UTextBlock* IdleDetails = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetDetailsText")));
 			ASSERT_THAT(IsNotNull(IdleDetails));
-			ASSERT_THAT(AreEqual(IdleDetails->GetText().ToString(), FString(TEXT("Face an object or farm tile to see details."))));
+			ASSERT_THAT(AreEqual(IdleDetails->GetText().ToString(), FString(TEXT("Walk toward an object or farm tile to see details."))));
 			ASSERT_THAT(IsFalse(Hud.GetIdleRotationForTests().IsTimerRunning()));
 			Hud.StartIdleForTests({FText::FromString(TEXT("Tip"))}, {FText::FromString(TEXT("Lore"))});
 			ASSERT_THAT(IsTrue(Hud.GetIdleRotationForTests().IsTimerRunning()));

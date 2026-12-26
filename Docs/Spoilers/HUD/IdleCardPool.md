@@ -33,7 +33,7 @@
 
 | ID | Text | Mechanics reference |
 |---|---|---|
-| G01 | Face a neighboring tile to target it; the outline shows where your tool will work. | [GameDesign: Tiles](../../GameDesign.md#tiles) |
+| G01 | Aim by walking, not with the camera; your tool works on the outlined tile. | [GameDesign: Tiles](../../GameDesign.md#tiles) |
 | G02 | One water step covers tonight. A second can carry a crop through tomorrow night. | [GameDesign: Tiles](../../GameDesign.md#tiles) |
 | G03 | A crop needs water at the end of the day to grow. | [GameDesign: Tiles](../../GameDesign.md#tiles) |
 | G04 | Dry crops pause; they do not die from missed watering. | [GameDesign: Tiles](../../GameDesign.md#tiles) |

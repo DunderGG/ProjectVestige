@@ -844,6 +844,7 @@ namespace VestigeHudWidgetTests
 			const TMap<FGameplayTag, TArray<FString>> Expected = {
 				{VestigeGameplayTags::Feedback_Tool_NoTarget, NoValues},
 				{VestigeGameplayTags::Feedback_Tool_NothingInHand, NoValues},
+				{VestigeGameplayTags::Feedback_Interaction_NoTarget, NoValues},
 				{VestigeGameplayTags::Feedback_Farm_CantTill, NoValues},
 				{VestigeGameplayTags::Feedback_Farm_NothingToPlant, NoValues},
 				{VestigeGameplayTags::Feedback_Farm_CantPlant, NoValues},
@@ -922,6 +923,25 @@ namespace VestigeHudWidgetTests
 					ASSERT_THAT(IsTrue(bAllowed, Entry.Key.ToString() + TEXT(" uses {") + Name + TEXT("}")));
 				}
 			}
+		}
+
+		TEST_METHOD(FeedbackForNothingThereSaysToWalkTowardIt)
+		{
+			const UClass* GameModeClass = LoadClass<AGameModeBase>(nullptr, GameModePath);
+			ASSERT_THAT(IsNotNull(GameModeClass));
+			const UClass* HudActorClass = GameModeClass->GetDefaultObject<AGameModeBase>()->HUDClass;
+			ASSERT_THAT(IsTrue(HudActorClass && HudActorClass->IsChildOf<AVestigeHUD>()));
+			const UVestigeFeedbackResponses* Responses = HudActorClass->GetDefaultObject<AVestigeHUD>()->GetFeedbackResponses();
+			ASSERT_THAT(IsNotNull(Responses));
+			const FVestigeFeedbackResponse* Tool = Responses->FindResponse(VestigeGameplayTags::Feedback_Tool_NoTarget);
+			const FVestigeFeedbackResponse* Placement = Responses->FindResponse(VestigeGameplayTags::Feedback_Farm_PlacementNoTarget);
+			const FVestigeFeedbackResponse* Interact = Responses->FindResponse(VestigeGameplayTags::Feedback_Interaction_NoTarget);
+			ASSERT_THAT(IsTrue(Tool && Placement && Interact));
+
+			ASSERT_THAT(AreEqual(Tool->Message.ToString(), FString(TEXT("Walk toward a farm tile to aim at it."))));
+			ASSERT_THAT(AreEqual(Placement->Message.ToString(), FString(TEXT("Walk toward a farm tile to place this."))));
+			ASSERT_THAT(AreEqual(Interact->Message.ToString(), FString(TEXT("Walk toward something to use it."))));
+			ASSERT_THAT(IsNull(Interact->Sound.Get()));
 		}
 
 		TEST_METHOD(WaterFeedbackNamesTheRefillAndWarnsAboutContamination)
