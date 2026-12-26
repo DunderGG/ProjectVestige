@@ -135,6 +135,8 @@ The code changes that content depends on, so that adding a crop, tool or item la
 - [ ] Harvests by anything but the player's tools (robots, automation) reach `On Crop Harvested` too: when the first other harvester is built, move the event to the owner that sees every harvest (a change mod Blueprints would have to follow, so cheapest before mods exist). Likely due with Hob, who shows his trust by helping on his own initiative ([GameDesign.md, section 8](GameDesign.md#relationships))
 - [ ] Blueprint-callable main actions and Blueprint-readable state (a tile's state, the clock, inventory counts), as extension points, once a mod or content Blueprint first needs them ([Architecture.md, section 12](Architecture.md#12-designing-for-mods), rule 4)
 - [ ] A way to choose between an interactable's options (a menu, or a key per option), when the first object offers two actions at once; until then the interact key uses the first ([Systems.md, section 7](Systems.md#7-interaction))
+- [ ] Combined aiming, together with the first interactable that can stand on or over another one: when the farmer faces several things in reach, the one nearest the centre of the view gets the focus, so looking up or down chooses. Today the scan compares ground distance only and ignores height, so of two stacked things the pick is arbitrary. Facing and reach still decide what counts, and the outline shows the choice (raised by @DunderGG, 2026-12-25; [Systems.md, section 7](Systems/07-Interaction.md))
+- [ ] After the combined aiming, a setting that shows a small soft dot in the centre of the screen, off by default (@DunderGG, 2026-12-25: some players will want it). Its description says that the farmer still has to face a thing. Not before: until then the dot would point at things the interact key ignores
 
 **Tests**
 
@@ -348,6 +350,7 @@ Not in it: weather, energy, land health, combat, survival needs and romance. The
 - [ ] When voiced lines grow past a few megabytes, load each speaker's clips on its earshot instead of every voice per map ([Systems/28-Voice.md](Systems/28-Voice.md))
 - [ ] Animals: mutated livestock
 - [ ] Other camera angles, such as a higher angled view
+- [ ] After the combined aiming and the dot, a rough first-person test, played for one farm day before anything is decided (@DunderGG, 2026-12-25): only the camera and an aim that follows it, no new art. First person for good means a second aim rule, arms and tools of its own for every swing, and art that holds up close, for everything added later too. If walking feels good and farming doesn't, first person only for exploring is the cheaper choice
 - [ ] Mod support: base content as a Game Feature plugin, loading mods from a folder, load order, a mod kit, letting mods override base content, and letting a mod add offers to an existing shop, such as a seed to `Base.FarmShop` ([Systems.md, section 26](Systems/26-Shops.md))
 - [ ] Co-op multiplayer, which needs its own design and changes to the architecture
 - [ ] Investigate AI-generated voice acting for the written dialogue. Lines are generated during development and shipped as ordinary audio files, never generated while the game runs (original item, 2026-11-15; investigation updated 2026-12-02).
