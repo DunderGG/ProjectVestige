@@ -50,6 +50,22 @@ namespace FarmTileTargetingTests
 			ASSERT_THAT(IsTrue(FarmTileTargeting::SnapToStep(FVector2D::ZeroVector) == FIntPoint::ZeroValue));
 		}
 
+		TEST_METHOD(AKeptStepHoldsPastItsBorder)
+		{
+			// 5 degrees past the border at 22.5: 25 degrees from the step's middle keeps it, 30 takes the next one.
+			for (int32 Direction = 0; Direction < 8; ++Direction)
+			{
+				const double Angle = Direction * 45.0;
+				const FIntPoint Step = FarmTileTargeting::SnapToStep(DirectionAt(Angle));
+				for (const double Side : {1.0, -1.0})
+				{
+					ASSERT_THAT(IsTrue(FarmTileTargeting::SnapToStepKeeping(DirectionAt(Angle + Side * 25.0), Step, 5.0) == Step));
+					ASSERT_THAT(IsTrue(FarmTileTargeting::SnapToStepKeeping(DirectionAt(Angle + Side * 30.0), Step, 5.0)
+						== FarmTileTargeting::SnapToStep(DirectionAt(Angle + Side * 45.0))));
+				}
+			}
+		}
+
 		TEST_METHOD(TheNeighbourIsOneStepAwayInEachDirection)
 		{
 			const FIntPoint Tile(3, 3);

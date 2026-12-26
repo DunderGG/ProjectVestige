@@ -25,6 +25,7 @@
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "EnhancedInputSubsystems.h"
 #include "EngineUtils.h"
 #include "Farming/FarmField.h"
 #include "Farming/FarmGrid.h"
@@ -60,6 +61,8 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "PlatformFeatures.h"
+#include "Player/VestigeCharacterMovementComponent.h"
+#include "Player/VestigeInputConfig.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Save/VestigeSaveGame.h"
 #include "Save/VestigeSaveSubsystem.h"
@@ -1759,6 +1762,101 @@ namespace VestigeSmokeTests
 						return !IsMessageShown(LongText);
 					},
 					StepTimeout);
+		}
+
+		/**
+		 * The one check of the engine's own order: look input through Enhanced Input, applied by the controller, which then hands
+		 * the view to the farmer.
+		 */
+		TEST_METHOD(LookingAroundWhileStandingTargetsTheNextTile)
+		{
+			// In the field, with tiles on every side of him.
+			const FIntPoint Stand(1, 1);
+			const TSharedRef<int32> Frames = MakeShared<int32>(0);
+			const TSharedRef<FVector> Facing = MakeShared<FVector>(FVector::ZeroVector);
+			StartANewGame();
+			// The view starts along the grid's X axis, and a moment of movement input after that makes this the yaw the next turn is
+			// measured from. Without it the view would be measured from wherever the new game started it.
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						APlayerController* Controller = FindController();
+						const AFarmGrid* Grid = FindGrid();
+						ASSERT_THAT(IsNotNull(Controller));
+						ASSERT_THAT(IsNotNull(Grid));
+						Controller->SetControlRotation(Grid->ToWorldDirection(FIntPoint(1, 0)).Rotation());
+					})
+				.Until(
+					TEXT("the farmer has had movement input and stands still again"),
+					[Frames]()
+					{
+						const APlayerController* Controller = FindController();
+						const AVestigePlayerCharacter* Farmer = FindFarmer();
+						const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+						UEnhancedInputLocalPlayerSubsystem* EnhancedInput =
+							ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer);
+						if (!EnhancedInput || !Farmer)
+						{
+							return false;
+						}
+						if (++*Frames <= 3)
+						{
+							const UInputAction* Move =
+								Farmer->GetInputConfigForTests()->FindNativeInputActionForTag(VestigeGameplayTags::Input_Move, true);
+							EnhancedInput->InjectInputVectorForAction(Move, FVector(0.0, 1.0, 0.0), {}, {});
+							return false;
+						}
+						return *Frames > 6 && Farmer->GetVelocity().IsNearlyZero();
+					},
+					StepTimeout);
+			StandBesideTileAt(Stand + FIntPoint(1, 0));
+			TestCommandBuilder
+				.Then(
+					[this, Facing]()
+					{
+						const AVestigePlayerCharacter* Farmer = FindFarmer();
+						ASSERT_THAT(IsNotNull(Farmer));
+						*Facing = Farmer->GetCharacterMovement<UVestigeCharacterMovementComponent>()->GetIdleFacing();
+					})
+				.Until(
+					TEXT("the view has turned to the grid's Y axis"),
+					[]()
+					{
+						const APlayerController* Controller = FindController();
+						const AVestigePlayerCharacter* Farmer = FindFarmer();
+						const AFarmGrid* Grid = FindGrid();
+						const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+						UEnhancedInputLocalPlayerSubsystem* EnhancedInput =
+							ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer);
+						if (!EnhancedInput || !Farmer || !Grid)
+						{
+							return false;
+						}
+						const double Wanted = Grid->ToWorldDirection(FIntPoint(0, 1)).Rotation().Yaw;
+						const double Left = FMath::FindDeltaAngleDegrees(Controller->GetControlRotation().Yaw, Wanted);
+						if (FMath::Abs(Left) < 5.0)
+						{
+							return true;
+						}
+						const UInputAction* Look =
+							Farmer->GetInputConfigForTests()->FindNativeInputActionForTag(VestigeGameplayTags::Input_MouseLook, true);
+						EnhancedInput->InjectInputVectorForAction(Look, FVector(FMath::Clamp(Left * 0.1, -3.0, 3.0), 0.0, 0.0), {}, {});
+						return false;
+					},
+					StepTimeout)
+				.Then(
+					[this, Stand, Facing]()
+					{
+						const UFarmTargetingComponent* Targeting = FindTargeting();
+						const AVestigePlayerCharacter* Farmer = FindFarmer();
+						ASSERT_THAT(IsNotNull(Targeting));
+						ASSERT_THAT(IsNotNull(Farmer));
+						ASSERT_THAT(IsTrue(Targeting->GetTargetTile() == TOptional<FIntPoint>(Stand + FIntPoint(0, 1))));
+						// Looking alone leaves him as he was.
+						ASSERT_THAT(IsTrue(
+							Farmer->GetCharacterMovement<UVestigeCharacterMovementComponent>()->GetIdleFacing().Equals(*Facing, 0.001)));
+					});
 		}
 
 		/** Step 2: an empty slot says nothing is in hand, and facing away from the field says so; neither costs stamina. */

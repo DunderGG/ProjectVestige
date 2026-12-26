@@ -25,7 +25,7 @@ void UFarmTargetingComponent::BeginPlay()
 		// The grid finds its field in its own BeginPlay, which may run after this one.
 		Grid->OnFieldReady.AddUObject(this, &UFarmTargetingComponent::UpdateTargetTile);
 
-		// Until the first movement input, aim where the owner faces.
+		// Until movement or the view aims, aim where the owner faces.
 		const FIntPoint FacingStep = FarmTileTargeting::SnapToStep(Grid->ToGridDirection(GetOwner()->GetActorForwardVector()));
 		if (FacingStep != FIntPoint::ZeroValue)
 		{
@@ -65,19 +65,43 @@ void UFarmTargetingComponent::AimAt(const FVector& WorldDirection)
 		return;
 	}
 
-	// Called every frame while a movement input is held, so the usual case stops here: no input, or the same direction.
-	const FIntPoint Step = FarmTileTargeting::SnapToStep(Grid->ToGridDirection(WorldDirection));
+	// Called every frame while a movement input is held, so the usual case stops in SetAimStep: no input, or the same direction.
+	SetAimStep(FarmTileTargeting::SnapToStep(Grid->ToGridDirection(WorldDirection)));
+}
+
+bool UFarmTargetingComponent::AimAtView(const FVector& ViewDirection)
+{
+	return Grid && SetAimStep(FarmTileTargeting::SnapToStepKeeping(Grid->ToGridDirection(ViewDirection), AimStep, ViewKeepDegrees));
+}
+
+bool UFarmTargetingComponent::SetAimStep(const FIntPoint& Step)
+{
 	if (Step == FIntPoint::ZeroValue || Step == AimStep)
 	{
-		return;
+		return false;
 	}
 	AimStep = Step;
 	UpdateTargetTile();
+	return true;
 }
 
 FVector UFarmTargetingComponent::GetAimDirection() const
 {
 	return Grid ? Grid->ToWorldDirection(AimStep) : FVector::ZeroVector;
+}
+
+FVector UFarmTargetingComponent::GetDirectionToNeighbour(const FIntPoint& Tile) const
+{
+	const AActor* Owner = GetOwner();
+	if (!Grid || !Owner)
+	{
+		return FVector::ZeroVector;
+	}
+
+	// The owner's own tile is a zero step, which has no direction.
+	const FIntPoint Step = Tile - Grid->GetCoordinatesAt(Owner->GetActorLocation());
+	const bool bInReach = FMath::Abs(Step.X) <= 1 && FMath::Abs(Step.Y) <= 1;
+	return bInReach ? Grid->ToWorldDirection(Step) : FVector::ZeroVector;
 }
 
 TOptional<FIntPoint> UFarmTargetingComponent::FindTargetTile() const

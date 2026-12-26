@@ -29,12 +29,22 @@ public:
 	/**
 	 * Aims at the neighbouring tile in WorldDirection, snapped to one of the eight grid directions (diagonals included).
 	 * The owner's input calls it with the movement direction every frame it is held. A zero direction keeps the current aim,
-	 * so the target stays put when the farmer stops. Broadcasts OnTargetTileChanged when the target changes.
+	 * so the target stays put when the farmer stops. Broadcasts OnTargetTileChanged when the target changes. The view aims
+	 * through AimAtView.
 	 */
 	void AimAt(const FVector& WorldDirection);
 
+	/**
+	 * Aims along ViewDirection as AimAt does, but keeps the current step until the direction is ViewKeepDegrees past its border,
+	 * so the target doesn't flicker there. Returns whether the aim changed.
+	 */
+	bool AimAtView(const FVector& ViewDirection);
+
 	/** The aim as a world direction on the ground, of length 1, for turning the owner to face it. Zero without a grid. */
 	FVector GetAimDirection() const;
+
+	/** The ground direction, of length 1, from the owner's tile to Tile, or zero when Tile isn't one of its eight neighbours. */
+	FVector GetDirectionToNeighbour(const FIntPoint& Tile) const;
 
 	/**
 	 * The target tile's coordinates in the grid's field: the neighbour of the owner's tile in the aimed direction, never the
@@ -59,6 +69,9 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+	/** Takes Step as the aim and finds the target again. Returns false for no step or the current one. */
+	bool SetAimStep(const FIntPoint& Step);
+
 	/** The neighbour of the owner's tile one AimStep away, or unset if it is outside the field. */
 	TOptional<FIntPoint> FindTargetTile() const;
 
@@ -67,6 +80,10 @@ private:
 
 	/** Bound to the owner's root component, so the target follows the owner from tile to tile without ticking. */
 	void FollowOwnerTransform(USceneComponent* UpdatedComponent, EUpdateTransformFlags UpdateTransformFlags, ETeleportType Teleport);
+
+	/** How far past the border of the aimed direction the view must turn to change it, in degrees. Movement has no such margin. */
+	UPROPERTY(EditDefaultsOnly, Category = "Farming", meta = (AllowPrivateAccess = "true", ClampMin = 0, ClampMax = 20))
+	float ViewKeepDegrees = 5.f;
 
 	UPROPERTY()
 	TObjectPtr<AFarmGrid> Grid;

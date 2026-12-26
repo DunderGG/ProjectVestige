@@ -108,6 +108,17 @@ UAbilitySystemComponent* AVestigePlayerCharacter::GetAbilitySystemComponent() co
 	return VestigePlayerState ? VestigePlayerState->GetAbilitySystemComponent() : nullptr;
 }
 
+void AVestigePlayerCharacter::FaceRotation(FRotator NewControlRotation, float DeltaTime)
+{
+	Super::FaceRotation(NewControlRotation, DeltaTime);
+
+	// Not NewControlRotation: the movement component also calls this with the pawn's own rotation, on a turning base.
+	if (GetController())
+	{
+		AimWithView(GetControlRotation().Yaw);
+	}
+}
+
 void AVestigePlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
@@ -119,6 +130,10 @@ void AVestigePlayerCharacter::BeginPlay()
 	// What the farmer means to use is what he aims at, not where his body points while he walks.
 	Interaction->FacingDirection.BindUObject(Targeting.Get(), &UFarmTargetingComponent::GetAimDirection);
 
+	// Looking moves only the aim; the farmer turns to it when he acts.
+	Farming->OnToolUseStarted.AddUObject(this, &AVestigePlayerCharacter::TurnToTile);
+	Interaction->OnInteracting.AddUObject(this, &AVestigePlayerCharacter::TurnToAim);
+
 	// Holding the use key slows the walk, which belongs to the movement component.
 	if (UVestigeCharacterMovementComponent* Movement = GetCharacterMovement<UVestigeCharacterMovementComponent>())
 	{
@@ -129,6 +144,8 @@ void AVestigePlayerCharacter::BeginPlay()
 void AVestigePlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Farming->OnToolChanged.RemoveAll(this);
+	Farming->OnToolUseStarted.RemoveAll(this);
+	Interaction->OnInteracting.RemoveAll(this);
 	Interaction->FacingDirection.Unbind();
 	Farming->OnToolUseHeldChanged.RemoveAll(GetCharacterMovement());
 	StopFollowingConversation();
@@ -227,7 +244,13 @@ void AVestigePlayerCharacter::BeginUsingItem()
 {
 	if (!Placement->UsePlaceableInHand())
 	{
+		// A tool's use turns the farmer when its swing starts.
 		Farming->StartUsingTool();
+		return;
+	}
+	if (Targeting->GetTargetTile())
+	{
+		TurnToAim();
 	}
 }
 
@@ -285,6 +308,9 @@ void AVestigePlayerCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 
+	// The controller sets the view to the farmer's own rotation after this, which isn't the player looking.
+	StopAimingWithView();
+
 	// The player state is set by now. It outlives this body, so the farmer lets go of it when the body goes.
 	StopFollowingConversation();
 	FollowedConversation = UVestigeConversationComponent::Find(this);
@@ -341,9 +367,55 @@ void AVestigePlayerCharacter::Move(const FInputActionValue& Value)
 void AVestigePlayerCharacter::FaceDirection(const FVector& WorldDirection)
 {
 	Targeting->AimAt(WorldDirection);
+	TurnToAim();
+	StopAimingWithView();
+}
+
+void AVestigePlayerCharacter::AimWithView(double ViewYaw)
+{
+	if (!ViewYawAtLastAim)
+	{
+		ViewYawAtLastAim = ViewYaw;
+		return;
+	}
+
+	// While the use key is held a new target would be worked at once, so looking round would till or sow tiles by accident.
+	const bool bTurned = bViewAims || FMath::Abs(FMath::FindDeltaAngleDegrees(*ViewYawAtLastAim, ViewYaw)) >= ViewAimDegrees;
+	if (!bTurned || Farming->IsToolUseHeld())
+	{
+		return;
+	}
+	bViewAims = true;
+	if (!Targeting->AimAtView(FRotator(0.0, ViewYaw, 0.0).Vector()))
+	{
+		return;
+	}
+
+	// Now rather than at the next scan, so the outline and the prompt follow the view.
+	Interaction->Scan();
+}
+
+void AVestigePlayerCharacter::StopAimingWithView()
+{
+	bViewAims = false;
+	ViewYawAtLastAim.Reset();
+}
+
+void AVestigePlayerCharacter::TurnToAim()
+{
 	if (UVestigeCharacterMovementComponent* Movement = GetCharacterMovement<UVestigeCharacterMovementComponent>())
 	{
 		Movement->SetIdleFacing(Targeting->GetAimDirection());
+	}
+}
+
+void AVestigePlayerCharacter::TurnToTile(const FIntPoint& Tile)
+{
+	const FVector Direction = Targeting->GetDirectionToNeighbour(Tile);
+	UVestigeCharacterMovementComponent* Movement = GetCharacterMovement<UVestigeCharacterMovementComponent>();
+	if (Movement && !Direction.IsZero())
+	{
+		Movement->SetIdleFacing(Direction);
 	}
 }
 

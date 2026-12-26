@@ -46,7 +46,10 @@ public:
 	 */
 	void StepFocus(int32 Direction);
 
-	/** Looks for interactables in range and focuses the nearest faced one with options. Runs every ScanSeconds. */
+	/**
+	 * Looks for interactables in range and focuses the nearest faced one with options. Runs every ScanSeconds, and when the
+	 * owner's view changes its aim.
+	 */
 	void Scan();
 
 	/** The focused interactable, or nullptr when nothing in range offers anything. */
@@ -63,6 +66,9 @@ public:
 	 * one ripe tile to the next). OnFocusChanged covers every other change, so a listener that needs the place binds both.
 	 */
 	FOnVestigeInteractionFocusMoved OnFocusMoved;
+
+	/** Broadcast when the owner is about to use the focused interactable, just before its Interact. Not when nothing is focused. */
+	FSimpleMulticastDelegate OnInteracting;
 
 	/**
 	 * The direction the owner faces on the ground, for choosing what it means to use. Bound by the owner (the farmer binds its

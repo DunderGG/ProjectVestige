@@ -17,6 +17,9 @@ namespace FarmTileTargeting
 	 */
 	FIntPoint SnapToStep(const FVector2D& Direction);
 
+	/** SnapToStep, but CurrentStep is kept while Direction is within half a direction (22.5 degrees) plus KeepDegrees of it. */
+	FIntPoint SnapToStepKeeping(const FVector2D& Direction, const FIntPoint& CurrentStep, double KeepDegrees);
+
 	/** The neighbour of the tile at Coordinates one Step away. A zero Step returns Coordinates. */
 	FIntPoint GetNeighbour(const FIntPoint& Coordinates, const FIntPoint& Step);
 }

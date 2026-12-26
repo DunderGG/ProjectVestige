@@ -219,6 +219,18 @@ void UVestigeGameplayAbility_UseTool::StartNextUse()
 	const float ToolSeconds = Tool ? Tool->GetUseSeconds() : 0.f;
 	LockedImpactTime = ToolSeconds > 0.f ? FMath::Min(Tool->GetImpactSeconds() * Seconds / ToolSeconds, Seconds) : 0.f;
 	LockUse(LockedTile);
+
+	// The report runs other code that may end this ability, as UseOn may.
+	Step = EUseStep::Using;
+	if (UFarmingComponent* Reporter = Farming.Get())
+	{
+		Reporter->ReportUseStarted(LockedTile);
+	}
+	if (!IsActive())
+	{
+		return;
+	}
+
 	if (Tool)
 	{
 		PlayUseMontage(*Tool, Seconds);

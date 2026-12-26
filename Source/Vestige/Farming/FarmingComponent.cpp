@@ -203,6 +203,11 @@ void UFarmingComponent::ReportNothingInHand() const
 	UVestigeFeedbackSubsystem::Report(GetWorld(), VestigeGameplayTags::Feedback_Tool_NothingInHand);
 }
 
+void UFarmingComponent::ReportUseStarted(const FIntPoint& Tile)
+{
+	OnToolUseStarted.Broadcast(Tile);
+}
+
 void UFarmingComponent::ReportToolUsed(const UVestigeToolData& Tool, const FIntPoint& Tile)
 {
 	OnToolUsed.Broadcast(&Tool, Tile);

@@ -148,7 +148,6 @@ For the milestone 2 play-test. Commit "Make dry soil and thirsty crops read as d
 
 **For the milestone 2 play-test.** The "F ..." prompt moved off the card in the lower right corner and now stands at the thing the key would use (`Show the interact prompt at its target`), and that thing gets a yellow line round it (`Outline what the interact key would use`; a ripe tile keeps only its frame). When the two show and hide, which meshes are outlined, the fade, what the prompt reads, that it stays on screen and clear of the HUD, and that F waits out a tool use are automated (`Vestige.FocusMarker.*`, `Vestige.FocusPrompt.*`, `Vestige.PromptPlacement.*`, `Vestige.HudLayout.*`, `Vestige.Smoke.*`). Press Play on the farm.
 
-- [ ] **Aiming** (why a person: feel): walk up to Hob (the small robot by the farmhouse), the bed and a seed dispenser (the cabinets in the yard) from different sides, then turn away again. The farmer aims the way it last walked, not where the camera looks. Is it clear in time what F will use, without looking at the card in the lower right corner?
 - [ ] **The outline in motion** (why a person: first look, and whether it holds still to the eye): stand at a seed dispenser, move the camera round it with the mouse and walk about it, once by day and once at night (press the console key below Esc and type `SkipToTime 2300`). Is the line steady, easy to see and not in the way, also where the farmer stands in front of it? Then the same at Hob, whose thin parts would shimmer first.
 - [ ] **The prompt while working** (why a person: feel, real hardware): harvest a row of ripe crops with F (grow them with `SkipDay`), and use a seed dispenser with a gamepad or on the handheld. Does the prompt keep up as you move from tile to tile, is it in the way, and does it read well?
 
@@ -158,6 +157,14 @@ For the milestone 2 play-test. Commit "Make dry soil and thirsty crops read as d
 
 - [ ] **Waking up** (why a person: feel): sleep in the bed in the farmhouse, then press F a few times at once, as an impatient player would. Does one night pass, and does the bed offer Sleep again soon enough that it never feels stuck?
 - [ ] **Reading the messages** (why a person: feel): play a morning: sleep, fill the can, water, then try the hoe away from the field. Can you finish reading each message before it goes, and do the longer ones pile up or stay in the way?
+
+### Aiming by looking, 2026-12-26
+
+**For the milestone 2 play-test.** While the farmer stands still, turning the view now picks the tile or thing, and he turns to it when you press E or F (`Aim at tiles by turning the view while standing still`). Walking and taps aim as before. The angles, the held key, what gets picked and when he turns are automated (`Vestige.ViewAim.*`, `Vestige.TileTargeting.*`, `Vestige.Smoke.*`). Press Play on the farm.
+
+- [ ] **Picking a tile** (why a person: feel, real mouse and stick): stand in the field and till, then water, the tiles around you without walking, once with the mouse and once with a gamepad. Does the frame go where you look, without jumping when you only glance? Then hold E, look round and let go: is it all right that the frame waits and then jumps to where you look? And tap sideways to pick a tile and look around a little: does it keep your tile long enough?
+- [ ] **Looking at things** (why a person: feel): stop near Hob, the bed and a seed dispenser and look from one side to the other. Is it clear in time what F will use, without looking at the card in the lower right corner?
+- [ ] **Turning to work** (why a person: looks): in the field, orbit the camera until you see his face, then press E on the tile behind him. Does he get round in time for the hit, and does it look natural? Try the tiles beside him too.
 
 ### Editor chores
 

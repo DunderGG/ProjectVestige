@@ -20,6 +20,18 @@ namespace FarmTileTargeting
 		return FIntPoint(FMath::RoundToInt(FMath::Cos(SnappedAngle)), FMath::RoundToInt(FMath::Sin(SnappedAngle)));
 	}
 
+	FIntPoint SnapToStepKeeping(const FVector2D& Direction, const FIntPoint& CurrentStep, double KeepDegrees)
+	{
+		if (Direction.IsNearlyZero() || CurrentStep == FIntPoint::ZeroValue)
+		{
+			return SnapToStep(Direction);
+		}
+
+		const double KeptAngle = DirectionAngle / 2.0 + FMath::DegreesToRadians(KeepDegrees);
+		const double Alignment = FVector2D::DotProduct(Direction.GetSafeNormal(), FVector2D(CurrentStep).GetSafeNormal());
+		return Alignment >= FMath::Cos(KeptAngle) ? CurrentStep : SnapToStep(Direction);
+	}
+
 	FIntPoint GetNeighbour(const FIntPoint& Coordinates, const FIntPoint& Step)
 	{
 		return Coordinates + Step;

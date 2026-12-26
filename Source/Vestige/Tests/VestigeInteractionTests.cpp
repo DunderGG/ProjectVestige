@@ -139,6 +139,30 @@ namespace VestigeInteractionTests
 			ASSERT_THAT(IsTrue(Interactable.GetInteractions()[0] == Open));
 		}
 
+		TEST_METHOD(InteractingWithNothingFocusedIsNotAnnounced)
+		{
+			UVestigeInteractionComponent& Interaction = MakeInteractor();
+			int32 Announced = 0;
+			int32 UsedBefore = INDEX_NONE;
+			AVestigeTestInteractable& Interactable = MakeInteractable(500.f, Open);
+			Interaction.OnInteracting.AddLambda(
+				[&Announced, &UsedBefore, &Interactable]()
+				{
+					++Announced;
+					UsedBefore = Interactable.GetInteractions().Num();
+				});
+
+			ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
+			ASSERT_THAT(AreEqual(Announced, 0));
+
+			// Within reach it is announced once, before the thing is used.
+			Interactable.SetActorLocation(FVector(40.f, 0.f, 0.f));
+			ASSERT_THAT(IsTrue(Interaction.InteractWithFocus()));
+			ASSERT_THAT(AreEqual(Announced, 1));
+			ASSERT_THAT(AreEqual(UsedBefore, 0));
+			ASSERT_THAT(IsTrue(Interactable.GetInteractions().Num() == 1));
+		}
+
 		/** How many times the interact key has said there is nothing there, since CountNothingThereReports. */
 		int32 NothingThereReports = 0;
 

@@ -63,6 +63,7 @@ bool UVestigeInteractionComponent::InteractWithFocus()
 
 	// A copy, so the option stays as it was offered even if what the interactable does changes the focus.
 	const FVestigeInteractionOption Option = FocusedOption;
+	OnInteracting.Broadcast();
 	IVestigeInteractable::Execute_Interact(Focus, GetOwner(), Option);
 
 	// What the interaction did (a harvest) may have taken the option away, so the prompt follows at once.

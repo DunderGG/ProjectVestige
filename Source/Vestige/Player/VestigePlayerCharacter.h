@@ -64,6 +64,9 @@ public:
 	/** The ability system on the player state, or nullptr while no player state is set. */
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
+	/** Also lets the view aim while there is no movement input: the controller calls this every frame, after it has applied the look input. */
+	virtual void FaceRotation(FRotator NewControlRotation, float DeltaTime = 0.f) override;
+
 	/**
 	 * The key of each hotbar slot on Device, in slot order, one text per slot (the hotbar's first nine at most): the slot's
 	 * short key name on the keyboard, and empty for a slot without a key. The gamepad has no slot keys, it steps, so every text
@@ -148,9 +151,21 @@ private:
 
 	/**
 	 * Aims the targeting component along WorldDirection and makes the movement component turn the farmer to the aim when there is
-	 * no movement input. Move and the start of a talk both turn the farmer this way.
+	 * no movement input. Move and the start of a talk both turn the farmer this way. The view then has to turn again before it aims.
 	 */
 	void FaceDirection(const FVector& WorldDirection);
+
+	/** Aims along the view at ViewYaw once it has turned ViewAimDegrees since the last movement input, unless the use key is held. */
+	void AimWithView(double ViewYaw);
+
+	/** Takes the aim back from the view, which has to turn ViewAimDegrees from where it is at its next update before it aims again. */
+	void StopAimingWithView();
+
+	/** Turns the farmer to the aim while there is no movement input. Bound to the interaction component's OnInteracting. */
+	void TurnToAim();
+
+	/** Turns the farmer to the neighbouring tile Tile while there is no movement input. Bound to OnToolUseStarted. */
+	void TurnToTile(const FIntPoint& Tile);
 
 	/** Turns the farmer toward the speaker of the talk that has just started. Bound to the conversation component's OnConversationStarted. */
 	void FaceSpeaker();
@@ -162,7 +177,7 @@ private:
 	void BindNativeActions(UEnhancedInputComponent& EnhancedInput);
 	void BindMovementActions(UEnhancedInputComponent& EnhancedInput);
 
-	/** Sends the use press to placement or farming according to the current item. */
+	/** Sends the use press to placement or farming according to the current item, and turns the farmer to a tile he places on. */
 	void BeginUsingItem();
 
 	/** Adds or removes every context in MappingContexts on the local player's Enhanced Input. Without one, does nothing. */
@@ -209,10 +224,20 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (AllowPrivateAccess = "true", ClampMin = 0))
 	float MoveRampSeconds = 0.25f;
 
+	/** How far the view must turn after the last movement input before it aims, in degrees, so a glance keeps a tile picked by walking. */
+	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (AllowPrivateAccess = "true", ClampMin = 0, ClampMax = 90))
+	float ViewAimDegrees = 15.f;
+
+	/** The view's yaw when movement or a talk last aimed. Unset until the first view update after it. */
+	TOptional<double> ViewYawAtLastAim;
+
+	/** Whether the view has taken the aim over since then. */
+	bool bViewAims = false;
+
 	UPROPERTY(VisibleAnywhere, Category = "Farming")
 	TObjectPtr<UFarmingComponent> Farming;
 
-	/** The tile the farmer aims at, which movement input steers. */
+	/** The tile the farmer aims at, which movement input and the view steer. */
 	UPROPERTY(VisibleAnywhere, Category = "Farming")
 	TObjectPtr<UFarmTargetingComponent> Targeting;
 

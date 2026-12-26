@@ -15,8 +15,8 @@ namespace VestigeMovement
 
 /**
  * The farmer's movement. Walks and turns as the engine's character movement does, and keeps turning toward the idle
- * facing (the aimed tile) when there is no movement input, so a short tap still finishes its turn. Every turn goes
- * through RotationRate.
+ * facing (the tile or thing the farmer last turned to) when there is no movement input, so a short tap still finishes its
+ * turn. Every turn goes through RotationRate.
  */
 UCLASS()
 class UVestigeCharacterMovementComponent : public UCharacterMovementComponent

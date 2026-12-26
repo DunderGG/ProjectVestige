@@ -11,7 +11,7 @@ Update this table when a finding changes status. The review below keeps the orig
 | Finding | Status | Follow-up |
 | --- | --- | --- |
 | [P-01 · A second press at the bed skips a whole day](#p-01--a-second-press-at-the-bed-skips-a-whole-day) | ✅ Done | The bed offers no Sleep for 3 seconds after waking. The fade comes after the test ([roadmap 4.7](../Roadmap.md#47-starting-and-testing-the-slice)). |
-| [P-02 · Nothing says that the farmer aims by walking](#p-02--nothing-says-that-the-farmer-aims-by-walking) | ✅ Done | The messages and the first tip say to walk, and F answers. The aiming rule stays. |
+| [P-02 · Nothing says that the farmer aims by walking](#p-02--nothing-says-that-the-farmer-aims-by-walking) | ✅ Done | The messages and the first tip say to walk, and F answers. Since 2026-12-26 the view aims too while he stands still. |
 | [P-03 · The spring offers a key that only refuses, and has no name](#p-03--the-spring-offers-a-key-that-only-refuses-and-has-no-name) | ✅ Done | The spring has a name and a line on its card, and no key while the can holds clean water. |
 | [P-04 · Every message is gone after 3 seconds](#p-04--every-message-is-gone-after-3-seconds) | ✅ Done | A message stays 3 to 8 seconds, by its length. |
 | [P-05 · The observer's sheet describes the old prompt](#p-05--the-observers-sheet-describes-the-old-prompt) | ✅ Done | The sheet names the new clues and has a row for aiming with the camera. |

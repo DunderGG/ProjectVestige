@@ -20,6 +20,7 @@ struct FGameplayAbilitySpec;
 
 DECLARE_MULTICAST_DELEGATE(FOnFarmToolChanged);
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnFarmToolUseHeldChanged, bool /* bHeld */);
+DECLARE_MULTICAST_DELEGATE_OneParam(FOnVestigeToolUseStarted, const FIntPoint& /* Tile */);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFarmCropHarvested, const UFarmCropData*, Crop, FIntPoint, Tile);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnFarmToolUsed, const UVestigeToolData*, Tool, FIntPoint, Tile);
 
@@ -82,6 +83,9 @@ public:
 	/** Whether the use key is held. The farmer walks slower meanwhile. */
 	bool IsToolUseHeld() const { return bToolUseHeld; }
 
+	/** A tool ability starts a use on Tile: broadcasts OnToolUseStarted. Called by the tool abilities only. */
+	void ReportUseStarted(const FIntPoint& Tile);
+
 	/** A tool ability changed the tile at Tile with Tool: broadcasts OnToolUsed. Called by the tool abilities only. */
 	void ReportToolUsed(const UVestigeToolData& Tool, const FIntPoint& Tile);
 
@@ -109,6 +113,9 @@ public:
 
 	/** Broadcast when the use key is pressed or released, with whether it is now held. The farmer walks slower meanwhile. */
 	FOnFarmToolUseHeldChanged OnToolUseHeldChanged;
+
+	/** Broadcast when a use has locked its tile and its swing starts. A press that is refused broadcasts nothing. */
+	FOnVestigeToolUseStarted OnToolUseStarted;
 
 	/**
 	 * Extension point: broadcast when the owner harvests Crop from the tile at the coordinates Tile (column X, row Y) of the

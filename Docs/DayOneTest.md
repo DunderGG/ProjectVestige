@@ -80,7 +80,7 @@ Write the time of the first Y or L. The middle column is what the game gives the
 |---|---|---|---|---|
 | Starts a new game | New game is already selected | | | |
 | Walks and turns the camera | Nothing tells them the keys | | | |
-| Turns the camera at something and presses E or F with nothing marked. How long until they walk toward it? | E: "Walk toward a farm tile to aim at it." F: "Walk toward something to use it.", but nothing at the field. Within about a metre, one step toward the thing marks it; from further away they must walk up to it | | | |
+| Turns the camera to pick a tile or a thing. Do they find it by themselves, and does it ever pick the wrong one? | The yellow frame or outline moves to what they look at, if it is next to the farmer. Further away they must walk up to it. E: "Walk toward a farm tile to aim at it." F: "Walk toward something to use it.", but nothing at the field | | | |
 | Goes somewhere on purpose. Where first? | Hob and the field are in view, the farmhouse at the edge | | | |
 
 ### The item in hand and the seeds
