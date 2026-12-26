@@ -640,14 +640,15 @@ namespace FarmShippingTests
 			return Details.ToString();
 		}
 
-		TEST_METHOD(TheBinsCardNamesWhatItPaysAndIsSilentWhenEmpty)
+		TEST_METHOD(TheBinsCardSaysWhatItDoesWhenEmptyAndWhatItPaysWhenNot)
 		{
 			AFarmShippingBin& Bin = PlaceBin();
 			FText Name;
 			FText Details;
 			IVestigeInteractable::Execute_GetTargetCardInfo(&Bin, nullptr, FVestigeInteractionOption(), Name, Details);
 			ASSERT_THAT(AreEqual(Name.ToString(), FString(TEXT("Shipping bin"))));
-			ASSERT_THAT(IsTrue(Details.IsEmpty(), *Details.ToString()));
+			const FString EmptyLine = TEXT("Buys your crops. Pays in the morning.");
+			ASSERT_THAT(AreEqual(Details.ToString(), EmptyLine));
 
 			const UVestigeItemData& Turnip = MakeItem(TEXT("Test.Turnip"), 25);
 			Ship(Turnip, 10);
@@ -657,6 +658,7 @@ namespace FarmShippingTests
 			SetSellPrice(Turnip, 30);
 			ASSERT_THAT(AreEqual(GetBinDetails(Bin), FString(TEXT("Pays 300 in the morning."))));
 			SetSellPrice(Turnip, 0);
+			// A load that pays nothing has no line at all: neither a sum nor the empty bin's.
 			ASSERT_THAT(AreEqual(GetBinDetails(Bin), FString()));
 		}
 
@@ -740,10 +742,11 @@ namespace FarmShippingTests
 			const UTextBlock* Details = Cast<UTextBlock>(VestigeTestTargetCard::FindPart(Widget, TEXT("TargetDetailsText")));
 			ASSERT_THAT(IsTrue(Name && Details));
 
+			const FString EmptyLine = TEXT("Buys your crops. Pays in the morning.");
 			StandAtTheBin(FVector(-87.f, 0.f, 0.f));
 			ASSERT_THAT(IsTrue(Farmer->FindComponentByClass<UVestigeInteractionComponent>()->GetFocusedActor() == &Bin));
 			ASSERT_THAT(AreEqual(Name->GetText().ToString(), FString(TEXT("Shipping bin"))));
-			ASSERT_THAT(IsTrue(Details->GetText().IsEmpty(), *Details->GetText().ToString()));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), EmptyLine));
 
 			// Shipping without looking away: the card is told by the shipment, not by a new focus.
 			PressShip(Bin);
@@ -754,7 +757,7 @@ namespace FarmShippingTests
 
 			// The night's sale empties it again.
 			Shipment->SellShipment(*Wallet);
-			ASSERT_THAT(IsTrue(Details->GetText().IsEmpty(), *Details->GetText().ToString()));
+			ASSERT_THAT(AreEqual(Details->GetText().ToString(), EmptyLine));
 
 			// The shipment outlives the map, so the HUD lets go of it.
 			ASSERT_THAT(IsTrue(Shipment->OnShipmentChanged.IsBoundToObject(&Hud)));

@@ -96,7 +96,14 @@ void AFarmShippingBin::GetTargetCardInfo_Implementation(
 	OutName = DisplayName;
 
 	const UFarmShippingSubsystem* Shipping = UFarmShippingSubsystem::Get(GetWorld());
-	const int32 Payout = Shipping ? Shipping->GetShipmentValue() : 0;
+	if (!Shipping || Shipping->GetShippedStacks().IsEmpty())
+	{
+		OutDetails = LOCTEXT("BinDetails", "Buys your crops. Pays in the morning.");
+		return;
+	}
+
+	// A load whose items no longer sell pays nothing, so the card names no sum.
+	const int32 Payout = Shipping->GetShipmentValue();
 	OutDetails = Payout > 0
 		? FText::FormatNamed(LOCTEXT("BinPayout", "Pays {Payout} in the morning."), TEXT("Payout"), FText::AsNumber(Payout))
 		: FText::GetEmpty();

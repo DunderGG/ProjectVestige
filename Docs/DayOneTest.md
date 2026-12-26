@@ -100,7 +100,7 @@ They start with the hoe in hand, then turnip seeds, a full watering can, potato 
 |---|---|---|---|---|
 | Waters a planted tile | Pale, cracked soil and a limp, dull crop; watering turns the soil dark and closes the cracks; the card at the lower right says "Dry · no growth tonight" | | | |
 | Waters the rest of what they planted | The same, tile by tile | | | |
-| Refills the empty can. **Well or spring?** | "Your can is empty. Fill it at a water source."; at the spring, the prompt says it contaminates soil, and the card says "Dirty spring" and "Its water contaminates soil." | | | |
+| Refills the empty can. **Well or spring?** | "Your can is empty. Fill it at a water source."; at the well, the card says "Clean water. Refills overnight."; at the spring, the prompt says it contaminates soil, and the card says "Dirty spring" and "Its water contaminates soil." | | | |
 
 **Planted tiles still dry at bedtime:** none / some / most / all
 

@@ -1,8 +1,9 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-r"""The item descriptions' data step (Docs/Systems/06-UserInterface.md "The bag's detail", Docs/Systems/08-Inventory.md
-"The description"), headless, with the editor closed and VestigeEditor built.
+r"""The item and character descriptions' data step (Docs/Systems/06-UserInterface.md "The bag's detail",
+Docs/Systems/08-Inventory.md "The description", Docs/Systems/11-Dialogue.md "Description"), headless, with the editor closed and
+VestigeEditor built.
 
 From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
 
@@ -17,7 +18,10 @@ Its output goes to Saved/Logs/Vestige.log (lines start with "SetUpItemDescriptio
    /Game/Vestige/Items/DA_Item_X with TextLibrary.edit_text_property_source_string, so the text is keyed and gathered for
    localization (a string set from Python is culture-invariant and never gathered). A row with no asset, a DA_Item_* asset
    with no row, a duplicate row or an empty text fails the script before anything is saved.
-2. Adds DescriptionBox (SizeBox) and DescriptionText (TextBlock, a variable) to WBP_Bag if DescriptionText is missing.
+2. Reads the rows of Docs/Spoilers/HUD/TargetCard.md whose first cell holds `VestigeCharacter:Base.<Name>` and whose field is
+   Details, and sets Description on /Game/Vestige/Characters/DA_Character_<Name> the same way. No character row at all, a row
+   with no asset, a duplicate row or an empty text fails the script before anything is saved. A character without a row is fine.
+3. Adds DescriptionBox (SizeBox) and DescriptionText (TextBlock, a variable) to WBP_Bag if DescriptionText is missing.
    If the UMGToolSet step fails, nothing is saved in WBP_Bag: add the two parts by hand in the designer.
 
 Safe to run again: it saves only what changed.
@@ -35,8 +39,11 @@ PREFIX = "SetUpItemDescriptions"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLES = [os.path.join(ROOT, "Docs", "Spoilers", "Items", name) for name in ("Farm.md", "Contamination.md")]
 ITEMS = "/Game/Vestige/Items/"
+CARD_TABLES = [os.path.join(ROOT, "Docs", "Spoilers", "HUD", "TargetCard.md")]
+CHARACTERS = "/Game/Vestige/Characters/"
 BAG = "/Game/Vestige/UI/WBP_Bag"
 ROW = re.compile(r"^\|\s*`[^`]*`\s*\|\s*`(DA_Item_\w+)`\s*\|\s*Description\s*\|\s*(.*?)\s*\|(?:[^|]*\|)?\s*$")
+CHARACTER_ROW = re.compile(r"^\|[^|]*`VestigeCharacter:Base\.(\w+)`[^|]*\|\s*Details\s*\|\s*([^|]*?)\s*\|")
 
 DESCRIPTION_MIN_HEIGHT = 54.0  # two Regular 16 lines, each 26 with the shadow
 DESCRIPTION_MAX_WIDTH = 360.0
@@ -53,15 +60,16 @@ def fail(message):
 	Shared.fail(PREFIX, message)
 
 
-def read_rows():
+def read_rows(tables, pattern, asset_prefix):
+	"""The tables' texts by asset path: the pattern's first group after asset_prefix names the asset, the second is its text."""
 	rows = {}
-	for path in TABLES:
+	for path in tables:
 		with open(path, encoding="utf-8") as table:
 			for line in table:
-				match = ROW.match(line.strip())
+				match = pattern.match(line.strip())
 				if not match:
 					continue
-				name, text = match.group(1), match.group(2)
+				name, text = asset_prefix + match.group(1), match.group(2)
 				if not text:
 					fail("Empty description for " + name)
 				if name in rows:
@@ -70,30 +78,34 @@ def read_rows():
 	return rows
 
 
-def check_rows(rows):
-	for name in rows:
-		if not unreal.EditorAssetLibrary.does_asset_exist(ITEMS + name):
-			fail("No asset " + ITEMS + name + " for its description row")
+def check_assets_exist(rows):
+	for path in rows:
+		if not unreal.EditorAssetLibrary.does_asset_exist(path):
+			fail("No asset " + path + " for its description row")
+
+
+def check_every_item_has_a_row(rows):
 	for asset_path in unreal.EditorAssetLibrary.list_assets(ITEMS, recursive=True, include_folder=False):
-		name = asset_path.rsplit("/", 1)[-1].split(".")[0]
-		if name.startswith("DA_Item_") and name not in rows:
+		path = asset_path.split(".")[0]
+		name = path.rsplit("/", 1)[-1]
+		if name.startswith("DA_Item_") and path not in rows:
 			fail(name + " has no description row")
 
 
 def set_descriptions(rows):
 	changed = []
-	for name, text in rows.items():
-		item = Shared.load(ITEMS + name, fail)
-		current = item.get_editor_property("description")
+	for path, text in rows.items():
+		asset = Shared.load(path, fail)
+		current = asset.get_editor_property("description")
 		if not unreal.TextLibrary.text_is_culture_invariant(current) and unreal.TextLibrary.conv_text_to_string(current) == text:
 			continue
-		item.modify()
-		if not unreal.TextLibrary.edit_text_property_source_string(item, "Description", text):
-			fail("Can't set the description of " + name)
-		changed.append(item)
-		log("sets the description of " + name)
-	for item in changed:
-		Shared.save(item, log, fail)
+		asset.modify()
+		if not unreal.TextLibrary.edit_text_property_source_string(asset, "Description", text):
+			fail("Can't set the description of " + path)
+		changed.append(asset)
+		log("sets the description of " + path)
+	for asset in changed:
+		Shared.save(asset, log, fail)
 	log(str(len(changed)) + " of " + str(len(rows)) + " descriptions changed")
 
 
@@ -171,8 +183,13 @@ def set_up_bag():
 	Shared.save(blueprint, log, fail)
 
 
-rows = read_rows()
-check_rows(rows)
-set_descriptions(rows)
+items = read_rows(TABLES, ROW, ITEMS)
+characters = read_rows(CARD_TABLES, CHARACTER_ROW, CHARACTERS + "DA_Character_")
+if not characters:
+	fail("No character row in " + CARD_TABLES[0])
+check_every_item_has_a_row(items)
+descriptions = {**items, **characters}
+check_assets_exist(descriptions)
+set_descriptions(descriptions)
 set_up_bag()
 log("DONE")

@@ -176,6 +176,18 @@ namespace VestigeNpcTests
 			ASSERT_THAT(IsTrue(Eyes->GetName() == TEXT("M_HobEyes")));
 		}
 
+		TEST_METHOD(HobsCardShowsTheNameAndDescription)
+		{
+			FText Name;
+			FText Details;
+			IVestigeInteractable::Execute_GetTargetCardInfo(Hob, PlayerState, FVestigeInteractionOption(), Name, Details);
+
+			ASSERT_THAT(IsNotNull(Hob->GetCharacterData()));
+			ASSERT_THAT(AreEqual(Name.ToString(), Hob->GetCharacterData()->GetDisplayName().ToString()));
+			ASSERT_THAT(IsFalse(Details.IsEmpty()));
+			ASSERT_THAT(AreEqual(Details.ToString(), Hob->GetCharacterData()->GetDescription().ToString()));
+		}
+
 		TEST_METHOD(AnUnknownCharacterOffersNothing)
 		{
 			// The class with no character ID set.
@@ -189,6 +201,11 @@ namespace VestigeNpcTests
 			ASSERT_THAT(IsTrue(Options.IsEmpty()));
 			Nobody.Interact_Implementation(PlayerState, FVestigeInteractionOption());
 			ASSERT_THAT(IsFalse(Talk->IsInConversation()));
+
+			FText Name;
+			FText Details;
+			IVestigeInteractable::Execute_GetTargetCardInfo(&Nobody, nullptr, FVestigeInteractionOption(), Name, Details);
+			ASSERT_THAT(IsTrue(Name.IsEmpty() && Details.IsEmpty(), *Details.ToString()));
 		}
 
 		TEST_METHOD(AGoneConversationComponentIsNoProblemForHob)

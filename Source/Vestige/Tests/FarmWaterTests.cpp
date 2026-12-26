@@ -759,7 +759,7 @@ namespace FarmWaterTests
 			ASSERT_THAT(IsTrue(GetOptions(Well).IsEmpty()));
 		}
 
-		TEST_METHOD(TheWellCardRepeatsNoPromptWhileItOffersFill)
+		TEST_METHOD(TheWellCardSaysItsWaterIsCleanAndRefills)
 		{
 			AFarmWell& Well = PlaceWell();
 			HoldCan();
@@ -769,11 +769,13 @@ namespace FarmWaterTests
 			FText Details;
 			IVestigeInteractable::Execute_GetTargetCardInfo(&Well, Farmer, Options[0], Name, Details);
 			ASSERT_THAT(AreEqual(Name.ToString(), FString(TEXT("Well"))));
-			ASSERT_THAT(IsTrue(Details.IsEmpty(), *Details.ToString()));
+			const FString Line = TEXT("Clean water. Refills overnight.");
+			ASSERT_THAT(AreEqual(Details.ToString(), Line));
 
-			// A focus always has an option, so the card never has anything else to say.
+			// The same line without an option, and when the well has run dry.
+			GetWater().DrawCleanWater(100);
 			IVestigeInteractable::Execute_GetTargetCardInfo(&Well, Farmer, FVestigeInteractionOption(), Name, Details);
-			ASSERT_THAT(IsTrue(Details.IsEmpty(), *Details.ToString()));
+			ASSERT_THAT(AreEqual(Details.ToString(), Line));
 		}
 
 		TEST_METHOD(FillingTopsUpTheCanAndDrawsOnlyWhatItLacks)

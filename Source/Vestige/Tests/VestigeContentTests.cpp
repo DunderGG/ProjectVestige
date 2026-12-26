@@ -488,6 +488,27 @@ namespace VestigeContentTests
 			ASSERT_THAT(IsTrue(Free.IsDataValid(Context) == EDataValidationResult::Invalid));
 		}
 
+		TEST_METHOD(EveryBaseCharacterHasADescription)
+		{
+			TArray<FPrimaryAssetId> Ids;
+			UAssetManager::Get().GetPrimaryAssetIdList(UVestigeCharacterData::AssetType, Ids);
+			int32 Checked = 0;
+			for (const FPrimaryAssetId& Id : Ids)
+			{
+				if (!Id.PrimaryAssetName.ToString().StartsWith(TEXT("Base.")))
+				{
+					continue;
+				}
+				const UVestigeCharacterData* Character =
+					Cast<UVestigeCharacterData>(UAssetManager::Get().GetPrimaryAssetPath(Id).TryLoad());
+				ASSERT_THAT(IsNotNull(Character, *Id.ToString()));
+				ASSERT_THAT(IsFalse(Character->GetDescription().IsEmptyOrWhitespace(), *Id.ToString()));
+				ASSERT_THAT(IsFalse(Character->GetDescription().IsCultureInvariant(), *Id.ToString()));
+				++Checked;
+			}
+			ASSERT_THAT(IsTrue(Checked >= 1));
+		}
+
 		/** What the editor's validation reports when content is saved: no crop, item or shop may fail it. */
 		TEST_METHOD(EveryCropAndItemPassesValidation)
 		{

@@ -122,7 +122,7 @@ void AFarmWell::GetTargetCardInfo_Implementation(
 	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
 {
 	OutName = DisplayName;
-	OutDetails = FText::GetEmpty();
+	OutDetails = LOCTEXT("WellDetails", "Clean water. Refills overnight.");
 }
 
 #undef LOCTEXT_NAMESPACE

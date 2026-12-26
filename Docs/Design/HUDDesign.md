@@ -68,7 +68,7 @@ Since 2026-12-16 the compass panorama is assembled from these images, as @Dunder
 - Only when neither target source has a target, show one gameplay tip or spoiler-free lore note relevant to the current level. Start each level with a tip, then alternate tips and lore notes; if one type has no eligible note, use the other. The initial display interval is 45 seconds. Keep each full message still and readable while it is displayed; do not scroll it like a ticker.
 - Target information immediately replaces the idle message. Pause rotation while a target is showing, a dialogue or menu is open, or the game is paused. When the card returns to idle, resume the same message with a fresh 45-second interval. If neither type has an eligible message and there is no target, use the neutral prompt `Walk toward an object or farm tile to see details.` Clear stale target details before showing idle content.
 - Tips reinforce play and never replace the tutorial or stable control discovery. The writer authors lore notes in `Docs/Spoilers/`; keep major reveals and undiscovered people or places out of ordinary HUD content.
-- The card shows, from top to bottom: the name as a title with a rule under it, and the state. It has no key prompt: that stands at the target itself ([the prompt at the target](#at-the-target-the-key-prompt)). A target's state text never repeats its prompt: with nothing to add, as at the well or the bed, only the name shows.
+- The card shows, from top to bottom: the name as a title with a rule under it, and the state. It has no key prompt: that stands at the target itself ([the prompt at the target](#at-the-target-the-key-prompt)). A target's state text never repeats its prompt: with nothing to add, as at the bed, only the name shows.
 
 | Target | Picture | Below the title |
 |---|---|---|
@@ -76,10 +76,13 @@ Since 2026-12-16 the compass panorama is assembled from these images, as @Dunder
 | Ripe crop | The icon of the item it will give, mutated or not | `Ready to harvest`, the full meter |
 | Withered crop | None | `Withered` |
 | Grass or tilled soil | None | The water level |
-| Shipping bin | None | `Pays 250 in the morning.` while it holds something that sells |
+| Shipping bin | None | `Pays 250 in the morning.` while it holds something that sells; `Buys your crops. Pays in the morning.` while it is empty |
 | Seed dispenser | The seed's icon, with the seed's name as the title | `Grows in spring. 10 days to ripen.` |
 | Machine dispenser | The machine's icon, with its name as the title | Nothing |
-| Bed, well, Hob | None | Nothing |
+| Well | None | `Clean water. Refills overnight.` |
+| Dirty spring | None | `Its water contaminates soil.` |
+| Hob | None | `Looks after the house and the farm.` |
+| Bed | None | Nothing |
 | No target | None | `Field notes` as the title, then the note |
 
 - A contaminated tile adds its level on a line of its own in the contamination colour. A clean tile adds nothing.

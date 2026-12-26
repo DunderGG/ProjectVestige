@@ -9,9 +9,10 @@
 #include "VestigeCharacterData.generated.h"
 
 /**
- * The definition of one character, robot or human: its ID (Base.Hob), its display name and its tags. One asset per character
- * (DA_Character_Hob), found through the Asset Manager. It holds no state and lists no conversations: a conversation names its
- * speaker, so a mod adds one to a character without editing the character's asset (Systems.md, sections 10 and 11).
+ * The definition of one character, robot or human: its ID (Base.Hob), its display name, its description for the target
+ * card and its tags. One asset per character (DA_Character_Hob), found through the Asset Manager. It holds no state and lists no
+ * conversations: a conversation names its speaker, so a mod adds one to a character without editing the character's asset
+ * (Systems.md, sections 10 and 11).
  */
 UCLASS()
 class UVestigeCharacterData : public UVestigeContentData
@@ -21,6 +22,9 @@ class UVestigeCharacterData : public UVestigeContentData
 public:
 	/** The primary asset type characters are registered under in Config/DefaultGame.ini. */
 	static const FPrimaryAssetType AssetType;
+
+	/** What the target card says about the character under its name. Empty for one without a line, whose card shows the name alone. */
+	const FText& GetDescription() const { return Description; }
 
 	/** What the character is: Vestige.Character.Robot or Vestige.Character.Human. */
 	const FGameplayTagContainer& GetCharacterTags() const { return CharacterTags; }
@@ -45,6 +49,10 @@ protected:
 	virtual FPrimaryAssetType GetContentType() const override { return AssetType; }
 
 private:
+	/** Who the character is, in one short sentence (see GetDescription). */
+	UPROPERTY(EditDefaultsOnly, Category = "Character", meta = (AllowPrivateAccess = "true", MultiLine = true))
+	FText Description;
+
 	/** Whether the character is a robot or a human, under Vestige.Character. Nothing in C++ reads them yet. */
 	UPROPERTY(EditDefaultsOnly, Category = "Character", meta = (AllowPrivateAccess = "true", Categories = "Vestige.Character"))
 	FGameplayTagContainer CharacterTags;

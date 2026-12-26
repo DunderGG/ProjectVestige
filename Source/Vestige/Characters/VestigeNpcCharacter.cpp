@@ -143,7 +143,7 @@ void AVestigeNpcCharacter::GetTargetCardInfo_Implementation(
 	AActor* Interactor, const FVestigeInteractionOption& Option, FText& OutName, FText& OutDetails) const
 {
 	OutName = CharacterData ? CharacterData->GetDisplayName() : FText::GetEmpty();
-	OutDetails = FText::GetEmpty();
+	OutDetails = CharacterData ? CharacterData->GetDescription() : FText::GetEmpty();
 }
 
 #undef LOCTEXT_NAMESPACE

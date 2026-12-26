@@ -14,8 +14,8 @@ class UStaticMeshComponent;
 /**
  * The farm's shipping bin: the place the player puts crops to be sold overnight. It offers "Ship" to anyone with a bag and
  * ships the stack in hand through the farm's shipment (UFarmShippingSubsystem), telling the player how it went. It is not
- * the shipment, which belongs to the subsystem, so a second bin or a robot adds to the same one; the target card only reads
- * from it what the night will pay.
+ * the shipment, which belongs to the subsystem, so a second bin or a robot adds to the same one; the target card reads
+ * from it what the night will pay, and says what the bin does while it is empty.
  * BP_ShippingBin (Content/Vestige/Blueprints) is the one placed in levels and sets the mesh, which this class doesn't have.
  * Systems.md, section 25.
  */
