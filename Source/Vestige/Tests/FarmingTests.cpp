@@ -74,10 +74,6 @@ namespace FarmingTests
 		 */
 		BEFORE_EACH()
 		{
-			// The base tools land at their impact, which these tests don't wait for unless they say so: a use changes the farm at
-			// the press. AFTER_EACH puts the authored values back, since the tool assets outlive the test.
-			ASSERT_THAT(IsTrue(InstantTools.Begin()));
-
 			// The cue manager is global and outlives the test world, so AFTER_EACH removes this listener again.
 			UGameplayCueManager* CueManager = UAbilitySystemGlobals::Get().GetGameplayCueManager();
 			ASSERT_THAT(IsNotNull(CueManager));
@@ -96,6 +92,12 @@ namespace FarmingTests
 			ASSERT_THAT(IsNotNull(UVestigeGameData::Get().GetStaminaCostEffect().Get()));
 			// The grid's field and the clock live in the game instance.
 			Spawner.InitializeGameSubsystems();
+
+			// The base tools land at their impact, which these tests don't wait for unless they say so: a use changes the farm at
+			// the press. AFTER_EACH puts the authored values back, since the tool assets outlive the test. After the game
+			// instance, which is what loads them when this is the first test of a run.
+			ASSERT_THAT(IsTrue(InstantTools.Begin()));
+
 			Grid = &Spawner.SpawnActor<AFarmGrid>();
 			Grid->DispatchBeginPlay();
 

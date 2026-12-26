@@ -65,8 +65,8 @@ namespace VestigeViewAimTests
 		 */
 		BEFORE_EACH()
 		{
-			ASSERT_THAT(IsTrue(InstantTools.Begin()));
 			Spawner.InitializeGameSubsystems();
+			ASSERT_THAT(IsTrue(InstantTools.Begin()));
 			Grid = &Spawner.SpawnActor<AFarmGrid>();
 			Grid->DispatchBeginPlay();
 
