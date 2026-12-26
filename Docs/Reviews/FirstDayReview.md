@@ -10,7 +10,7 @@ Update this table when a finding changes status. The review below keeps the orig
 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
-| [P-01 · A second press at the bed skips a whole day](#p-01--a-second-press-at-the-bed-skips-a-whole-day) | 🔴 Open | **Before the day-one test.** |
+| [P-01 · A second press at the bed skips a whole day](#p-01--a-second-press-at-the-bed-skips-a-whole-day) | ✅ Done | The bed offers no Sleep for 3 seconds after waking. The fade comes after the test ([roadmap 4.7](../Roadmap.md#47-starting-and-testing-the-slice)). |
 | [P-02 · Nothing says that the farmer aims by walking](#p-02--nothing-says-that-the-farmer-aims-by-walking) | 🔴 Open | **Before the day-one test:** the words and an answer to F. The aiming rule stays. |
 | [P-03 · The spring offers a key that only refuses, and has no name](#p-03--the-spring-offers-a-key-that-only-refuses-and-has-no-name) | 🔴 Open | **Before the day-one test.** |
 | [P-04 · Every message is gone after 3 seconds](#p-04--every-message-is-gone-after-3-seconds) | 🔴 Open | **Before the day-one test.** |

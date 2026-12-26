@@ -35,6 +35,7 @@
 #include "Farming/FarmTileState.h"
 #include "Farming/FarmingComponent.h"
 #include "Farming/VestigeBed.h"
+#include "Farming/VestigeRestComponent.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Game/VestigePlayerController.h"
 #include "GameFramework/HUD.h"
@@ -1077,11 +1078,19 @@ namespace VestigeSmokeTests
 			ExpectDateShown(DateOf(Season, DayOfSeason));
 		}
 
-		/** Walks up to the bed and presses the interact key, then waits for the next day to begin. */
+		/** Walks up to the bed once it offers to sleep and presses the interact key, then waits for the next day to begin. */
 		void SleepInBed()
 		{
 			const TSharedRef<int32> DayBefore = MakeShared<int32>(0);
 			TestCommandBuilder
+				.Until(
+					TEXT("the farmer can go to bed again"),
+					[]()
+					{
+						const UVestigeRestComponent* Rest = UVestigeRestComponent::Find(FindFarmer());
+						return Rest && Rest->CanGoToBed();
+					},
+					StepTimeout)
 				.Then(
 					[this, DayBefore]()
 					{

@@ -80,6 +80,12 @@ void UVestigeRestComponent::Sleep()
 	}
 }
 
+bool UVestigeRestComponent::CanGoToBed() const
+{
+	const UWorld* World = GetWorld();
+	return !World || !LastWakeTime.IsSet() || World->GetTimeSeconds() - LastWakeTime.GetValue() >= WakingSeconds;
+}
+
 bool UVestigeRestComponent::IsExhausted() const
 {
 	const UAbilitySystemComponent* AbilitySystem = GetAbilitySystem();
@@ -170,6 +176,11 @@ void UVestigeRestComponent::DrainLateMinute(int32 Minute)
 
 void UVestigeRestComponent::WakeUp(int32 NewDay)
 {
+	if (const UWorld* World = GetWorld())
+	{
+		LastWakeTime = World->GetTimeSeconds();
+	}
+
 	UAbilitySystemComponent* AbilitySystem = GetAbilitySystem();
 	if (!Clock || !AbilitySystem)
 	{

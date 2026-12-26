@@ -12,8 +12,8 @@ class UBoxComponent;
 class UStaticMeshComponent;
 
 /**
- * A bed the player sleeps in. It offers Sleep to anyone with a UVestigeRestComponent and asks that component to sleep, so
- * the rules of sleeping stay with the rest component. BP_Bed (Content/Vestige/Blueprints) is the one placed in levels.
+ * A bed the player sleeps in. It offers Sleep to anyone whose UVestigeRestComponent can go to bed now and asks that component
+ * to sleep, so the rules of sleeping stay with the rest component. BP_Bed (Content/Vestige/Blueprints) is the one placed in levels.
  */
 UCLASS(Blueprintable)
 class AVestigeBed : public AActor, public IVestigeInteractable

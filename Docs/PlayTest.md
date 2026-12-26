@@ -152,6 +152,12 @@ For the milestone 2 play-test. Commit "Make dry soil and thirsty crops read as d
 - [ ] **The outline in motion** (why a person: first look, and whether it holds still to the eye): stand at a seed dispenser, move the camera round it with the mouse and walk about it, once by day and once at night (press the console key below Esc and type `SkipToTime 2300`). Is the line steady, easy to see and not in the way, also where the farmer stands in front of it? Then the same at Hob, whose thin parts would shimmer first.
 - [ ] **The prompt while working** (why a person: feel, real hardware): harvest a row of ripe crops with F (grow them with `SkipDay`), and use a seed dispenser with a gamepad or on the handheld. Does the prompt keep up as you move from tile to tile, is it in the way, and does it read well?
 
+### The bed's waking pause, 2026-12-26
+
+**For the milestone 2 play-test.** After a new day starts, the bed doesn't offer Sleep for 3 seconds (`Sleep once when the bed is pressed twice`). The time, and that a second press ends no second day, are automated (`Vestige.Rest.*`, `Vestige.Smoke.*`). Press Play on the farm.
+
+- [ ] **Waking up** (why a person: feel): sleep in the bed in the farmhouse, then press F a few times at once, as an impatient player would. Does one night pass, and does the bed offer Sleep again soon enough that it never feels stuck?
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).

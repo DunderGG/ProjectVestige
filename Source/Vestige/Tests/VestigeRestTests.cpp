@@ -10,13 +10,16 @@
 #include "Content/VestigeGameData.h"
 #include "Core/VestigeFeedbackSubsystem.h"
 #include "CQTest.h"
+#include "Farming/VestigeBed.h"
 #include "Farming/VestigeRestComponent.h"
 #include "Farming/VestigeRestSaveData.h"
 #include "Game/VestigeGameMode.h"
+#include "Interaction/VestigeInteractionComponent.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePlayerState.h"
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
+#include "UObject/UnrealType.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeRestTests
@@ -31,6 +34,7 @@ namespace VestigeRestTests
 			UVestigeClockSubsystem* Clock = nullptr;
 			UAbilitySystemComponent* AbilitySystem = nullptr;
 			UVestigeRestComponent* RestComponent = nullptr;
+			AVestigePlayerCharacter* Farmer = nullptr;
 		};
 
 		FPlayerSetup Player;
@@ -62,6 +66,7 @@ namespace VestigeRestTests
 			Character.SetPlayerState(&PlayerState);
 			PlayerState.DispatchBeginPlay();
 			Character.DispatchBeginPlay();
+			Player.Farmer = &Character;
 			Player.AbilitySystem = PlayerState.GetAbilitySystemComponent();
 			Player.RestComponent = PlayerState.FindComponentByClass<UVestigeRestComponent>();
 			ASSERT_THAT(IsNotNull(Player.AbilitySystem));
@@ -108,6 +113,106 @@ namespace VestigeRestTests
 		{
 			SetClock(*Setup.Clock, Hour);
 			Setup.RestComponent->Sleep();
+		}
+
+		/** Puts a bed around the spot in front of the farmer, and returns the farmer's interaction component, which uses it. */
+		UVestigeInteractionComponent& PlaceBedByTheFarmer()
+		{
+			Spawner.SpawnActor<AVestigeBed>().SetActorLocation(Player.Farmer->GetActorLocation() + FVector(100.f, 0.f, 0.f));
+			return *Player.Farmer->FindComponentByClass<UVestigeInteractionComponent>();
+		}
+
+		static bool IsSleepOffered(UVestigeInteractionComponent& Interaction)
+		{
+			Interaction.Scan();
+			return Interaction.GetFocusedOption().Action == AVestigeBed::SleepAction;
+		}
+
+		/** A test world's time stands still, so a test sets it. */
+		void SetWorldSeconds(double Seconds) { Spawner.GetWorld().TimeSeconds = Seconds; }
+
+		/** Sets the waking time, so the rule is tested apart from the tuning. */
+		void SetWakingSeconds(float Seconds)
+		{
+			const FFloatProperty* Found = FindFProperty<FFloatProperty>(UVestigeRestComponent::StaticClass(), TEXT("WakingSeconds"));
+			check(Found);
+			Found->SetPropertyValue_InContainer(Player.RestComponent, Seconds);
+		}
+
+		TEST_METHOD(ASecondPressAtTheBedDoesntEndAnotherDay)
+		{
+			UVestigeInteractionComponent& Interaction = PlaceBedByTheFarmer();
+			int32 NothingThereReports = 0;
+			Spawner.GetWorld().GetSubsystem<UVestigeFeedbackSubsystem>()->OnFeedback.AddLambda(
+				[&NothingThereReports](const FVestigeFeedbackReport& Report)
+				{
+					NothingThereReports += Report.Tag == VestigeGameplayTags::Feedback_Interaction_NoTarget ? 1 : 0;
+				});
+
+			ASSERT_THAT(IsTrue(Interaction.InteractWithFocus()));
+			ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
+
+			ASSERT_THAT(AreEqual(Player.Clock->GetCurrentDay(), 2));
+			// The farmer still faces the bed, so the second press is silent.
+			ASSERT_THAT(AreEqual(NothingThereReports, 0));
+		}
+
+		TEST_METHOD(TheBedOffersSleepAgainOnceTheWakingTimeIsOver)
+		{
+			UVestigeInteractionComponent& Interaction = PlaceBedByTheFarmer();
+			SetWakingSeconds(5.f);
+			SetWorldSeconds(10.0);
+			ASSERT_THAT(IsTrue(Interaction.InteractWithFocus()));
+
+			SetWorldSeconds(14.9);
+			ASSERT_THAT(IsFalse(IsSleepOffered(Interaction)));
+			ASSERT_THAT(IsFalse(Interaction.InteractWithFocus()));
+
+			// The press just before didn't start the time again.
+			SetWorldSeconds(15.0);
+			ASSERT_THAT(IsTrue(IsSleepOffered(Interaction)));
+			ASSERT_THAT(IsTrue(Interaction.InteractWithFocus()));
+			ASSERT_THAT(AreEqual(Player.Clock->GetCurrentDay(), 3));
+		}
+
+		TEST_METHOD(TheBedWaitsAfterANightAwakeToo)
+		{
+			UVestigeInteractionComponent& Interaction = PlaceBedByTheFarmer();
+			SetWakingSeconds(5.f);
+			SetWorldSeconds(10.0);
+
+			SetClock(*Player.Clock, Player.Clock->GetDayEndHour());
+			PassHours(*Player.Clock, 0.1f);
+
+			ASSERT_THAT(AreEqual(Player.Clock->GetCurrentDay(), 2));
+			ASSERT_THAT(IsFalse(IsSleepOffered(Interaction)));
+			SetWorldSeconds(15.0);
+			ASSERT_THAT(IsTrue(IsSleepOffered(Interaction)));
+		}
+
+		/** A load restores the clock and a new game resets it; neither starts a new day. */
+		TEST_METHOD(ALoadOrANewGameOffersTheBedAtOnce)
+		{
+			UVestigeInteractionComponent& Interaction = PlaceBedByTheFarmer();
+			ASSERT_THAT(IsTrue(IsSleepOffered(Interaction)));
+
+			FVestigeClockSaveData Data;
+			Data.Day = 5;
+			Data.TimeOfDay = 9.f;
+			Player.Clock->RestoreFromSaveData(Data);
+			ASSERT_THAT(IsTrue(IsSleepOffered(Interaction)));
+
+			Player.Clock->StartNewGame();
+			ASSERT_THAT(IsTrue(IsSleepOffered(Interaction)));
+		}
+
+		/** SkipDay sleeps without a bed, so it can be used again at once. */
+		TEST_METHOD(SleepingWithoutABedNeedsNoWaitAfterWaking)
+		{
+			Player.RestComponent->Sleep();
+			Player.RestComponent->Sleep();
+
+			ASSERT_THAT(AreEqual(Player.Clock->GetCurrentDay(), 3));
 		}
 
 		TEST_METHOD(SleepingStartsTheNextDayEvenWithoutStamina)

@@ -42,7 +42,8 @@ AVestigeBed::AVestigeBed()
 
 void AVestigeBed::GetInteractionOptions_Implementation(AActor* Interactor, TArray<FVestigeInteractionOption>& OutOptions) const
 {
-	if (UVestigeRestComponent::Find(Interactor))
+	const UVestigeRestComponent* Rest = UVestigeRestComponent::Find(Interactor);
+	if (Rest && Rest->CanGoToBed())
 	{
 		FVestigeInteractionOption& SleepOption = OutOptions.AddDefaulted_GetRef();
 		SleepOption.Text = LOCTEXT("Sleep", "Sleep");

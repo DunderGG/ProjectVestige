@@ -39,6 +39,12 @@ public:
 	 */
 	void Sleep();
 
+	/**
+	 * Whether a bed should offer to sleep: not for WakingSeconds after a new day starts, so a second press at the bed can't
+	 * skip that day. Sleep doesn't ask this, since SkipDay sleeps without a bed.
+	 */
+	bool CanGoToBed() const;
+
 	/** Whether the owner is exhausted from a late night. False without an ability system. */
 	bool IsExhausted() const;
 
@@ -75,7 +81,8 @@ private:
 	void DrainLateMinute(int32 Minute);
 
 	/**
-	 * Refills stamina and sets or clears exhaustion by how late the last day ended (the clock's GetLastDayEnd). Bound to
+	 * Starts the time without a bed (CanGoToBed), then refills stamina and sets or clears exhaustion by how late the last day
+	 * ended (the clock's GetLastDayEnd). Bound to
 	 * UVestigeClockSubsystem::OnNewDay, so the save made at the new day's end of work holds the new stamina.
 	 */
 	void WakeUp(int32 NewDay);
@@ -119,6 +126,13 @@ private:
 	/** Share of the maximum stamina an exhausted player starts the day with. */
 	UPROPERTY(EditDefaultsOnly, Category = "Rest", meta = (AllowPrivateAccess = "true", ClampMin = 0, ClampMax = 1))
 	float ExhaustedRefillFraction = 0.75f;
+
+	/** Seconds after a new day starts in which the bed doesn't offer to sleep, however the night ended. A paused game doesn't count. */
+	UPROPERTY(EditDefaultsOnly, Category = "Rest", meta = (AllowPrivateAccess = "true", ClampMin = 0))
+	float WakingSeconds = 3.f;
+
+	/** World time, in seconds, when the last new day started. Unset until one starts in this map, so a load or a new game has none. */
+	TOptional<double> LastWakeTime;
 
 	/** The game's clock, found at BeginPlay. It outlives the pawn, so EndPlay stops listening to it. */
 	UPROPERTY()
