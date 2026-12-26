@@ -191,10 +191,10 @@ namespace VestigeHudWidgetTests
 		TEST_METHOD(EachMessageShowsInItsOwnBox)
 		{
 			FVestigeHudMessages Messages;
-			Messages.Add(LOCTEXT("Slept", "You slept."), 1.0, 5);
-			Messages.Add(LOCTEXT("Exhausted", "You wake up exhausted."), 1.0, 5);
-			Messages.Add(LOCTEXT("Saved", "Game saved."), 1.0, 5);
-			Hud->ShowMessages(Messages.GetMessages(), Lifetime);
+			Messages.Add({LOCTEXT("Slept", "You slept."), 1.0, Lifetime}, 5);
+			Messages.Add({LOCTEXT("Exhausted", "You wake up exhausted."), 1.0, Lifetime}, 5);
+			Messages.Add({LOCTEXT("Saved", "Game saved."), 1.0, Lifetime}, 5);
+			Hud->ShowMessages(Messages.GetMessages());
 
 			const UPanelWidget* MessageList = Cast<UPanelWidget>(Hud->GetWidgetFromName(TEXT("MessageList")));
 			ASSERT_THAT(IsNotNull(MessageList));
@@ -205,9 +205,9 @@ namespace VestigeHudWidgetTests
 			}
 			ASSERT_THAT(IsTrue(GetMessageBoxText(MessageList->GetChildAt(2)).EqualTo(LOCTEXT("Saved", "Game saved."))));
 
-			Messages.RemoveExpired(1.0 + Lifetime, Lifetime);
-			Messages.Add(LOCTEXT("Harvested", "Harvested 2 Turnip."), 5.0, 5);
-			Hud->ShowMessages(Messages.GetMessages(), Lifetime);
+			Messages.RemoveExpired(1.0 + Lifetime);
+			Messages.Add({LOCTEXT("Harvested", "Harvested 2 Turnip."), 5.0, Lifetime}, 5);
+			Hud->ShowMessages(Messages.GetMessages());
 
 			ASSERT_THAT(IsTrue(MessageList->GetChildrenCount() == 3));
 			ASSERT_THAT(IsTrue(MessageList->GetChildAt(0)->GetVisibility() == ESlateVisibility::HitTestInvisible));

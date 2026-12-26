@@ -294,7 +294,7 @@ private:
 	 */
 	void ShowFeedback(const FVestigeFeedbackReport& Report);
 
-	/** Shows Message in a box of its own, under the ones already showing, for MessageSeconds. */
+	/** Shows Message in a box of its own, under the ones already showing, for as long as its text takes to read (UVestigeHudSettings). */
 	void ShowMessage(const FText& Message);
 
 	/** Drops the messages whose time is up, and waits for the next one to expire. */
@@ -304,7 +304,6 @@ private:
 	void MessagesChanged();
 
 	// Read from UVestigeHudSettings at BeginPlay and kept for the session.
-	float MessageSeconds = 0.f;
 	int32 MaxMessages = 0;
 
 	TWeakObjectPtr<const UVestigeClockSubsystem> Clock;

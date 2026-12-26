@@ -16,55 +16,101 @@ namespace VestigeHudMessagesTests
 
 	TEST_CLASS(HudMessages, "Vestige")
 	{
-		TEST_METHOD(EachMessageExpiresOnItsOwnTimer)
+		static bool Shows(const FVestigeHudMessages& Messages, std::initializer_list<FText> Expected)
+		{
+			const TArray<FText> Texts(Expected);
+			if (Messages.GetMessages().Num() != Texts.Num())
+			{
+				return false;
+			}
+			for (int32 Index = 0; Index < Texts.Num(); ++Index)
+			{
+				if (!Messages.GetMessages()[Index].Text.EqualTo(Texts[Index]))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		const FText Long = LOCTEXT("Long", "Use up your clean water first. Dirty water would spoil it.");
+		const FText First = LOCTEXT("First", "First.");
+		const FText Second = LOCTEXT("Second", "Second.");
+		const FText Third = LOCTEXT("Third", "Third.");
+
+		TEST_METHOD(EachMessageExpiresAfterItsOwnLifetime)
 		{
 			FVestigeHudMessages Messages;
-			Messages.Add(LOCTEXT("Slept", "You slept."), 10.0, MaxMessages);
-			Messages.Add(LOCTEXT("Saved", "Game saved."), 11.0, MaxMessages);
+			Messages.Add({Long, 10.0, 6.0}, MaxMessages);
+			Messages.Add({First, 11.0, Lifetime}, MaxMessages);
 
-			Messages.RemoveExpired(12.9, Lifetime);
-			ASSERT_THAT(IsTrue(Messages.GetMessages().Num() == 2));
+			ASSERT_THAT(IsFalse(Messages.RemoveExpired(13.9)));
+			ASSERT_THAT(IsTrue(Shows(Messages, {Long, First})));
 
-			Messages.RemoveExpired(13.0, Lifetime);
-			ASSERT_THAT(IsTrue(Messages.GetMessages().Num() == 1));
-			ASSERT_THAT(IsTrue(Messages.GetMessages()[0].Text.EqualTo(LOCTEXT("Saved", "Game saved."))));
+			// The newer, shorter one goes first.
+			ASSERT_THAT(IsTrue(Messages.RemoveExpired(14.0)));
+			ASSERT_THAT(IsTrue(Shows(Messages, {Long})));
 
-			Messages.RemoveExpired(14.0, Lifetime);
+			ASSERT_THAT(IsTrue(Messages.RemoveExpired(16.0)));
 			ASSERT_THAT(IsTrue(Messages.IsEmpty()));
 		}
 
-		TEST_METHOD(TheNextExpiryIsTheOldestMessage)
+		TEST_METHOD(TheNextExpiryIsTheFirstMessageToExpire)
 		{
 			FVestigeHudMessages Messages;
-			ASSERT_THAT(IsFalse(Messages.GetSecondsUntilNextExpiry(0.0, Lifetime).IsSet()));
+			ASSERT_THAT(IsFalse(Messages.GetSecondsUntilNextExpiry(0.0).IsSet()));
 
-			Messages.Add(LOCTEXT("First", "First."), 10.0, MaxMessages);
-			Messages.Add(LOCTEXT("Second", "Second."), 11.0, MaxMessages);
+			Messages.Add({Long, 10.0, 6.0}, MaxMessages);
+			ASSERT_THAT(IsNear(4.5, Messages.GetSecondsUntilNextExpiry(11.5).GetValue(), 0.001));
+			Messages.Add({First, 11.0, Lifetime}, MaxMessages);
 
-			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(Messages.GetSecondsUntilNextExpiry(11.5, Lifetime).GetValue(), 1.5)));
+			ASSERT_THAT(IsNear(2.5, Messages.GetSecondsUntilNextExpiry(11.5).GetValue(), 0.001));
 		}
 
 		TEST_METHOD(MessagesArrivingTogetherStaySeparate)
 		{
 			FVestigeHudMessages Messages;
-			Messages.Add(LOCTEXT("Slept", "You slept."), 10.0, MaxMessages);
-			Messages.Add(LOCTEXT("Saved", "Game saved."), 10.0, MaxMessages);
+			Messages.Add({First, 10.0, Lifetime}, MaxMessages);
+			Messages.Add({Second, 10.0, Lifetime}, MaxMessages);
 
-			ASSERT_THAT(IsTrue(Messages.GetMessages().Num() == 2));
+			ASSERT_THAT(IsTrue(Shows(Messages, {First, Second})));
 		}
 
-		TEST_METHOD(AFourthMessagePushesOutTheOldest)
+		TEST_METHOD(OverTheCapTheMessageWithTheLeastTimeLeftGoes)
 		{
 			FVestigeHudMessages Messages;
-			Messages.Add(LOCTEXT("First", "First."), 10.0, MaxMessages);
-			Messages.Add(LOCTEXT("Second", "Second."), 10.1, MaxMessages);
-			Messages.Add(LOCTEXT("Third", "Third."), 10.2, MaxMessages);
+			Messages.Add({Long, 10.0, 8.0}, MaxMessages);
+			Messages.Add({First, 10.1, Lifetime}, MaxMessages);
+			Messages.Add({Second, 10.2, 6.0}, MaxMessages);
 
-			Messages.Add(LOCTEXT("Fourth", "Fourth."), 10.3, MaxMessages);
+			Messages.Add({Third, 10.3, Lifetime}, MaxMessages);
 
-			ASSERT_THAT(IsTrue(Messages.GetMessages().Num() == MaxMessages));
-			ASSERT_THAT(IsTrue(Messages.GetMessages()[0].Text.EqualTo(LOCTEXT("Second", "Second."))));
-			ASSERT_THAT(IsTrue(Messages.GetMessages().Last().Text.EqualTo(LOCTEXT("Fourth", "Fourth."))));
+			ASSERT_THAT(IsTrue(Shows(Messages, {Long, Second, Third})));
+		}
+
+		TEST_METHOD(OverTheCapTheOldestOfMessagesEndingTogetherGoes)
+		{
+			FVestigeHudMessages Messages;
+			Messages.Add({First, 10.0, Lifetime}, MaxMessages);
+			Messages.Add({Second, 10.0, Lifetime}, MaxMessages);
+			Messages.Add({Long, 10.0, 8.0}, MaxMessages);
+
+			Messages.Add({Third, 10.0, Lifetime}, MaxMessages);
+
+			ASSERT_THAT(IsTrue(Shows(Messages, {Second, Long, Third})));
+		}
+
+		/** A short confirmation over a full list of long warnings still appears. */
+		TEST_METHOD(ANewMessageShowsEvenWithTheShortestTime)
+		{
+			FVestigeHudMessages Messages;
+			Messages.Add({Long, 10.0, 8.0}, MaxMessages);
+			Messages.Add({First, 10.0, 7.0}, MaxMessages);
+			Messages.Add({Second, 10.0, 8.0}, MaxMessages);
+
+			Messages.Add({Third, 10.0, Lifetime}, MaxMessages);
+
+			ASSERT_THAT(IsTrue(Shows(Messages, {Long, Second, Third})));
 		}
 
 		TEST_METHOD(AMessageFadesInAndOut)

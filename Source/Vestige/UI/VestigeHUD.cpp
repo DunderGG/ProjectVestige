@@ -95,9 +95,7 @@ void AVestigeHUD::BeginPlay()
 {
 	Super::BeginPlay();
 
-	const UVestigeHudSettings& Settings = UVestigeHudSettings::Get();
-	MaxMessages = Settings.GetMaxMessages();
-	MessageSeconds = Settings.GetMessageSeconds();
+	MaxMessages = UVestigeHudSettings::Get().GetMaxMessages();
 
 	// A widget needs a local player on screen: CreateWidget refuses a controller without one.
 	const UWorld* World = GetWorld();
@@ -836,13 +834,14 @@ void AVestigeHUD::ShowFeedback(const FVestigeFeedbackReport& Report)
 
 void AVestigeHUD::ShowMessage(const FText& Message)
 {
-	Messages.Add(Message, GetWorld()->GetTimeSeconds(), MaxMessages);
+	const double Lifetime = UVestigeHudSettings::Get().GetMessageSeconds(Message.ToString().Len());
+	Messages.Add({Message, GetWorld()->GetTimeSeconds(), Lifetime}, MaxMessages);
 	MessagesChanged();
 }
 
 void AVestigeHUD::RemoveExpiredMessages()
 {
-	Messages.RemoveExpired(GetWorld()->GetTimeSeconds(), MessageSeconds);
+	Messages.RemoveExpired(GetWorld()->GetTimeSeconds());
 	MessagesChanged();
 }
 
@@ -850,11 +849,11 @@ void AVestigeHUD::MessagesChanged()
 {
 	if (HudWidget)
 	{
-		HudWidget->ShowMessages(Messages.GetMessages(), MessageSeconds);
+		HudWidget->ShowMessages(Messages.GetMessages());
 	}
 
-	// Every message lives as long, so one timer for the oldest is enough; it is set again each time the list changes.
-	const TOptional<double> SecondsLeft = Messages.GetSecondsUntilNextExpiry(GetWorld()->GetTimeSeconds(), MessageSeconds);
+	// One timer for the first message to expire is enough, since it is set again each time the list changes.
+	const TOptional<double> SecondsLeft = Messages.GetSecondsUntilNextExpiry(GetWorld()->GetTimeSeconds());
 	if (!SecondsLeft.IsSet())
 	{
 		GetWorldTimerManager().ClearTimer(ExpireTimer);

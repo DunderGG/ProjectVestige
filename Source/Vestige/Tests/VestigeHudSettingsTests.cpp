@@ -7,6 +7,7 @@
 #include "CQTest.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeHudSettings.h"
+#include "UObject/UnrealType.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeHudSettingsTests
@@ -30,7 +31,32 @@ namespace VestigeHudSettingsTests
 
 			ASSERT_THAT(IsTrue(Settings.GetMaxMessages() >= VestigeHudLimits::FewestMessages));
 			ASSERT_THAT(IsTrue(Settings.GetMaxMessages() <= VestigeHudLimits::MostMessages));
-			ASSERT_THAT(IsTrue(Settings.GetMessageSeconds() >= VestigeHudLimits::ShortestMessageSeconds));
+			ASSERT_THAT(IsTrue(Settings.GetMessageSeconds(0) >= VestigeHudLimits::ShortestMessageSeconds));
+			ASSERT_THAT(IsTrue(Settings.GetMessageSeconds(60) > Settings.GetMessageSeconds(10)));
+		}
+
+		/** Sets one of a settings object's private times, so the rule is tested apart from the tuning. */
+		static void SetTime(UVestigeHudSettings& Settings, const TCHAR* Property, float Seconds)
+		{
+			const FFloatProperty* Found = FindFProperty<FFloatProperty>(UVestigeHudSettings::StaticClass(), Property);
+			check(Found);
+			Found->SetPropertyValue_InContainer(&Settings, Seconds);
+		}
+
+		TEST_METHOD(AMessagesTimeGrowsWithItsCharactersBetweenTheShortestAndTheLongest)
+		{
+			UVestigeHudSettings& Settings = *NewObject<UVestigeHudSettings>();
+			SetTime(Settings, TEXT("MessageBaseSeconds"), 1.f);
+			SetTime(Settings, TEXT("MessageSecondsPerCharacter"), 0.5f);
+			SetTime(Settings, TEXT("MinMessageSeconds"), 3.f);
+			SetTime(Settings, TEXT("MaxMessageSeconds"), 8.f);
+
+			ASSERT_THAT(IsTrue(Settings.GetMessageSeconds(0) == 3.f));
+			ASSERT_THAT(IsTrue(Settings.GetMessageSeconds(4) == 3.f));
+			ASSERT_THAT(IsTrue(Settings.GetMessageSeconds(5) == 3.5f));
+			ASSERT_THAT(IsTrue(Settings.GetMessageSeconds(13) == 7.5f));
+			ASSERT_THAT(IsTrue(Settings.GetMessageSeconds(14) == 8.f));
+			ASSERT_THAT(IsTrue(Settings.GetMessageSeconds(500) == 8.f));
 		}
 
 		TEST_METHOD(TheHudTakesItsMessageCapFromTheSettings)

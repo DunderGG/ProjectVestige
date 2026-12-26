@@ -18,6 +18,7 @@
 #include "Content/VestigeContentCatalog.h"
 #include "Content/VestigeItemData.h"
 #include "Content/VestigeShopData.h"
+#include "Core/VestigeFeedbackSubsystem.h"
 #include "Core/VestigeSaveRegistry.h"
 #include "Core/VestigeSettingsLocal.h"
 #include "CQTest.h"
@@ -1722,6 +1723,42 @@ namespace VestigeSmokeTests
 					ASSERT_THAT(AreEqual(CanLabel(0), ItemInHandLine()));
 					ASSERT_THAT(AreEqual(0, WaterLevelOf(DryRow)));
 				});
+		}
+
+		/** The HUD's one expiry timer and each message's time by its length, which only a HUD on a real screen runs. */
+		TEST_METHOD(ALongMessageOutlastsAShortOneShownAfterIt)
+		{
+			static const TCHAR* const LongText = TEXT("Use up your clean water first. Dirty water would spoil it.");
+			static const TCHAR* const ShortText = TEXT("Nothing in hand to use.");
+			StartANewGame();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					UVestigeFeedbackSubsystem::Report(FindGameWorld(), VestigeGameplayTags::Feedback_Water_CanHoldsClean);
+					UVestigeFeedbackSubsystem::Report(FindGameWorld(), VestigeGameplayTags::Feedback_Tool_NothingInHand);
+				});
+			ExpectMessage(LongText);
+			ExpectMessage(ShortText);
+			TestCommandBuilder
+				.Until(
+					TEXT("the short message has gone"),
+					[]()
+					{
+						return !IsMessageShown(ShortText);
+					},
+					StepTimeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(IsMessageShown(LongText), TEXT("The older, longer message went with the short one")));
+					})
+				.Until(
+					TEXT("the long message has gone too"),
+					[]()
+					{
+						return !IsMessageShown(LongText);
+					},
+					StepTimeout);
 		}
 
 		/** Step 2: an empty slot says nothing is in hand, and facing away from the field says so; neither costs stamina. */

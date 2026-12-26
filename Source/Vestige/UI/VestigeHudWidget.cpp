@@ -395,7 +395,7 @@ void UVestigeHudWidget::OnVignetteLoaded(FSoftObjectPath LoadedPath)
 	}
 }
 
-void UVestigeHudWidget::ShowMessages(const TArray<FVestigeHudMessage>& Messages, double Lifetime)
+void UVestigeHudWidget::ShowMessages(const TArray<FVestigeHudMessage>& Messages)
 {
 	AddMessageBoxes(Messages.Num());
 	for (int32 Index = 0; Index < MessageBoxes.Num(); ++Index)
@@ -403,7 +403,8 @@ void UVestigeHudWidget::ShowMessages(const TArray<FVestigeHudMessage>& Messages,
 		UVestigeHudMessageWidget* MessageBox = MessageBoxes[Index];
 		if (Messages.IsValidIndex(Index))
 		{
-			MessageBox->ShowMessage(Messages[Index].Text, Messages[Index].StartTime, Lifetime);
+			const FVestigeHudMessage& Message = Messages[Index];
+			MessageBox->ShowMessage(Message.Text, Message.StartTime, Message.Lifetime);
 		}
 		else
 		{

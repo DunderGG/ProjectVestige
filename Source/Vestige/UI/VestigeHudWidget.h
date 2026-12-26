@@ -128,10 +128,10 @@ public:
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
 	/**
-	 * Shows each message in its own box, oldest first, fading over Lifetime seconds, and collapses the boxes beyond the
+	 * Shows each message in its own box, oldest first, fading over its own lifetime, and collapses the boxes beyond the
 	 * list. Boxes are made only when the list is longer than any before and are never removed.
 	 */
-	void ShowMessages(const TArray<FVestigeHudMessage>& Messages, double Lifetime);
+	void ShowMessages(const TArray<FVestigeHudMessage>& Messages);
 
 	/** The box each feedback message shows in, WBP_HudMessage on WBP_Hud. */
 	TSubclassOf<UVestigeHudMessageWidget> GetMessageWidgetClass() const { return MessageWidgetClass; }

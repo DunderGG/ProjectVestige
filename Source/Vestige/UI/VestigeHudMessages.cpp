@@ -3,34 +3,47 @@
 
 #include "UI/VestigeHudMessages.h"
 
-void FVestigeHudMessages::Add(const FText& Text, double Now, int32 MaxMessages)
+void FVestigeHudMessages::Add(const FVestigeHudMessage& Message, int32 MaxMessages)
 {
 	while (!Messages.IsEmpty() && Messages.Num() >= MaxMessages)
 	{
-		Messages.RemoveAt(0);
+		Messages.RemoveAt(FindFirstToExpire());
 	}
-	Messages.Add({Text, Now});
+	Messages.Add(Message);
 }
 
-bool FVestigeHudMessages::RemoveExpired(double Now, double Lifetime)
+bool FVestigeHudMessages::RemoveExpired(double Now)
 {
 	const int32 Removed = Messages.RemoveAll(
-		[Now, Lifetime](const FVestigeHudMessage& Message)
+		[Now](const FVestigeHudMessage& Message)
 		{
-			return Now - Message.StartTime >= Lifetime;
+			return Now >= Message.GetEndTime();
 		});
 	return Removed > 0;
 }
 
-TOptional<double> FVestigeHudMessages::GetSecondsUntilNextExpiry(double Now, double Lifetime) const
+TOptional<double> FVestigeHudMessages::GetSecondsUntilNextExpiry(double Now) const
 {
-	if (Messages.IsEmpty())
+	const int32 First = FindFirstToExpire();
+	if (First == INDEX_NONE)
 	{
 		return {};
 	}
+	return FMath::Max(0.0, Messages[First].GetEndTime() - Now);
+}
 
-	// Every message lives as long, so the oldest expires first.
-	return FMath::Max(0.0, Messages[0].StartTime + Lifetime - Now);
+int32 FVestigeHudMessages::FindFirstToExpire() const
+{
+	int32 First = INDEX_NONE;
+	for (int32 Index = 0; Index < Messages.Num(); ++Index)
+	{
+		// Only an earlier end replaces the one found, so the oldest of several that end together is kept.
+		if (First == INDEX_NONE || Messages[Index].GetEndTime() < Messages[First].GetEndTime())
+		{
+			First = Index;
+		}
+	}
+	return First;
 }
 
 float FVestigeHudMessages::GetOpacity(double StartTime, double Now, double Lifetime)

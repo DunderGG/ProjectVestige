@@ -134,9 +134,9 @@ namespace VestigeCaptionTests
 			FVestigeHudMessages Messages;
 			for (int32 Index = 0; Index < Count; ++Index)
 			{
-				Messages.Add(FText::AsCultureInvariant(FString::Printf(TEXT("Harvested %d Turnip."), Index + 1)), 1.0, MostMessages);
+				Messages.Add({FText::AsCultureInvariant(FString::Printf(TEXT("Harvested %d Turnip."), Index + 1)), 1.0, 3.0}, MostMessages);
 			}
-			Hud.ShowMessages(Messages.GetMessages(), 3.0);
+			Hud.ShowMessages(Messages.GetMessages());
 		}
 
 		/** The messages stand above the caption, neither covering the other, both on screen. */
