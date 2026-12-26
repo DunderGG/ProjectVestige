@@ -25,6 +25,7 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from EditorScripts import Shared
+from EditorScripts import SetUpSettingsBackButton
 from EditorScripts import SetUpSettingsUIScale
 
 LOG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'Saved', 'SetUpSettings.log')
@@ -166,6 +167,7 @@ try:
         })
         set_defaults(BLUEPRINTS + 'BP_HUD', {'settings_widget_class': widget_class('WBP_Settings')})
         SetUpSettingsUIScale.configure()
+        SetUpSettingsBackButton.configure()
     else:
         log('The settings widgets are not made yet: run the widget commandlet, then this script again.')
 

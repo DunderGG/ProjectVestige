@@ -145,6 +145,15 @@ void UVestigeSettingsWidget::NativeOnInitialized()
 	{
 		VESTIGE_LOG(this, LogVestigeSettings, Error, "UI scale controls are missing on {Class}.", GetClass()->GetName());
 	}
+	if (BackButton)
+	{
+		BackButton->SetLabel(LOCTEXT("Back", "Back"));
+		BackButton->OnClicked().AddUObject(this, &UVestigeSettingsWidget::PressClose);
+	}
+	else
+	{
+		VESTIGE_LOG(this, LogVestigeSettings, Error, "The Back button is missing on {Class}.", GetClass()->GetName());
+	}
 	ConfirmPanel->SetVisibility(ESlateVisibility::Collapsed);
 
 	if (!CloseAction || !BackAction || !ApplyAction)
@@ -334,6 +343,10 @@ void UVestigeSettingsWidget::ConfigureScaleNavigation()
 	VestigeSettingRows::LinkVertically(ReducedMotionRow, *UIScaleSlider);
 	VestigeSettingRows::LinkVertically(*UIScaleSlider, *ResetUIScaleButton);
 	ApplyButton->SetNavigationRuleExplicit(EUINavigation::Up, ResetUIScaleButton);
+	if (BackButton)
+	{
+		BackButton->SetNavigationRuleExplicit(EUINavigation::Up, ResetUIScaleButton);
+	}
 }
 
 void UVestigeSettingsWidget::RefreshRows()
@@ -345,7 +358,7 @@ void UVestigeSettingsWidget::RefreshRows()
 		RefreshRow(static_cast<EVestigeSettingRowId>(Index));
 	}
 	RefreshUIScale();
-	RefreshApplyButton();
+	RefreshButtons();
 	RefreshHint();
 }
 
@@ -534,7 +547,7 @@ void UVestigeSettingsWidget::SetPendingFromRow(EVestigeSettingRowId Id, int32 Se
 	{
 		PendingResolution = ShownResolutions[Selected];
 	}
-	RefreshApplyButton();
+	RefreshButtons();
 	RefreshHint();
 }
 
@@ -563,22 +576,46 @@ bool UVestigeSettingsWidget::HasPendingDisplay() const
 	return PendingWindowMode != EWindowMode::WindowedFullscreen && PendingResolution != Current->GetScreenResolution();
 }
 
-void UVestigeSettingsWidget::RefreshApplyButton()
+void UVestigeSettingsWidget::RefreshButtons()
 {
-	// SetIsEnabled(false), so navigation skips the button while there is nothing to apply. The confirm takes its place while it is up.
+	// SetIsEnabled(false), so navigation skips Apply while there is nothing to apply. The confirm takes the buttons' place while it is up.
 	const bool bCanApply = !bConfirming && HasPendingDisplay();
+	const ESlateVisibility ButtonVisibility = bConfirming ? ESlateVisibility::Collapsed : ESlateVisibility::Visible;
 	ApplyButton->SetIsEnabled(bCanApply);
-	ApplyButton->SetVisibility(bConfirming ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	ApplyButton->SetVisibility(ButtonVisibility);
+	if (BackButton)
+	{
+		BackButton->SetVisibility(ButtonVisibility);
+	}
+	LinkButtons(bCanApply);
+}
+
+void UVestigeSettingsWidget::LinkButtons(bool bCanApply)
+{
+	// While Apply is disabled it can't take the focus, so no link points at it.
 	if (ResetUIScaleButton)
 	{
-		if (bCanApply)
+		if (UWidget* Below = bCanApply ? ApplyButton : BackButton)
 		{
-			ResetUIScaleButton->SetNavigationRuleExplicit(EUINavigation::Down, ApplyButton);
+			ResetUIScaleButton->SetNavigationRuleExplicit(EUINavigation::Down, Below);
 		}
 		else
 		{
 			ResetUIScaleButton->SetNavigationRuleBase(EUINavigation::Down, EUINavigationRule::Escape);
 		}
+	}
+	if (!BackButton)
+	{
+		return;
+	}
+	if (bCanApply)
+	{
+		ApplyButton->SetNavigationRuleExplicit(EUINavigation::Right, BackButton);
+		BackButton->SetNavigationRuleExplicit(EUINavigation::Left, ApplyButton);
+	}
+	else
+	{
+		BackButton->SetNavigationRuleBase(EUINavigation::Left, EUINavigationRule::Escape);
 	}
 }
 
@@ -636,7 +673,7 @@ void UVestigeSettingsWidget::StartConfirm()
 		UIScaleSlider->SetIsEnabled(false);
 		ResetUIScaleButton->SetIsEnabled(false);
 	}
-	RefreshApplyButton();
+	RefreshButtons();
 
 	// Real time: a world timer stops while the game is paused, and would leave the confirm up for good.
 	constexpr float OneSecond = 1.f;

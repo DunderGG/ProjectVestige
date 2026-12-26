@@ -174,6 +174,13 @@ namespace VestigeSettingsInputTests
 		return EVestigeSettingRowId::Count;
 	}
 
+	/** The settings screen's Back button, or none. */
+	UWidget* FindBackButton()
+	{
+		const UVestigeSettingsWidget* Settings = FindSettings();
+		return Settings ? Settings->GetWidgetFromName(TEXT("BackButton")) : nullptr;
+	}
+
 	/** Sets user 0's Slate focus on a row. */
 	bool FocusRow(EVestigeSettingRowId Id)
 	{
@@ -1376,6 +1383,211 @@ namespace VestigeSettingsInputTests
 					KeyTimeout);
 		}
 
+		/** Waits until the widget Find returns has the focus. */
+		void WaitForFocusOn(const TCHAR* What, TFunction<const UWidget*()> Find)
+		{
+			TestCommandBuilder.Until(
+				What,
+				[Find]()
+				{
+					return IsFocused(Find());
+				},
+				KeyTimeout);
+		}
+
+		void WaitForClosedSettings()
+		{
+			TestCommandBuilder.Until(
+				TEXT("the settings closed"),
+				[]()
+				{
+					return !IsSettingsOpen();
+				},
+				KeyTimeout);
+		}
+
+		/** From Reset UI scale with nothing pending: Down reaches Back, Up returns, and Confirm on Back closes. */
+		void ExpectKeysToReachBackAndClose(const FKey& Down, const FKey& Up, const FKey& Confirm)
+		{
+			TestCommandBuilder.Then(
+				[]()
+				{
+					FocusWidget(FindSettings()->GetResetUIScaleButtonForTests());
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[Down]()
+				{
+					SendKey(Down);
+				});
+			WaitForFocusOn(TEXT("down from reset reaches Back"),
+				[]() -> const UWidget*
+				{
+					return FindBackButton();
+				});
+			TestCommandBuilder.Then(
+				[Up]()
+				{
+					SendKey(Up);
+				});
+			WaitForFocusOn(TEXT("up from Back reaches reset"),
+				[]() -> const UWidget*
+				{
+					return FindSettings()->GetResetUIScaleButtonForTests();
+				});
+			TestCommandBuilder.Then(
+				[Down]()
+				{
+					SendKey(Down);
+				});
+			WaitForFocusOn(TEXT("down reaches Back again"),
+				[]() -> const UWidget*
+				{
+					return FindBackButton();
+				});
+			// The pad's accept button clicks at the cursor, which follows the focus a frame later.
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[Confirm]()
+				{
+					SendKey(Confirm);
+				});
+			WaitForClosedSettings();
+		}
+
+		TEST_METHOD(TheDpadReachesBackAndAClosesTheSettings)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			ExpectKeysToReachBackAndClose(EKeys::Gamepad_DPad_Down, EKeys::Gamepad_DPad_Up, EKeys::Gamepad_FaceButton_Bottom);
+		}
+
+		TEST_METHOD(TheArrowKeysReachBackAndEnterClosesTheSettings)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			// The first keyboard key after a pad one switches Common UI's input type and moves the focus to the first row.
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::LeftShift);
+				});
+			WaitFrames();
+			ExpectKeysToReachBackAndClose(EKeys::Down, EKeys::Up, EKeys::Enter);
+		}
+
+		TEST_METHOD(BackIsBesideApplyWhileAChangeIsPending)
+		{
+			OpenWithAPendingDisplay();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					FocusWidget(FindSettings()->GetApplyButtonForTests());
+				});
+			WaitFrames();
+			// Whichever side Back is on: try right, and left when the focus stayed.
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					SideKey = EKeys::Gamepad_DPad_Right;
+					SendKey(SideKey);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					if (!IsFocused(FindBackButton()))
+					{
+						SideKey = EKeys::Gamepad_DPad_Left;
+						SendKey(SideKey);
+					}
+				});
+			WaitForFocusOn(TEXT("Back is beside Apply"),
+				[]() -> const UWidget*
+				{
+					return FindBackButton();
+				});
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					SendKey(SideKey == EKeys::Gamepad_DPad_Right ? EKeys::Gamepad_DPad_Left : EKeys::Gamepad_DPad_Right);
+				});
+			WaitForFocusOn(TEXT("the way back reaches Apply"),
+				[]() -> const UWidget*
+				{
+					return FindSettings()->GetApplyButtonForTests();
+				});
+		}
+
+		TEST_METHOD(ResetLeadsToBackAgainOnceThePendingChangeIsUndone)
+		{
+			OpenWithAPendingDisplay();
+			// The row still has the focus: a step the other way takes the change back, and Apply is disabled again.
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Gamepad_DPad_Left);
+					})
+				.Until(
+					TEXT("nothing is pending"),
+					[]()
+					{
+						return !FindSettings()->HasPendingDisplay();
+					},
+					KeyTimeout)
+				.Then(
+					[]()
+					{
+						FocusWidget(FindSettings()->GetResetUIScaleButtonForTests());
+					});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::Gamepad_DPad_Down);
+				});
+			WaitForFocusOn(TEXT("down from reset reaches Back"),
+				[]() -> const UWidget*
+				{
+					return FindBackButton();
+				});
+		}
+
+		TEST_METHOD(AClickOnBackClosesTheSettings)
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::LeftShift);
+				});
+			WaitFrames();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						// The button is below the rows, so it may need scrolling into view; focusing it does that.
+						FocusWidget(FindBackButton());
+					})
+				.Until(
+					TEXT("there is a Back button"),
+					[]()
+					{
+						return FindBackButton() != nullptr;
+					},
+					KeyTimeout);
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					ClickWidget(FindBackButton(), 0.5f);
+				});
+			WaitForClosedSettings();
+		}
+
+		FKey SideKey;
 		FKey UseKey;
 	};
 } // namespace VestigeSettingsInputTests

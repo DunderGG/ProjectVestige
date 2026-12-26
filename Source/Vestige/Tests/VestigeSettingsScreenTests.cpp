@@ -593,6 +593,40 @@ namespace VestigeSettingsScreenTests
 			ASSERT_THAT(IsFalse(Settings->HasUnkeptDisplay()));
 		}
 
+		UVestigeSettingButton* GetBackButton() const { return Cast<UVestigeSettingButton>(Screen->GetWidgetFromName(TEXT("BackButton"))); }
+
+		TEST_METHOD(TheBackButtonClosesAndSaves)
+		{
+			ASSERT_THAT(IsTrue(Open()));
+			UVestigeSettingButton* Back = GetBackButton();
+			ASSERT_THAT(IsNotNull(Back));
+			ASSERT_THAT(AreEqual(Back->GetLabel().ToString(), FString(TEXT("Back"))));
+			ASSERT_THAT(AreEqual(Back->GetClass()->GetName(), FString(TEXT("WBP_SettingButton_C"))));
+			ASSERT_THAT(IsTrue(Back->GetIsEnabled()));
+			ASSERT_THAT(IsFalse(IsHidden(Back)));
+
+			Back->OnClicked().Broadcast();
+
+			ASSERT_THAT(IsFalse(Screen->IsActivated()));
+			ASSERT_THAT(IsTrue(Settings->SaveCount == 1));
+		}
+
+		TEST_METHOD(TheBackButtonIsHiddenDuringTheConfirm)
+		{
+			ASSERT_THAT(IsTrue(Open()));
+			const UVestigeSettingButton* Back = GetBackButton();
+			ASSERT_THAT(IsNotNull(Back));
+			StepToWindowed();
+			ASSERT_THAT(IsFalse(IsHidden(Back)));
+			ASSERT_THAT(IsTrue(Back->GetIsEnabled()));
+
+			Screen->PressApply();
+			ASSERT_THAT(IsTrue(IsHidden(Back)));
+
+			Screen->PressRevert();
+			ASSERT_THAT(IsFalse(IsHidden(Back)));
+		}
+
 		TEST_METHOD(TheButtonsHaveLabels)
 		{
 			ASSERT_THAT(IsTrue(Open()));
