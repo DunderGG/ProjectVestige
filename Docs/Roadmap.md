@@ -34,7 +34,7 @@ Contents
 - **Now:** getting the slice in front of people. What is left of milestone 2 is teaching the first days, the art the camera sees most, and two play-tests.
 - **Next up**, in order (reviewed 2026-12-24, [decision log](DecisionLog.md); the order before it is in the [2026-11-26 entry](DecisionLog.md)):
   1. What would spoil the day-one test: the dialogue box and captions ([4.6](#46-interface-and-input)).
-  2. The fixes from the [first-day player review](Reviews/FirstDayReview.md), then the day-one test, on @DunderGG's own PC ([4.7](#47-starting-and-testing-the-slice)).
+  2. The day-one test, on @DunderGG's own PC ([4.7](#47-starting-and-testing-the-slice)).
   3. The move to Unreal Engine 5.9 ([4.7](#47-starting-and-testing-the-slice)). It comes before anyone is given a copy, and before the performance captures and most of the new art, so those are made once. The code and architecture review is repeated right after it.
   4. Hob's tutorial ([4.4](#44-the-caretaker-robot)), written around what the day-one test showed.
   5. The farmhouse, the fence and the sky ([4.6](#46-interface-and-input)), with the hoe's mesh.
@@ -80,6 +80,7 @@ Work outside the milestones' features: the tools, the tests and the rules. None 
    - Withering repeated at the field level (44 tests in 12 files touch it, about eight rules): remove the field and farming tests that repeat the tile rule, test by test, each with its deletion case and its `git log -S` history
    - Other rules repeated in the field and farming tests (water steps, a soaked tile refusing water, full bag, refusal order; about 60 tests): as for withering, file by file
    - Contract tests (about 10): merge those that check the same thing on one asset kind into one sweep over every asset of that kind; delete none
+- [ ] Let the tests run filtered to `Vestige.Farming` or `Vestige.Water`: every test in them then fails at `InstantTools.Begin()`, because a base tool's asset isn't loaded, while the whole suite passes (found 2026-12-26)
 - [ ] Make `EditorScripts/SetUpHudTargetCard.py` end with exit code 0 when it succeeds. It always ends with 1, because rebuilding the card logs missing widget bindings along the way, so a real failure would look the same. `SetUpTitle.py` avoids this with `load_outdated` and `start_widget`; check the other widget scripts too (code review of the seed dispenser, 2026-12-24)
 - [ ] Make the compile checks of `SetUpBlockoutMaterial.py`, `SetUpCropThirst.py` and `SetUpRipeGlow.py` real. Their commands use `-nullrhi`, where Unreal compiles no material and reports no error, so a broken one passes. Use the check in `EditorScripts/Shared.py` that `ImportProp.py` uses, and `-AllowCommandletRendering` (code review, 2026-12-24)
 - [ ] Move `SM_WateringCan` onto `MI_Prop_PaintTeal` and `MI_Prop_Brass`, so each colour lives in one material, and add tests for `EditorScripts/ImportProp.py` (left from the prop import item, 2026-12-24)
@@ -204,10 +205,6 @@ The code changes that content depends on, so that adding a crop, tool or item la
 
 What the slice's "done when" needs besides its features: a player who can start a game without the console, and the play-test that judges it (roadmap reviews, 2026-11-24 and 2026-12-24). In the order to do them.
 
-- [ ] Fix what the [first-day player review](Reviews/FirstDayReview.md#finding-status) found, before the day-one test (2026-12-25)
-   - P-01: the bed ignores F, and hides its prompt, for a few seconds after waking, so two quick presses sleep once
-   - P-02: say that the farmer aims by walking, and answer F when nothing is marked. The aiming rule stays until the test shows more
-   - P-03: the spring's name and prompt. P-04: longer texts stay longer. P-05: the observer's sheet
 - [ ] A day-one test before the slice play-test: one person who hasn't seen the game plays a packaged build from the title screen to the first sleep, with nobody helping, on @DunderGG's own PC, since nobody gets a copy before Unreal Engine 5.9. The title screen, HUD layout and Hob's dialogue are ready. It shows what the tutorial must teach before it is written. The sheet records what they did, not what they say they did: found the seeds and the item in hand, noticed dry and contaminated soil, noticed Hob, went to bed (2026-11-26, [RoadmapSuggestions.md](RoadmapSuggestions.md) item 2). The sheet and how to run the session are in [DayOneTest.md](DayOneTest.md)
 - [ ] The sleep fade that [GameDesign.md, section 12](GameDesign.md#what-f-would-use) describes, with input held until the morning is in view, after the day-one test ([review, P-01](Reviews/FirstDayReview.md#p-01--a-second-press-at-the-bed-skips-a-whole-day), 2026-12-25)
 - [ ] Let the sun rise in the east ([review, P-07](Reviews/FirstDayReview.md#p-07--the-sun-rises-in-the-west)), before the beauty pass (2026-12-25)

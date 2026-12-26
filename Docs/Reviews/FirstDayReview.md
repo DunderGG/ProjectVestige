@@ -14,7 +14,7 @@ Update this table when a finding changes status. The review below keeps the orig
 | [P-02 · Nothing says that the farmer aims by walking](#p-02--nothing-says-that-the-farmer-aims-by-walking) | ✅ Done | The messages and the first tip say to walk, and F answers. The aiming rule stays. |
 | [P-03 · The spring offers a key that only refuses, and has no name](#p-03--the-spring-offers-a-key-that-only-refuses-and-has-no-name) | ✅ Done | The spring has a name and a line on its card, and no key while the can holds clean water. |
 | [P-04 · Every message is gone after 3 seconds](#p-04--every-message-is-gone-after-3-seconds) | ✅ Done | A message stays 3 to 8 seconds, by its length. |
-| [P-05 · The observer's sheet describes the old prompt](#p-05--the-observers-sheet-describes-the-old-prompt) | 🔴 Open | **Before the day-one test.** |
+| [P-05 · The observer's sheet describes the old prompt](#p-05--the-observers-sheet-describes-the-old-prompt) | ✅ Done | The sheet names the new clues and has a row for aiming with the camera. |
 | [P-06 · Nothing tells the basic keys or a first goal](#p-06--nothing-tells-the-basic-keys-or-a-first-goal) | ⏸️ Deferred | Hob's tutorial ([roadmap 4.4](../Roadmap.md#44-the-caretaker-robot)). The day-one test is there to measure this. |
 | [P-07 · The sun rises in the west](#p-07--the-sun-rises-in-the-west) | 🔴 Open | After the test, before the beauty pass. |
 | [P-08 · Text is small for a handheld](#p-08--text-is-small-for-a-handheld) | ⏸️ Deferred | The accessibility options ([roadmap, section 6](../Roadmap.md#6-before-a-public-release)). |

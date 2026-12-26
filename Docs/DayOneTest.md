@@ -80,6 +80,7 @@ Write the time of the first Y or L. The middle column is what the game gives the
 |---|---|---|---|---|
 | Starts a new game | New game is already selected | | | |
 | Walks and turns the camera | Nothing tells them the keys | | | |
+| Turns the camera at something and presses E or F with nothing marked. How long until they walk toward it? | E: "Walk toward a farm tile to aim at it." F: "Walk toward something to use it.", but nothing at the field. Within about a metre, one step toward the thing marks it; from further away they must walk up to it | | | |
 | Goes somewhere on purpose. Where first? | Hob and the field are in view, the farmhouse at the edge | | | |
 
 ### The item in hand and the seeds
@@ -99,7 +100,7 @@ They start with the hoe in hand, then turnip seeds, a full watering can, potato 
 |---|---|---|---|---|
 | Waters a planted tile | Pale, cracked soil and a limp, dull crop; watering turns the soil dark and closes the cracks; the card at the lower right says "Dry · no growth tonight" | | | |
 | Waters the rest of what they planted | The same, tile by tile | | | |
-| Refills the empty can. **Well or spring?** | "Your can is empty. Fill it at a water source."; the spring's prompt says it contaminates soil | | | |
+| Refills the empty can. **Well or spring?** | "Your can is empty. Fill it at a water source."; at the spring, the prompt says it contaminates soil, and the card says "Dirty spring" and "Its water contaminates soil." | | | |
 
 **Planted tiles still dry at bedtime:** none / some / most / all
 
@@ -120,7 +121,7 @@ Seen from the farmhouse, the field's two nearest columns are clean, the next fou
 | Watch for | What the game shows | Result | Time | What they did |
 |---|---|---|---|---|
 | Notices Hob: walks up, or turns to look and stays on Hob | Hob stands by the farmhouse door and doesn't call out by day | | | |
-| Talks to Hob | "Talk to Hob" on the card when close (F, or B on a gamepad) | | | |
+| Talks to Hob | On walking up to Hob: a yellow outline, and "F Talk to Hob" above Hob (B on a gamepad) | | | |
 | Reads to the end of the first talk | The text, then three replies | | | |
 | Goes back to Hob when unsure what to do | The first talk ends with where to find Hob, and mentions the well and the field; the second talk is one short line | | | |
 
@@ -129,7 +130,7 @@ Seen from the farmhouse, the field's two nearest columns are clean, the next fou
 | Watch for | What the game shows | Result | Time | What they did |
 |---|---|---|---|---|
 | Enters the farmhouse | An open doorway and a warm light inside | | | |
-| Finds the bed | "Sleep" on the card when close | | | |
+| Finds the bed | On walking up to it: a yellow outline, and "F Sleep" above it (B on a gamepad) | | | |
 | Reacts to the late warning at 22:00 | "It's getting late. Going to bed after midnight leaves you exhausted tomorrow." | | | |
 | Sleeps, on purpose | No question first: one press ends the day | | | |
 
