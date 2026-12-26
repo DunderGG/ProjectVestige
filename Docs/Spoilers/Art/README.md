@@ -19,7 +19,7 @@ Codex coordinated the artist and OpenAI image generation on 2026-12-26. The firs
 
 ### Next review
 
-Show the print indoors, then cut to the [inherited view](../../../Images/ConceptArt/HomeFarm/Inheritance-Codex.png) in a two-frame study. Check whether the eye finds the same fork and now-empty branch without a caption. The elevated gate view may differ from the actual doorway sightline. Verify the reveal from the intended player camera before deciding staging with the writer and game designer. The tricycle and possible swing repair are ideas only.
+The [opening storyboard](OpeningReveal.md) compares the print with the [inherited view](../../../Images/ConceptArt/HomeFarm/Inheritance-Codex.png). Verify from the player camera whether the eye finds the same fork and now-empty branch without a caption. The tricycle and possible swing repair are ideas only.
 
 ### Production handoff
 

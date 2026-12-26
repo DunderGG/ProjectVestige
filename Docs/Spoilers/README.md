@@ -4,6 +4,7 @@ The documents in this folder reveal the story, its secrets and the characters' b
 
 - [Lore.md](Lore.md): the world's history, the factions, the characters, the money and the companies, and the tone guide for writers (section 15).
 - [StoryTimeline.md](StoryTimeline.md): the provisional story phases, reveal pacing and character knowledge guardrails.
+- [Opening reveal](Art/OpeningReveal.md) follows the proposed walk from the [family photograph](Art/README.md#home-farm-photograph) to the garden.
 - [StoryFlow/](StoryFlow/README.md): the story-flow overview and phase diagrams.
 - [LoreAudit.md](LoreAudit.md): a critical review of lore coherence, characters, tone and writer-facing gaps.
 - [RomanceRules.md](RomanceRules.md): romance eligibility, character-specific dating structure, legibility rules, provisional commitment direction and acceptance criteria.
