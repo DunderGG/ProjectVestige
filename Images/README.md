@@ -10,6 +10,7 @@ As the project grows, group images into a subfolder when they serve a distinct p
 
 - `ConceptArt/` for exploratory ideas, mood pieces, and visual-development collections.
   - [Home farm](ConceptArt/HomeFarm/README.md) pairs the woodland and orchard views with the earlier close-ups.
+  - [Dirty spring](../Docs/Art/FarmEquipment.md) compares the well with two silhouettes and shows the selected spring and its submerged drain by day and night.
 - `Screenshots/` for captures of the game in the editor or in play.
 - `Promotional/` for posters, banners, and other materials prepared to present the project. [`Vestige-Poster-CGPT.png`](Promotional/Vestige-Poster-CGPT.png) is the portrait poster.
 - `Reference/` for visual references used during development.
