@@ -37,7 +37,7 @@ Contents
   2. The day-one test, on @DunderGG's own PC ([4.7](#47-starting-and-testing-the-slice)).
   3. The move to Unreal Engine 5.9 ([4.7](#47-starting-and-testing-the-slice)). It comes before anyone is given a copy, and before the performance captures and most of the new art, so those are made once. The code and architecture review is repeated right after it.
   4. Hob's tutorial ([4.4](#44-the-caretaker-robot)), written around what the day-one test showed.
-  5. The farmhouse, the fence and the sky ([4.6](#46-interface-and-input)), with the hoe's mesh.
+  5. The farmhouse, the fence and the sky ([4.6](#46-interface-and-input)).
   6. What a tester alone at home needs: the pause menu, the season's record and its recap, the simulated season and the licenses that go with the build ([4.7](#47-starting-and-testing-the-slice)).
   7. The benchmark, the beauty pass, @DunderGG's own round of [PlayTest.md](PlayTest.md)'s pending checks, and the slice play-test ([4.7](#47-starting-and-testing-the-slice)), which ends the milestone.
 
@@ -164,7 +164,7 @@ The code changes that content depends on, so that adding a crop, tool or item la
 
 - [ ] Hob's skeleton, with Hob's schedule, the first thing that needs walking. The script keeps every limb part rigid and lists the joints (`JOINTS`), so each goes to one bone and the look doesn't change; the cables, the apron and the cloths need weights or bones of their own
 - [ ] Hob's dawn watering skips crops that can't grow at their tile's contamination, so Hob doesn't spend clean water on them (found while designing the clearing of such crops, 2026-12-26)
-- [ ] Before the next textured model, make `unwrap()` in `vestige_art/surfaces.py` waste less: on Hob, faces nobody can see take 18% of the used texture, and 41% of the texture is empty. Fill the whole gap between the islands with the nearest colour, since the black there darkens the texture at a distance (the bake fills only 16 pixels round each island at 2048), and lighten "Metal", so black that joints vanish in shade. From the game camera a character needs 1024 textures and about 20,000 to 30,000 triangles, not Hob's 2048 and 65,000 (art reviews, 2026-12-24)
+- [ ] Before the next textured character, make `unwrap()` in `vestige_art/surfaces.py` waste less: on Hob, faces nobody can see take 18% of the used texture, and 41% of the texture is empty (the gaps between the islands are filled with the nearest colour since 2026-12-25, which Hob gets at the next bake). Lighten "Metal", so black that joints vanish in shade. From the game camera a character needs 1024 textures and about 20,000 to 30,000 triangles, not Hob's 2048 and 65,000 (art reviews, 2026-12-24)
 - [ ] Hob guides the player through the first days as a tutorial
    - A new game opens with a fade-in on the farm and a few lines from Hob, not the cryo-pod scene, which stays in [Story](#story): a level, a sequence and writing for one minute is too much before the slice play-test (2026-11-26)
 
@@ -174,9 +174,11 @@ The code changes that content depends on, so that adding a crop, tool or item la
 
 **Before the slice play-test:**
 
-- [ ] A hoe in the farmer's hand. Only the watering can has a held mesh, so the player tills with an empty hand. It is the first tool a new player uses
-   - Re-render the icon from the real mesh, since `Art/Blender/make_item_icons.py` models a simple shape of its own (art review of the icons, 2026-11-28)
-   - With the mesh and its socket, `AM_Farm_Till` puts the left hand on the handle and some of its 60-degree spine bend into the hips and knees, and a look from the game camera checks that the body doesn't hide the blade at the impact (art review of the till montage, 2026-12-08)
+- [ ] How the farmer holds the hoe, polish the play-test may ask for (reviews of the till swing, 2026-12-27). It goes well with the player character's own animations
+   - Running swings the hoe from level to nearly upright, close to his face. The smallest fix tilts the hoe about its grip in `Art/Blender/make_hoe.py` and solves the till swing again; the better one is a carry pose per tool
+   - His fingers stay open on the handle; they need a grip pose
+   - The till swing bends only the upper body, 49 degrees at the hit, because the legs belong to the walk. Bending the hips and knees needs a second slot in `ABP_Unarmed` that plays only while he stands still ([Systems.md, section 13](Systems/13-Animation.md))
+   - The hoe casts no shadow, by the rule for small held things. It is 1.3 m long, so try it with one and measure
 - [ ] At the next rebuild of the dispensers' mesh, make the steps of the rust patch in `build_rust` one outline or at least 4 mm deep: at 1 mm they show a dotted line of bright specks (art review, 2026-12-24)
 - [ ] Holding F to harvest along a row of ripe crops, as holding E repeats a tool (found with harvesting with F, 2026-11-07)
 - [ ] The well with a full can shows "F Fill can" and then only refuses, as on the first morning. Show the reason without a key, as the spring does (`bIsReason` on the option); the words are the game designer's (found in the review of the spring's fix, 2026-12-26)

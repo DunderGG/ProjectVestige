@@ -166,6 +166,13 @@ For the milestone 2 play-test. Commit "Make dry soil and thirsty crops read as d
 - [ ] **Looking at things** (why a person: feel): stop near Hob, the bed and a seed dispenser and look from one side to the other. Is it clear in time what F will use, without looking at the card in the lower right corner?
 - [ ] **Turning to work** (why a person: looks): in the field, orbit the camera until you see his face, then press E on the tile behind him. Does he get round in time for the hit, and does it look natural? Try the tiles beside him too.
 
+### The hoe in his hand, 2026-12-27
+
+**For the milestone 2 play-test.** The farmer now holds a real hoe, with a new two-handed swing that reaches the soil, and the hotbar shows its new icon (`Put the hoe in the farmer's hand with a swing that reaches the soil`). When the soil changes is automated (`Vestige.Farming.*`); the blade's height and both hands on the handle are checked by the script that makes the swing. Press Play on the farm with the hoe in hand.
+
+- [ ] **Hoeing a row** (why a person: looks and feel in motion): till a few tiles standing still, then hold E and walk along a row, then till the tile behind him. Does it look as if the blade does the work, seen from behind too, where his legs hide about half of it?
+- [ ] **Running with the hoe** (why a person: looks): run across the farm with the hoe in hand, seen from behind and from the side. The hoe swings up close to his face. Does it bother you?
+
 ### Editor chores
 
 Changes only the editor can make safely. None are open: the earlier ones (re-saving the template Blueprints, moving `BP_FarmTile` and the materials with redirectors fixed, the Android File Server token) are done and recorded in [RoadmapArchive.md, Housekeeping](RoadmapArchive.md#3-housekeeping). After an editor chore, run the [smoke test](#3-smoke-test).
