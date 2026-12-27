@@ -8,7 +8,8 @@ SetUpHudCards.py, with VestigeEditor built and the editor closed. It changes thr
 
 - WBP_BagSlot gets the button style that draws nothing (CBS_SettingRow). Without a style Common UI leaves the engine's grey
   button, with its padding, around the slot.
-- WBP_ItemSlot's focus and pick colours become dark ones, which show on the cream card and tray. Only the bag's slots are ever
+- WBP_ItemSlot's focus colour becomes a yellow and its pick colour a green, and the hand's glow dims further over them. The
+  yellow shows on the cream card and tray by the frame's dark edge, which SetUpHudHotbar.py makes. Only the bag's slots are ever
   focused or picked.
 - WBP_Bag: the parts the C++ binds are kept, and the containers around them are built again, so a second run gives the same tree
   (the log lists it) and saves nothing. Column stands on the hotbar's bottom margin and holds BagPanelSize (as wide as the
@@ -47,9 +48,13 @@ TITLE_SIZE = 22
 DETAIL_SIZE = 18
 DESCRIPTION_SIZE = 16
 
-# Dark brown for the focus, the green of the cards' enamel plates for a picked (and raised) stack.
-FOCUSED_COLOR = Tray.TEXT_COLOR
-PICKED_COLOR = (0.08, 0.2, 0.05, 1)
+# sRGB FFD21E for the focus, a brighter take on the aim's yellow. 65B83F for a picked (and raised) stack: the cards' enamel green is
+# too dark to tell from the edge.
+FOCUSED_COLOR = (1, 0.645, 0.013, 1)
+PICKED_COLOR = (0.13, 0.48, 0.05, 1)
+# The hand's glow over a focused or picked slot: any stronger, it washes out the frame's dark edge. A quarter, since a float holds it
+# exactly and a rerun compares it.
+FRAMED_RING_OPACITY = 0.25
 
 HOLDER = "BagPartsHolder"
 PARTS = ("TitleText", "DetailBox", "DescriptionBox", "BagGrid", "HotbarRow")
@@ -101,6 +106,7 @@ def set_slot_looks():
     set_class_defaults(ITEM_SLOT, [
         ("focused_frame_color", unreal.SlateColor(unreal.LinearColor(*FOCUSED_COLOR))),
         ("picked_color", unreal.SlateColor(unreal.LinearColor(*PICKED_COLOR))),
+        ("framed_ring_opacity", FRAMED_RING_OPACITY),
     ])
 
 

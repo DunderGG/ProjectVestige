@@ -49,6 +49,7 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 - [x] **The bag at a glance** (why a person: looks, real keys and pad): open the bag with Tab, then with gamepad Y, and move a stack. Does it look like part of the HUD, and is it clear which slot you are on (dark brown) and which stack you picked up (green)?
    - @DunderGG, 2026-12-27: yes to all, but he would like the dark brown in the yellow of the aiming frame.
+- [ ] **The yellow mark** (why a person: approving a new look): the slot you are on now has a yellow line with a thin dark edge instead of dark brown (`Mark the bag's focused slot with the aim's yellow`). Move over the slots, then onto the item in hand and pick up a stack. Is the yellow easy to follow, and do you still see at a glance which item is in hand?
 
 ### Hob's real body, 2026-12-24
 

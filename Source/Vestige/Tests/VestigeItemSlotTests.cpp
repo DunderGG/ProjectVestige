@@ -233,6 +233,24 @@ namespace VestigeItemSlotTests
 			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetSelectionRingOpacityForTests(), FullOpacity)));
 		}
 
+		TEST_METHOD(APickedSlotsFrameIsAsThickAsAFocusedOnes)
+		{
+			const float PlainThickness = SlotWidget->GetFrameThicknessForTests();
+
+			SlotWidget->SetFocused(true);
+			const float FocusedThickness = SlotWidget->GetFrameThicknessForTests();
+			ASSERT_THAT(IsTrue(FocusedThickness > PlainThickness));
+
+			// The dark edge takes part of the frame, so a picked slot with the thin frame hardly shows its colour.
+			SlotWidget->SetPicked(true);
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetFrameThicknessForTests(), FocusedThickness)));
+			SlotWidget->SetFocused(false);
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetFrameThicknessForTests(), FocusedThickness)));
+
+			SlotWidget->SetPicked(false);
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetFrameThicknessForTests(), PlainThickness)));
+		}
+
 		TEST_METHOD(APickedSlotIsRaisedAndTheFocusDoesNotMoveIt)
 		{
 			SlotWidget->SetFocused(true);

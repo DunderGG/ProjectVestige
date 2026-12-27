@@ -109,7 +109,7 @@ void UVestigeItemSlotWidget::ApplyState()
 {
 	// What the player holds shows first, then where the focus is. The hotbar's hand shows by the ring alone, so the row stays level.
 	const FSlateColor& Color = bPicked ? PickedColor : (bFocused ? FocusedFrameColor : FrameColor);
-	const float Thickness = bFocused ? FocusedFrameThickness : FrameThickness;
+	const float Thickness = (bPicked || bFocused) ? FocusedFrameThickness : FrameThickness;
 	Frame->SetBrushColor(Color.GetSpecifiedColor());
 	Frame->SetPadding(FMargin(Thickness));
 
@@ -174,5 +174,10 @@ bool UVestigeItemSlotWidget::IsSelectionRingShownForTests() const
 float UVestigeItemSlotWidget::GetSelectionRingOpacityForTests() const
 {
 	return SelectionRing->GetRenderOpacity();
+}
+
+float UVestigeItemSlotWidget::GetFrameThicknessForTests() const
+{
+	return Frame->GetPadding().Left;
 }
 #endif

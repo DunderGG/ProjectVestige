@@ -74,12 +74,13 @@ public:
 	/** Marks the slot as the selected hotbar slot: its selection ring shows and nothing moves. Fires OnSlotStateChanged. */
 	void SetSelected(bool bInSelected);
 
-	/** Marks the slot as the picked stack of the bag screen. Fires OnSlotStateChanged. */
+	/** Marks the slot as the picked stack of the bag screen: a coloured, thicker frame, and it is raised. Fires OnSlotStateChanged. */
 	void SetPicked(bool bInPicked);
 
 	/**
-	 * Marks the slot as the one the bag screen's focus is on, so a gamepad or keyboard player sees where the focus is: a coloured
-	 * frame, thicker than a picked slot's. Fires OnSlotStateChanged.
+	 * Marks the slot as the one the bag screen's focus is on, so a gamepad or keyboard player sees where the focus is: a coloured,
+	 * thicker frame. A picked slot keeps the picked look: no other slot then shows the focus colour, so the focus can still be found.
+	 * Fires OnSlotStateChanged.
 	 */
 	void SetFocused(bool bInFocused);
 
@@ -100,6 +101,7 @@ public:
 	float GetRaiseForTests() const;
 	bool IsSelectionRingShownForTests() const;
 	float GetSelectionRingOpacityForTests() const;
+	float GetFrameThicknessForTests() const;
 #endif
 
 protected:
@@ -155,17 +157,18 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
 	FSlateColor FocusedFrameColor = FLinearColor(1.f, 1.f, 1.f, 1.f);
 
-	/** The frame's thickness in Slate units. */
+	/** The frame's thickness in Slate units while the slot is neither picked nor focused. It also sizes the well of every hotbar slot. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
 	float FrameThickness = 2.f;
 
-	/** The frame's thickness while the focus is on the slot. */
+	/** The frame's thickness while the slot is focused or picked. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
 	float FocusedFrameThickness = 3.f;
 
 	/**
 	 * The selection ring's opacity while the slot is also picked or focused. The ring is drawn over the frame, so at full strength
-	 * it hides the frame's colour; dimmed, the slot still reads as the one in hand.
+	 * it hides the frame's colour. Dimmed, it leaves the frame as the mark and only a trace of the glow, so the slot hardly reads as
+	 * the one in hand until the pick or the focus moves on.
 	 */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0, ClampMax = 1))
 	float FramedRingOpacity = 0.35f;

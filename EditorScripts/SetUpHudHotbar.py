@@ -7,8 +7,8 @@ This script only loads the textures SetUpHudArt.py imported; it never imports or
 It states WBP_Hotbar's whole tree (it removes the old root and builds the tree again, so a second run gives the same tree and
 the log lists it): the frame, the row of slots, the tab above the frame with the held item's name and the use key, the bag tab
 and, for a gamepad, the two step key caps. It gives WBP_ItemSlot the well (T_HUD_SlotWell) and the selection ring
-(T_HUD_SlotSelection) and clears the plain frame colour. It does not touch WBP_Hud or WBP_Bag: SetUpHudCards.py places the
-tray in the HUD, and SetUpBagLook.py draws the bag's row in the same tray, with this script's brush.
+(T_HUD_SlotSelection), and its frame a dark edge and a clear colour. It does not touch WBP_Hud or WBP_Bag:
+SetUpHudCards.py places the tray in the HUD, and SetUpBagLook.py draws the bag's row in the same tray, with this script's brush.
 
 Run with UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash, with the editor closed.
@@ -52,6 +52,10 @@ RING_OUTSET = 6
 WELL_CONTENT_PADDING = 6
 FRAME_THICKNESS = 2
 FRAME_CORNER_RADIUS = 15
+# The dark edge of a focused or picked slot's frame, as the outline round things in the world has: the bag's yellow doesn't show on
+# the cream without it. It is drawn inside the frame's bounds, so it takes from the frame's line.
+FRAME_EDGE_COLOR = TEXT_COLOR
+FRAME_EDGE_WIDTH = 1.5
 
 
 def log(message):
@@ -110,13 +114,16 @@ def tray_brush():
     return box_brush(load_texture("T_HUD_HotbarFrame"), FRAME_SIZE, FRAME_MARGIN)
 
 
-def rounded_brush(radius):
-    """A plain rounded fill, tinted by the border's colour."""
+def slot_frame_brush():
+    """A rounded fill tinted by the border's colour, with the dark edge, which is as clear as that colour."""
     result = unreal.SlateBrush()
     result.set_editor_property("draw_as", unreal.SlateBrushDrawType.ROUNDED_BOX)
     outline = result.get_editor_property("outline_settings")
-    outline.set_editor_property("corner_radii", unreal.Vector4(radius, radius, radius, radius))
+    outline.set_editor_property("corner_radii", unreal.Vector4(*(FRAME_CORNER_RADIUS,) * 4))
     outline.set_editor_property("rounding_type", unreal.SlateBrushRoundingType.FIXED_RADIUS)
+    outline.set_editor_property("color", unreal.SlateColor(unreal.LinearColor(*FRAME_EDGE_COLOR)))
+    outline.set_editor_property("width", FRAME_EDGE_WIDTH)
+    outline.set_editor_property("use_brush_transparency", True)
     result.set_editor_property("outline_settings", outline)
     return result
 
@@ -264,7 +271,7 @@ def build_item_slot():
     panel.set_padding(unreal.Margin(*(WELL_CONTENT_PADDING,) * 4))
 
     # The frame shows only for a picked or focused slot: rounded like the well, and clear until then.
-    frame.set_brush(rounded_brush(FRAME_CORNER_RADIUS))
+    frame.set_brush(slot_frame_brush())
     frame.set_brush_color(unreal.LinearColor(0, 0, 0, 0))
 
     layers = unreal.find_object(tree, "Layers")
