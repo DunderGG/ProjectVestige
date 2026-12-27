@@ -24,7 +24,8 @@ and T_<Name>_Normal.png, and the mesh has a slot MI_<Name> for them. SM_Hob is t
    is left as it is, and a value that differs from the palette is reported, not changed.
    A textured prop's slot MI_<Name> gets the instance MI_<Name> of M_PropTextured with the three textures, imported (or
    reimported) into /Game/Vestige/Textures/<Name>. The Tint of an instance that exists is left as it is. M_PropTextured
-   is made if it is missing; one that exists is checked, not changed.
+   is made if it is missing; one that exists is checked, not changed. Its static switch PeelingPaint, off unless an
+   instance turns it on, is for the farmhouse kit (ImportHouseKit.py): ARM's blue is then a paint mask, not metallic.
 3. Nanite with its fallback at 100% of the triangles (FallbackTarget PercentTriangles, FallbackPercentTriangles 1).
 4. Cast shadow on every section, except for the props in NO_SHADOW (CONTRIBUTING.md, Budgets).
 5. Checks what Unreal made against the FBX (as many convex hulls as UCX_ shapes, none for a collision=False prop) and
@@ -33,6 +34,8 @@ and T_<Name>_Normal.png, and the mesh has a slot MI_<Name> for them. SM_Hob is t
    Art/Export/<name>.fbx. For a textured prop it also checks the mesh's normal and tangent settings, the textures'
    settings, the instance's textures, and M_PropTextured's parameters, sampler types, what feeds each input,
    usage flags and compile errors.
+
+ImportHouseKit.py uses this script's functions for the kit's meshes and textures.
 
 It saves the mesh, a textured prop's textures and instance, and any other instance or M_PropTextured it made, only
 after the checks pass, and nothing else: it places nothing in a level and makes no Blueprint.
@@ -58,6 +61,8 @@ TEXTURED_PARENT_NAME = "M_PropTextured"
 COLOR_PARAMETER = "BaseColor"
 ROUGHNESS_PARAMETER = "Roughness"
 TINT_PARAMETER = "Tint"
+WOOD_TINT_PARAMETER = "WoodTint"  # the bare wood under peeling paint
+PEELING_PAINT_PARAMETER = "PeelingPaint"
 # Props whose sections don't cast shadows (Art/README.md, "Importing into Unreal", step 4).
 NO_SHADOW = {"SM_Sprinkler"}
 # The palette's linear colours are rounded when they are typed or stored; a difference below this isn't reported.
@@ -91,10 +96,11 @@ TEXTURE_MAPS = (
                unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL,
                "/Engine/EngineMaterials/DefaultNormal"),
 )
-TEXTURED_PARENT_INPUTS = (  # the material property, the texture parameter and its output that feeds it
+# The material property, the texture parameter and its output that feeds it. Metallic and the base colour go through the
+# PeelingPaint switch (add_peeling_paint).
+TEXTURED_PARENT_INPUTS = (
     (unreal.MaterialProperty.MP_AMBIENT_OCCLUSION, "ARM", "R"),
     (unreal.MaterialProperty.MP_ROUGHNESS, "ARM", "G"),
-    (unreal.MaterialProperty.MP_METALLIC, "ARM", "B"),
     (unreal.MaterialProperty.MP_NORMAL, "Normal", "RGB"),
 )
 # Without its flag, a packaged build draws the engine's default material instead.
@@ -275,22 +281,29 @@ def find_or_make_instance(slot_name, made):
     return instance
 
 
+def import_texture(source, folder, texture_name, texture_map):
+    """One texture with its map's settings, imported or reimported, unsaved."""
+    task = Shared.create_asset_import_task(source, folder, texture_name, save=False)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = unreal.EditorAssetLibrary.load_asset(folder + "/" + texture_name)
+    if texture not in list(task.get_objects()) or not isinstance(texture, unreal.Texture2D):
+        fail("Importing " + source + " didn't give a Texture2D in " + folder)
+    Shared.set_properties_if_different(texture, texture_map.settings)
+    log("imported " + texture.get_path_name())
+    return texture
+
+
 def import_textures(name, sources):
     """The prop's textures per map name, imported or reimported, unsaved."""
     base_name = name[len("SM_"):]
-    folder = TEXTURES_FOLDER + "/" + base_name
-    textures = {}
-    for texture_map in TEXTURE_MAPS:
-        texture_name = "T_%s_%s" % (base_name, texture_map.name)
-        task = Shared.create_asset_import_task(sources[texture_map.name], folder, texture_name, save=False)
-        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-        texture = unreal.EditorAssetLibrary.load_asset(folder + "/" + texture_name)
-        if texture not in list(task.get_objects()) or not isinstance(texture, unreal.Texture2D):
-            fail("Importing " + sources[texture_map.name] + " didn't give a Texture2D in " + folder)
-        Shared.set_properties_if_different(texture, texture_map.settings)
-        log("imported " + texture.get_path_name())
-        textures[texture_map.name] = texture
-    return textures
+    return {texture_map.name: import_texture(sources[texture_map.name], TEXTURES_FOLDER + "/" + base_name,
+                                             "T_%s_%s" % (base_name, texture_map.name), texture_map)
+            for texture_map in TEXTURE_MAPS}
+
+
+def connect_expressions(source, output, target, target_input):
+    if not unreal.MaterialEditingLibrary.connect_material_expressions(source, output, target, target_input):
+        fail("Can't connect %s to %s's %s" % (source.get_name(), target.get_name(), target_input))
 
 
 def connect_property(expression, output, material_property):
@@ -298,9 +311,42 @@ def connect_property(expression, output, material_property):
         fail("Can't connect %s's output %s to %s" % (expression.get_name(), output or "(first)", material_property))
 
 
+def make_tint(material, name, x, y):
+    tint = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionVectorParameter, x, y)
+    tint.set_editor_property("parameter_name", name)
+    tint.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    return tint
+
+
+def add_peeling_paint(material, arm, tint, tinted):
+    """The static switch PeelingPaint. Off, the base colour is multiplied by Tint and ARM's blue is metallic. On, ARM's
+    blue is a paint mask (1 paint, 0 bare wood) that picks between Tint and WoodTint, and nothing is metal.
+
+    arm and tint are the ARM sampler and the Tint parameter; tinted is the base colour's multiply."""
+    library = unreal.MaterialEditingLibrary
+    wood_tint = make_tint(material, WOOD_TINT_PARAMETER, -1150, -450)
+    peeling = library.create_material_expression(material, unreal.MaterialExpressionStaticBoolParameter, -800, -600)
+    peeling.set_editor_property("parameter_name", PEELING_PAINT_PARAMETER)
+    peeling.set_editor_property("default_value", False)
+    painted = library.create_material_expression(material, unreal.MaterialExpressionLinearInterpolate, -800, -450)
+    not_metal = library.create_material_expression(material, unreal.MaterialExpressionConstant, -550, 300)
+    not_metal.set_editor_property("r", 0.0)
+    tint_switch = library.create_material_expression(material, unreal.MaterialExpressionStaticSwitch, -550, -300)
+    metallic_switch = library.create_material_expression(material, unreal.MaterialExpressionStaticSwitch, -350, 350)
+    for source, output, target, target_input in (
+            (wood_tint, "", painted, "A"), (tint, "", painted, "B"), (arm, "B", painted, "Alpha"),
+            (painted, "", tint_switch, "True"), (tint, "", tint_switch, "False"), (peeling, "", tint_switch, "Value"),
+            (tint_switch, "", tinted, "B"),
+            (not_metal, "", metallic_switch, "True"), (arm, "B", metallic_switch, "False"),
+            (peeling, "", metallic_switch, "Value")):
+        connect_expressions(source, output, target, target_input)
+    connect_property(metallic_switch, "", unreal.MaterialProperty.MP_METALLIC)
+
+
 def build_textured_parent(material):
     """M_PropTextured's graph: BaseColor times Tint, ARM's red, green and blue as ambient occlusion, roughness and
-    metallic, and the normal map."""
+    metallic, the normal map, and the switch that turns ARM's blue into a paint mask."""
     library = unreal.MaterialEditingLibrary
     samples = {}
     for index, texture_map in enumerate(TEXTURE_MAPS):
@@ -314,13 +360,10 @@ def build_textured_parent(material):
         sample.set_editor_property("texture", default_texture)
         sample.set_editor_property("sampler_type", texture_map.sampler_type)
         samples[texture_map.name] = sample
-    tint = library.create_material_expression(material, unreal.MaterialExpressionVectorParameter, -800, -250)
-    tint.set_editor_property("parameter_name", TINT_PARAMETER)
-    tint.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    tint = make_tint(material, TINT_PARAMETER, -1150, -250)
     tinted = library.create_material_expression(material, unreal.MaterialExpressionMultiply, -350, -100)
-    for source, output, target_input in ((samples["BaseColor"], "RGB", "A"), (tint, "", "B")):
-        if not library.connect_material_expressions(source, output, tinted, target_input):
-            fail("Can't connect " + source.get_name() + " to the tint's multiply")
+    connect_expressions(samples["BaseColor"], "RGB", tinted, "A")
+    add_peeling_paint(material, samples["ARM"], tint, tinted)
     connect_property(tinted, "", unreal.MaterialProperty.MP_BASE_COLOR)
     for material_property, map_name, output in TEXTURED_PARENT_INPUTS:
         connect_property(samples[map_name], output, material_property)
@@ -342,6 +385,62 @@ def find_or_make_textured_parent(made):
     return material
 
 
+def is_tint(node, name):
+    """Whether node is the colour parameter of that name, white by default."""
+    if not isinstance(node, unreal.MaterialExpressionVectorParameter):
+        return False
+    color = node.get_editor_property("default_value")
+    return str(node.get_editor_property("parameter_name")) == name and (color.r, color.g, color.b) == (1.0, 1.0, 1.0)
+
+
+def uses_output(target, source, output):
+    return unreal.MaterialEditingLibrary.get_input_node_output_name_for_material_expression(target, source) == output
+
+
+def peeling_paint_branches(material, switch, what):
+    """The nodes a switch takes when PeelingPaint is on and when it is off. Fails unless the switch follows that
+    parameter and the parameter is off by default."""
+    if not isinstance(switch, unreal.MaterialExpressionStaticSwitch):
+        fail("%s's %s doesn't go through the %s switch" % (material.get_name(), what, PEELING_PAINT_PARAMETER))
+    switched_on, switched_off, value = unreal.MaterialEditingLibrary.get_inputs_for_material_expression(material, switch)
+    if (not isinstance(value, unreal.MaterialExpressionStaticBoolParameter)
+            or str(value.get_editor_property("parameter_name")) != PEELING_PAINT_PARAMETER):
+        fail("%s's %s switch doesn't follow %s" % (material.get_name(), what, PEELING_PAINT_PARAMETER))
+    if value.get_editor_property("default_value"):
+        fail("%s's %s should be off by default" % (material.get_name(), PEELING_PAINT_PARAMETER))
+    return switched_on, switched_off
+
+
+def check_metallic(material, arm):
+    switch = unreal.MaterialEditingLibrary.get_material_property_input_node(
+        material, unreal.MaterialProperty.MP_METALLIC)
+    painted, plain = peeling_paint_branches(material, switch, "metallic")
+    if plain != arm or not uses_output(switch, arm, "B"):
+        fail("%s's metallic isn't ARM's B with %s off" % (material.get_name(), PEELING_PAINT_PARAMETER))
+    if not isinstance(painted, unreal.MaterialExpressionConstant) or painted.get_editor_property("r") != 0.0:
+        fail("%s's metallic isn't 0 with %s on" % (material.get_name(), PEELING_PAINT_PARAMETER))
+
+
+def check_base_color(material, base_color, arm):
+    library = unreal.MaterialEditingLibrary
+    tinted = library.get_material_property_input_node(material, unreal.MaterialProperty.MP_BASE_COLOR)
+    if not isinstance(tinted, unreal.MaterialExpressionMultiply):
+        fail("%s's base colour isn't BaseColor times a tint" % material.get_name())
+    texture, switch = library.get_inputs_for_material_expression(material, tinted)
+    if texture != base_color or not uses_output(tinted, base_color, "RGB"):
+        fail("%s's base colour doesn't multiply BaseColor's RGB" % material.get_name())
+    painted, plain = peeling_paint_branches(material, switch, "tint")
+    if not is_tint(plain, TINT_PARAMETER):
+        fail("%s's base colour isn't BaseColor times %s with %s off" % (
+            material.get_name(), TINT_PARAMETER, PEELING_PAINT_PARAMETER))
+    if isinstance(painted, unreal.MaterialExpressionLinearInterpolate):
+        wood, paint, mask = library.get_inputs_for_material_expression(material, painted)
+        if is_tint(wood, WOOD_TINT_PARAMETER) and paint == plain and mask == arm and uses_output(painted, arm, "B"):
+            return
+    fail("%s's tint isn't lerp(%s, %s, ARM's B) with %s on" % (
+        material.get_name(), WOOD_TINT_PARAMETER, TINT_PARAMETER, PEELING_PAINT_PARAMETER))
+
+
 def check_textured_parent_inputs(material, samplers):
     """Fails unless each material property is fed by the right output, so a swapped channel doesn't go unseen."""
     library = unreal.MaterialEditingLibrary
@@ -351,18 +450,8 @@ def check_textured_parent_inputs(material, samplers):
         if node != samplers[map_name] or actual != output:
             fail("%s's %s should be fed by %s's %s, not by %s's %s" % (
                 material.get_name(), material_property, map_name, output, node.get_name() if node else "nothing", actual))
-    tinted = library.get_material_property_input_node(material, unreal.MaterialProperty.MP_BASE_COLOR)
-    inputs = []
-    if isinstance(tinted, unreal.MaterialExpressionMultiply):
-        inputs = [node for node in library.get_inputs_for_material_expression(material, tinted) if node is not None]
-    tints = [node for node in inputs if isinstance(node, unreal.MaterialExpressionVectorParameter)
-             and str(node.get_editor_property("parameter_name")) == TINT_PARAMETER]
-    base_color = samplers["BaseColor"]
-    if len(inputs) != 2 or len(tints) != 1 or base_color not in inputs:
-        fail("%s's base colour isn't BaseColor times %s" % (material.get_name(), TINT_PARAMETER))
-    output = library.get_input_node_output_name_for_material_expression(tinted, base_color)
-    if output != "RGB":
-        fail("%s's base colour uses BaseColor's %s, not its RGB" % (material.get_name(), output))
+    check_metallic(material, samplers["ARM"])
+    check_base_color(material, samplers["BaseColor"], samplers["ARM"])
 
 
 def check_textured_parent(material):
@@ -385,12 +474,9 @@ def check_textured_parent(material):
     log("%s: samplers, inputs, usage flags and compile checked" % material.get_name())
 
 
-def set_up_textured_instance(name, textures, made):
-    """MI_<Name> with the prop's textures, unsaved. Returns the instance and its parent."""
-    parent = find_or_make_textured_parent(made)
-    instance_name = "MI_" + name[len("SM_"):]
+def find_or_make_textured_instance(instance_name, parent):
+    """An instance of M_PropTextured in the materials folder, unsaved."""
     path = MATERIALS_FOLDER + "/" + instance_name
-    library = unreal.MaterialEditingLibrary
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         instance = Shared.load(path, fail)
         if instance.get_editor_property("parent") != parent:
@@ -401,10 +487,17 @@ def set_up_textured_instance(name, textures, made):
             unreal.MaterialInstanceConstantFactoryNew())
         if instance is None:
             fail("Can't create " + path)
-        library.set_material_instance_parent(instance, parent)
+        unreal.MaterialEditingLibrary.set_material_instance_parent(instance, parent)
         log("made " + path)
+    return instance
+
+
+def set_up_textured_instance(name, textures, made):
+    """MI_<Name> with the prop's textures, unsaved. Returns the instance and its parent."""
+    parent = find_or_make_textured_parent(made)
+    instance = find_or_make_textured_instance("MI_" + name[len("SM_"):], parent)
     for map_name, texture in textures.items():
-        library.set_material_instance_texture_parameter_value(instance, map_name, texture)
+        unreal.MaterialEditingLibrary.set_material_instance_texture_parameter_value(instance, map_name, texture)
     return instance, parent
 
 
@@ -483,24 +576,35 @@ def check_and_report(mesh, editor, cast_shadow, expected_hulls):
         fail("A section's cast shadow isn't " + str(cast_shadow))
 
 
-def check_textured(mesh, editor, instance, parent, textures):
+def check_normals(mesh, editor):
     build = editor.get_lod_build_settings(mesh, 0)
     normals, tangents, mikk = (build.get_editor_property(setting) for setting in (
         "recompute_normals", "recompute_tangents", "use_mikk_t_space"))
     log("recompute normals %s, recompute tangents %s, MikkTSpace %s" % (normals, tangents, mikk))
     if normals or not tangents or not mikk:
         fail("The mesh should keep the FBX's normals and compute its tangents with MikkTSpace")
+
+
+def check_texture(texture, texture_map):
+    log("%s: %d x %d, %s" % (texture.get_name(), texture.blueprint_get_size_x(), texture.blueprint_get_size_y(),
+                             ", ".join("%s %s" % (setting, texture.get_editor_property(setting))
+                                       for setting, _ in texture_map.settings)))
+    for setting, expected in texture_map.settings:
+        if texture.get_editor_property(setting) != expected:
+            fail("%s's %s isn't %s" % (texture.get_name(), setting, expected))
+
+
+def check_instance_texture(instance, texture_map, texture):
+    if unreal.MaterialEditingLibrary.get_material_instance_texture_parameter_value(
+            instance, texture_map.name) != texture:
+        fail("%s's %s isn't %s" % (instance.get_name(), texture_map.name, texture.get_name()))
+
+
+def check_textured(mesh, editor, instance, parent, textures):
+    check_normals(mesh, editor)
     for texture_map in TEXTURE_MAPS:
-        texture = textures[texture_map.name]
-        log("%s: %d x %d, %s" % (texture.get_name(), texture.blueprint_get_size_x(), texture.blueprint_get_size_y(),
-                                 ", ".join("%s %s" % (setting, texture.get_editor_property(setting))
-                                           for setting, _ in texture_map.settings)))
-        for setting, expected in texture_map.settings:
-            if texture.get_editor_property(setting) != expected:
-                fail("%s's %s isn't %s" % (texture.get_name(), setting, expected))
-        if unreal.MaterialEditingLibrary.get_material_instance_texture_parameter_value(
-                instance, texture_map.name) != texture:
-            fail("%s's %s isn't %s" % (instance.get_name(), texture_map.name, texture.get_name()))
+        check_texture(textures[texture_map.name], texture_map)
+        check_instance_texture(instance, texture_map, textures[texture_map.name])
     check_textured_parent(parent)
 
 
