@@ -8,7 +8,8 @@ WBP_TitleScene is the picture. The painting fills the window in one group laid o
 choices form a column at the right. BP_TitleHUD names both, and the farm's WBP_Settings. Run SetUpTitleArt.py and then
 SetUpTitleMotion.py and SetUpTitleButton.py first, and SetUpTitleAudio.py for the menu sounds.
 
-Run after building VestigeEditor with -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi.
+Run after building VestigeEditor with -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi. SetUpPauseMenu.py uses the
+widget helpers.
 """
 
 import os
@@ -74,6 +75,8 @@ MENU_SOUNDS = {
 # Colours as sRGB hex, from the mockup (Docs/Design/TitleScreenDesign.md, "First style study").
 BACKDROP = "1A2B29"
 CREAM = "F1CF9C"
+# The root the factory gives a new Widget Blueprint.
+NEW_BLUEPRINT_ROOTS = ("CanvasPanel_0", "CanvasPanel")
 TOOLS = unreal.AssetToolsHelpers.get_asset_tools()
 
 
@@ -189,11 +192,11 @@ def load_outdated(load):
         unreal.SystemLibrary.execute_console_command(None, "Log LogBlueprint default")
 
 
-def start_widget(name, native_class, temporary_class):
+def start_widget(name, native_class, temporary_class, root_names):
     """The named Widget Blueprint with an empty tree, and the function that adds a widget to it.
 
     Each tree edit can compile the Blueprint, so it has the temporary parent until all the native class's bindings exist.
-    The caller reparents it to the native class when its tree is done.
+    The caller reparents it to the native class when its tree is done. root_names are the names the tree's root can have.
     """
     factory = unreal.WidgetBlueprintFactory()
     factory.set_editor_property("parent_class", temporary_class)
@@ -204,7 +207,7 @@ def start_widget(name, native_class, temporary_class):
     blueprint.modify()
     library = unreal.VestigeWidgetAuthoringLibrary
     # Only the first found is the root. The others can be its children, which go with it.
-    for root_name in ("Background", "TitleLayers", "CanvasPanel_0", "CanvasPanel"):
+    for root_name in tuple(root_names) + NEW_BLUEPRINT_ROOTS:
         root = unreal.find_object(tree, root_name)
         if root:
             if not library.remove_named_widget(blueprint, root):
@@ -221,7 +224,8 @@ def start_widget(name, native_class, temporary_class):
 
 
 def make_title_scene():
-    blueprint, make = start_widget("WBP_TitleScene", unreal.VestigeTitleSceneWidget, unreal.CommonUserWidget)
+    blueprint, make = start_widget("WBP_TitleScene", unreal.VestigeTitleSceneWidget, unreal.CommonUserWidget,
+                                   ("Background",))
     # The plain fill stands behind the painting, so the menu still reads if the art is missing.
     background = make(unreal.Border, "Background", None)
     background.set_brush_color(color(BACKDROP))
@@ -245,20 +249,36 @@ def load_menu_sounds():
     return sounds
 
 
-def make_title(back, context):
-    blueprint, make = start_widget("WBP_Title", unreal.VestigeTitleWidget, unreal.CommonActivatableWidget)
+def label(make, name, size, parent):
+    """A centred, wrapping text of the menus."""
+    widget = make(unreal.TextBlock, name, parent)
+    font = widget.get_editor_property("font")
+    font.set_editor_property("size", size)
+    widget.set_editor_property("font", font)
+    widget.set_editor_property("auto_wrap_text", True)
+    widget.set_editor_property("justification", unreal.TextJustify.CENTER)
+    widget.set_color_and_opacity(unreal.SlateColor(color(CREAM)))
+    widget.set_shadow_offset(unreal.Vector2D(1, 2))
+    widget.set_shadow_color_and_opacity(unreal.LinearColor(0, 0, 0, 0.8))
+    return widget
 
-    def label(name, size, parent):
-        widget = make(unreal.TextBlock, name, parent)
-        font = widget.get_editor_property("font")
-        font.set_editor_property("size", size)
-        widget.set_editor_property("font", font)
-        widget.set_editor_property("auto_wrap_text", True)
-        widget.set_editor_property("justification", unreal.TextJustify.CENTER)
-        widget.set_color_and_opacity(unreal.SlateColor(color(CREAM)))
-        widget.set_shadow_offset(unreal.Vector2D(1, 2))
-        widget.set_shadow_color_and_opacity(unreal.LinearColor(0, 0, 0, 0.8))
-        return widget
+
+def choice(make, name, parent, width=None):
+    """A choice's button in a row of its own. The row is as wide as its parent, or width wide and centred."""
+    # A SizeBox whose button is collapsed takes no room, gap included.
+    box = make(unreal.SizeBox, name + "Size", parent)
+    box.set_min_desired_height(BUTTON_PITCH)
+    if width is not None:
+        box.set_width_override(width)
+        align(box, unreal.HorizontalAlignment.H_ALIGN_CENTER)
+    button = make(unreal.EditorAssetLibrary.load_blueprint_class(UI + "/WBP_TitleButton"), name, box)
+    align(button, unreal.HorizontalAlignment.H_ALIGN_FILL, unreal.VerticalAlignment.V_ALIGN_FILL)
+    button.slot.set_padding(unreal.Margin(0, BUTTON_GAP / 2, 0, BUTTON_GAP / 2))
+
+
+def make_title(back, context):
+    blueprint, make = start_widget("WBP_Title", unreal.VestigeTitleWidget, unreal.CommonActivatableWidget,
+                                   ("Background", "TitleLayers"))
 
     # No full-window fill: the picture is a widget of its own behind this one.
     layers = make(unreal.Overlay, "TitleLayers", None)
@@ -269,7 +289,7 @@ def make_title(back, context):
     column = make(unreal.VerticalBox, "ContentColumn", width)
 
     # The class requires TitleText and writes it. The logo is the title, so the text stays collapsed.
-    label("TitleText", 40, column).set_visibility(unreal.SlateVisibility.COLLAPSED)
+    label(make, "TitleText", 40, column).set_visibility(unreal.SlateVisibility.COLLAPSED)
 
     # The logo takes the height the choices leave and shrinks when that is short, so the choices keep their size.
     logo_scale = make(unreal.ScaleBox, "LogoScale", column)
@@ -293,20 +313,10 @@ def make_title(back, context):
     below = make(unreal.Spacer, "BelowChoices", column)
     fill(below, BELOW_CHOICES_SHARE)
 
-    button_class = unreal.EditorAssetLibrary.load_blueprint_class(UI + "/WBP_TitleButton")
-
-    def choice(name):
-        # A SizeBox whose button is collapsed takes no room, gap included.
-        box = make(unreal.SizeBox, name + "Size", buttons)
-        box.set_min_desired_height(BUTTON_PITCH)
-        button = make(button_class, name, box)
-        align(button, unreal.HorizontalAlignment.H_ALIGN_FILL, unreal.VerticalAlignment.V_ALIGN_FILL)
-        button.slot.set_padding(unreal.Margin(0, BUTTON_GAP / 2, 0, BUTTON_GAP / 2))
-
     for name in MAIN_CHOICES:
-        choice(name)
+        choice(make, name, buttons)
     # Below the ordinary choices; during confirmation they are collapsed, so the warning leads Cancel and Replace.
-    message = label("MessageText", 22, buttons)
+    message = label(make, "MessageText", 22, buttons)
     message.slot.set_padding(unreal.Margin(0, 0, 0, MESSAGE_GAP))
     # It stands on the painting, sometimes on its brightest parts. An outline reads there, and leaves nothing behind when the
     # message is empty, as a plate would.
@@ -317,7 +327,7 @@ def make_title(back, context):
     font.set_editor_property("outline_settings", outline)
     message.set_editor_property("font", font)
     for name in ("CancelButton", "ReplaceButton"):
-        choice(name)
+        choice(make, name, buttons)
     unreal.BlueprintEditorLibrary.reparent_blueprint(blueprint, unreal.VestigeTitleWidget)
     return set_defaults(blueprint, input_mapping=context, back_action=back, **load_menu_sounds())
 
@@ -359,4 +369,5 @@ def main():
     Shared.log("SetUpTitle", "Saved title screen; map {0}.".format("saved" if changed else "unchanged"))
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -4,13 +4,8 @@
 #include "UI/VestigeTitleWidget.h"
 
 #include "Components/TextBlock.h"
-#include "Input/CommonUIInputTypes.h"
-#include "InputAction.h"
-#include "Kismet/GameplayStatics.h"
 #include "Save/VestigeSaveSubsystem.h"
 #include "Sound/SoundBase.h"
-#include "UI/VestigeLayoutWidget.h"
-#include "UI/VestigeScreenFocus.h"
 #include "UI/VestigeSettingButton.h"
 
 #define LOCTEXT_NAMESPACE "VestigeTitleWidget"
@@ -36,46 +31,18 @@ namespace VestigeTitleStatus
 	}
 }
 
-UVestigeTitleWidget::UVestigeTitleWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
-{
-	InputMappingPriority = VestigeUI::ScreenInputMappingPriority;
-
-	// So it is under the pointer over the scenery too, and clicks there reach NativeOnMouseButtonDown.
-	SetVisibilityInternal(ESlateVisibility::Visible);
-}
-
-TOptional<FUIInputConfig> UVestigeTitleWidget::GetDesiredInputConfig() const
-{
-	return FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture);
-}
-
 void UVestigeTitleWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	TitleText->SetText(LOCTEXT("Title", "Project Vestige"));
-	ContinueButton->SetLabel(LOCTEXT("Continue", "Continue"));
-	NewGameButton->SetLabel(LOCTEXT("NewGame", "New game"));
-	SettingsButton->SetLabel(LOCTEXT("Settings", "Settings"));
-	QuitButton->SetLabel(LOCTEXT("Quit", "Quit"));
-	CancelButton->SetLabel(LOCTEXT("Cancel", "Cancel"));
-	ReplaceButton->SetLabel(LOCTEXT("Replace", "Replace"));
-	ContinueButton->OnClicked().AddUObject(this, &UVestigeTitleWidget::PressContinue);
-	NewGameButton->OnClicked().AddUObject(this, &UVestigeTitleWidget::PressNewGame);
-	SettingsButton->OnClicked().AddUObject(this, &UVestigeTitleWidget::PressSettings);
-	QuitButton->OnClicked().AddUObject(this, &UVestigeTitleWidget::PressQuit);
-	CancelButton->OnClicked().AddUObject(this, &UVestigeTitleWidget::PressCancel);
-	ReplaceButton->OnClicked().AddUObject(this, &UVestigeTitleWidget::PressReplace);
-	for (UVestigeSettingButton* Button :
-		{ContinueButton.Get(), NewGameButton.Get(), SettingsButton.Get(), QuitButton.Get(), CancelButton.Get(), ReplaceButton.Get()})
-	{
-		Button->OnPlayerFocused().AddUObject(this, &UVestigeTitleWidget::PlayNavigateSound);
-	}
-	if (BackAction)
-	{
-		constexpr bool bShowInActionBar = false;
-		RegisterUIActionBinding(
-			FBindUIActionArgs(BackAction.Get(), bShowInActionBar, FSimpleDelegate::CreateUObject(this, &UVestigeTitleWidget::PressCancel)));
-	}
+	SetUpChoice(
+		*ContinueButton, LOCTEXT("Continue", "Continue"), FSimpleDelegate::CreateUObject(this, &UVestigeTitleWidget::PressContinue));
+	SetUpChoice(*NewGameButton, LOCTEXT("NewGame", "New game"), FSimpleDelegate::CreateUObject(this, &UVestigeTitleWidget::PressNewGame));
+	SetUpChoice(
+		*SettingsButton, LOCTEXT("Settings", "Settings"), FSimpleDelegate::CreateUObject(this, &UVestigeTitleWidget::PressSettings));
+	SetUpChoice(*QuitButton, LOCTEXT("Quit", "Quit"), FSimpleDelegate::CreateUObject(this, &UVestigeTitleWidget::PressQuit));
+	SetUpChoice(*CancelButton, LOCTEXT("Cancel", "Cancel"), FSimpleDelegate::CreateUObject(this, &UVestigeTitleWidget::PressCancel));
+	SetUpChoice(*ReplaceButton, LOCTEXT("Replace", "Replace"), FSimpleDelegate::CreateUObject(this, &UVestigeTitleWidget::PressReplace));
 }
 
 void UVestigeTitleWidget::NativeOnActivated()
@@ -104,11 +71,6 @@ UWidget* UVestigeTitleWidget::NativeGetDesiredFocusTarget() const
 		return SettingsButton;
 	}
 	return NewGameButton;
-}
-
-FReply UVestigeTitleWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
-{
-	return VestigeUI::KeepScreenFocus(*this, InMouseEvent);
 }
 
 void UVestigeTitleWidget::ShowChoices(EVestigeLoadOutcome Outcome, const FText& SavedMorning, const FText& Error)
@@ -159,22 +121,18 @@ void UVestigeTitleWidget::UpdateChoices()
 	}
 }
 
-void UVestigeTitleWidget::PlayMenuSound(USoundBase* Sound)
-{
-	if (Sound)
-	{
-		UGameplayStatics::PlaySound2D(this, Sound);
-	}
-}
-
 void UVestigeTitleWidget::PlayNavigateSound()
 {
 	// The focus can still move after an accepted start, which ignores everything.
-	if (bStarting)
+	if (!bStarting)
 	{
-		return;
+		Super::PlayNavigateSound();
 	}
-	PlayMenuSound(NavigateSound);
+}
+
+void UVestigeTitleWidget::PressBack()
+{
+	PressCancel();
 }
 
 void UVestigeTitleWidget::PressContinue()
