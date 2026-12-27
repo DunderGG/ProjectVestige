@@ -1275,7 +1275,10 @@ namespace VestigeSmokeTests
 		/** Puts the farmer on the apron beside the field's tile at Row of the work column, facing it as a step towards it would. */
 		void StandBesideTile(int32 Row) { StandBesideTileAt(FIntPoint(WorkColumn, Row)); }
 
-		/** Puts the farmer on the tile west of the tile at Coordinates, facing it as a step towards it would. */
+		/**
+		 * Puts the farmer on the tile west of the tile at Coordinates, facing it as a step towards it would, and waits until he
+		 * stands on the ground: coming from a higher floor he drops, and a tap in the air uses nothing.
+		 */
 		void StandBesideTileAt(const FIntPoint& Coordinates)
 		{
 			TestCommandBuilder
@@ -1294,11 +1297,13 @@ namespace VestigeSmokeTests
 						}
 					})
 				.Until(
-					TEXT("the farmer targets the tile"),
+					TEXT("the farmer stands on the ground and targets the tile"),
 					[Coordinates]()
 					{
+						const AVestigePlayerCharacter* Farmer = FindFarmer();
 						const UFarmTargetingComponent* Targeting = FindTargeting();
-						return Targeting && Targeting->GetTargetTile() == TOptional<FIntPoint>(Coordinates);
+						return Farmer && Farmer->GetCharacterMovement()->IsMovingOnGround() && Targeting
+							&& Targeting->GetTargetTile() == TOptional<FIntPoint>(Coordinates);
 					},
 					StepTimeout);
 		}
