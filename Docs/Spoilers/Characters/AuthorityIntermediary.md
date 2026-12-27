@@ -81,14 +81,19 @@ This outline is provisional. It centers the character's choices, not a redemptio
 ### Stage 4: Boundaries and Contact
 
 - The character decides whether she wants to approach other humans, share a lead, pause contact or refuse the Authority's task.
+- If Morrow notices the Authority's constraint on her own brain (a gap, a pull, an order she cannot shrug off), **she** decides whether to investigate it—and sets the pace. The sleeper can help only at her request; there is no player-led "rescue" or clean miracle cure.
 - Any contact is handled with the affected person's consent and safety in mind; one person's choice does not authorize disclosure about another.
 - The sleeper can offer support, ask what the character wants, or step back. The sleeper does not choose the character's next role.
 
 ### Stage 5: A Future She Chooses
 
-- The character's later life remains open. She may remain connected to the Authority, leave its service, negotiate a different role or choose another path.
-- No single ending proves the Authority has been defeated or every subject has been found.
-- Disclosure, friendship, accountability and any future relationship are distinct choices. The character need not reveal everything or reconcile with anyone for her story to have a meaningful outcome.
+The arc has **no forced "good" ending** and **no player-controlled mind-control path** (decided by @DunderGG, 2026-12-27). Three provisional outcomes reflect how the player respects Morrow's pace:
+
+- **Patient, Morrow-led path (optional companion choice):** Investigating carefully at her pace uncovers a partial, imperfect way to loosen the Authority's hold (with a real practical cost, such as losing Authority maintenance support or keeping a low profile). Afterwards, she owes the player nothing. Separately, if trust is there, she may choose to become an **optional companion**—her first unassigned choice, walking out with someone she trusts rather than fulfilling an order. Declining or staying independent keeps a full friendship.
+- **Rushed failure (Option B):** Pushing to break the constraint too fast damages something in her robotic interior or a part of her living brain (aftermath only, no graphic body horror—for example, a lost capability or memory gap). It makes her useless to the Authority, so they write her off. She stays in the valley, safe from them, but permanently cold and estranged from the player; the companion path closes.
+- **Leave it alone:** She judges the risk too high (or the player declines to tamper with it). Her constraint remains intact, and no companion path opens.
+
+No single ending proves the Authority has been defeated or every subject has been found. Disclosure, friendship, accountability and any future relationship are distinct choices.
 
 ## 6. Relationships and Romance
 
@@ -103,7 +108,8 @@ This outline is provisional. It centers the character's choices, not a redemptio
 - Her appearance is optional and comes after the middle-story reveal of the Iron Creed and Index programs.
 - She does not unlock the Authority's founders, expose every cell, identify every human or resolve the public factions' response.
 - Do not use her body as horror spectacle, a gameplay upgrade, a sign that she is less human, or shorthand for perfect obedience.
-- **Design guardrail for brain control:** When deciding how the Authority controls Morrow's living brain, preserve real room for refusal, hesitation or pushback (for example, a narrow override, selective memory gap, or conditioning rather than full puppeteering). Complete mental control would undercut both her central want (building a life with at least one part not assigned by the Authority) and weighing her responsibility through what she knew and chose.
+- **Design guardrail for brain control:** When deciding how the Authority controls Morrow's living brain, preserve real room for refusal, hesitation or pushback (for example, a narrow override, selective memory gap, or conditioning rather than full puppeteering). Complete mental control would undercut both her central want (building a life with at least one part not assigned by the Authority) and weighing her responsibility through what she knew and chose. Never add a path where the player hijacks the control to puppet or enslave her.
+- **Companion note:** Becoming a companion in the patient outcome is a narrative direction only—a companion system is not yet designed in `GameDesign.md`, and it must never grant farm-efficiency bonuses, forced labor or coerced obedience.
 - Do not invent a transformation system, character asset ID, schedule, map or new relationship framework here.
 
 ## 8. Open Decisions
