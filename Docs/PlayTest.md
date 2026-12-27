@@ -42,36 +42,14 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 - [x] **In and out of the door** (why a person: movement and camera feel): walk in, round the room and out again, turning the view as you go. Does the camera behave under the open roof, and does anything jolt or catch at the doorway?
    - @DunderGG, 2026-12-27: the camera behaves.
 
-### The pause menu, 2026-12-27
-
-**For the milestone 2 play-test.** Escape or the gamepad Menu button opens Continue, Settings, Quit to title and Quit to desktop (`Open a pause menu with Continue, Settings and Quit on Escape`, `Quit to the title from the pause menu`). Keys, focus, the clock, the quit question and that quitting saves nothing are automated (`Vestige.PauseMenu.*`, `Vestige.PauseMenuInput.*`). Start the farm in Standalone Game, since Escape ends Play in the editor.
-
-- [x] **In and out of the menu** (why a person: feel and hearing): open the menu with Escape and with the gamepad's Menu button, go into Settings and back, and close it. Does it feel quick, and do the sounds suit the farm as well as the title?
-   - @DunderGG, 2026-12-27: it does what he expects with the keyboard and a gamepad. He missed a way back to the title screen, which the menu has since then. He didn't mention the sounds.
-- [ ] **The question before quitting** (why a person: tone): choose Quit to title and read the question, then go back and read Quit to desktop's. Is it clear what you would lose, without sounding alarming?
-- [ ] **There and back** (why a person: feel and hearing): from the farm, Quit to title, wait a moment, then Continue. Do it twice. After the last press the game waits a quarter of a second, so its sound can finish. Does the step to the title feel quick and clean, or slow? Does the farm's sound stop too abruptly?
-
-### The bag in the HUD's frames, 2026-12-27
-
-**For the milestone 2 play-test.** The grey squares behind the bag's slots are gone, the bag stands in the same cream and brass frame as the cards, and the hotbar stays where it is when the bag opens (`Draw the bag's slots like the hotbar's`). That the slots have no grey button and don't move is automated (`Vestige.Bag.*`). Press Play on the farm.
-
-- [x] **The bag at a glance** (why a person: looks, real keys and pad): open the bag with Tab, then with gamepad Y, and move a stack. Does it look like part of the HUD, and is it clear which slot you are on (dark brown) and which stack you picked up (green)?
-   - @DunderGG, 2026-12-27: yes to all, but he would like the dark brown in the yellow of the aiming frame.
-- [ ] **The yellow mark** (why a person: approving a new look): the slot you are on now has a yellow line with a thin dark edge instead of dark brown (`Mark the bag's focused slot with the aim's yellow`). Move over the slots, then onto the item in hand and pick up a stack. Is the yellow easy to follow, and do you still see at a glance which item is in hand?
-
-### Hob's real body, 2026-12-24
-
-**For the milestone 2 play-test.** Hob's placeholder cubes are now his textured model, with the same cyan eyes (`Give Hob his real body`). That the model and eye material are on him, with no collision, is automated (`Vestige.Robots.HobsBodyIsTheImportedModelWithNoCollision`, `Vestige.Robots.HobsEyeSlotGlows`). Press Play on the farm; Hob stands by the farmhouse door.
-
-- [ ] **Hob in the game's light** (why a person: looks and first look): walk up to Hob by day and again late at night (type `SkipToTime 2300` in the console), from the Player Start and then at talking distance. Does he look like someone you would talk to, and can you still make him out at night, or are only his eyes left?
-
 ### One seed dispenser, 2026-12-24
 
 **For the milestone 2 play-test.** One Sure-Sprout cabinet now sells every seed: R and Q, or the D-pad, step through them, the seed's ripe plant stands in the window, and the card says when it grows. The sprinkler has a Hearthwell cabinet beside it (`Sell every seed from one dispenser`). Stepping, the keys, the hints, buying, the card's texts and that the item fits the window are automated (`Vestige.Shop.*`, `Vestige.Interaction.*`, `Vestige.Smoke.*`). Press Play on the farm; the cabinets stand next to the shipping bin.
 
-- [ ] **The window at a glance** (why a person: looks and first look): by day, step through the four seeds from where you normally stand, then stand right in front. Can you tell which plant is in the window, or does the farmer hide it? Then do it again late at night (type `SkipToTime 2300` in the console): the window has a small warm lamp (`Light the dispensers' windows`). Do you like how bright and how warm it is, by day and at night, and are the window's upper corners light enough?
-- [ ] **Finding a seed** (why a person: feel, real keys and pad): without reading this, go to the cabinet and pick the cabbage seeds, once with the keyboard and once with a gamepad. Do you notice the hint under the prompt, and do R and Q (D-pad right and left) feel like the obvious way round?
-- [ ] **Replanting and the Sinkwort card** (why a person: tedium and whether the text misleads): buy 10 seeds one press at a time. Is it tedious? Then read the Sinkwort Seeds card: it says when the seed grows but not that it needs contaminated soil. Would you have expected it to grow on your clean field?
+- [x] **The window at a glance** (why a person: looks and first look): by day, step through the four seeds from where you normally stand, then stand right in front. Can you tell which plant is in the window, or does the farmer hide it? Then do it again late at night (type `SkipToTime 2300` in the console): the window has a small warm lamp (`Light the dispensers' windows`). Do you like how bright and how warm it is, by day and at night, and are the window's upper corners light enough?
+- [x] **Finding a seed** (why a person: feel, real keys and pad): without reading this, go to the cabinet and pick the cabbage seeds, once with the keyboard and once with a gamepad. Do you notice the hint under the prompt, and do R and Q (D-pad right and left) feel like the obvious way round?
+- [ ] **Replanting** (why a person: tedium): buy 10 seeds one press at a time. Is it tedious?
+   - @DunderGG, 2026-12-27, on the Sinkwort Seeds card, which this check also asked about: it should say that the seed needs contaminated soil, so nobody buys it and then can't use it.
 
 ### The morning music on real instruments, 2026-12-24
 
@@ -80,29 +58,11 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 - [ ] **The level in the game** (why a person: taste and hearing): sleep and stay on the farm for the first minute of the morning. It is about 3 dB quieter than the old cue. Is it easy to hear over the birds and breeze without getting in the way?
 
 
-### The title's music and menu sounds, 2026-12-24
-
-**For the milestone 2 play-test.** (`Play a theme on the title`, `Give the title menu its sounds`). Start in Standalone Game on `L_Title`.
-
-- [ ] **Pleasant to stay with** (why a person: listening): stay for three loops (the theme repeats every minute), move through the choices and enter the farm. Can you hear the loop point at 1:00, do the menu sounds grow tiring, and does the change to the farm sound natural?
-
 ### The title's buttons and Settings, 2026-12-23
 
 **For the milestone 2 play-test.** (`Give the title its enamel buttons and Settings`). Start in Standalone Game on `L_Title` with a saved farm.
 
 - [ ] **Clear from a distance** (why a person: a real controller and reading distance): from your usual seat, with a gamepad, go to Settings and back, then to New game. Can you always tell what is selected, which day Continue opens, and what Replace would lose?
-
-### The moving title scene, 2026-12-23
-
-**For the milestone 2 play-test.** The windmill, birds and nearest plants now move (`Bring the title screen's windmill, birds and plants to life`), and so do the crops in the field and the farmer's ponytail (`Let wind move the title's crops and hair`), more strongly and with the painted flowers and branches in front (`Make the title's plants move enough to see`). Start in Standalone Game on `L_Title`.
-
-- [ ] **Alive but calm** (why a person: feel and first look): leave the title alone for a minute. Does the view feel alive without pulling your eye from the choices, and do the crops, the sunflowers and the hair look like wind rather than water or rubber, with the crate, fence post and stones beside the big flowers looking still? The two sunflowers by the crate and the two by the table are now held still (`Hold the sunflowers beside the crate still`): do they look natural among the moving plants, or frozen? Then turn on Reduced motion and look at the title again. Does the still view feel complete?
-
-### Title screen painting, 2026-12-23
-
-**For the milestone 2 play-test.** A painting and logo now stand behind the title menu (`Put the painting and logo behind the title menu`).
-
-- [ ] **The painting on your own monitor** (why a person: looks, on real hardware). Open `Content/Maps/L_Title` and choose Standalone Game from the Play menu, fullscreen at your monitor's own resolution. Does the painting look sharp enough, or visibly soft?
 
 ### Hob's reminder of crops at risk, 2026-12-23
 
