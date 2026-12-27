@@ -811,3 +811,10 @@ For the milestone 2 play-test. Commit "Add BP_LevelLook and set up the farm's su
 For the milestone 2 play-test. Commit "Show the mutated meshes on mutated crops". A mutated ripe turnip, potato or cabbage now has its own taller, twisted mesh (with the magenta glow) instead of the ripe mesh alone. That every crop that can mutate has such a mesh, taller than the ripe one, at most 0.6 m wide and drawn with instancing-ready materials is automated (`Vestige.FarmCrop.*`).
 
 - [x] **Mutated crops read as mutated** (why a person: a look and feel judgment while moving): in Play in Editor at High, get some ripe crops to mutate (plant on contaminated soil) and walk round them by day. They should read as overgrown and twisted, odd but not unpleasant (no gore), stay clearly a turnip, a potato or a cabbage, and not crowd their neighbours.
+
+### The hoe in his hand, 2026-12-27
+
+**For the milestone 2 play-test.** The farmer now holds a real hoe, with a new two-handed swing that reaches the soil, and the hotbar shows its new icon (`Put the hoe in the farmer's hand with a swing that reaches the soil`). When the soil changes is automated (`Vestige.Farming.*`); the blade's height and both hands on the handle are checked by the script that makes the swing. Press Play on the farm with the hoe in hand.
+
+- [x] **Hoeing a row** (why a person: looks and feel in motion): till a few tiles standing still, then hold E and walk along a row, then till the tile behind him. Does it look as if the blade does the work, seen from behind too, where his legs hide about half of it?
+- [x] **Running with the hoe** (why a person: looks): run across the farm with the hoe in hand, seen from behind and from the side. The hoe swings up close to his face. Does it bother you?

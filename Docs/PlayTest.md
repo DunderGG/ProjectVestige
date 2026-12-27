@@ -31,6 +31,7 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 **For the milestone 2 play-test.** The box house is now a real one, in the same spot: peeling white boards, a teal tin roof with a rusty patch, and an open roof inside (`Build the farmhouse from its kit`). That the walls are closed, the doorway is 1.5 m wide, the bed stands inside with room to turn and nothing else on the farm moved is automated (`Vestige.Level.*` and the script tests).
 
 - [ ] **First look at the house** (why a person: approving a new look): walk round it and into it by day, at sunset (`SkipToTime 1900`) and at midnight. Do the colours and the wear fit the farm, and is Hob easy to see in front of the white wall? Does the roof shimmer as you walk at sunset?
+   - @DunderGG, 2026-12-27: the outside walls pass. The inside walls don't: every section shows the same cracks ([roadmap 4.6](Roadmap.md#46-interface-and-input)). The rusty roof sheet didn't either: it stood at the same place on both slopes, so the two sides looked alike. It has moved on one of them (`Move the rusty sheet on the farmhouse's back slope`).
 - [ ] **In and out of the door** (why a person: movement and camera feel): walk in, round the room and out again, turning the view as you go. Does the camera behave under the open roof, and does anything jolt or catch at the doorway?
 
 ### Hob's real body, 2026-12-24
@@ -169,16 +170,10 @@ For the milestone 2 play-test. Commit "Make dry soil and thirsty crops read as d
 
 **For the milestone 2 play-test.** While the farmer stands still, turning the view now picks the tile or thing, and he turns to it when you press E or F (`Aim at tiles by turning the view while standing still`). A quick press on another tile during a swing is remembered (`Remember a press made during a tool use`). Walking and taps aim as before. The angles, the held key, what gets picked and when he turns are automated (`Vestige.ViewAim.*`, `Vestige.TileTargeting.*`, `Vestige.Farming.*`, `Vestige.Smoke.*`). Press Play on the farm.
 
-- [ ] **Picking a tile** (why a person: feel, real mouse and stick): stand in the field and till, then water, the tiles around you without walking, with quick presses, once with the mouse and once with a gamepad. Does the frame go where you look, without jumping when you only glance, and does every press count? Then hold E, look round and let go: is it all right that the frame waits and then jumps to where you look? And tap sideways to pick a tile and look around a little: does it keep your tile long enough?
+- [x] **Picking a tile** (why a person: feel, real mouse and stick): stand in the field and till, then water, the tiles around you without walking, with quick presses, once with the mouse and once with a gamepad. Does the frame go where you look, without jumping when you only glance, and does every press count? Then hold E, look round and let go: is it all right that the frame waits and then jumps to where you look? And tap sideways to pick a tile and look around a little: does it keep your tile long enough?
+   - @DunderGG, 2026-12-27: "the aiming feels good." He didn't say whether he also tried a gamepad.
 - [ ] **Looking at things** (why a person: feel): stop near Hob, the bed and a seed dispenser and look from one side to the other. Is it clear in time what F will use, without looking at the card in the lower right corner?
-- [ ] **Turning to work** (why a person: looks): in the field, orbit the camera until you see his face, then press E on the tile behind him. Does he get round in time for the hit, and does it look natural? Try the tiles beside him too.
-
-### The hoe in his hand, 2026-12-27
-
-**For the milestone 2 play-test.** The farmer now holds a real hoe, with a new two-handed swing that reaches the soil, and the hotbar shows its new icon (`Put the hoe in the farmer's hand with a swing that reaches the soil`). When the soil changes is automated (`Vestige.Farming.*`); the blade's height and both hands on the handle are checked by the script that makes the swing. Press Play on the farm with the hoe in hand.
-
-- [ ] **Hoeing a row** (why a person: looks and feel in motion): till a few tiles standing still, then hold E and walk along a row, then till the tile behind him. Does it look as if the blade does the work, seen from behind too, where his legs hide about half of it?
-- [ ] **Running with the hoe** (why a person: looks): run across the farm with the hoe in hand, seen from behind and from the side. The hoe swings up close to his face. Does it bother you?
+- [x] **Turning to work** (why a person: looks): in the field, orbit the camera until you see his face, then press E on the tile behind him. Does he get round in time for the hit, and does it look natural? Try the tiles beside him too.
 
 ### Editor chores
 
