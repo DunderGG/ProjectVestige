@@ -47,6 +47,7 @@
 #include "Materials/MaterialExpressionLandscapeLayerSample.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "Time/VestigeSkyLighting.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
@@ -169,7 +170,9 @@ namespace VestigeLevelTests
 
 	const TCHAR* const DeadGrassLayerInfoPath = TEXT("/Game/Vestige/Environment/Ground/LI_DeadGrass.LI_DeadGrass");
 
-	const TCHAR* const RetiredFloorTag = TEXT("HomeFarm.Floor"); // The blockout's grey floor, which the Landscape replaced.
+	// Once the tag of the blockout's grey floor, which the Landscape replaced; now only the farmhouse's own floor slabs may carry it.
+	const TCHAR* const HouseFloorTagPrefix = TEXT("HomeFarm.Floor");
+	const TCHAR* const HouseFloorMeshName = TEXT("SM_House_Floor_200");
 	const TCHAR* const LandscapeTag = TEXT("HomeFarm.Landscape");
 	const TCHAR* const WallTagPrefix = TEXT("HomeFarm.Wall.");
 	const TCHAR* const RoofTagPrefix = TEXT("HomeFarm.Roof.");
@@ -223,12 +226,52 @@ namespace VestigeLevelTests
 		return FBox(FVector(Footprint.Min, FloorZ + FootClearance), FVector(Footprint.Max, FloorZ + PawnHeight));
 	}
 
-	/** A static mesh that blocks a channel, with the actor it belongs to. */
+	/** One solid piece of a static mesh that blocks a channel, with the actor it belongs to. */
 	struct FBlocker
 	{
 		FBox Box;
 		const AActor* Owner = nullptr;
 	};
+
+	/**
+	 * The world bounds of each simple collision shape of the mesh, which is what the farmer bumps into: a door panel is one mesh whose
+	 * shapes leave its doorway open. A mesh that collides by its triangles, has no simple shapes, or has a shape of a kind not read here
+	 * gives its whole bounds, so it can never drop out of the checks.
+	 */
+	TArray<FBox> CollisionBoxesOf(const UStaticMeshComponent& Mesh)
+	{
+		const UBodySetup* Body = Mesh.GetStaticMesh()->GetBodySetup();
+		if (!Body || Body->CollisionTraceFlag == CTF_UseComplexAsSimple)
+		{
+			return {BoundsOf(Mesh)};
+		}
+		const FKAggregateGeom& Shapes = Body->AggGeom;
+		const FTransform ToWorld = WorldTransformOf(Mesh);
+		TArray<FBox> Boxes;
+		for (const FKBoxElem& Shape : Shapes.BoxElems)
+		{
+			const FVector Half = FVector(Shape.X, Shape.Y, Shape.Z) * 0.5;
+			Boxes.Add(FBox(-Half, Half).TransformBy(Shape.GetTransform()).TransformBy(ToWorld));
+		}
+		for (const FKSphereElem& Shape : Shapes.SphereElems)
+		{
+			Boxes.Add(FBox::BuildAABB(Shape.Center, FVector(Shape.Radius)).TransformBy(ToWorld));
+		}
+		for (const FKSphylElem& Shape : Shapes.SphylElems)
+		{
+			const FVector Extent(Shape.Radius, Shape.Radius, Shape.Length * 0.5 + Shape.Radius);
+			Boxes.Add(FBox(-Extent, Extent).TransformBy(Shape.GetTransform()).TransformBy(ToWorld));
+		}
+		for (const FKConvexElem& Shape : Shapes.ConvexElems)
+		{
+			Boxes.Add(Shape.ElemBox.TransformBy(Shape.GetTransform()).TransformBy(ToWorld));
+		}
+		if (Boxes.IsEmpty() || Boxes.Num() != Shapes.GetElementCount())
+		{
+			Boxes.Add(BoundsOf(Mesh));
+		}
+		return Boxes;
+	}
 
 	/** Every static mesh in Level that blocks Channel, except the grid's and the Landscape's (the ground everything stands on). */
 	TArray<FBlocker> CollectBlockers(const ULevel& Level, ECollisionChannel Channel)
@@ -247,7 +290,10 @@ namespace VestigeLevelTests
 				if (Mesh->GetStaticMesh() && Mesh->GetCollisionEnabled() != ECollisionEnabled::NoCollision
 					&& Mesh->GetCollisionResponseToChannel(Channel) == ECR_Block)
 				{
-					Blockers.Add({BoundsOf(*Mesh), Actor});
+					for (const FBox& Box : CollisionBoxesOf(*Mesh))
+					{
+						Blockers.Add({Box, Actor});
+					}
 				}
 			}
 		}
@@ -859,9 +905,13 @@ namespace VestigeLevelTests
 		{
 			FFarmFacts Farm;
 			ASSERT_THAT(IsTrue(Farm.Load()));
-			const TArray<FBlocker> Walls = WallsOf(CollectBlockers(*Farm.Level, ECC_Pawn));
+			TSet<const AActor*> Pieces;
+			for (const FBlocker& Wall : WallsOf(CollectBlockers(*Farm.Level, ECC_Pawn)))
+			{
+				Pieces.Add(Wall.Owner);
+			}
 			// A closed 10 by 10 m box in segments of at most 2 m takes at least fourteen pieces.
-			ASSERT_THAT(IsTrue(Walls.Num() >= 14));
+			ASSERT_THAT(IsTrue(Pieces.Num() >= 14));
 		}
 
 		/** Size target: the door to the field's west edge is about 1.5 s (6 to 8 m). The route starts at the door marker on the wall's outer face. */
@@ -1073,10 +1123,14 @@ namespace VestigeLevelTests
 			const TArray<FBlocker> Blockers = CollectBlockers(*Farm.Level, ECC_Pawn);
 			const TArray<FBlocker> Walls = WallsOf(Blockers);
 			ASSERT_THAT(IsFalse(Walls.IsEmpty()));
+			// Only what stands within the farmer's height counts: a gable or a lintel higher up doesn't make a low wall tall.
 			double Top = 0.0;
 			for (const FBlocker& Wall : Walls)
 			{
-				Top = FMath::Max(Top, Wall.Box.Max.Z);
+				if (Wall.Box.Min.Z < Farm.FloorZ() + PawnHeight)
+				{
+					Top = FMath::Max(Top, Wall.Box.Max.Z);
+				}
 			}
 			ASSERT_THAT(IsTrue(Top - Farm.FloorZ() >= 300.0 - KINDA_SMALL_NUMBER));
 
@@ -1202,7 +1256,10 @@ namespace VestigeLevelTests
 			ASSERT_THAT(IsTrue(Checked > 0));
 		}
 
-		/** Docs/Systems/30-Landscape.md: the ground is one Landscape, and the blockout's grey floor is gone. */
+		/**
+		 * Docs/Systems/30-Landscape.md: the ground is one Landscape, and the blockout's grey floor is gone. The only floor pieces left are
+		 * the farmhouse's slabs, low enough that the layout tests' body boxes (and the farmer's step) pass over them.
+		 */
 		TEST_METHOD(TheFarmStandsOnOneLandscapeAndNoBlockoutFloor)
 		{
 			FFarmFacts Farm;
@@ -1211,7 +1268,14 @@ namespace VestigeLevelTests
 			ASSERT_THAT(IsTrue(FindPlaced<ALandscapeProxy>(*Farm.Level)->ActorHasTag(LandscapeTag)));
 			for (const AActor* Actor : Farm.Level->Actors)
 			{
-				ASSERT_THAT(IsFalse(Actor && Actor->ActorHasTag(RetiredFloorTag), *GetNameSafe(Actor)));
+				if (!Actor || !HasTagStartingWith(*Actor, HouseFloorTagPrefix))
+				{
+					continue;
+				}
+				const UStaticMeshComponent* Slab = Actor->FindComponentByClass<UStaticMeshComponent>();
+				ASSERT_THAT(IsTrue(Slab && Slab->GetStaticMesh(), *Actor->GetName()));
+				ASSERT_THAT(IsTrue(Slab->GetStaticMesh()->GetName() == HouseFloorMeshName, *Actor->GetName()));
+				ASSERT_THAT(IsTrue(BoundsOf(*Slab).Max.Z <= Farm.FloorZ() + FootClearance, *Actor->GetName()));
 			}
 		}
 

@@ -9,10 +9,16 @@ import sys
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "BuildHomeFarmBlockout.py"
 ORIGIN = (180.0, 40.0, 0.0)  # A grid location; the plan works for any.
+WALL_THICKNESS_M = 0.25  # The kit's WALL_T (Art/Blender/make_house_kit.py, which needs Blender to import).
+# What each kit piece spans along its wall or ridge, in metres.
+PIECE_WIDTH_M = {"Wall_200A": 2.0, "Wall_200B": 2.0, "Wall_100": 1.0, "WallDoor": 2.0, "WallWindow": 2.0,
+                 "Roof_200A": 2.0, "Roof_200B": 2.0, "RoofEnd_Left": 0.5, "RoofEnd_Right": 0.5}
+CORNER_LEG_M = 1.0
 
 
 class FakeActor:
@@ -59,11 +65,33 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
     def bounds(self, piece):
         return tuple((c - s / 2.0, c + s / 2.0) for c, s in zip(piece.center, piece.size))
 
-    def boxes(self, prefix):
-        return [(piece.id, self.bounds(piece)) for piece in self.pieces if piece.id.startswith(prefix)]
-
     def blocking(self):
-        return [piece for piece in self.pieces if piece.kind == "box" and piece.collision != self.build.NO_COLLISION_PROFILE]
+        """(name, box) of what stops the farmer: the blocking cubes, and the farmhouse's footprint as a whole."""
+        boxes = [(piece.id, self.bounds(piece)) for piece in self.pieces
+                 if piece.kind == "box" and piece.collision != self.build.NO_COLLISION_PROFILE]
+        return boxes + [("the farmhouse", (self.build.FARMHOUSE_X, self.build.FARMHOUSE_Y, (0.0, 3.5)))]
+
+    def house(self):
+        return [piece for piece in self.pieces if piece.kind == "kit"]
+
+    def mesh_name(self, piece):
+        return piece.mesh[len(self.build.KIT_MESH_PREFIX):]
+
+    def local(self, piece):
+        """A kit piece's position in metres from the house's centre."""
+        centre_x, centre_y = self.build.HOUSE_CENTRE_ON_SHEET_M
+        return (round(piece.center[0] - centre_x, 4), round(piece.center[1] - centre_y, 4), round(piece.center[2], 4))
+
+    def in_group(self, group):
+        return [piece for piece in self.house() if piece.id.startswith("HomeFarm." + group + ".")]
+
+    def assert_tiles(self, spans, low, high):
+        """The spans cover low to high with no gap and no overlap."""
+        cursor = low
+        for start, end in sorted(spans):
+            self.assertAlmostEqual(start, cursor, msg=str(sorted(spans)))
+            cursor = end
+        self.assertAlmostEqual(cursor, high, msg=str(sorted(spans)))
 
     @staticmethod
     def overlap_volume(a, b):
@@ -76,9 +104,6 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
     def contains(box, point):
         return all(low <= value <= high for (low, high), value in zip(box, point))
 
-    def solid_at(self, prefixes, point):
-        return any(self.contains(b, point) for prefix in prefixes for _, b in self.boxes(prefix))
-
     # Checks on the plan.
     def test_ids_are_unique_namespaced_and_every_piece_has_size(self):
         ids = [piece.id for piece in self.pieces]
@@ -89,73 +114,83 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
             if piece.kind == "box":
                 self.assertTrue(all(axis > 0 for axis in piece.size), piece.id)
 
-    def test_wall_and_roof_segments_are_at_most_two_metres_long(self):
-        for piece in self.pieces:
-            if piece.id.startswith(("HomeFarm.Wall.", "HomeFarm.Roof.")):
-                self.assertLessEqual(max(piece.size[0], piece.size[1]), self.build.MAX_SEGMENT_M + 1e-6, piece.id)
+    def test_the_farmhouse_is_the_kit_layouts_63_pieces(self):
+        house = self.house()
+        self.assertEqual(len(house), 63)
+        self.assertEqual([(self.mesh_name(p), *self.local(p), p.yaw) for p in house],
+                         [(name, x / 100.0, y / 100.0, z / 100.0, yaw) for name, x, y, z, yaw in self.build.LAYOUT])
+        for piece in house:
+            fbx = SCRIPT_PATH.parents[1] / "Art" / "Export" / ("SM_House_" + self.mesh_name(piece) + ".fbx")
+            self.assertTrue(fbx.is_file(), fbx)
+            self.assertIsNone(piece.material, piece.id)  # The kit's own materials.
+            self.assertEqual((piece.collision, piece.hidden_in_game, piece.cast_shadow),
+                             (self.build.BLOCK_PROFILE, False, True), piece.id)
 
-    def test_farmhouse_pieces_do_not_overlap_each_other(self):
-        solids = self.boxes("HomeFarm.Wall.") + self.boxes("HomeFarm.Roof.")
-        for index, (first_id, first) in enumerate(solids):
-            for second_id, second in solids[index + 1:]:
-                self.assertLess(self.overlap_volume(first, second), 1e-9, "{0} overlaps {1}".format(first_id, second_id))
+    def test_the_house_stands_ten_metres_square_round_the_sheets_centre(self):
+        self.assertEqual(self.build.HOUSE_CENTRE_ON_SHEET_M, (-12.5, 4.0))
+        self.assertEqual((self.build.FARMHOUSE_X, self.build.FARMHOUSE_Y), ((-17.5, -7.5), (-1.0, 9.0)))
+        for piece in self.house():
+            x, y, z = self.local(piece)
+            self.assertLessEqual(max(abs(x), abs(y)), 5.0, piece.id)
+            self.assertIn(z, (0.0, 3.5), piece.id)
 
-    def test_walls_are_closed_at_every_corner_and_above_the_openings(self):
-        x0, x1 = self.build.FARMHOUSE_X
-        y0, y1 = self.build.FARMHOUSE_Y
-        t = self.build.WALL_THICKNESS_M
-        corners = [(x0 + t / 2, y0 + t / 2), (x1 - t / 2, y0 + t / 2), (x0 + t / 2, y1 - t / 2), (x1 - t / 2, y1 - t / 2)]
-        for x, y in corners:
-            for z in (0.1, 1.5, 3.4):
-                self.assertTrue(self.solid_at(("HomeFarm.Wall.",), (x, y, z)), (x, y, z))
-        # Walking round the wall's centre line at 5 cm steps and at three heights finds a gap only at the two openings.
-        gaps = set()
-        steps = int(round((y1 - y0) / 0.05))
-        for z in (0.5, 1.5, 2.6):
-            for index in range(steps + 1):
-                y = min(y0 + index * 0.05, y1 - 0.001)
-                for x in (x0 + t / 2, x1 - t / 2):
-                    if not self.solid_at(("HomeFarm.Wall.",), (x, y, z)):
-                        gaps.add(("door" if x > x0 + 1 else "west", round(y, 2), z))
-            for index in range(int(round((x1 - x0) / 0.05)) + 1):
-                x = min(x0 + index * 0.05, x1 - 0.001)  # Not past the corner by float error.
-                for y in (y0 + t / 2, y1 - t / 2):
-                    if not self.solid_at(("HomeFarm.Wall.",), (x, y, z)):
-                        gaps.add(("window" if y > y0 + 1 else "north", round(x, 2), z))
-        self.assertFalse([gap for gap in gaps if gap[0] in ("west", "north")])
-        self.assertTrue(all(gap[2] < self.build.DOOR_HEIGHT_M for gap in gaps if gap[0] == "door"))
-        self.assertFalse(any(gap[2] > 2.5 for gap in gaps))
+    def test_the_pieces_carry_the_tags_the_level_tests_look_for(self):
+        """Walls, corners and gables are HomeFarm.Wall.<Side>., the roof HomeFarm.Roof. and the slabs HomeFarm.Floor."""
+        walls = {"East": (0, 5.0), "South": (1, 5.0), "West": (0, -5.0), "North": (1, -5.0)}
+        for side, (axis, face) in walls.items():
+            pieces = self.in_group("Wall." + side)
+            self.assertTrue(pieces, side)
+            for piece in pieces:
+                self.assertEqual(self.local(piece)[axis], face, piece.id)
+                self.assertTrue(self.mesh_name(piece).startswith(("Wall", "Gable")), piece.id)
+        self.assertEqual({side: len([p for p in self.in_group("Wall." + side) if self.mesh_name(p) != "Gable"])
+                          for side in walls}, {"East": 5, "South": 5, "West": 4, "North": 4})
+        self.assertEqual({p.id.split(".")[2] for p in self.house() if self.mesh_name(p) == "Gable"}, {"East", "West"})
+        corners = {"NorthEast": (5.0, -5.0), "SouthEast": (5.0, 5.0), "SouthWest": (-5.0, 5.0), "NorthWest": (-5.0, -5.0)}
+        for name, spot in corners.items():
+            (corner,) = self.in_group("Wall." + name)
+            self.assertEqual((self.mesh_name(corner), self.local(corner)[:2]), ("Corner", spot))
+        self.assertEqual(len([p for p in self.house() if p.id.startswith("HomeFarm.Roof.")]), 14)
+        self.assertEqual(len(self.in_group("Floor")), 25)
 
-    def test_the_doorway_is_open_and_the_right_size(self):
-        east = self.build.FARMHOUSE_X[1] - self.build.WALL_THICKNESS_M / 2
-        half = self.build.DOOR_WIDTH_M / 2 - 0.01
-        centre = self.build.DOOR_Y_CENTER_M
-        for y in (centre - half, centre, centre + half):
-            for z in (0.05, 1.0, 2.15):
-                self.assertFalse(self.solid_at(("HomeFarm.Wall.",), (east, y, z)), (y, z))
-        for y in (centre - half - 0.03, centre + half + 0.03):
-            self.assertTrue(self.solid_at(("HomeFarm.Wall.",), (east, y, 1.0)), y)
-        self.assertTrue(self.solid_at(("HomeFarm.Wall.",), (east, centre, 2.3)))  # The lintel.
+    def test_the_panels_and_corners_close_every_wall(self):
+        for side, axis in (("East", 1), ("West", 1), ("North", 0), ("South", 0)):
+            spans = [(-5.0, -5.0 + CORNER_LEG_M), (5.0 - CORNER_LEG_M, 5.0)]
+            for piece in self.in_group("Wall." + side):
+                if self.mesh_name(piece) != "Gable":
+                    half = PIECE_WIDTH_M[self.mesh_name(piece)] / 2.0
+                    spans.append((self.local(piece)[axis] - half, self.local(piece)[axis] + half))
+            self.assert_tiles(spans, -5.0, 5.0)
 
-    def test_the_window_is_open_between_sill_and_head_and_walled_elsewhere(self):
-        south = self.build.FARMHOUSE_Y[1] - self.build.WALL_THICKNESS_M / 2
-        x = self.build.WINDOW_X_CENTER_M
-        self.assertFalse(self.solid_at(("HomeFarm.Wall.",), (x, south, 1.5)))
-        self.assertTrue(self.solid_at(("HomeFarm.Wall.",), (x, south, 0.5)))
-        self.assertTrue(self.solid_at(("HomeFarm.Wall.",), (x, south, 2.5)))
-        self.assertTrue(self.solid_at(("HomeFarm.Wall.",), (x + self.build.WINDOW_WIDTH_M / 2 + 0.05, south, 1.5)))
+    def test_the_floor_slabs_cover_the_whole_house(self):
+        slabs = self.in_group("Floor")
+        for axis in (0, 1):
+            self.assertEqual({self.local(slab)[axis] for slab in slabs}, {-4.0, -2.0, 0.0, 2.0, 4.0})
+        self.assertEqual(len({self.local(slab)[:2] for slab in slabs}), 25)
+        self.assertEqual({self.local(slab)[2] for slab in slabs}, {0.0})
 
-    def test_the_roof_covers_the_whole_farmhouse(self):
-        x0, x1 = self.build.FARMHOUSE_X
-        y0, y1 = self.build.FARMHOUSE_Y
-        z = self.build.WALL_HEIGHT_M + 0.1
-        for index in range(101):
-            for jndex in range(101):
-                self.assertTrue(self.solid_at(("HomeFarm.Roof.",), (x0 + index * 0.1, y0 + jndex * 0.1, z)))
+    def test_both_roof_slopes_run_the_whole_house_with_their_overhangs(self):
+        for side, outward in (("South", 1.0), ("North", -1.0)):
+            spans = []
+            for piece in self.in_group("Roof." + side):
+                name, (x, y, z) = self.mesh_name(piece), self.local(piece)
+                self.assertEqual((y, z), (5.0 * outward, 3.5), piece.id)
+                half = PIECE_WIDTH_M[name] / 2.0
+                if name.startswith("RoofEnd"):  # Its pivot is at the gable's face and it reaches outwards from there.
+                    x += half if x > 0 else -half
+                spans.append((x - half, x + half))
+            self.assert_tiles(spans, -5.5, 5.5)
+
+    def test_the_door_is_on_the_door_marker_and_the_window_faces_south(self):
+        marker = next(piece for piece in self.pieces if piece.id == self.build.DOOR_MARKER_ID)
+        (door,) = [piece for piece in self.house() if self.mesh_name(piece) == "WallDoor"]
+        self.assertEqual((door.center, door.yaw), (marker.center, 0))
+        (window,) = [piece for piece in self.house() if self.mesh_name(piece) == "WallWindow"]
+        self.assertEqual((self.local(window), window.yaw), ((0.0, 5.0, 0.0), 90))
 
     def test_outer_extents_are_multiples_of_fifty_centimetres(self):
         for value in (*self.build.FARMHOUSE_X, *self.build.FARMHOUSE_Y,
-                      *self.build.WALKABLE_X, *self.build.WALKABLE_Y, self.build.WALL_HEIGHT_M):
+                      *self.build.WALKABLE_X, *self.build.WALKABLE_Y):
             self.assertAlmostEqual(value * 2, round(value * 2), msg=str(value))
 
     def test_the_door_marker_is_seven_and_a_half_metres_from_the_fields_west_edge(self):
@@ -192,28 +227,27 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
                 self.assertLess(piece.size[2], 0.45)
 
     def test_the_blockout_places_no_floor_since_the_landscape_is_the_ground(self):
-        self.assertFalse([piece.id for piece in self.pieces if piece.id == "HomeFarm.Floor"])
+        self.assertFalse([piece.id for piece in self.pieces if piece.kind == "box" and piece.id.startswith("HomeFarm.Floor")])
         self.assertEqual({piece.material for piece in self.pieces if piece.kind == "box"}, {"structure"})
 
     def test_nothing_blocking_is_in_the_field_apron_or_the_yard_routes(self):
         apron = ((-1.5, 9.5), (-1.5, 9.5), (-9, 9))
-        for piece in self.blocking():
-            self.assertEqual(self.overlap_volume(self.bounds(piece), apron), 0.0, piece.id)
         door_route = ((-7.5, -1.5), (3.0, 5.0), (0.05, 2.0))  # From the door marker to the apron, 2 m wide.
-        for piece in self.blocking():
-            self.assertEqual(self.overlap_volume(self.bounds(piece), door_route), 0.0, piece.id)
+        for name, solid in self.blocking():
+            self.assertEqual(self.overlap_volume(solid, apron), 0.0, name)
+            self.assertEqual(self.overlap_volume(solid, door_route), 0.0, name)
 
     def test_the_camera_clearance_behind_the_player_start_is_free(self):
         x, y = self.build.START_POSITION_M
         self.assertEqual(self.build.START_YAW, -90.0)  # Facing -Y, so behind is +Y.
         behind = ((x - 0.5, x + 0.5), (y, y + 5.0), (0.05, 2.0))
-        for piece in self.blocking():
-            self.assertEqual(self.overlap_volume(self.bounds(piece), behind), 0.0, piece.id)
+        for name, solid in self.blocking():
+            self.assertEqual(self.overlap_volume(solid, behind), 0.0, name)
 
     def test_the_cryo_patch_and_the_bed_fit_in_the_room_without_meeting(self):
         x0, x1 = self.build.FARMHOUSE_X
         y0, y1 = self.build.FARMHOUSE_Y
-        t = self.build.WALL_THICKNESS_M
+        t = WALL_THICKNESS_M
         patch = ((x0 + t, x0 + t + 2.0), (y1 - t - 2.0, y1 - t))
         bed_x, bed_y = self.build.BED_POSITION_M
         self.assertTrue(x0 + t < bed_x < x1 - t and y0 + t < bed_y < y1 - t)
@@ -245,6 +279,13 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
         self.assertGreater(math.hypot(spring[0] - corner[0], spring[1] - corner[1]), 3.0)
         self.assertEqual(self.build.SPRING_YAW, 0.0)
 
+    def test_the_bed_stands_on_the_floor_slabs_and_nothing_else_moved(self):
+        moves = self.build.plan_moves((0.0, 0.0, 0.0))
+        self.assertEqual(moves["bed"], ((-1600.0, 50.0, 2.0), 0.0))
+        self.assertEqual(moves["hob"][0], (-600.0, 200.0, 80.0))
+        self.assertEqual(moves["start"], ((-300.0, 1100.0, 100.0), -90.0))
+        self.assertEqual(moves["spring"], ((1100.0, -300.0, 0.0), 0.0))
+
     def test_moves_are_world_positions_lifted_by_the_grids_z(self):
         moves = self.build.plan_moves((100.0, 200.0, 50.0))
         self.assertEqual(moves["start"][0], (100.0 - 300.0, 200.0 + 1100.0, 150.0))
@@ -255,10 +296,28 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
         marker = next(piece for piece in self.pieces if piece.id == self.build.DOOR_MARKER_ID)
         world = self.build.world_piece(marker, ORIGIN)
         self.assertEqual(world.center, (180.0 - 750.0, 40.0 + 400.0, 0.0))
-        wall = next(piece for piece in self.pieces if piece.id == "HomeFarm.Wall.North.1")
+        wall = next(piece for piece in self.pieces if piece.id == "HomeFarm.Boundary.North")
         world_wall = self.build.world_piece(wall, (0.0, 0.0, 10.0))
-        self.assertAlmostEqual(world_wall.size[1], 25.0)
-        self.assertAlmostEqual(world_wall.center[2], 185.0)
+        self.assertAlmostEqual(world_wall.size[1], 100.0)
+        self.assertAlmostEqual(world_wall.center[2], 160.0)
+        gable = next(piece for piece in self.pieces if piece.mesh and piece.mesh.endswith("Gable"))
+        self.assertEqual(self.build.world_piece(gable, (0.0, 0.0, 10.0)).center, (-750.0, 400.0, 360.0))
+
+    def test_a_kit_piece_keeps_its_size_and_materials_and_a_cube_is_scaled_and_dressed(self):
+        self.unreal.ComponentMobility = mock.MagicMock()
+        self.unreal.Vector = lambda x, y, z: (x, y, z)
+        self.unreal.Rotator = mock.MagicMock()
+        kit = next(piece for piece in self.pieces if piece.kind == "kit")
+        cube = next(piece for piece in self.pieces if piece.kind == "box")
+        for piece, scale, materials in ((kit, (1.0, 1.0, 1.0), []),
+                                        (cube, tuple(axis / 100.0 for axis in cube.size), ["grey"])):
+            actor = mock.MagicMock()
+            component = actor.static_mesh_component
+            component.get_collision_profile_name.return_value = piece.collision
+            self.build.configure_mesh(actor, piece, {piece.mesh: "mesh"}, {"structure": "grey"})
+            actor.set_actor_scale3d.assert_called_once_with(scale)
+            component.set_static_mesh.assert_called_once_with("mesh")
+            component.set_editor_property.assert_any_call("override_materials", materials)
 
     # Preconditions.
     def facts(self, **changes):

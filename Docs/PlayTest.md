@@ -26,6 +26,13 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+### The farmhouse from its building kit, 2026-12-27
+
+**For the milestone 2 play-test.** The box house is now a real one, in the same spot: peeling white boards, a teal tin roof with a rusty patch, and an open roof inside (`Build the farmhouse from its kit`). That the walls are closed, the doorway is 1.5 m wide, the bed stands inside with room to turn and nothing else on the farm moved is automated (`Vestige.Level.*` and the script tests).
+
+- [ ] **First look at the house** (why a person: approving a new look): walk round it and into it by day, at sunset (`SkipToTime 1900`) and at midnight. Do the colours and the wear fit the farm, and is Hob easy to see in front of the white wall? Does the roof shimmer as you walk at sunset?
+- [ ] **In and out of the door** (why a person: movement and camera feel): walk in, round the room and out again, turning the view as you go. Does the camera behave under the open roof, and does anything jolt or catch at the doorway?
+
 ### Hob's real body, 2026-12-24
 
 **For the milestone 2 play-test.** Hob's placeholder cubes are now his textured model, with the same cyan eyes (`Give Hob his real body`). That the model and eye material are on him, with no collision, is automated (`Vestige.Robots.HobsBodyIsTheImportedModelWithNoCollision`, `Vestige.Robots.HobsEyeSlotGlows`). Press Play on the farm; Hob stands by the farmhouse door.

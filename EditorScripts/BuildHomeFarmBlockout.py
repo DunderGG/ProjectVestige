@@ -9,13 +9,18 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
         -script="%CD:\=/%/EditorScripts/BuildHomeFarmBlockout.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-Set the environment variable HOMEFARM_LIST_ONLY=1 first for a dry run: it checks the grid and the well, logs the facts
-and every mesh actor in the map, and changes and saves nothing.
+Set the environment variable HOMEFARM_LIST_ONLY=1 first for a dry run: it checks the grid and the well, logs the facts,
+every mesh actor in the map and how many blockout actors a real run would update, spawn and delete, and changes and saves
+nothing.
+
+The farmhouse is built from its modular kit: LAYOUT in Art/Blender/house_kit_plan.py says which piece stands where, and
+ImportHouseKit.py imports the pieces. The boundary is made of scaled engine cubes.
 
 What it does, in this order:
 
 1. Loads L_Farm and checks the grid (one, yaw 0, 8 by 8 tiles of 100 cm) and the well (one, 9 m, give or take 0.5 m, from
-   the field's east edge) and that the blockout material exists. It stops before changing anything if one fails.
+   the field's east edge) and that the blockout material and the kit's meshes exist. It stops before changing anything if
+   one fails.
 2. Plans every blockout actor from the constants below (metres from the grid's location, the field's north-west corner,
    turned into world positions). Each carries the tag HomeFarm.Blockout and an ID tag of its own, and sits in the Outliner
    folder Blockout. A rerun updates actors by ID, spawns missing ones and deletes owned actors whose ID is no longer named.
@@ -33,16 +38,19 @@ EditorScripts/Tests/test_build_home_farm_blockout.py with a stand-in unreal modu
 import math
 import os
 import sys
-from collections import namedtuple
+from collections import Counter, namedtuple
 
 import unreal
 
 sys.dont_write_bytecode = True  # Leave the project tree free of __pycache__.
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Art", "Blender"))
+from house_kit_plan import HALF_CM, HOUSE_CENTRE_ON_SHEET_M, LAYOUT  # noqa: E402
 
 MAP_PATH = "/Game/Maps/L_Farm"
 MATERIAL_FOLDER = "/Game/Vestige/Materials"  # The artist's MI_Blockout_Structure instance lives here.
 STRUCTURE_MATERIAL_PATH = MATERIAL_FOLDER + "/MI_Blockout_Structure"
 CUBE_PATH = "/Engine/BasicShapes/Cube"
+KIT_MESH_PREFIX = "/Game/Vestige/Meshes/SM_House_"
 SPRING_BLUEPRINT_PATH = "/Game/Vestige/Blueprints/BP_DirtyWaterSource"
 LIST_ONLY_VARIABLE = "HOMEFARM_LIST_ONLY"
 
@@ -67,19 +75,14 @@ WELL_DISTANCE_M = 9.0
 WELL_TOLERANCE_M = 0.5
 YAW_TOLERANCE_DEGREES = 0.01
 
-FARMHOUSE_X = (-17.5, -7.5)  # Outside faces, east to west 10 m.
-FARMHOUSE_Y = (-1.0, 9.0)  # North to south 10 m.
-WALL_THICKNESS_M = 0.25
-WALL_HEIGHT_M = 3.5
-ROOF_THICKNESS_M = 0.25
-MAX_SEGMENT_M = 2.0  # One cube stretched longer has a coarse, distorted distance field (README, "Walls").
-DOOR_Y_CENTER_M = 4.0
-DOOR_WIDTH_M = 1.5
-DOOR_HEIGHT_M = 2.2
-WINDOW_X_CENTER_M = -12.5  # The room's middle.
-WINDOW_WIDTH_M = 1.2
-WINDOW_SILL_M = 1.0
-WINDOW_HEIGHT_M = 1.2
+HOUSE_X_M, HOUSE_Y_M = HOUSE_CENTRE_ON_SHEET_M
+FARMHOUSE_X = (HOUSE_X_M - HALF_CM / 100.0, HOUSE_X_M + HALF_CM / 100.0)  # Outside faces, 10 m from west to east.
+FARMHOUSE_Y = (HOUSE_Y_M - HALF_CM / 100.0, HOUSE_Y_M + HALF_CM / 100.0)  # And from north to south.
+DOOR_Y_CENTER_M = HOUSE_Y_M  # The door is in the middle of the east wall.
+FLOOR_TOP_CM = 2.0  # The kit's floor slabs lie on the ground and are 2 cm thick.
+# The side a wall, a gable or a roof slope faces, by its yaw in LAYOUT, and the corner a corner piece makes.
+SIDE_OF_YAW = {0: "East", 90: "South", 180: "West", -90: "North"}
+CORNER_OF_YAW = {0: "NorthEast", 90: "SouthEast", 180: "SouthWest", -90: "NorthWest"}
 
 WALKABLE_X = (-30.0, 30.0)  # 60 by 35 m; the west part is the reserved house plot (X -30 to -17.5, Y -6 to 14).
 WALKABLE_Y = (-12.0, 23.0)
@@ -121,7 +124,10 @@ START_Z_CM = 100.0
 SPRING_POSITION_M = (11.0, -3.0)
 SPRING_YAW = 0.0  # At yaw 0 the pool's low bank (+Y) faces the field.
 
-Piece = namedtuple("Piece", "id kind center size yaw material collision hidden_in_game cast_shadow")
+# kind is "box" (the cube, scaled to size), "kit" (a farmhouse piece in its own size and materials), "light" or "target".
+# mesh is an asset path and center is where the actor's origin goes, which for a kit piece is the mesh's pivot.
+Piece = namedtuple("Piece", "id kind center size yaw material collision hidden_in_game cast_shadow mesh", defaults=(None,))
+MESH_KINDS = ("box", "kit")
 Facts = namedtuple("Facts", "origin tile_size width height yaw well")
 
 
@@ -166,81 +172,36 @@ def to_world(origin, x_m, y_m, z_cm=0.0):
     return (round(origin[0] + cm(x_m), 2), round(origin[1] + cm(y_m), 2), round(origin[2] + z_cm, 2))
 
 
-def split_span(start, end, maximum):
-    """Cuts [start, end] into the fewest equal parts no longer than maximum. All in the same unit."""
-    count = max(1, math.ceil((end - start) / maximum - 1e-9))
-    step = (end - start) / count
-    return [(start + index * step, start + (index + 1) * step) for index in range(count)]
-
-
 def box(piece_id, low, high, material, collision=BLOCK_PROFILE, hidden_in_game=False, cast_shadow=True):
     """A piece from its low and high corners in metres relative to the grid (the z values are metres above its Z)."""
     center = tuple((a + b) / 2.0 for a, b in zip(low, high))
     size = tuple(b - a for a, b in zip(low, high))
-    return Piece(piece_id, "box", center, size, 0.0, material, collision, hidden_in_game, cast_shadow)
+    return Piece(piece_id, "box", center, size, 0.0, material, collision, hidden_in_game, cast_shadow, CUBE_PATH)
 
 
-def wall_specs():
-    """The four walls: name, axis the wall runs along, its span along it, its span across it and its openings.
+def house_group(name, yaw):
+    """The part of the ID that says what a kit piece is. The level tests find the walls, gables included, and the roof by it.
 
-    An opening is (from, to, bottom, top) along the wall and up. The north and south walls own the corners.
-    """
-    t = WALL_THICKNESS_M
-    x0, x1 = FARMHOUSE_X
-    y0, y1 = FARMHOUSE_Y
-    door = (DOOR_Y_CENTER_M - DOOR_WIDTH_M / 2.0, DOOR_Y_CENTER_M + DOOR_WIDTH_M / 2.0, 0.0, DOOR_HEIGHT_M)
-    window = (WINDOW_X_CENTER_M - WINDOW_WIDTH_M / 2.0, WINDOW_X_CENTER_M + WINDOW_WIDTH_M / 2.0,
-              WINDOW_SILL_M, WINDOW_SILL_M + WINDOW_HEIGHT_M)
-    return (
-        ("North", "x", (x0, x1), (y0, y0 + t), ()),
-        ("South", "x", (x0, x1), (y1 - t, y1), (window,)),
-        ("West", "y", (y0 + t, y1 - t), (x0, x0 + t), ()),
-        ("East", "y", (y0 + t, y1 - t), (x1 - t, x1), (door,)),
-    )
+    A corner has a name of its own ("Wall.SouthWest"), as it belongs to two sides."""
+    if name.startswith("Floor"):
+        return "Floor"
+    if name.startswith("Roof"):
+        return "Roof." + SIDE_OF_YAW[yaw]
+    if name == "Corner":
+        return "Wall." + CORNER_OF_YAW[yaw]
+    return "Wall." + SIDE_OF_YAW[yaw]
 
 
-def wall_solids(span, openings):
-    """The solid parts of a wall as (from, to, bottom, top): full-height runs between openings, and the bits under and
-    over each opening."""
-    solids = []
-    cursor = span[0]
-    for start, end, bottom, top in sorted(openings):
-        if start > cursor:
-            solids.append((cursor, start, 0.0, WALL_HEIGHT_M))
-        if bottom > 0.0:
-            solids.append((start, end, 0.0, bottom))
-        if top < WALL_HEIGHT_M:
-            solids.append((start, end, top, WALL_HEIGHT_M))
-        cursor = end
-    if cursor < span[1]:
-        solids.append((cursor, span[1], 0.0, WALL_HEIGHT_M))
-    return solids
-
-
-def plan_walls():
+def plan_house():
+    """The farmhouse's kit pieces, in LAYOUT's order. LAYOUT is in centimetres from the house's centre at floor level."""
     pieces = []
-    for name, axis, span, across, openings in wall_specs():
-        number = 0
-        for start, end, bottom, top in wall_solids(span, openings):
-            for part_start, part_end in split_span(start, end, MAX_SEGMENT_M):
-                number += 1
-                if axis == "x":
-                    low, high = (part_start, across[0], bottom), (part_end, across[1], top)
-                else:
-                    low, high = (across[0], part_start, bottom), (across[1], part_end, top)
-                pieces.append(box("HomeFarm.Wall.{0}.{1}".format(name, number), low, high, "structure"))
-    return pieces
-
-
-def plan_roof():
-    pieces = []
-    x_parts = split_span(FARMHOUSE_X[0], FARMHOUSE_X[1], MAX_SEGMENT_M)
-    y_parts = split_span(FARMHOUSE_Y[0], FARMHOUSE_Y[1], MAX_SEGMENT_M)
-    for row, (y_start, y_end) in enumerate(y_parts, 1):
-        for column, (x_start, x_end) in enumerate(x_parts, 1):
-            pieces.append(box("HomeFarm.Roof.{0}.{1}".format(row, column),
-                              (x_start, y_start, WALL_HEIGHT_M), (x_end, y_end, WALL_HEIGHT_M + ROOF_THICKNESS_M),
-                              "structure"))
+    numbers = Counter()
+    for name, x, y, z, yaw in LAYOUT:
+        group = house_group(name, yaw)
+        numbers[group] += 1
+        pieces.append(Piece("{0}{1}.{2}".format(ID_PREFIX, group, numbers[group]), "kit",
+                            (HOUSE_X_M + x / 100.0, HOUSE_Y_M + y / 100.0, z / 100.0), (0.0, 0.0, 0.0), yaw,
+                            None, BLOCK_PROFILE, False, True, KIT_MESH_PREFIX + name))
     return pieces
 
 
@@ -273,8 +234,8 @@ def plan_boundary():
 
 def plan_pieces():
     """Every blockout actor, in metres relative to the grid's location (z above the grid's Z). Boxes have a low and a
-    high corner turned into center and size; the light and the door marker are single points."""
-    pieces = plan_walls() + plan_roof() + plan_boundary()
+    high corner turned into center and size; the others are single points."""
+    pieces = plan_house() + plan_boundary()
     pieces.append(Piece(LIGHT_ID, "light", LIGHT_POSITION_M, (0.0, 0.0, 0.0), 0.0, None, None, False, True))
     pieces.append(Piece(DOOR_MARKER_ID, "target", (DOOR_MARKER_X_M, DOOR_Y_CENTER_M, 0.0), (0.0, 0.0, 0.0), 0.0,
                         None, None, False, False))
@@ -300,7 +261,7 @@ def facing_yaw(source, target):
 def plan_moves(origin):
     """The four gameplay actors' world transforms: (location, yaw)."""
     return {
-        "bed": (to_world(origin, BED_POSITION_M[0], BED_POSITION_M[1]), BED_YAW),
+        "bed": (to_world(origin, BED_POSITION_M[0], BED_POSITION_M[1], FLOOR_TOP_CM), BED_YAW),
         "hob": (to_world(origin, HOB_POSITION_M[0], HOB_POSITION_M[1], HOB_Z_CM),
                 facing_yaw(HOB_POSITION_M, START_POSITION_M)),
         "start": (to_world(origin, START_POSITION_M[0], START_POSITION_M[1], START_Z_CM), START_YAW),
@@ -396,13 +357,15 @@ def mesh_actors(actors):
     return found
 
 
-def configure_box(actor, piece, mesh, materials):
+def configure_mesh(actor, piece, meshes, materials):
     component = actor.static_mesh_component
     component.set_mobility(unreal.ComponentMobility.MOVABLE)  # A static actor can't be moved by a script.
     actor.set_actor_location_and_rotation(unreal.Vector(*piece.center), unreal.Rotator(0.0, 0.0, piece.yaw), False, False)
-    actor.set_actor_scale3d(unreal.Vector(*(axis / 100.0 for axis in piece.size)))
-    component.set_static_mesh(mesh)
-    component.set_material(0, materials[piece.material])
+    scale = tuple(axis / 100.0 for axis in piece.size) if piece.kind == "box" else (1.0, 1.0, 1.0)
+    actor.set_actor_scale3d(unreal.Vector(*scale))
+    component.set_static_mesh(meshes[piece.mesh])
+    # An empty list leaves a kit piece its mesh's own materials, also on an actor that was a cube before.
+    component.set_editor_property("override_materials", [materials[piece.material]] if piece.material else [])
     component.set_collision_profile_name(piece.collision)
     if component.get_collision_profile_name() != piece.collision:
         fail("{0} didn't take collision profile {1}; is it in Config/DefaultEngine.ini?".format(piece.id, piece.collision))
@@ -431,16 +394,16 @@ def label_and_tag(actor, piece, extra_tags=()):
 
 
 def spawn_piece(actors, piece):
-    if piece.kind == "box":
+    if piece.kind in MESH_KINDS:
         return actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(*piece.center), unreal.Rotator())
     if piece.kind == "light":
         return actors.spawn_actor_from_class(unreal.PointLight, unreal.Vector(*piece.center), unreal.Rotator())
     return actors.spawn_actor_from_class(unreal.TargetPoint, unreal.Vector(*piece.center), unreal.Rotator())
 
 
-def apply_piece(actor, piece, mesh, materials):
-    if piece.kind == "box":
-        configure_box(actor, piece, mesh, materials)
+def apply_piece(actor, piece, meshes, materials):
+    if piece.kind in MESH_KINDS:
+        configure_mesh(actor, piece, meshes, materials)
         label_and_tag(actor, piece)
     elif piece.kind == "light":
         configure_light(actor, piece)
@@ -450,7 +413,7 @@ def apply_piece(actor, piece, mesh, materials):
         label_and_tag(actor, piece, (DOOR_TAG,))
 
 
-def sync_blockout(actors, owned, pieces, mesh, materials, spawn=None, apply=None):
+def sync_blockout(actors, owned, pieces, meshes, materials, spawn=None, apply=None):
     """Updates owned actors by ID, spawns missing pieces, deletes stale owned actors. spawn and apply are the engine
     calls, replaceable in tests. Returns (updated, spawned, deleted) counts."""
     spawn = spawn or spawn_piece
@@ -462,12 +425,12 @@ def sync_blockout(actors, owned, pieces, mesh, materials, spawn=None, apply=None
         actors.destroy_actor(owned[position])
     by_actor_id = {id_of(tag_names(actor)): actor for index, actor in enumerate(owned) if index not in stale}
     for piece_id in update:
-        apply(by_actor_id[piece_id], by_id[piece_id], mesh, materials)
+        apply(by_actor_id[piece_id], by_id[piece_id], meshes, materials)
     for piece_id in missing:
         actor = spawn(actors, by_id[piece_id])
         if actor is None:
             fail("Can't spawn " + piece_id)
-        apply(actor, by_id[piece_id], mesh, materials)
+        apply(actor, by_id[piece_id], meshes, materials)
     log("blockout: {0} updated, {1} spawned, {2} deleted".format(len(update), len(missing), len(stale)))
     return len(update), len(missing), len(stale)
 
@@ -518,22 +481,24 @@ def build():
     all_actors = list(actors.get_all_level_actors())
     facts = read_facts(all_actors)
     check_facts(facts)
-    mesh = load_asset(CUBE_PATH)
+    pieces = [world_piece(piece, facts.origin) for piece in plan_pieces()]
+    meshes = {path: load_asset(path) for path in sorted({piece.mesh for piece in pieces if piece.kind in MESH_KINDS})}
     materials = {"structure": load_asset(STRUCTURE_MATERIAL_PATH)}
     owned = [actor for actor in all_actors if OWNER_TAG in tag_names(actor)]
     candidates = [entry for entry in mesh_actors(all_actors) if OWNER_TAG not in tag_names(entry[0])]
     if os.environ.get(LIST_ONLY_VARIABLE):
         for actor, label, mesh_path in candidates:
             log("mesh actor {0}: {1} at {2}".format(label, mesh_path, actor.get_actor_location()))
-        log("{0} owned actors; list only, nothing changed".format(len(owned)))
+        update, missing, stale = plan_sync([piece.id for piece in pieces], [id_of(tag_names(actor)) for actor in owned])
+        log("{0} owned actors, {1} to update, {2} to spawn, {3} to delete; list only, nothing changed".format(
+            len(owned), len(update), len(missing), len(stale)))
         return
     if not any(LANDSCAPE_TAG in tag_names(actor) for actor in all_actors):
         fail("L_Farm has no Landscape tagged {0}; run BuildFarmLandscape.py first".format(LANDSCAPE_TAG))
     moves = plan_moves(facts.origin)
-    pieces = [world_piece(piece, facts.origin) for piece in plan_pieces()]
     if not owned:
         remove_leftovers(actors, candidates)
-    sync_blockout(actors, owned, pieces, mesh, materials)
+    sync_blockout(actors, owned, pieces, meshes, materials)
     place_gameplay_actors(actors, [actor for actor in actors.get_all_level_actors()], moves)
     # Moving or rescaling an actor from a script doesn't mark the map dirty, and a save of a clean map writes nothing.
     unreal.EditorLevelLibrary.get_editor_world().modify(True)
