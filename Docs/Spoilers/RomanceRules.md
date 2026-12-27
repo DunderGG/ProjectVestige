@@ -31,8 +31,8 @@ Every full romance arc follows a distinct five-part shape without repeating one 
 3. **At least one character-specific dating experience** distinct from their friendship scenes:
    - **Gage:** Quiet time away from machinery and duty—sharing a meal or listening to the valley settle without checking a pressure gauge or "fixing" anything, letting him enjoy being cared *for* rather than bracing for failure.
    - **Cleo:** Unrecorded time together—leaving her stylus and folio shut so she practices being known as a person rather than an archivist taking notes.
-   - **Third full romance (Alice or Reed):** To be written specifically around their own core conflict once the first-release cut (L-57) selects the third arc.
-4. **Deepening conversation** where both choose whether to move from `Dating` to `Committed` (*Provisional exclusivity rule below*).
+   - **Third full romance (Alice or Reed — open until after vertical slice, L-30 Option C):** Kept open while the first robot romance is prototyped (L-36). **Reed** is the current front-runner if **the Archive** stays the first hub. To be written specifically around that character's own core conflict once chosen.
+4. **Deepening conversation** where both choose whether to move from `Dating` to `Committed` (*see section 4*).
 5. **Optional commitment & separate residence choice** (partners add domestic scenes and personal space only—never farm performance bonuses, automation or economy perks; L-28/L-32).
 
 ## 3. Relationship legibility and pacing (L-35)
