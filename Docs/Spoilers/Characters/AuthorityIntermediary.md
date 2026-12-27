@@ -81,7 +81,7 @@ This outline is provisional. It centers the character's choices, not a redemptio
 ### Stage 4: Boundaries and Contact
 
 - The character decides whether she wants to approach other humans, share a lead, pause contact or refuse the Authority's task.
-- If Morrow notices the Authority's constraint on her own brain (a gap, a pull, an order she cannot shrug off), **she** decides whether to investigate it—and sets the pace. The sleeper can help only at her request; there is no player-led "rescue" or clean miracle cure.
+- If Morrow notices the Authority's constraint on her own brain (a gap, a pull, an order she cannot shrug off), **she** decides whether to investigate it—and sets the pace. The sleeper can help only at her request and brings in outside allies (such as Cleo for records or Gage for hardware) only if Morrow explicitly agrees; there is no player-led "rescue" or clean miracle cure.
 - Any contact is handled with the affected person's consent and safety in mind; one person's choice does not authorize disclosure about another.
 - The sleeper can offer support, ask what the character wants, or step back. The sleeper does not choose the character's next role.
 
@@ -89,7 +89,7 @@ This outline is provisional. It centers the character's choices, not a redemptio
 
 The arc has **no forced "good" ending** and **no player-controlled mind-control path** (decided by @DunderGG, 2026-12-27). Three provisional outcomes reflect how the player respects Morrow's pace:
 
-- **Patient, Morrow-led path (optional companion choice):** Investigating carefully at her pace uncovers a partial, imperfect way to loosen the Authority's hold (with a real practical cost, such as losing Authority maintenance support or keeping a low profile). Afterwards, she owes the player nothing. Separately, if trust is there, she may choose to become an **optional companion**—her first unassigned choice, walking out with someone she trusts rather than fulfilling an order. Declining or staying independent keeps a full friendship.
+- **Patient, Morrow-led path (optional companion choice):** Investigating carefully at her pace uncovers a partial, imperfect way to loosen the Authority's hold (with a real practical cost, such as losing Authority maintenance support or keeping a low profile). Afterwards, she owes the player nothing. Separately, in its own explicit yes/no beat, Morrow may ask to travel with the player—or accept the player's invitation—to become an **optional companion**: her first unassigned choice, walking out with someone she trusts rather than fulfilling an order. Declining or staying independent keeps a full friendship.
 - **Rushed failure (Option B):** Pushing to break the constraint too fast damages something in her robotic interior or a part of her living brain (aftermath only, no graphic body horror—for example, a lost capability or memory gap). It makes her useless to the Authority, so they write her off. She stays in the valley, safe from them, but permanently cold and estranged from the player; the companion path closes.
 - **Leave it alone:** She judges the risk too high (or the player declines to tamper with it). Her constraint remains intact, and no companion path opens.
 
@@ -104,7 +104,7 @@ No single ending proves the Authority has been defeated or every subject has bee
 
 ## 7. Story and Progression Boundaries
 
-- This is a distinct possible human survivor, not a commitment that she joins the initial release roster. The existing target of four to six human survivors still needs a roster decision.
+- This is a distinct human character (confirmed under L-55), currently deferred past the first-release cut (L-57; see the unified cast table in [Lore.md section 10](../Lore.md#humans)).
 - Her appearance is optional and comes after the middle-story reveal of the Iron Creed and Index programs.
 - She does not unlock the Authority's founders, expose every cell, identify every human or resolve the public factions' response.
 - Do not use her body as horror spectacle, a gameplay upgrade, a sign that she is less human, or shorthand for perfect obedience.
@@ -124,4 +124,4 @@ No single ending proves the Authority has been defeated or every subject has bee
 - The method and limits of her contact work, and what risks it creates for her and for other humans.
 - Her location, routine, first appearance and place in the later optional story thread.
 - Her relationship type, if any, with the sleeper and other characters.
-- Whether she is included in the initial four-to-six human cast and which other optional survivor concepts fit the release roster.
+- Whether and when she moves into a later release roster (currently deferred in the proposed L-57 cut; see [Lore.md section 10](../Lore.md#humans)).

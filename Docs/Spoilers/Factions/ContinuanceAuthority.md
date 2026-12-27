@@ -161,7 +161,7 @@ Once its claim to power is known, the Authority's internal documents may use an 
 - The Authority's actual reach and the first community whose decisions are demonstrably affected.
 - The number and identity of people subjected to the Authority's program and the roles it tried to impose.
 - Morrow's history, the survival need her conversion addressed, what evidence challenges her initial belief and how she responds to it; how she enacts her wish for an unassigned life and choose what to do next remain open.
-- Whether the intermediary is included in the initial four-to-six human cast and how the other possible survivor concepts fit that limit.
+- Whether and when Morrow moves into a later release roster (confirmed human under L-55, currently deferred in the proposed L-57 cut; see [Lore.md section 10](../Lore.md#humans)).
 - Whether the Authority's claim of representing the Continuance is ever publicly stated or remains internal doctrine.
 - Which local characters encounter its influence and what evidence each has actually seen.
 - What safeguards communities choose after discovering the interference, and whether those safeguards endure.

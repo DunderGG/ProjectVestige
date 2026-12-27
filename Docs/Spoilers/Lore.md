@@ -518,7 +518,7 @@ Newest first. Add an entry whenever a lore choice is made or reversed. Never del
 - **Final names** for everything marked *(working name)*, in particular the coin, the caretaker and the robot makers.
 - **The Continuance Authority:** the identities and number of its surviving founders, their capabilities and infrastructure, the extent of the organization's reach, and the first community whose decisions it is shown to have influenced.
 - **The Authority's human program:** which service roles it imposed, how many people it harmed, what changes Morrow's initial belief that recruitment is helping people, and how her wish for a life beyond assigned work takes shape; see the [character sheet](Characters/AuthorityIntermediary.md).
-- **The initial human cast:** whether the intermediary and the other possible survivors fit the four-to-six-person target for the initial story, and which of the open survivor concepts are included.
+- **The first-release human cast:** which human concepts beyond the sleeper fill the first-release cut (see the [section 10 cast table](#humans) and L-57; the old four-to-six world target was superseded by L-39 on 2026-12-27).
 - **The nomad:** their name, gender and pronouns, and which circuit contacts become named on-screen characters.
 - **The clinic robot's register:** whether Sal stays its final name, who asked for the "transferred" lines, whether Sal signed them or found them closed, whether it suspects anything, the span of the register, and whether T-01's clinic copy is one of its pages; see the [character sheet](Characters/ClinicRobot.md#9-open-decisions).
 - **Whether Wellspring is the final town name**, along with the region's name, the world's name and the game title (shared with GameDesign).
