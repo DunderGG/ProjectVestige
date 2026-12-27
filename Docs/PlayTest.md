@@ -31,21 +31,24 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 **For the milestone 2 play-test.** The box house is now a real one, in the same spot: peeling white boards, a teal tin roof with a rusty patch, and an open roof inside (`Build the farmhouse from its kit`). That the walls are closed, the doorway is 1.5 m wide, the bed stands inside with room to turn and nothing else on the farm moved is automated (`Vestige.Level.*` and the script tests).
 
 - [ ] **First look at the house** (why a person: approving a new look): walk round it and into it by day, at sunset (`SkipToTime 1900`) and at midnight. Do the colours and the wear fit the farm, and is Hob easy to see in front of the white wall? Does the roof shimmer as you walk at sunset?
-   - @DunderGG, 2026-12-27: the outside walls pass. The inside walls don't: every section shows the same cracks ([roadmap 4.6](Roadmap.md#46-interface-and-input)). The rusty roof sheet didn't either: it stood at the same place on both slopes, so the two sides looked alike. It has moved on one of them (`Move the rusty sheet on the farmhouse's back slope`).
-- [ ] **In and out of the door** (why a person: movement and camera feel): walk in, round the room and out again, turning the view as you go. Does the camera behave under the open roof, and does anything jolt or catch at the doorway?
+   - @DunderGG, 2026-12-27: the outside walls pass. The inside walls don't: every section shows the same cracks ([roadmap 4.6](Roadmap.md#46-interface-and-input)). The rusty roof sheet didn't either: it stood at the same place on both slopes, so the two sides looked alike. It has moved on one of them (`Move the rusty sheet on the farmhouse's back slope`). Later that day, in the packaged build: no shimmer on the roof at sunset. Still open: Hob in front of the white wall, and the house at midnight.
+- [x] **In and out of the door** (why a person: movement and camera feel): walk in, round the room and out again, turning the view as you go. Does the camera behave under the open roof, and does anything jolt or catch at the doorway?
+   - @DunderGG, 2026-12-27: the camera behaves.
 
 ### The pause menu, 2026-12-27
 
 **For the milestone 2 play-test.** Escape or the gamepad Menu button opens Continue, Settings and Quit (`Open a pause menu with Continue, Settings and Quit on Escape`). Keys, focus, the clock, the quit question and that quitting saves nothing are automated (`Vestige.PauseMenu.*`, `Vestige.PauseMenuInput.*`). Start the farm in Standalone Game, since Escape ends Play in the editor.
 
-- [ ] **In and out of the menu** (why a person: feel and hearing): open the menu with Escape and with the gamepad's Menu button, go into Settings and back, and close it. Does it feel quick, and do the sounds suit the farm as well as the title?
+- [x] **In and out of the menu** (why a person: feel and hearing): open the menu with Escape and with the gamepad's Menu button, go into Settings and back, and close it. Does it feel quick, and do the sounds suit the farm as well as the title?
+   - @DunderGG, 2026-12-27: it does what he expects with the keyboard and a gamepad. He misses a way back to the title screen ([roadmap 4.7](Roadmap.md#47-starting-and-testing-the-slice)). He didn't mention the sounds.
 - [ ] **The question before quitting** (why a person: tone): choose Quit and read it. Is it clear what you would lose, without sounding alarming?
 
 ### The bag in the HUD's frames, 2026-12-27
 
 **For the milestone 2 play-test.** The grey squares behind the bag's slots are gone, the bag stands in the same cream and brass frame as the cards, and the hotbar stays where it is when the bag opens (`Draw the bag's slots like the hotbar's`). That the slots have no grey button and don't move is automated (`Vestige.Bag.*`). Press Play on the farm.
 
-- [ ] **The bag at a glance** (why a person: looks, real keys and pad): open the bag with Tab, then with gamepad Y, and move a stack. Does it look like part of the HUD, and is it clear which slot you are on (dark brown) and which stack you picked up (green)?
+- [x] **The bag at a glance** (why a person: looks, real keys and pad): open the bag with Tab, then with gamepad Y, and move a stack. Does it look like part of the HUD, and is it clear which slot you are on (dark brown) and which stack you picked up (green)?
+   - @DunderGG, 2026-12-27: yes to all, but he would like the dark brown in the yellow of the aiming frame.
 
 ### Hob's real body, 2026-12-24
 
