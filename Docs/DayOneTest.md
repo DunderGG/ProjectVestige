@@ -46,11 +46,11 @@ Don't say that it is a farming game, that you made it, or how long a day lasts.
 **When it ends.** At the first new morning, with one exception, or after 30 minutes:
 
 - **They slept in the bed.** Stop there.
-- **They never found the bed.** The day ends by itself at 06:00, about 16 minutes after it began plus any time in talks, the bag and settings. The message says they stayed up all night. That is a result, not a failed test. Stop there.
+- **They never found the bed.** The day ends by itself at 06:00, about 16 minutes after it began plus any time in talks, the bag, the menu and settings. The message says they stayed up all night. That is a result, not a failed test. Stop there.
 - **The exception: they slept before noon** (the first 4 minutes) without having worked a tile. Note it, let them play on, and stop at the next morning.
 - **30 minutes of play** have passed. Stop wherever they are.
 
-Then say "Thank you, that's all I need. Can I ask you a few questions?" and go to section 4. To close the game press Alt+F4; the farm has no quit button yet.
+Then say "Thank you, that's all I need. Can I ask you a few questions?" and go to section 4. To close the game, press Escape (Menu on a gamepad), choose **Quit**, then **Quit** again.
 
 ## 3. The sheet, while they play
 
@@ -60,7 +60,7 @@ Then say "Thank you, that's all I need. Can I ask you a few questions?" and go t
 
 **Real time at New game:** ____:____  **at the end:** ____:____
 
-**Time** is the clock on the game's screen. One game hour is 40 real seconds, and the clock stops in talks, the bag and settings.
+**Time** is the clock on the game's screen. One game hour is 40 real seconds, and the clock stops in talks, the bag, the menu and settings.
 
 **Result** is one of these:
 

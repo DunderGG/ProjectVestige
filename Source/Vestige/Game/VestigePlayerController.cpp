@@ -57,7 +57,7 @@ void AVestigePlayerController::SetupInputComponent()
 	}
 	else if (const UInputAction* SettingsAction = InputConfig->FindNativeInputActionForTag(VestigeGameplayTags::Input_Settings, true))
 	{
-		EnhancedInput->BindAction(SettingsAction, ETriggerEvent::Started, this, &AVestigePlayerController::RequestSettings);
+		EnhancedInput->BindAction(SettingsAction, ETriggerEvent::Started, this, &AVestigePlayerController::RequestPauseMenu);
 	}
 
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
@@ -82,13 +82,13 @@ void AVestigePlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void AVestigePlayerController::RequestSettings()
+void AVestigePlayerController::RequestPauseMenu()
 {
 	AVestigeHUD* VestigeHud = Cast<AVestigeHUD>(GetHUD());
 	if (!VestigeHud)
 	{
-		VESTIGE_LOG(this, LogVestigeInput, Error, "The player has no Vestige HUD, so the settings can't open.");
+		VESTIGE_LOG(this, LogVestigeInput, Error, "The player has no Vestige HUD, so the pause menu can't open.");
 		return;
 	}
-	VestigeHud->ShowSettings();
+	VestigeHud->ShowPauseMenu();
 }

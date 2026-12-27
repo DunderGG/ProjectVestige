@@ -112,6 +112,14 @@ namespace VestigeHudCompositionTests
 			CheckControlsVisibility(true);
 			Hud->SetSettingsOpen(false);
 			CheckControlsVisibility(false);
+			// The pause menu keeps them hidden while the settings open and close over it.
+			Hud->SetPauseMenuOpen(true);
+			CheckControlsVisibility(true);
+			Hud->SetSettingsOpen(true);
+			Hud->SetSettingsOpen(false);
+			CheckControlsVisibility(true);
+			Hud->SetPauseMenuOpen(false);
+			CheckControlsVisibility(false);
 			Hud->SetTalking(true);
 			CheckControlsVisibility(true);
 			Hud->SetTalking(false);

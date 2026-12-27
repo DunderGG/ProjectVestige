@@ -10,6 +10,7 @@
 #include "HAL/PlatformTime.h"
 #include "Misc/Paths.h"
 #include "Tests/VestigeTestGame.h"
+#include "UI/VestigeHUD.h"
 #include "UI/VestigeSettingsWidget.h"
 #include "UnrealClient.h"
 
@@ -54,7 +55,7 @@ namespace VestigeUIScaleCaptureTests
 						ASSERT_THAT(IsTrue(Settings && Controller));
 						if (bSettings)
 						{
-							Controller->RequestSettings();
+							Controller->GetHUD<AVestigeHUD>()->ShowSettings();
 						}
 						else
 						{

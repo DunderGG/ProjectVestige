@@ -36,6 +36,7 @@
 #include "GameplayTagContainer.h"
 #include "Interaction/VestigeInteractionComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePauseStateSource.h"
 #include "Time/VestigeClockSubsystem.h"
@@ -49,6 +50,7 @@
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeNavigationConfig.h"
+#include "UI/VestigePauseMenuWidget.h"
 #include "UI/VestigeSettingsWidget.h"
 #include "UI/VestigeTargetCardPresenter.h"
 #include "UI/VestigeTargetCardView.h"
@@ -132,9 +134,13 @@ void AVestigeHUD::BeginPlay()
 	{
 		VESTIGE_LOG(this, LogVestige, Error, "No Bag Widget Class is set, so the bag key does nothing. Set it on BP_HUD.");
 	}
+	if (!PauseMenuWidgetClass)
+	{
+		VESTIGE_LOG(this, LogVestige, Error, "No Pause Menu Widget Class is set, so the menu key does nothing. Set it on BP_HUD.");
+	}
 	if (!SettingsWidgetClass)
 	{
-		VESTIGE_LOG(this, LogVestige, Error, "No Settings Widget Class is set, so the menu key does nothing. Set it on BP_HUD.");
+		VESTIGE_LOG(this, LogVestige, Error, "No Settings Widget Class is set, so the settings can't open. Set it on BP_HUD.");
 	}
 
 	// The layout is the one widget added to the screen; the HUD and the screens are pushed onto its layers.
@@ -226,7 +232,7 @@ void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	StopFollowingPawn();
 	// Before the layout goes below, which closes an open screen.
-	UCommonActivatableWidget* const Screens[] = {Bag.Get(), SettingsScreen.Get()};
+	UCommonActivatableWidget* const Screens[] = {Bag.Get(), SettingsScreen.Get(), PauseMenu.Get()};
 	for (UCommonActivatableWidget* Screen : Screens)
 	{
 		if (Screen)
@@ -237,6 +243,7 @@ void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	Bag.Reset();
 	SettingsScreen.Reset();
+	PauseMenu.Reset();
 	if (UVestigeConversationComponent* CurrentConversation = Conversation.Get())
 	{
 		CurrentConversation->OnConversationStarted.RemoveAll(this);
@@ -692,6 +699,29 @@ void AVestigeHUD::SetScreenOpen(EVestigeIdleHold Hold, void (UVestigeHudWidget::
 void AVestigeHUD::ShowBag()
 {
 	PushScreen(BagWidgetClass, Bag, EVestigeIdleHold::Bag, &UVestigeHudWidget::SetBagOpen);
+}
+
+void AVestigeHUD::ShowPauseMenu()
+{
+	PushScreen(PauseMenuWidgetClass, PauseMenu, EVestigeIdleHold::PauseMenu, &UVestigeHudWidget::SetPauseMenuOpen,
+		[this](UVestigePauseMenuWidget& Screen)
+		{
+			Screen.OnSettingsRequested.BindUObject(this, &AVestigeHUD::ShowSettings);
+			Screen.OnQuitRequested.BindUObject(this, &AVestigeHUD::RequestQuit);
+			Screen.ShowChoices();
+		});
+}
+
+void AVestigeHUD::RequestQuit()
+{
+	if (bQuitting || !PlayerOwner)
+	{
+		return;
+	}
+	bQuitting = true;
+	VESTIGE_LOG(this, LogVestige, Log, "The player quit from the pause menu. Today isn't saved.");
+	constexpr bool bIgnorePlatformRestrictions = false;
+	UKismetSystemLibrary::QuitGame(this, PlayerOwner, EQuitPreference::Quit, bIgnorePlatformRestrictions);
 }
 
 void AVestigeHUD::ShowSettings()

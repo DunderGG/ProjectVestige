@@ -168,8 +168,9 @@ namespace VestigeGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Bag, "Vestige.Input.Bag", "Input: open the bag screen, and close it from the screen.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_BagBack, "Vestige.Input.BagBack", "Input: cancel a picked stack in the bag, or close it.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
-		Input_Settings, "Vestige.Input.Settings", "Input: open the settings screen, and close it from the screen.");
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_SettingsBack, "Vestige.Input.SettingsBack", "Input: close the settings screen.");
+		Input_Settings, "Vestige.Input.Settings", "Input: open the pause menu, and go back from it and from the settings screen.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
+		Input_SettingsBack, "Vestige.Input.SettingsBack", "Input: go back from the settings screen and the pause menu.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(
 		Input_SettingsApply, "Vestige.Input.SettingsApply", "Input: apply the pending display settings on the settings screen.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_HotbarSlot1, "Vestige.Input.HotbarSlot.1", "Input: select the first hotbar slot.");

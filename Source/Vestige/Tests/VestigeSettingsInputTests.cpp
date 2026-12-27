@@ -26,6 +26,8 @@
 #include "Tests/VestigeTestSettingsLocal.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeBagWidget.h"
+#include "UI/VestigeHUD.h"
+#include "UI/VestigePauseMenuWidget.h"
 #include "UI/VestigeSettingButton.h"
 #include "UI/VestigeSettingRow.h"
 #include "UI/VestigeSettingsWidget.h"
@@ -140,6 +142,20 @@ namespace VestigeSettingsInputTests
 		const UInputMappingContext* Mapping =
 			Property && Screen ? Cast<UInputMappingContext>(Property->GetObjectPropertyValue_InContainer(Screen)) : nullptr;
 		return Input && Mapping && Input->HasMappingContext(Mapping);
+	}
+
+	/** The pause menu, closed by a method's start: a key in the settings' tests must not be left to it. */
+	UVestigePauseMenuWidget* FindPauseMenu()
+	{
+		const UWorld* World = FindGameWorld();
+		for (TObjectIterator<UVestigePauseMenuWidget> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() == World)
+			{
+				return *It;
+			}
+		}
+		return nullptr;
 	}
 
 	bool HasMenuKey()
@@ -399,7 +415,7 @@ namespace VestigeSettingsInputTests
 				});
 		}
 
-		/** Waits for the farmer and the menu key, then closes a settings screen or bag an earlier method left open, and lets Common UI settle. */
+		/** Waits for the farmer and the menu key, then closes a screen an earlier method left open, and lets Common UI settle. */
 		void StartFromAClosedGame()
 		{
 			TestCommandBuilder
@@ -424,16 +440,21 @@ namespace VestigeSettingsInputTests
 						{
 							Open->DeactivateWidget();
 						}
+						if (UVestigePauseMenuWidget* Open = FindPauseMenu(); Open && Open->IsActivated())
+						{
+							Open->DeactivateWidget();
+						}
 						if (UVestigeBagWidget* Open = FindBag(); Open && Open->IsActivated())
 						{
 							Open->DeactivateWidget();
 						}
 					})
 				.Until(
-					TEXT("both screens are closed"),
+					TEXT("the screens are closed"),
 					[]()
 					{
-						return !IsSettingsOpen() && !IsBagOpen();
+						const UVestigePauseMenuWidget* Menu = FindPauseMenu();
+						return !IsSettingsOpen() && !IsBagOpen() && !(Menu && Menu->IsActivated());
 					},
 					SetupTimeout)
 				.Then(
@@ -498,13 +519,13 @@ namespace VestigeSettingsInputTests
 					SetupTimeout);
 		}
 
-		/** Opens the screen as the farmer's menu key does, without the key. */
+		/** Opens the screen as the pause menu's Settings does, without the menu. */
 		void OpenWithTheRequest()
 		{
 			TestCommandBuilder.Then(
 				[]()
 				{
-					FindController()->RequestSettings();
+					FindController()->GetHUD<AVestigeHUD>()->ShowSettings();
 				});
 			WaitForTheOpenScreen();
 			// The first gamepad key after a keyboard or mouse one switches Common UI's input type, and it asks for the desired focus target
@@ -517,16 +538,11 @@ namespace VestigeSettingsInputTests
 			WaitFrames();
 		}
 
-		/** Sends Key from play and expects the settings to open and then, with the same key, to close. */
-		void ExpectKeyToOpenAndCloseTheSettings(const FKey& Key)
+		/** Opens the settings and expects Key to close them. */
+		void ExpectKeyToCloseTheSettings(const FKey& Key)
 		{
 			StartFromAClosedGame();
-			TestCommandBuilder.Then(
-				[Key]()
-				{
-					SendKey(Key);
-				});
-			WaitForTheOpenScreen();
+			OpenWithTheRequest();
 			TestCommandBuilder
 				.Then(
 					[Key]()
@@ -542,72 +558,11 @@ namespace VestigeSettingsInputTests
 					KeyTimeout);
 		}
 
-		TEST_METHOD(EscapeOpensAndClosesTheSettings) { ExpectKeyToOpenAndCloseTheSettings(EKeys::Escape); }
+		TEST_METHOD(EscapeClosesTheSettings) { ExpectKeyToCloseTheSettings(EKeys::Escape); }
 
-		TEST_METHOD(GamepadMenuOpensAndClosesTheSettings) { ExpectKeyToOpenAndCloseTheSettings(EKeys::Gamepad_Special_Right); }
+		TEST_METHOD(GamepadMenuClosesTheSettings) { ExpectKeyToCloseTheSettings(EKeys::Gamepad_Special_Right); }
 
-		TEST_METHOD(GamepadBClosesTheSettings)
-		{
-			StartFromAClosedGame();
-			OpenWithTheRequest();
-			TestCommandBuilder
-				.Then(
-					[]()
-					{
-						SendKey(EKeys::Gamepad_FaceButton_Right);
-					})
-				.Until(
-					TEXT("B closed the settings"),
-					[]()
-					{
-						return !IsSettingsOpen();
-					},
-					KeyTimeout);
-		}
-
-		TEST_METHOD(EscapeClosesTheBagWithoutOpeningTheSettings)
-		{
-			StartFromAClosedGame();
-			TestCommandBuilder
-				.Then(
-					[]()
-					{
-						FindFarmer()->RequestBag();
-					})
-				.Until(
-					TEXT("the bag is open"),
-					[]()
-					{
-						return IsBagOpen();
-					},
-					SetupTimeout)
-				.Until(
-					TEXT("the bag's keys are mapped"),
-					[]()
-					{
-						return HasScreenKeys(FindBag());
-					},
-					SetupTimeout)
-				.Then(
-					[]()
-					{
-						SendKey(EKeys::Escape);
-					})
-				.Until(
-					TEXT("Escape closed the bag"),
-					[]()
-					{
-						return !IsBagOpen();
-					},
-					KeyTimeout);
-			WaitFrames();
-			TestCommandBuilder.Then(
-				[this]()
-				{
-					// The key that closed the bag is the menu key too: it must close the bag and nothing more.
-					ASSERT_THAT(IsFalse(IsSettingsOpen()));
-				});
-		}
+		TEST_METHOD(GamepadBClosesTheSettings) { ExpectKeyToCloseTheSettings(EKeys::Gamepad_FaceButton_Right); }
 
 		TEST_METHOD(TheDpadDownMovesToTheNextRow)
 		{
@@ -1092,7 +1047,7 @@ namespace VestigeSettingsInputTests
 				.Then(
 					[]()
 					{
-						FindController()->RequestSettings();
+						FindController()->GetHUD<AVestigeHUD>()->ShowSettings();
 					})
 				.Until(
 					TEXT("the settings are open"),

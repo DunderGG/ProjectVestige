@@ -39,7 +39,6 @@
 #include "Farming/VestigeBed.h"
 #include "Farming/VestigeRestComponent.h"
 #include "Framework/Application/SlateApplication.h"
-#include "Game/VestigePlayerController.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
@@ -72,6 +71,7 @@
 #include "UI/VestigeBagWidget.h"
 #include "UI/VestigeDialogueWidget.h"
 #include "UI/VestigeHotbarWidget.h"
+#include "UI/VestigeHUD.h"
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeFocusMarkerComponent.h"
 #include "UI/VestigeFocusPromptWidget.h"
@@ -3186,9 +3186,10 @@ namespace VestigeSmokeTests
 					[this]()
 					{
 						UVestigeSettingsLocal* Settings = UVestigeSettingsLocal::Get();
-						AVestigePlayerController* Controller = Cast<AVestigePlayerController>(FindController());
+						const APlayerController* Controller = FindController();
+						AVestigeHUD* Hud = Controller ? Controller->GetHUD<AVestigeHUD>() : nullptr;
 						ASSERT_THAT(IsNotNull(Settings));
-						ASSERT_THAT(IsNotNull(Controller));
+						ASSERT_THAT(IsNotNull(Hud));
 						// What the game holds now, put back by AFTER_EACH whatever happens below.
 						Found.Master = Settings->GetVolumePercent(EVestigeVolumeCategory::Master);
 						Found.Music = Settings->GetVolumePercent(EVestigeVolumeCategory::Music);
@@ -3196,7 +3197,7 @@ namespace VestigeSmokeTests
 						Found.bCaptured = true;
 						Settings->SetVolumePercent(EVestigeVolumeCategory::Master, VestigeVolume::MaxPercent);
 						Settings->SetVolumePercent(EVestigeVolumeCategory::Music, VestigeVolume::MaxPercent);
-						Controller->RequestSettings();
+						Hud->ShowSettings();
 					})
 				.Until(
 					TEXT("the settings are open"),

@@ -119,10 +119,16 @@ public:
 	void SetBagOpen(bool bInBagOpen);
 
 	/**
-	 * Hides the same parts as the bag while the settings screen is open: a part stays hidden while a talk, the bag or the settings hold it.
-	 * Fires OnSettingsOpenChanged.
+	 * Hides the same parts as the bag while the settings screen is open: a part stays hidden while a talk, the bag, the settings or the
+	 * pause menu hold it. Fires OnSettingsOpenChanged.
 	 */
 	void SetSettingsOpen(bool bInSettingsOpen);
+
+	/**
+	 * Hides the same parts while the pause menu is open. A flag of its own: when the settings close, the menu below opens before the HUD
+	 * hears that they closed, so a shared flag would end up false. Fires OnPauseMenuOpenChanged.
+	 */
+	void SetPauseMenuOpen(bool bInPauseMenuOpen);
 
 	/** The input config while the HUD is the active screen: the game's, with the mouse captured and hidden. */
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
@@ -148,6 +154,10 @@ protected:
 	/** After the hotbar has been hidden for the settings screen or shown again. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
 	void OnSettingsOpenChanged(bool bInSettingsOpen);
+
+	/** After the hotbar has been hidden for the pause menu or shown again. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
+	void OnPauseMenuOpenChanged(bool bInPauseMenuOpen);
 
 	/** After the stamina line has been set: the numbers it shows, for a Blueprint that draws stamina its own way. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "HUD")
@@ -183,7 +193,7 @@ private:
 	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;
 
-	/** Collapses the hotbar while a talk runs or the bag or the settings are open, and both cards during a talk only. */
+	/** Collapses the hotbar while a talk runs or a screen is open, and both cards during a talk only. */
 	void ApplyScreenVisibility();
 
 	/** Whether a talk runs, which hides the hotbar and both cards. */
@@ -194,6 +204,9 @@ private:
 
 	/** Whether the settings screen is open, which hides the hotbar. */
 	bool bSettingsOpen = false;
+
+	/** Whether the pause menu is open, which hides the hotbar. */
+	bool bPauseMenuOpen = false;
 
 	/** The date. It keeps its name, which WBP_Hud and the captures know; the clock has ClockText. */
 	UPROPERTY(meta = (BindWidget))

@@ -14,7 +14,7 @@ class UVestigeInputConfig;
 /**
  * The player's will (Architecture.md, section 2): makes UVestigeCheatManager its cheat manager outside Shipping. The pawn
  * adds the mapping contexts for its body (moving, looking, farming) while it is possessed; the controller adds the menus': the key
- * that opens the settings screen (IMC_Menu, bound by the input tag Vestige.Input.Settings) while it is the local player's controller.
+ * that opens the pause menu (IMC_Menu, bound by the input tag Vestige.Input.Settings) while it is the local player's controller.
  * A menu isn't the body's, so it works whether or not a pawn is possessed.
  */
 UCLASS()
@@ -25,8 +25,8 @@ class AVestigePlayerController : public APlayerController, public IVestigePauseS
 public:
 	AVestigePlayerController();
 
-	/** Asks the HUD for the settings screen, as the menu key does. Logs an error without a Vestige HUD. */
-	void RequestSettings();
+	/** Asks the HUD for the pause menu, as the menu key does. Logs an error without a Vestige HUD. */
+	void RequestPauseMenu();
 
 	/** The HUD listens to actual pause transitions through this native contract. */
 	virtual FOnVestigePauseStateChanged& GetPauseStateChanged() override { return PauseStateChanged; }

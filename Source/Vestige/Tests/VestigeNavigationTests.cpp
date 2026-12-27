@@ -17,6 +17,7 @@ namespace VestigeNavigationTests
 	const TCHAR* const BagWidgetPath = TEXT("/Game/Vestige/UI/WBP_Bag.WBP_Bag_C");
 	const TCHAR* const DialogueWidgetPath = TEXT("/Game/Vestige/UI/WBP_Dialogue.WBP_Dialogue_C");
 	const TCHAR* const SettingsWidgetPath = TEXT("/Game/Vestige/UI/WBP_Settings.WBP_Settings_C");
+	const TCHAR* const PauseMenuWidgetPath = TEXT("/Game/Vestige/UI/WBP_PauseMenu.WBP_PauseMenu_C");
 	const TCHAR* const MenuContextPath = TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu");
 
 	FKeyEvent MakeKeyEvent(const FKey& Key, bool bShift = false)
@@ -64,7 +65,7 @@ namespace VestigeNavigationTests
 		{
 			const auto Config = VestigeUI::MakeNavigationConfig();
 
-			for (const TCHAR* Path : {BagWidgetPath, DialogueWidgetPath, SettingsWidgetPath})
+			for (const TCHAR* Path : {BagWidgetPath, DialogueWidgetPath, SettingsWidgetPath, PauseMenuWidgetPath})
 			{
 				const UInputMappingContext* Context = FindScreenContext(Path);
 				ASSERT_THAT(IsNotNull(Context));

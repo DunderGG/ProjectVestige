@@ -34,6 +34,13 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
    - @DunderGG, 2026-12-27: the outside walls pass. The inside walls don't: every section shows the same cracks ([roadmap 4.6](Roadmap.md#46-interface-and-input)). The rusty roof sheet didn't either: it stood at the same place on both slopes, so the two sides looked alike. It has moved on one of them (`Move the rusty sheet on the farmhouse's back slope`).
 - [ ] **In and out of the door** (why a person: movement and camera feel): walk in, round the room and out again, turning the view as you go. Does the camera behave under the open roof, and does anything jolt or catch at the doorway?
 
+### The pause menu, 2026-12-27
+
+**For the milestone 2 play-test.** Escape or the gamepad Menu button opens Continue, Settings and Quit (`Open a pause menu with Continue, Settings and Quit on Escape`). Keys, focus, the clock, the quit question and that quitting saves nothing are automated (`Vestige.PauseMenu.*`, `Vestige.PauseMenuInput.*`). Start the farm in Standalone Game, since Escape ends Play in the editor.
+
+- [ ] **In and out of the menu** (why a person: feel and hearing): open the menu with Escape and with the gamepad's Menu button, go into Settings and back, and close it. Does it feel quick, and do the sounds suit the farm as well as the title?
+- [ ] **The question before quitting** (why a person: tone): choose Quit and read it. Is it clear what you would lose, without sounding alarming?
+
 ### The bag in the HUD's frames, 2026-12-27
 
 **For the milestone 2 play-test.** The grey squares behind the bag's slots are gone, the bag stands in the same cream and brass frame as the cards, and the hotbar stays where it is when the bag opens (`Draw the bag's slots like the hotbar's`). That the slots have no grey button and don't move is automated (`Vestige.Bag.*`). Press Play on the farm.
@@ -199,7 +206,7 @@ Run it before pushing and at the end of each milestone, and after any editor cho
 4. **Highlight:** walk along the field edge and turn. The frame is easy to see by day and at night, and with a sprinkler selected the ghost and the coverage outline are easy to tell apart from the mark on an occupied tile. Facing Hob, the bed or a dispenser puts a steady yellow line round it, with the key prompt at it.
 5. **Looks of the farm's state:** the magenta cracks of the contaminated columns (dense on the two far columns, sparse on the four middle ones) read clearly, and after a sale the Coins line counts up with soft ticks, half a second after the morning message. Filling the can at the well makes a splash.
 6. **Hob:** talk to Hob. The meeting reads well, each of its three replies gets a fitting answer, and the talk box is easy to read.
-7. **Settings and sound:** in a standalone game, the gamepad Menu button opens the settings. Each volume step is heard, the window mode changes after Apply and its keep-or-revert question, and after a restart the values are the same and the game greets you with "Welcome back. ..." (the automated run can't start the game from a save).
+7. **Settings and sound:** in a standalone game, the gamepad Menu button opens the pause menu, and Settings in it opens the settings. Each volume step is heard, the window mode changes after Apply and its keep-or-revert question, and after a restart the values are the same and the game greets you with "Welcome back. ..." (the automated run can't start the game from a save).
 8. **Performance:** `stat fps` and `stat unit`. In a busy part of the farm, by day and by night, the frame stays under 16.6 ms (60 fps), and sleeping shows no visible hitch ([Architecture.md, section 10](Architecture.md#10-performance-by-design)). Play in Editor adds its own cost, so check a doubtful number in Standalone Game. For a hitch on the new day, start the game with `-trace=default` and open the trace in Unreal Insights (`Engine\Binaries\Win64\UnrealInsights.exe`): `UVestigeClockSubsystem::StartNextDay` shows the whole new day, with the tiles, the save and the load inside it.
 9. **Input on real hardware:** play a minute with a gamepad: the hotbar, Y for the bag, moving a stack and B to close all feel natural.
 

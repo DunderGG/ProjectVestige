@@ -61,6 +61,7 @@ namespace VestigeHudWidgetTests
 		TEXT("/Game/Vestige/UI/WBP_Hotbar.WBP_Hotbar_C"),
 		TEXT("/Game/Vestige/UI/WBP_Bag.WBP_Bag_C"),
 		TEXT("/Game/Vestige/UI/WBP_Settings.WBP_Settings_C"),
+		TEXT("/Game/Vestige/UI/WBP_PauseMenu.WBP_PauseMenu_C"),
 		TEXT("/Game/Vestige/UI/WBP_SettingRow.WBP_SettingRow_C"),
 		TEXT("/Game/Vestige/UI/WBP_SettingArrow.WBP_SettingArrow_C"),
 		TEXT("/Game/Vestige/UI/WBP_SettingButton.WBP_SettingButton_C"),
@@ -247,14 +248,14 @@ namespace VestigeHudWidgetTests
 			const UWidget* Hotbar = Hud->GetWidgetFromName(TEXT("Hotbar"));
 			ASSERT_THAT(IsNotNull(Hotbar));
 
-			// What takes the screen over: a talk, the bag, the settings. Each row is one of them.
+			// What takes the screen over: a talk, the bag, the settings, the pause menu. Each row is one of them.
 			struct FHolder
 			{
 				const TCHAR* Name;
 				void (UVestigeHudWidget::*SetOpen)(bool);
 			};
 			const FHolder Holders[] = {{TEXT("talk"), &UVestigeHudWidget::SetTalking}, {TEXT("bag"), &UVestigeHudWidget::SetBagOpen},
-				{TEXT("settings"), &UVestigeHudWidget::SetSettingsOpen}};
+				{TEXT("settings"), &UVestigeHudWidget::SetSettingsOpen}, {TEXT("pause menu"), &UVestigeHudWidget::SetPauseMenuOpen}};
 
 			const auto ExpectParts = [&](bool bShown, const FString& When)
 			{
@@ -311,9 +312,10 @@ namespace VestigeHudWidgetTests
 			Hud->SetTalking(false);
 			ExpectCards(true, TEXT("after the talk"));
 
-			// The bag or the settings over a talk, closing in either order: the cards follow the talk alone.
+			// A screen over a talk, closing in either order: the cards follow the talk alone.
 			using FSetOpen = void (UVestigeHudWidget::*)(bool);
-			for (const FSetOpen SetScreenOpen : {&UVestigeHudWidget::SetBagOpen, &UVestigeHudWidget::SetSettingsOpen})
+			for (const FSetOpen SetScreenOpen :
+				{&UVestigeHudWidget::SetBagOpen, &UVestigeHudWidget::SetSettingsOpen, &UVestigeHudWidget::SetPauseMenuOpen})
 			{
 				Hud->SetTalking(true);
 				(Hud->*SetScreenOpen)(true);
@@ -333,14 +335,15 @@ namespace VestigeHudWidgetTests
 			}
 		}
 
-		TEST_METHOD(TheBagOrTheSettingsAloneLeaveTheCardsShown)
+		TEST_METHOD(AScreenAloneLeavesTheCardsShown)
 		{
 			const UWidget* StatusCard = Hud->GetWidgetFromName(TEXT("StatusCardSize"));
 			const UWidget* TargetCard = Hud->GetWidgetFromName(TEXT("TargetCardSize"));
 			ASSERT_THAT(IsNotNull(StatusCard));
 			ASSERT_THAT(IsNotNull(TargetCard));
 			using FSetOpen = void (UVestigeHudWidget::*)(bool);
-			for (const FSetOpen SetScreenOpen : {&UVestigeHudWidget::SetBagOpen, &UVestigeHudWidget::SetSettingsOpen})
+			for (const FSetOpen SetScreenOpen :
+				{&UVestigeHudWidget::SetBagOpen, &UVestigeHudWidget::SetSettingsOpen, &UVestigeHudWidget::SetPauseMenuOpen})
 			{
 				(Hud->*SetScreenOpen)(true);
 				ASSERT_THAT(IsTrue(IsOnScreen(StatusCard)));

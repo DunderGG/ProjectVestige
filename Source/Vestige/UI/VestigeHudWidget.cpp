@@ -321,9 +321,16 @@ void UVestigeHudWidget::SetSettingsOpen(bool bInSettingsOpen)
 	OnSettingsOpenChanged(bSettingsOpen);
 }
 
+void UVestigeHudWidget::SetPauseMenuOpen(bool bInPauseMenuOpen)
+{
+	bPauseMenuOpen = bInPauseMenuOpen;
+	ApplyScreenVisibility();
+	OnPauseMenuOpenChanged(bPauseMenuOpen);
+}
+
 void UVestigeHudWidget::ApplyScreenVisibility()
 {
-	const bool bHidden = bTalking || bBagOpen || bSettingsOpen;
+	const bool bHidden = bTalking || bBagOpen || bSettingsOpen || bPauseMenuOpen;
 	if (Hotbar)
 	{
 		Hotbar->SetVisibility(bHidden ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);

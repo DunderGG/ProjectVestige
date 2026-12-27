@@ -73,8 +73,8 @@ namespace VestigeIdleRotationTests
 
 		TEST_METHOD(EachHoldSuspendsAndKeepsTheNote)
 		{
-			const EVestigeIdleHold Holds[] = {
-				EVestigeIdleHold::Talk, EVestigeIdleHold::Bag, EVestigeIdleHold::Settings, EVestigeIdleHold::Pause};
+			const EVestigeIdleHold Holds[] = {EVestigeIdleHold::Talk, EVestigeIdleHold::Bag, EVestigeIdleHold::Settings,
+				EVestigeIdleHold::Pause, EVestigeIdleHold::PauseMenu};
 			for (const EVestigeIdleHold Hold : Holds)
 			{
 				Shown.Reset();

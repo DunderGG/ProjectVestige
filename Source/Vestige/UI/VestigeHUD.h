@@ -34,6 +34,7 @@ class UVestigeFocusMarkerComponent;
 class UVestigeHudWidget;
 class UVestigeInteractionComponent;
 class UVestigeLayoutWidget;
+class UVestigePauseMenuWidget;
 class UVestigeSettingsWidget;
 class UVestigeVoiceComponent;
 class UVestigeZoneData;
@@ -51,8 +52,9 @@ struct FVestigeFeedbackReport;
  * HudWidgetClass widget (WBP_Hud, set on BP_HUD) onto the layout's game layer, builds each text when an event says what it shows
  * has changed, and pushes it to the widget; the messages are the one thing it keeps, and only until they fade. When a talk starts
  * it pushes DialogueWidgetClass (WBP_Dialogue) onto the menu layer and has the HUD widget hide the hotbar and cards until the
- * talk ends; the box runs itself. When the farmer asks for the bag it pushes BagWidgetClass (WBP_Bag) the same way. The hotbar row
- * and the item in hand are a widget of their own that finds its data. The note on the target card while nothing is targeted is
+ * talk ends; the box runs itself. When the farmer asks for the bag it pushes BagWidgetClass (WBP_Bag) the same way, and the pause
+ * menu when the player presses the menu key; it opens the settings and quits when that menu asks. The hotbar row and the item in
+ * hand are a widget of their own that finds its data. The note on the target card while nothing is targeted is
  * FVestigeIdleRotation's, and showing the prompt at its target is UVestigeFocusMarkerComponent's; the HUD tells both when a talk, a
  * screen or pause starts and ends. New HUD parts find their own data rather than growing this class (Systems.md, section 6).
  */
@@ -87,7 +89,13 @@ public:
 	/** The settings screen class, WBP_Settings on BP_HUD. */
 	TSubclassOf<UVestigeSettingsWidget> GetSettingsWidgetClass() const { return SettingsWidgetClass; }
 
-	/** Pushes the settings screen onto the menu layer, unless the one it pushed is still open. Called by the player controller's menu key. */
+	/** The pause menu class, WBP_PauseMenu on BP_HUD. */
+	TSubclassOf<UVestigePauseMenuWidget> GetPauseMenuWidgetClass() const { return PauseMenuWidgetClass; }
+
+	/** Pushes the pause menu onto the menu layer, on its choices, unless it is still open. Called by the player controller's menu key. */
+	void ShowPauseMenu();
+
+	/** Pushes the settings screen onto the menu layer, unless the one it pushed is still open. Bound to the pause menu's Settings. */
 	void ShowSettings();
 
 	/** The current map's static presentation data, or null when no zone names the map. */
@@ -155,7 +163,11 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UVestigeBagWidget> BagWidgetClass;
 
-	/** The settings screen pushed onto the menu layer when the player presses the menu key (WBP_Settings). Without one the HUD logs an error and the menu key does nothing. */
+	/** The pause menu pushed onto the menu layer when the player presses the menu key (WBP_PauseMenu). Without one the HUD logs an error and the menu key does nothing. */
+	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
+	TSubclassOf<UVestigePauseMenuWidget> PauseMenuWidgetClass;
+
+	/** The settings screen pushed over the pause menu when the player chooses Settings (WBP_Settings). Without one the HUD logs an error and that choice does nothing. */
 	UPROPERTY(EditDefaultsOnly, Category = "HUD", meta = (AllowPrivateAccess = "true"))
 	TSubclassOf<UVestigeSettingsWidget> SettingsWidgetClass;
 
@@ -196,6 +208,9 @@ private:
 
 	/** Pushes the bag screen onto the menu layer, unless the one it pushed is still open. Bound to the farmer's OnBagRequested. */
 	void ShowBag();
+
+	/** Asks the engine to quit, once, without saving: the farm is saved when a day starts. Bound to the pause menu's confirmed Quit. */
+	void RequestQuit();
 
 	/** Bound to the interaction component's OnFocusChanged. */
 	void RefreshPromptText();
@@ -320,6 +335,7 @@ private:
 	/** The screens pushed last. The menu stack pools them, so the same instances come back. */
 	TWeakObjectPtr<UVestigeBagWidget> Bag;
 	TWeakObjectPtr<UVestigeSettingsWidget> SettingsScreen;
+	TWeakObjectPtr<UVestigePauseMenuWidget> PauseMenu;
 	TWeakObjectPtr<UVestigeConversationComponent> Conversation;
 	TWeakObjectPtr<UAbilitySystemComponent> AbilitySystem;
 	TWeakObjectPtr<AVestigePlayerCharacter> Farmer;
@@ -331,6 +347,9 @@ private:
 	// The day and minute the date and the clock show, so each is pushed only when it changes.
 	int32 StatusDay = INDEX_NONE;
 	int32 StatusClockMinutes = INDEX_NONE;
+
+	/** Quit was asked for, so a second press before the game closes does nothing. */
+	bool bQuitting = false;
 
 	FVestigeHudMessages Messages;
 	FTimerHandle ExpireTimer;

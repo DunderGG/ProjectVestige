@@ -16,7 +16,8 @@ enum class EVestigeIdleHold : uint8
 	Talk = 1 << 0,
 	Bag = 1 << 1,
 	Settings = 1 << 2,
-	Pause = 1 << 3
+	Pause = 1 << 3,
+	PauseMenu = 1 << 4
 };
 ENUM_CLASS_FLAGS(EVestigeIdleHold);
 

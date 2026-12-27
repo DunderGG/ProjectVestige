@@ -306,10 +306,10 @@ namespace VestigeGameplayTags
 	/** The bag screen: cancels a picked stack, and closes the screen when nothing is picked (Escape, gamepad B). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_BagBack);
 
-	/** Opens the settings screen (Escape, gamepad Menu); in the screen's own context it closes it. Bound by the player controller. */
+	/** Opens the pause menu (Escape, gamepad Menu); on that menu and the settings screen it goes back. Bound by the player controller. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_Settings);
 
-	/** The settings screen: closes it (gamepad B). */
+	/** The settings screen and the pause menu: goes back (gamepad B). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Input_SettingsBack);
 
 	/** The settings screen: applies the pending window mode and resolution (F, gamepad X). */

@@ -1,0 +1,718 @@
+// Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "CommonActivatableWidget.h"
+#include "CommonButtonBase.h"
+#include "CQTest.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputSubsystems.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "InputCoreTypes.h"
+#include "InputMappingContext.h"
+#include "Misc/FileHelper.h"
+#include "Misc/OutputDeviceRedirector.h"
+#include "Misc/Paths.h"
+#include "Player/VestigePlayerCharacter.h"
+#include "Tests/VestigeTestGame.h"
+#include "Tests/VestigeTestSlate.h"
+#include "Time/VestigeClockSubsystem.h"
+#include "UI/VestigeBagWidget.h"
+#include "UI/VestigeHudWidget.h"
+#include "UI/VestigePauseMenuWidget.h"
+#include "UI/VestigeSettingsWidget.h"
+
+// A namespace keeps the fixture's short name from hiding other declarations in unity builds.
+namespace VestigePauseMenuInputTests
+{
+	using VestigeTestGame::FindGameWorld;
+	using VestigeTestSlate::PointOn;
+	using VestigeTestSlate::SendClick;
+	using VestigeTestSlate::SendKey;
+
+	const FTimespan SetupTimeout = FTimespan::FromSeconds(15.0);
+	/** How long a key or a click gets to do its work. A bug shows as this running out, so it is short. */
+	const FTimespan KeyTimeout = FTimespan::FromSeconds(3.0);
+	/** Frames for Common UI to switch its input mode and for Slate to paint what changed. */
+	constexpr int32 SettleFrames = 10;
+	constexpr TCHAR MenuContextPath[] = TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu");
+
+	const APlayerController* FindController()
+	{
+		const UWorld* World = FindGameWorld();
+		return World ? World->GetFirstPlayerController() : nullptr;
+	}
+
+	/** The widget of a class the game made, or none before the first one. */
+	template <typename T> T* FindScreen()
+	{
+		const UWorld* World = FindGameWorld();
+		for (TObjectIterator<T> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->GetWorld() == World)
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	}
+
+	template <typename T> bool IsOpen()
+	{
+		const T* Screen = FindScreen<T>();
+		return Screen && Screen->IsActivated();
+	}
+
+	UWidget* Choice(FName Name)
+	{
+		const UVestigePauseMenuWidget* Menu = FindScreen<UVestigePauseMenuWidget>();
+		return Menu ? Menu->GetWidgetFromName(Name) : nullptr;
+	}
+
+	bool IsShown(FName Name)
+	{
+		const UWidget* Widget = Choice(Name);
+		return Widget && Widget->GetVisibility() != ESlateVisibility::Collapsed;
+	}
+
+	bool IsPainted(FName Name)
+	{
+		const UWidget* Widget = Choice(Name);
+		return Widget && Widget->GetCachedGeometry().GetLocalSize().X > 0.;
+	}
+
+	bool IsFocused(const UWidget* Widget)
+	{
+		const int32 User = VestigeTestSlate::FindUserIndex();
+		const TSharedPtr<SWidget> Cached = Widget ? Widget->GetCachedWidget() : nullptr;
+		return Cached && User != INDEX_NONE
+			&& (FSlateApplication::Get().GetUserFocusedWidget(User) == Cached
+				|| FSlateApplication::Get().HasUserFocusedDescendants(Cached.ToSharedRef(), User));
+	}
+
+	/** On the pad, the accept button clicks at the hidden cursor, which follows the focus a frame later. */
+	bool IsPadCursorOn(const UWidget* Widget)
+	{
+		const int32 User = VestigeTestSlate::FindUserIndex();
+		if (!Widget || User == INDEX_NONE)
+		{
+			return false;
+		}
+		const TSharedPtr<FSlateUser> SlateUser = FSlateApplication::Get().GetUser(User);
+		return SlateUser && Widget->GetCachedGeometry().IsUnderLocation(SlateUser->GetCursorPosition());
+	}
+
+	UEnhancedInputLocalPlayerSubsystem* FindInputSubsystem()
+	{
+		const APlayerController* Controller = FindController();
+		const ULocalPlayer* LocalPlayer = Controller ? Controller->GetLocalPlayer() : nullptr;
+		return LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	}
+
+	/** Whether the context a screen's Common UI InputMapping names is applied for the player. */
+	bool HasScreenKeys(const UCommonActivatableWidget* Screen)
+	{
+		const UEnhancedInputLocalPlayerSubsystem* Input = FindInputSubsystem();
+		const FObjectProperty* Property = FindFProperty<FObjectProperty>(UCommonActivatableWidget::StaticClass(), TEXT("InputMapping"));
+		const UInputMappingContext* Mapping =
+			Property && Screen ? Cast<UInputMappingContext>(Property->GetObjectPropertyValue_InContainer(Screen)) : nullptr;
+		return Input && Mapping && Input->HasMappingContext(Mapping);
+	}
+
+	bool IsClockHeld()
+	{
+		const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
+		return Clock && Clock->IsHeld();
+	}
+
+	bool IsHotbarShown()
+	{
+		const UVestigeHudWidget* Hud = FindScreen<UVestigeHudWidget>();
+		const UWidget* Hotbar = Hud ? Hud->GetWidgetFromName(TEXT("Hotbar")) : nullptr;
+		return Hotbar && Hotbar->GetVisibility() != ESlateVisibility::Collapsed;
+	}
+
+	/** Every file in the run's SaveGames folder, with when it was written and what it holds. */
+	TMap<FString, TPair<FDateTime, TArray<uint8>>> ReadSaveFiles()
+	{
+		const FString Folder = FPaths::ProjectSavedDir() / TEXT("SaveGames");
+		TArray<FString> Names;
+		IFileManager::Get().FindFiles(Names, *(Folder / TEXT("*")), true, false);
+		TMap<FString, TPair<FDateTime, TArray<uint8>>> Files;
+		for (const FString& Name : Names)
+		{
+			const FString Path = Folder / Name;
+			TArray<uint8> Bytes;
+			FFileHelper::LoadFileToArray(Bytes, *Path);
+			Files.Add(Name, MakeTuple(IFileManager::Get().GetTimeStamp(*Path), MoveTemp(Bytes)));
+		}
+		return Files;
+	}
+
+	/** Counts the log lines that say the player quit. */
+	class FQuitLines : public FOutputDevice
+	{
+	public:
+		int32 Count = 0;
+
+		virtual void Serialize(const TCHAR* Message, ELogVerbosity::Type Verbosity, const FName& Category) override
+		{
+			if (FCString::Strstr(Message, TEXT("The player quit from the pause menu")))
+			{
+				++Count;
+			}
+		}
+	};
+
+	/**
+	 * Keys and clicks on the pause menu in the running game, sent through Slate as a player's are. Runs only in an off-screen game
+	 * (Tools/Verify-Vestige.ps1 -Game).
+	 */
+	TEST_CLASS_WITH_FLAGS(PauseMenuInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+	{
+		int32 FramesWaited = 0;
+		int32 QuitRequests = 0;
+		/** Frames of a watched stretch in which the clock ran or the hotbar showed. */
+		int32 Slips = 0;
+		int32 WatchedFrames = 0;
+
+		void WaitFrames()
+		{
+			TestCommandBuilder
+				.Then(
+					[this]()
+					{
+						FramesWaited = 0;
+					})
+				.Until(
+					TEXT("a few frames have passed"),
+					[this]()
+					{
+						return ++FramesWaited > SettleFrames;
+					},
+					SetupTimeout);
+		}
+
+		/** Sends Key when its step runs. */
+		void Press(const FKey& Key)
+		{
+			TestCommandBuilder.Then(
+				[Key]()
+				{
+					SendKey(Key);
+				});
+		}
+
+		void WaitUntil(const TCHAR* What, TFunction<bool()> Condition, FTimespan Timeout = KeyTimeout)
+		{
+			TestCommandBuilder.Until(What, MoveTemp(Condition), Timeout);
+		}
+
+		/** Waits until Name has the focus and, on the pad, the cursor. */
+		void WaitForFocus(FName Name, bool bPad = false)
+		{
+			WaitUntil(TEXT("the choice has the focus"),
+				[Name, bPad]()
+				{
+					return IsFocused(Choice(Name)) && (!bPad || IsPadCursorOn(Choice(Name)));
+				});
+		}
+
+		/** Waits for the farmer and the menu key, closes what an earlier method left open and lets Common UI settle. */
+		void StartFromAClosedGame()
+		{
+			WaitUntil(
+				TEXT("the farmer is in the game and the menu key is mapped"),
+				[]()
+				{
+					const APlayerController* Controller = FindController();
+					const UEnhancedInputLocalPlayerSubsystem* Input = FindInputSubsystem();
+					const UInputMappingContext* Menu = LoadObject<UInputMappingContext>(nullptr, MenuContextPath);
+					return Controller && Controller->GetPawn() && Input && Menu && Input->HasMappingContext(Menu);
+				},
+				SetupTimeout);
+			// The settings first: closing them opens the pause menu below.
+			TestCommandBuilder.Then(
+				[]()
+				{
+					if (IsOpen<UVestigeSettingsWidget>())
+					{
+						FindScreen<UVestigeSettingsWidget>()->DeactivateWidget();
+					}
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					if (IsOpen<UVestigePauseMenuWidget>())
+					{
+						FindScreen<UVestigePauseMenuWidget>()->DeactivateWidget();
+					}
+					if (IsOpen<UVestigeBagWidget>())
+					{
+						FindScreen<UVestigeBagWidget>()->DeactivateWidget();
+					}
+				});
+			WaitUntil(
+				TEXT("every screen is closed"),
+				[]()
+				{
+					return !IsOpen<UVestigeSettingsWidget>() && !IsOpen<UVestigePauseMenuWidget>() && !IsOpen<UVestigeBagWidget>();
+				},
+				SetupTimeout);
+			WaitFrames();
+		}
+
+		/**
+		 * Common UI gives the focus back to the screen's choice a frame after the player changes between the keys and the pad, so
+		 * change first, with a key nothing is bound to.
+		 */
+		void PickUp(const FKey& Unbound)
+		{
+			Press(Unbound);
+			WaitFrames();
+		}
+
+		/** Opens the menu with Key in play and waits until it has its keys and the focus on Continue. */
+		void OpenTheMenu(const FKey& Key = EKeys::Escape)
+		{
+			StartFromAClosedGame();
+			PickUp(Key.IsGamepadKey() ? EKeys::Gamepad_RightShoulder : EKeys::LeftShift);
+			Press(Key);
+			WaitUntil(TEXT("the pause menu is open with its keys"),
+				[]()
+				{
+					return IsOpen<UVestigePauseMenuWidget>() && HasScreenKeys(FindScreen<UVestigePauseMenuWidget>());
+				});
+			WaitForFocus(TEXT("ContinueButton"), Key.IsGamepadKey());
+			WaitFrames();
+		}
+
+		/**
+		 * The pad's accept button clicks at the hidden cursor, so a page that just changed has to be painted first. A player is never
+		 * that fast.
+		 */
+		void PressAccept()
+		{
+			WaitFrames();
+			Press(EKeys::Gamepad_FaceButton_Bottom);
+		}
+
+		void WaitForTheMenuToClose()
+		{
+			WaitUntil(TEXT("the pause menu closed"),
+				[]()
+				{
+					return !IsOpen<UVestigePauseMenuWidget>();
+				});
+			WaitFrames();
+		}
+
+		void ExpectKeyToCloseTheMenu(const FKey& OpenKey, const FKey& CloseKey)
+		{
+			OpenTheMenu(OpenKey);
+			TestCommandBuilder.Then(
+				[this, CloseKey]()
+				{
+					ASSERT_THAT(IsTrue(IsClockHeld()));
+					ASSERT_THAT(IsFalse(IsHotbarShown()));
+					SendKey(CloseKey);
+				});
+			// The key that closes it mustn't open it again, or open anything else.
+			WaitForTheMenuToClose();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsFalse(IsOpen<UVestigePauseMenuWidget>()));
+					ASSERT_THAT(IsFalse(IsOpen<UVestigeSettingsWidget>()));
+					ASSERT_THAT(IsFalse(IsClockHeld()));
+					ASSERT_THAT(IsTrue(IsHotbarShown()));
+				});
+		}
+
+		TEST_METHOD(EscapeOpensAndClosesTheMenu) { ExpectKeyToCloseTheMenu(EKeys::Escape, EKeys::Escape); }
+
+		TEST_METHOD(GamepadMenuOpensAndClosesTheMenu)
+		{
+			ExpectKeyToCloseTheMenu(EKeys::Gamepad_Special_Right, EKeys::Gamepad_Special_Right);
+		}
+
+		TEST_METHOD(GamepadBClosesTheMenu) { ExpectKeyToCloseTheMenu(EKeys::Gamepad_Special_Right, EKeys::Gamepad_FaceButton_Right); }
+
+		/** Opens the menu and chooses Settings, with the keyboard or the pad. */
+		void OpenTheSettingsFromTheMenu(bool bPad)
+		{
+			OpenTheMenu(bPad ? EKeys::Gamepad_Special_Right : EKeys::Escape);
+			Press(bPad ? EKeys::Gamepad_DPad_Down : EKeys::Down);
+			WaitForFocus(TEXT("SettingsButton"), bPad);
+			Press(bPad ? EKeys::Gamepad_FaceButton_Bottom : EKeys::Enter);
+			WaitUntil(
+				TEXT("the settings are open with their keys and the focus"),
+				[]()
+				{
+					const UVestigeSettingsWidget* Settings = FindScreen<UVestigeSettingsWidget>();
+					const int32 User = VestigeTestSlate::FindUserIndex();
+					return IsOpen<UVestigeSettingsWidget>() && HasScreenKeys(Settings) && User != INDEX_NONE && Settings->GetCachedWidget()
+						&& FSlateApplication::Get().HasUserFocusedDescendants(Settings->GetCachedWidget().ToSharedRef(), User);
+				},
+				SetupTimeout);
+			WaitFrames();
+		}
+
+		/** One press of Key in the settings comes back to the menu, on Settings. */
+		void ExpectKeyToReturnToTheMenu(const FKey& Key, bool bPad)
+		{
+			OpenTheSettingsFromTheMenu(bPad);
+			Press(Key);
+			WaitUntil(TEXT("the settings closed"),
+				[]()
+				{
+					return !IsOpen<UVestigeSettingsWidget>();
+				});
+			WaitForFocus(TEXT("SettingsButton"), bPad);
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsOpen<UVestigePauseMenuWidget>()));
+					ASSERT_THAT(IsTrue(IsShown(TEXT("ChoicesPanel"))));
+					ASSERT_THAT(IsFalse(IsOpen<UVestigeSettingsWidget>()));
+				});
+		}
+
+		TEST_METHOD(EscapeInSettingsReturnsToTheMenu) { ExpectKeyToReturnToTheMenu(EKeys::Escape, false); }
+
+		TEST_METHOD(GamepadMenuInSettingsReturnsToTheMenu) { ExpectKeyToReturnToTheMenu(EKeys::Gamepad_Special_Right, true); }
+
+		TEST_METHOD(GamepadBInSettingsReturnsToTheMenu) { ExpectKeyToReturnToTheMenu(EKeys::Gamepad_FaceButton_Right, true); }
+
+		/** Like WaitUntil, but notes every frame it waits in which the clock ran or the hotbar showed. */
+		void Watch(const TCHAR* What, TFunction<bool()> Condition)
+		{
+			WaitUntil(What,
+				[this, Condition]()
+				{
+					++WatchedFrames;
+					Slips += !IsClockHeld() || IsHotbarShown() ? 1 : 0;
+					return Condition();
+				});
+		}
+
+		void WatchFrames()
+		{
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					FramesWaited = 0;
+				});
+			Watch(TEXT("a few watched frames"),
+				[this]()
+				{
+					return ++FramesWaited > SettleFrames;
+				});
+		}
+
+		TEST_METHOD(TheClockAndTheHotbarStayHeldThroughSettings)
+		{
+			OpenTheMenu();
+			WatchFrames();
+			Press(EKeys::Down);
+			Watch(TEXT("Settings has the focus"),
+				[]()
+				{
+					return IsFocused(Choice(TEXT("SettingsButton")));
+				});
+			Press(EKeys::Enter);
+			Watch(TEXT("the settings are open"),
+				[]()
+				{
+					return IsOpen<UVestigeSettingsWidget>() && HasScreenKeys(FindScreen<UVestigeSettingsWidget>());
+				});
+			WatchFrames();
+			Press(EKeys::Escape);
+			Watch(TEXT("the menu has the focus again"),
+				[]()
+				{
+					return !IsOpen<UVestigeSettingsWidget>() && IsFocused(Choice(TEXT("SettingsButton")));
+				});
+			WatchFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(WatchedFrames > 3 * SettleFrames));
+					ASSERT_THAT(AreEqual(0, Slips));
+				});
+			Press(EKeys::Escape);
+			WaitForTheMenuToClose();
+			// The same two readings see the game running again, so the watch above could have failed.
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsFalse(IsClockHeld()));
+					ASSERT_THAT(IsTrue(IsHotbarShown()));
+				});
+		}
+
+		TEST_METHOD(EscapeFromTheQuestionReturnsToQuit)
+		{
+			OpenTheMenu();
+			Press(EKeys::Down);
+			WaitForFocus(TEXT("SettingsButton"));
+			Press(EKeys::Down);
+			WaitForFocus(TEXT("QuitButton"));
+			Press(EKeys::Enter);
+			WaitForFocus(TEXT("KeepPlayingButton"));
+			Press(EKeys::Escape);
+			WaitForFocus(TEXT("QuitButton"));
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsOpen<UVestigePauseMenuWidget>()));
+					ASSERT_THAT(IsTrue(IsShown(TEXT("ChoicesPanel")) && !IsShown(TEXT("ConfirmPanel"))));
+				});
+		}
+
+		TEST_METHOD(TheGamepadAsksAndBacksOutOfQuit)
+		{
+			OpenTheMenu(EKeys::Gamepad_Special_Right);
+			Press(EKeys::Gamepad_DPad_Down);
+			WaitForFocus(TEXT("SettingsButton"), true);
+			Press(EKeys::Gamepad_DPad_Down);
+			WaitForFocus(TEXT("QuitButton"), true);
+			PressAccept();
+			WaitForFocus(TEXT("KeepPlayingButton"), true);
+			Press(EKeys::Gamepad_DPad_Down);
+			WaitForFocus(TEXT("ConfirmQuitButton"), true);
+			Press(EKeys::Gamepad_FaceButton_Right);
+			WaitForFocus(TEXT("QuitButton"), true);
+			PressAccept();
+			WaitForFocus(TEXT("KeepPlayingButton"), true);
+			// Keep playing closes the menu.
+			PressAccept();
+			WaitForTheMenuToClose();
+		}
+
+		/** Counts quit requests in the HUD's place, so the test doesn't close its own game. The HUD binds again at the next opening. */
+		void CountQuitRequests()
+		{
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					UVestigePauseMenuWidget* Menu = FindScreen<UVestigePauseMenuWidget>();
+					ASSERT_THAT(IsNotNull(Menu));
+					ASSERT_THAT(IsTrue(Menu->OnQuitRequested.IsBound()));
+					QuitRequests = 0;
+					Menu->OnQuitRequested.BindLambda(
+						[this]()
+						{
+							++QuitRequests;
+						});
+				});
+		}
+
+		void WaitForTheQuestion()
+		{
+			WaitUntil(TEXT("the question is painted"),
+				[]()
+				{
+					return IsShown(TEXT("ConfirmPanel")) && IsPainted(TEXT("KeepPlayingButton")) && IsPainted(TEXT("ConfirmQuitButton"));
+				});
+			WaitFrames();
+		}
+
+		TEST_METHOD(AClickOnQuitAsksAndConfirmingRequestsTheQuit)
+		{
+			OpenTheMenu();
+			CountQuitRequests();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendClick(PointOn(Choice(TEXT("QuitButton")), 0.5, 0.5), EKeys::LeftMouseButton);
+				});
+			WaitForTheQuestion();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(QuitRequests == 0));
+					SendClick(PointOn(Choice(TEXT("ConfirmQuitButton")), 0.5, 0.5), EKeys::LeftMouseButton);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(1, QuitRequests));
+				});
+		}
+
+		/** A quick double click on Quit, at a share of its height: the second press must land on Keep playing. */
+		void DoubleClickOnQuit(double DownShare)
+		{
+			OpenTheMenu();
+			CountQuitRequests();
+			const TSharedRef<FVector2D> Position = MakeShared<FVector2D>(FVector2D::ZeroVector);
+			const TSharedRef<FBox2D> QuitPlace = MakeShared<FBox2D>(ForceInit);
+			TestCommandBuilder.Then(
+				[Position, QuitPlace, DownShare]()
+				{
+					const UWidget* Quit = Choice(TEXT("QuitButton"));
+					*Position = PointOn(Quit, 0.5, DownShare);
+					*QuitPlace = FBox2D(PointOn(Quit, 0.0, 0.0), PointOn(Quit, 1.0, 1.0));
+					SendClick(*Position, EKeys::LeftMouseButton);
+				});
+			WaitForTheQuestion();
+			TestCommandBuilder.Then(
+				[this, Position, QuitPlace]()
+				{
+					const UWidget* KeepPlaying = Choice(TEXT("KeepPlayingButton"));
+					ASSERT_THAT(IsTrue(PointOn(KeepPlaying, 0.0, 0.0).Equals(QuitPlace->Min, 1.0)));
+					ASSERT_THAT(IsTrue(PointOn(KeepPlaying, 1.0, 1.0).Equals(QuitPlace->Max, 1.0)));
+					// A button clicks only while hovered, and the double-click press brings no move.
+					VestigeTestSlate::SendMouseMove(*Position);
+					VestigeTestSlate::SendMouseDoubleClickPress(*Position, EKeys::LeftMouseButton);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(AreEqual(0, QuitRequests));
+					// Keep playing took the second press. Without this, a press that hit nothing would pass too.
+					ASSERT_THAT(IsFalse(IsOpen<UVestigePauseMenuWidget>()));
+				});
+		}
+
+		TEST_METHOD(ADoubleClickOnQuitDoesNotQuit)
+		{
+			DoubleClickOnQuit(0.5);
+			DoubleClickOnQuit(0.92);
+		}
+
+		/** Clicks beside Name, at its height, with both mouse buttons. */
+		static void ClickBeside(FName Name)
+		{
+			const FVector2D Position = PointOn(Choice(Name), -0.5, 0.5);
+			SendClick(Position, EKeys::LeftMouseButton);
+			SendClick(Position, EKeys::RightMouseButton);
+		}
+
+		TEST_METHOD(AClickBesideTheChoicesKeepsTheKeysWorking)
+		{
+			OpenTheMenu();
+			Press(EKeys::Down);
+			WaitForFocus(TEXT("SettingsButton"));
+			TestCommandBuilder.Then(
+				[]()
+				{
+					ClickBeside(TEXT("SettingsButton"));
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsOpen<UVestigePauseMenuWidget>()));
+					ASSERT_THAT(IsTrue(IsFocused(Choice(TEXT("SettingsButton")))));
+					SendKey(EKeys::Down);
+				});
+			WaitForFocus(TEXT("QuitButton"));
+			Press(EKeys::Enter);
+			WaitForFocus(TEXT("KeepPlayingButton"));
+			WaitForTheQuestion();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					ClickBeside(TEXT("KeepPlayingButton"));
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsShown(TEXT("ConfirmPanel"))));
+					ASSERT_THAT(IsTrue(IsFocused(Choice(TEXT("KeepPlayingButton")))));
+					SendKey(EKeys::Down);
+				});
+			WaitForFocus(TEXT("ConfirmQuitButton"));
+		}
+
+		TEST_METHOD(EscapeClosesTheBagWithoutOpeningTheMenu)
+		{
+			StartFromAClosedGame();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					Cast<AVestigePlayerCharacter>(FindController()->GetPawn())->RequestBag();
+				});
+			WaitUntil(
+				TEXT("the bag is open with its keys"),
+				[]()
+				{
+					return IsOpen<UVestigeBagWidget>() && HasScreenKeys(FindScreen<UVestigeBagWidget>());
+				},
+				SetupTimeout);
+			Press(EKeys::Escape);
+			WaitUntil(TEXT("Escape closed the bag"),
+				[]()
+				{
+					return !IsOpen<UVestigeBagWidget>();
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					// The key that closed the bag is the menu key too: it must close the bag and nothing more.
+					ASSERT_THAT(IsFalse(IsOpen<UVestigePauseMenuWidget>()));
+					ASSERT_THAT(IsFalse(IsOpen<UVestigeSettingsWidget>()));
+					ASSERT_THAT(IsTrue(IsHotbarShown()));
+				});
+		}
+
+		/**
+		 * The HUD's real quit, without the game closing: the engine quits through the controller's player, which is taken away for
+		 * the two presses. The save files are read before and after.
+		 */
+		TEST_METHOD(QuittingWritesNoSave)
+		{
+			ASSERT_THAT(IsTrue(
+				VestigeTestGame::IsVerifierSaveDirectory(), TEXT("Only run PauseMenuInput in the verifier's disposable -Game directory.")));
+			OpenTheMenu();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					APlayerController* Controller = FindGameWorld()->GetFirstPlayerController();
+					UVestigePauseMenuWidget* Menu = FindScreen<UVestigePauseMenuWidget>();
+					UCommonButtonBase* Quit = Cast<UCommonButtonBase>(Choice(TEXT("QuitButton")));
+					UCommonButtonBase* Confirm = Cast<UCommonButtonBase>(Choice(TEXT("ConfirmQuitButton")));
+					ASSERT_THAT(IsTrue(Controller && Menu && Quit && Confirm && Menu->OnQuitRequested.IsBound()));
+
+					const TMap<FString, TPair<FDateTime, TArray<uint8>>> Before = ReadSaveFiles();
+					FQuitLines Lines;
+					GLog->AddOutputDevice(&Lines);
+					Quit->OnClicked().Broadcast();
+					// Only now: the menu moves the focus to the question, which needs the player.
+					UPlayer* Player = Controller->Player;
+					Controller->Player = nullptr;
+					Confirm->OnClicked().Broadcast();
+					// A second press before the game has closed does nothing.
+					Confirm->OnClicked().Broadcast();
+					Controller->Player = Player;
+					GLog->Flush();
+					GLog->RemoveOutputDevice(&Lines);
+
+					ASSERT_THAT(AreEqual(1, Lines.Count));
+					const TMap<FString, TPair<FDateTime, TArray<uint8>>> After = ReadSaveFiles();
+					ASSERT_THAT(AreEqual(Before.Num(), After.Num()));
+					for (const TPair<FString, TPair<FDateTime, TArray<uint8>>>& File : After)
+					{
+						const TPair<FDateTime, TArray<uint8>>* Old = Before.Find(File.Key);
+						ASSERT_THAT(IsNotNull(Old));
+						ASSERT_THAT(IsTrue(Old->Key == File.Value.Key && Old->Value == File.Value.Value, *File.Key));
+					}
+				});
+		}
+	};
+} // namespace VestigePauseMenuInputTests
+
+#endif // WITH_DEV_AUTOMATION_TESTS
