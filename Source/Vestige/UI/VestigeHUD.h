@@ -7,6 +7,9 @@
 #include "Engine/TimerHandle.h"
 #include "GameFramework/HUD.h"
 #include "Player/VestigeKeyHints.h"
+#include "Templates/Function.h"
+#include "Templates/Identity.h"
+#include "Templates/SubclassOf.h"
 #include "UI/VestigeHudMessages.h"
 #include "UI/VestigeIdleRotation.h"
 #include "UI/VestigeTargetCardPresenter.h"
@@ -240,19 +243,17 @@ private:
 	/** Bound to the player controller's pause state event. */
 	void HandlePauseChanged(bool bPaused);
 
-	/** Binds the bag instance's activation events, once per instance, before the stack activates it. */
-	void BindBag(UVestigeBagWidget& Instance);
+	/**
+	 * Pushes ScreenClass onto the menu layer, unless Screen, the one pushed before, is still open. While it is open, Hold holds the
+	 * idle rotation and the focus marker, and SetOpen tells the HUD widget. Prepare runs on the instance before it opens, on
+	 * every push. Defined in the .cpp, its only user.
+	 */
+	template <typename T>
+	void PushScreen(TSubclassOf<T> ScreenClass, TWeakObjectPtr<T>& Screen, EVestigeIdleHold Hold, void (UVestigeHudWidget::*SetOpen)(bool),
+		TIdentity_T<TFunction<void(T&)>> Prepare = nullptr);
 
-	/** Hide the prompt and the hotbar while the bag is active, and show them again. Bound to the bag's OnActivated and OnDeactivated. */
-	void ShowBagOpen();
-	void ShowBagClosed();
-
-	/** Binds the settings instance's activation events, once per instance, before the stack activates it. */
-	void BindSettings(UVestigeSettingsWidget& Instance);
-
-	/** Hide the same parts while the settings are open, and show them again. Bound to the screen's OnActivated and OnDeactivated. */
-	void ShowSettingsOpen();
-	void ShowSettingsClosed();
+	/** Tells what PushScreen names that a screen opened or closed. Bound to the screen's OnActivated and OnDeactivated. */
+	void SetScreenOpen(EVestigeIdleHold Hold, void (UVestigeHudWidget::*SetOpen)(bool), bool bOpen);
 
 	/**
 	 * Follows the conversation component on the player state, which outlives the pawn, so this happens once, at BeginPlay, and
@@ -316,15 +317,9 @@ private:
 	/** The grid whose OnFieldReady the HUD is bound to while its field isn't ready, or none. */
 	TWeakObjectPtr<AFarmGrid> FieldReadyGrid;
 
-	/** The bag screen pushed last. The menu stack pools it, so the same instance comes back. */
+	/** The screens pushed last. The menu stack pools them, so the same instances come back. */
 	TWeakObjectPtr<UVestigeBagWidget> Bag;
-
-	/** The bag instance whose activation events are bound. */
-	TWeakObjectPtr<UVestigeBagWidget> BoundBag;
-
-	/** The settings screen pushed last, and the instance whose activation events are bound. */
 	TWeakObjectPtr<UVestigeSettingsWidget> SettingsScreen;
-	TWeakObjectPtr<UVestigeSettingsWidget> BoundSettingsScreen;
 	TWeakObjectPtr<UVestigeConversationComponent> Conversation;
 	TWeakObjectPtr<UAbilitySystemComponent> AbilitySystem;
 	TWeakObjectPtr<AVestigePlayerCharacter> Farmer;

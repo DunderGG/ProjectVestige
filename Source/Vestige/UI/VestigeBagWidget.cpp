@@ -23,7 +23,6 @@
 #include "InputMappingContext.h"
 #include "Inventory/VestigeInventoryComponent.h"
 #include "Player/VestigePlayerCharacter.h"
-#include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeBagSlotButton.h"
 #include "UI/VestigeItemSlotWidget.h"
 #include "UI/VestigeItemTexts.h"
@@ -103,7 +102,7 @@ void UVestigeBagWidget::NativeOnActivated()
 	FocusedSlot = Followed->GetSelectedHotbarSlot();
 	BuildButtons(*Followed);
 	RefreshSlots();
-	HoldClock();
+	HeldClock.Hold(*this, VestigeBag::ClockHold);
 
 	// Last: Common UI asks for the desired focus target while Super broadcasts OnActivated(), and the buttons exist by now.
 	Super::NativeOnActivated();
@@ -127,27 +126,8 @@ void UVestigeBagWidget::NativeOnDeactivated()
 	IconLoader.Release();
 
 	// Common UI's NativeDestruct deactivates a screen torn down while open, so the hold never outlives the screen.
-	ReleaseClock();
+	HeldClock.Release();
 	Super::NativeOnDeactivated();
-}
-
-void UVestigeBagWidget::HoldClock()
-{
-	if (UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(GetWorld()))
-	{
-		Clock->Hold(VestigeBag::ClockHold);
-		HeldClock = Clock;
-	}
-}
-
-void UVestigeBagWidget::ReleaseClock()
-{
-	// Only the clock it held, so no release of a reason it never held.
-	if (UVestigeClockSubsystem* Clock = HeldClock.Get())
-	{
-		Clock->Release(VestigeBag::ClockHold);
-	}
-	HeldClock.Reset();
 }
 
 UWidget* UVestigeBagWidget::NativeGetDesiredFocusTarget() const

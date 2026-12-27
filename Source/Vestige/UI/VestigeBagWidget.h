@@ -7,6 +7,7 @@
 #include "CoreMinimal.h"
 #include "Player/VestigeKeyHints.h"
 #include "UI/VestigeItemIconLoader.h"
+#include "UI/VestigeScreenClockHold.h"
 #include "UI/VestigeSlotPick.h"
 #include "VestigeBagWidget.generated.h"
 
@@ -17,7 +18,6 @@ class UInputAction;
 class UTextBlock;
 class UUniformGridPanel;
 class UVestigeBagSlotButton;
-class UVestigeClockSubsystem;
 class UVestigeInventoryComponent;
 class UVestigeItemSlotWidget;
 enum class ECommonInputType : uint8;
@@ -148,10 +148,6 @@ private:
 	/** Rebuilds the hint when the device changes. Bound to Common Input's OnInputMethodChangedNative. */
 	void UpdateHintDevice(ECommonInputType InputType);
 
-	/** Holds the clock for ClockHold, and remembers which clock it held. */
-	void HoldClock();
-	void ReleaseClock();
-
 	/** Slots of the bag, in rows of the hotbar's width, above the hotbar's row. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UUniformGridPanel> BagGrid;
@@ -203,13 +199,13 @@ private:
 
 	TWeakObjectPtr<UVestigeInventoryComponent> Inventory;
 	TWeakObjectPtr<const AVestigePlayerCharacter> Farmer;
-	TWeakObjectPtr<UVestigeClockSubsystem> HeldClock;
 
 	/** The slot the focus is on, for the detail. */
 	int32 FocusedSlot = INDEX_NONE;
 
 	FVestigeSlotPick Pick;
 	FVestigeItemIconLoader IconLoader;
+	FVestigeScreenClockHold HeldClock;
 
 	/** The device whose keys the hint names. */
 	EVestigeHintDevice HintDevice = EVestigeHintDevice::KeyboardAndMouse;

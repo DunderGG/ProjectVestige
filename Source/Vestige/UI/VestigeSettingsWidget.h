@@ -8,6 +8,7 @@
 #include "Misc/Optional.h"
 #include "Containers/Ticker.h"
 #include "Player/VestigeKeyHints.h"
+#include "UI/VestigeScreenClockHold.h"
 #include "VestigeSettingsWidget.generated.h"
 
 class UCommonInputSubsystem;
@@ -17,7 +18,6 @@ class UTextBlock;
 class UVerticalBox;
 class UVestigeSettingButton;
 class UWidget;
-class UVestigeClockSubsystem;
 class UVestigeSettingRow;
 class UVestigeSettingsLocal;
 enum class ECommonInputType : uint8;
@@ -205,10 +205,6 @@ private:
 	/** Rebuilds the hint when the device changes. Bound to Common Input's OnInputMethodChangedNative. */
 	void UpdateHintDevice(ECommonInputType InputType);
 
-	/** Holds the clock for ClockHold, and remembers which clock it held. */
-	void HoldClock();
-	void ReleaseClock();
-
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> TitleText;
 
@@ -277,7 +273,7 @@ private:
 	TArray<FIntPoint> ShownResolutions;
 
 	TWeakObjectPtr<UVestigeSettingsLocal> ActiveSettings;
-	TWeakObjectPtr<UVestigeClockSubsystem> HeldClock;
+	FVestigeScreenClockHold HeldClock;
 
 	/** The window mode and resolution the rows show. Read from the applied ones on each activation; never saved. */
 	EWindowMode::Type PendingWindowMode = EWindowMode::WindowedFullscreen;

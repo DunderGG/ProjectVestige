@@ -10,6 +10,7 @@
 #include "Audio/VestigeVoiceComponent.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Camera/PlayerCameraManager.h"
+#include "CommonActivatableWidget.h"
 #include "CommonInputSubsystem.h"
 #include "CommonInputTypeEnum.h"
 #include "Content/VestigeCalendar.h"
@@ -224,19 +225,17 @@ void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		PlayerOwner->OnPossessedPawnChanged.RemoveDynamic(this, &AVestigeHUD::FollowPawn);
 	}
 	StopFollowingPawn();
-	if (UVestigeBagWidget* BoundInstance = BoundBag.Get())
+	// Before the layout goes below, which closes an open screen.
+	UCommonActivatableWidget* const Screens[] = {Bag.Get(), SettingsScreen.Get()};
+	for (UCommonActivatableWidget* Screen : Screens)
 	{
-		BoundInstance->OnActivated().RemoveAll(this);
-		BoundInstance->OnDeactivated().RemoveAll(this);
+		if (Screen)
+		{
+			Screen->OnActivated().RemoveAll(this);
+			Screen->OnDeactivated().RemoveAll(this);
+		}
 	}
-	BoundBag.Reset();
 	Bag.Reset();
-	if (UVestigeSettingsWidget* BoundInstance = BoundSettingsScreen.Get())
-	{
-		BoundInstance->OnActivated().RemoveAll(this);
-		BoundInstance->OnDeactivated().RemoveAll(this);
-	}
-	BoundSettingsScreen.Reset();
 	SettingsScreen.Reset();
 	if (UVestigeConversationComponent* CurrentConversation = Conversation.Get())
 	{
@@ -654,104 +653,50 @@ void AVestigeHUD::HideDialogue()
 	}
 }
 
-void AVestigeHUD::ShowBag()
+template <typename T>
+void AVestigeHUD::PushScreen(TSubclassOf<T> ScreenClass, TWeakObjectPtr<T>& Screen, EVestigeIdleHold Hold,
+	void (UVestigeHudWidget::*SetOpen)(bool), TIdentity_T<TFunction<void(T&)>> Prepare)
 {
 	// Pressed while the screen it pushed is still open (a key that arrives in the frame it opens): nothing more to push.
-	const UVestigeBagWidget* OpenBag = Bag.Get();
-	if (!Layout || !BagWidgetClass || (OpenBag && OpenBag->IsActivated()))
+	const T* OpenScreen = Screen.Get();
+	if (!Layout || !ScreenClass || (OpenScreen && OpenScreen->IsActivated()))
 	{
 		return;
 	}
-	Bag = Layout->PushToLayer(EVestigeUILayer::Menu, BagWidgetClass,
-		[this](UVestigeBagWidget& Instance)
+	Screen = Layout->PushToLayer(EVestigeUILayer::Menu, ScreenClass,
+		[this, Hold, SetOpen, &Prepare](T& Instance)
 		{
-			BindBag(Instance);
+			// The stack pools its widgets, so the same instance comes back: it is bound the first time only, before its first
+			// activation.
+			if (!Instance.OnActivated().IsBoundToObject(this))
+			{
+				Instance.OnActivated().AddUObject(this, &AVestigeHUD::SetScreenOpen, Hold, SetOpen, true);
+				Instance.OnDeactivated().AddUObject(this, &AVestigeHUD::SetScreenOpen, Hold, SetOpen, false);
+			}
+			if (Prepare)
+			{
+				Prepare(Instance);
+			}
 		});
 }
 
-void AVestigeHUD::BindBag(UVestigeBagWidget& Instance)
+void AVestigeHUD::SetScreenOpen(EVestigeIdleHold Hold, void (UVestigeHudWidget::*SetOpen)(bool), bool bOpen)
 {
-	// The stack pools its widgets, so the same instance comes back: it is bound the first time only, before its first activation.
-	if (BoundBag.Get() == &Instance)
-	{
-		return;
-	}
-	if (UVestigeBagWidget* OldInstance = BoundBag.Get())
-	{
-		OldInstance->OnActivated().RemoveAll(this);
-		OldInstance->OnDeactivated().RemoveAll(this);
-	}
-	Instance.OnActivated().AddUObject(this, &AVestigeHUD::ShowBagOpen);
-	Instance.OnDeactivated().AddUObject(this, &AVestigeHUD::ShowBagClosed);
-	BoundBag = &Instance;
-}
-
-void AVestigeHUD::ShowBagOpen()
-{
-	SetScreenHold(EVestigeIdleHold::Bag, true);
+	SetScreenHold(Hold, bOpen);
 	if (HudWidget)
 	{
-		HudWidget->SetBagOpen(true);
+		(HudWidget.Get()->*SetOpen)(bOpen);
 	}
 }
 
-void AVestigeHUD::ShowBagClosed()
+void AVestigeHUD::ShowBag()
 {
-	SetScreenHold(EVestigeIdleHold::Bag, false);
-	if (HudWidget)
-	{
-		HudWidget->SetBagOpen(false);
-	}
+	PushScreen(BagWidgetClass, Bag, EVestigeIdleHold::Bag, &UVestigeHudWidget::SetBagOpen);
 }
 
 void AVestigeHUD::ShowSettings()
 {
-	// Pressed while the screen it pushed is still open (a key that arrives in the frame it opens): nothing more to push.
-	const UVestigeSettingsWidget* OpenSettings = SettingsScreen.Get();
-	if (!Layout || !SettingsWidgetClass || (OpenSettings && OpenSettings->IsActivated()))
-	{
-		return;
-	}
-	SettingsScreen = Layout->PushToLayer(EVestigeUILayer::Menu, SettingsWidgetClass,
-		[this](UVestigeSettingsWidget& Instance)
-		{
-			BindSettings(Instance);
-		});
-}
-
-void AVestigeHUD::BindSettings(UVestigeSettingsWidget& Instance)
-{
-	// The stack pools its widgets, so the same instance comes back: it is bound the first time only, before its first activation.
-	if (BoundSettingsScreen.Get() == &Instance)
-	{
-		return;
-	}
-	if (UVestigeSettingsWidget* OldInstance = BoundSettingsScreen.Get())
-	{
-		OldInstance->OnActivated().RemoveAll(this);
-		OldInstance->OnDeactivated().RemoveAll(this);
-	}
-	Instance.OnActivated().AddUObject(this, &AVestigeHUD::ShowSettingsOpen);
-	Instance.OnDeactivated().AddUObject(this, &AVestigeHUD::ShowSettingsClosed);
-	BoundSettingsScreen = &Instance;
-}
-
-void AVestigeHUD::ShowSettingsOpen()
-{
-	SetScreenHold(EVestigeIdleHold::Settings, true);
-	if (HudWidget)
-	{
-		HudWidget->SetSettingsOpen(true);
-	}
-}
-
-void AVestigeHUD::ShowSettingsClosed()
-{
-	SetScreenHold(EVestigeIdleHold::Settings, false);
-	if (HudWidget)
-	{
-		HudWidget->SetSettingsOpen(false);
-	}
+	PushScreen(SettingsWidgetClass, SettingsScreen, EVestigeIdleHold::Settings, &UVestigeHudWidget::SetSettingsOpen);
 }
 
 void AVestigeHUD::FollowAbilitySystem()

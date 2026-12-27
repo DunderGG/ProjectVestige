@@ -18,7 +18,6 @@
 #include "Input/CommonUIInputTypes.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
-#include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeScreenFocus.h"
 #include "UI/VestigeSettingButton.h"
@@ -218,7 +217,7 @@ void UVestigeSettingsWidget::NativeOnActivated()
 	BuildRows();
 	ReadPendingDisplay();
 	RefreshRows();
-	HoldClock();
+	HeldClock.Hold(*this, VestigeSettings::ClockHold);
 
 	// Last: Common UI asks for the desired focus target while Super broadcasts OnActivated(), and the rows exist by now.
 	Super::NativeOnActivated();
@@ -253,27 +252,8 @@ void UVestigeSettingsWidget::NativeOnDeactivated()
 	}
 
 	// Common UI's NativeDestruct deactivates a screen torn down while open, so the hold never outlives the screen.
-	ReleaseClock();
+	HeldClock.Release();
 	Super::NativeOnDeactivated();
-}
-
-void UVestigeSettingsWidget::HoldClock()
-{
-	if (UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(GetWorld()))
-	{
-		Clock->Hold(VestigeSettings::ClockHold);
-		HeldClock = Clock;
-	}
-}
-
-void UVestigeSettingsWidget::ReleaseClock()
-{
-	// Only the clock it held, so no release of a reason it never held.
-	if (UVestigeClockSubsystem* Clock = HeldClock.Get())
-	{
-		Clock->Release(VestigeSettings::ClockHold);
-	}
-	HeldClock.Reset();
 }
 
 UWidget* UVestigeSettingsWidget::NativeGetDesiredFocusTarget() const
