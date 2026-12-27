@@ -335,7 +335,7 @@ Space clues across the story and let evidence accumulate from independent source
 
 | Layer | Starting target (first release) | Likely post-release |
 |---|---|---|
-| **Locations** | Farm, Wellspring, **the old research campus**, **1 faction hub first** *(recommended: **the Archive** for seeds/lore + Reed's outer quarter; **the Bastion** if combat ships sooner)* | Second faction hub, Iron Ridge pass zones, separate city maps |
+| **Locations** | Farm, Wellspring, **the old research campus**, **1 faction hub first** (**the Archive** as provisional default for heritage seeds, codex/lore and Reed's outer quarter; **trade-off:** swap to **the Bastion** first if combat, smelting and night survival ship before lore/seeds) | Second faction hub, Iron Ridge pass zones, separate city maps |
 | **Main story** | Phase 1 (Opening), Phase 2 (Early, Wellspring + farm restoration), Phase 3 (Transition clues), compact Phase 4–5 at the single research campus, Phase 6 through `F-02` | Continuance Authority slow-discovery arc, `F-03` sibling meeting |
 | **Humans (limit: 2 NPCs besides the player)** | **The nomad** + **the living exhibit** *(clarified by @DunderGG, 2026-12-27: the player doesn't count against the 2-human limit; swap once L-30 is decided)* | Alice, Reed, Morrow, the sibling (elderly shelter survivor) |
 | **Robots** | Hob, Gage, Cleo, Sal, the Administrator, Brink, Darn, plus background residents | Extra hub Archons/commanders |
