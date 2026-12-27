@@ -310,18 +310,19 @@ def add_dome(bm, base, radius, sides, rings, mat):
 
 @dataclass
 class Asset:
-    """The main mesh (named like the Unreal asset, SM_Bed) and its UCX_ collision shapes, all in
-    one collection."""
+    """The main mesh (named like the Unreal asset, SM_Bed), its UCX_ collision shapes and its SOCKET_
+    empties, all in one collection."""
     main: bpy.types.Object
     collection: bpy.types.Collection
     smooth_type: str  # the FBX exporter's mesh_smooth_type: "FACE" for flat shading, "EDGE" otherwise
     collision: list = field(default_factory=list)
+    sockets: list = field(default_factory=list)    # SOCKET_ empties (add_socket)
     bake: Callable = None    # for a textured asset: bake(quick) makes `textures` (surfaces.py); quick for a check only
     textures: dict = field(default_factory=dict)    # texture name: the picture, not written yet
 
     @property
     def objects(self):
-        return [self.main, *self.collision]
+        return [self.main, *self.collision, *self.sockets]
 
 
 def new_collection(name):
@@ -407,3 +408,15 @@ def add_collision_hull(asset, points):
     bmesh.ops.delete(bm, geom=[g for g in unused if isinstance(g, bmesh.types.BMVert)], context="VERTS")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return _add_collision_object(asset, bm)
+
+
+def add_socket(asset, name, place):
+    """A SOCKET_<name> empty at a place on the mesh, unturned. As a child of the mesh it becomes the
+    static mesh's socket <name> in Unreal, for a hand or an effect to attach to."""
+    empty = bpy.data.objects.new("SOCKET_" + name, None)
+    empty.empty_display_size = 0.05
+    empty.location = place
+    empty.parent = asset.main
+    asset.collection.objects.link(empty)
+    asset.sockets.append(empty)
+    return empty

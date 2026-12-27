@@ -109,6 +109,10 @@ class Graph:
 class Look:
     """The masks every surface uses."""
 
+    # Where the model gets dusty: the axis (0 X, 1 Y, 2 Z), and in metres where the dust starts and is thickest.
+    # The default is something that stands on the ground; a held tool's script sets its own.
+    dusty = (2, 0.32, 0.0)
+
     def __init__(self, material):
         g = self.g = Graph(material)
         flat = g.node("ShaderNodeNewGeometry").outputs["True Normal"]
@@ -120,7 +124,8 @@ class Look:
         self.edge = g.mul(g.span(bent, 0.985, 0.86), g.less(self.cavity))
         self.big, self.mid, self.fine = g.noise(9), g.noise(38, 5.0), g.noise(150, 4.0)
         self.streak = g.noise(1.0, 4.0, stretch=(70, 70, 7))
-        self.low = g.span(g.part(g.place, 2), 0.32, 0.0)     # 1 at the ground: the feet and shins get dustier
+        axis, clean, dustiest = self.dusty
+        self.low = g.span(g.part(g.place, axis), clean, dustiest)     # 1 where it is dustiest
 
     def finish(self, colour, roughness, metallic, height):
         """Dirt over everything, then the four results bake() reads."""
@@ -352,13 +357,14 @@ def bake(obj, surfaces, name, size=2048, samples=16):
     scene.cycles.samples = samples
     scene.cycles.use_denoising = False
     unwrap(obj, 4.0 / size)
+    # The margin fills all of the empty space with the nearest colour: black there would darken the small mips.
     pictures = {}
     for kind in ("BaseColor", "ARM", "Normal"):
         image = bpy.data.images.new("Bake", size, size, float_buffer=True)
         image.colorspace_settings.name = "Non-Color"
         for material in surfaces.materials:
             _show(material, surfaces.looks.get(material.name), kind, image)
-        bpy.ops.object.bake(type="NORMAL" if kind == "Normal" else "EMIT", margin=max(4, size // 128), margin_type="EXTEND",
+        bpy.ops.object.bake(type="NORMAL" if kind == "Normal" else "EMIT", margin=size, margin_type="EXTEND",
                             normal_space="TANGENT", normal_r="POS_X", normal_g="NEG_Y", normal_b="POS_Z", use_clear=True)
         pictures[kind] = _picture(image, f"T_{name}_{kind}", srgb=kind == "BaseColor")
         bpy.data.images.remove(image)

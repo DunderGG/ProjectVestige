@@ -15,7 +15,7 @@ def export_fbx(asset, export_dir):
     file instead of making its own. Returns the path.
 
     Other settings that matter, written out so a person exporting by hand can match them: mesh and
-    empties only (the empties are for SOCKET_ objects, which no script makes yet), no animation, no
+    empties only (the empties are the SOCKET_ objects), no animation, no
     leaf bones, no custom properties, no vertex colours, no tangents (Unreal makes them), smoothing
     by face for flat-shaded meshes and by edge for smooth-by-angle ones, and Blender's default
     global scale of 1.0. The exporter writes the time into the file header, so two runs give the

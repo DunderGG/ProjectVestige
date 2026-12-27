@@ -19,14 +19,14 @@ Modules:
     palette    the colours the machines and furniture share (no Blender in it, so the editor can read it)
     materials  Blender 5.0 safe materials made from the palette, and the slots of one mesh
     geometry   box (also tapered), prism, cylinder, ring, tube and dome primitives; finish_object (weld,
-               triangulate, shading, no UV map); UCX_ collision shapes
+               triangulate, shading, no UV map); UCX_ collision shapes; SOCKET_ empties
     validate   the gate before the export: raises, and Blender then exits with a non-zero status
     export     the FBX with the project's settings (the UCX_ collision included), and the .blend
     preview    the game camera views (from the foot and from the side) and three close views, with a
                1 m tile for scale
     run        one call that does all of the above
 
-Not built yet, add it with the first script that needs it: cones, UV maps, SOCKET_ empties (the grip
-of a held tool), and the crop and tool kinds of validate (their pivot and collision rules).
+Not built yet, add it with the first script that needs it: cones, and the crop kind of validate (its
+pivot and collision rules).
 All sizes are in metres. Nothing here writes a file unless the command line asks for it.
 """

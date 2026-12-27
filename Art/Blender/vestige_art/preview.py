@@ -11,6 +11,7 @@ The setup is always the same, so renders compare across rounds and across assets
 - three close views with a 50 mm lens, framed to fit the asset and the tile: front (from +X),
   side (from -Y) and three-quarter (from the front, left and above);
 - one more three-quarter view with the UCX_ collision shapes drawn as magenta wire;
+- a held tool, whose pivot is its grip, lies with its lowest point on the ground;
 - a 1 m x 1 m farm tile (5 x 5 squares of 20 cm) lies beside the asset for scale, on the side that
   is to the right in the view, and a flat ground under everything;
 - one sun, fixed, Cycles with 32 samples and the Standard view transform (not AgX, which washes
@@ -93,10 +94,10 @@ def _flat_object(name, bm):
     return obj, mesh
 
 
-def _make_ground():
+def _make_ground(floor):
     bm = bmesh.new()
     s = 30.0
-    corners = [bm.verts.new((x, y, -0.002)) for x, y in ((-s, -s), (s, -s), (s, s), (-s, s))]
+    corners = [bm.verts.new((x, y, floor - 0.002)) for x, y in ((-s, -s), (s, -s), (s, s), (-s, s))]
     bm.faces.new(corners)
     obj, mesh = _flat_object("PreviewGround", bm)
     mesh.materials.append(materials.make_material("Preview_Ground", "6F7550", 0.95))
@@ -140,7 +141,7 @@ def _aim(camera, location, target):
     camera.rotation_euler = (target - location).to_track_quat("-Z", "Y").to_euler()
 
 
-def _place_tile(tile, lo, hi, direction):
+def _place_tile(tile, lo, hi, direction, floor):
     """Puts the tile beside the asset, on the side that is to the right as seen from `direction`
     (the camera's offset from the asset), with a gap so it never touches the asset. Returns its bounds."""
     right = Vector((-direction.y, direction.x, 0.0)).normalized()
@@ -154,8 +155,8 @@ def _place_tile(tile, lo, hi, direction):
         if apart:
             break
         step += 0.02
-    tile.location = (tx, ty, 0.0)
-    return Vector((tx - half, ty - half, 0.0)), Vector((tx + half, ty + half, TILE_THICKNESS))
+    tile.location = (tx, ty, floor)
+    return Vector((tx - half, ty - half, floor)), Vector((tx + half, ty + half, floor + TILE_THICKNESS))
 
 
 def _fit_camera(scene, camera, target, direction, points, margin=0.06):
@@ -206,9 +207,10 @@ def render_previews(asset, out_dir):
     into out_dir. Returns the paths."""
     os.makedirs(out_dir, exist_ok=True)
     scene, camera = _setup_scene()
-    _make_ground()
-    tile = _make_tile()
     lo, hi = _world_bounds(asset.main)
+    floor = min(0.0, lo.z)
+    _make_ground(floor)
+    tile = _make_tile()
     center = (lo + hi) / 2
     name = asset.main.name
     paths = []
@@ -219,15 +221,15 @@ def render_previews(asset, out_dir):
     for view, (dx, dy) in GAME_VIEWS:
         direction = Vector((dx * math.cos(GAME_CAMERA_PITCH), dy * math.cos(GAME_CAMERA_PITCH),
                             math.sin(GAME_CAMERA_PITCH)))
-        _place_tile(tile, lo, hi, direction)
+        _place_tile(tile, lo, hi, direction, floor)
         _aim(camera, center + direction * GAME_CAMERA_DISTANCE, center)
         paths.append(_render(scene, os.path.join(out_dir, f"{name}_{view}.png")))
 
     # The close views.
     camera.data.lens = CLOSE_LENS
     for view, direction in CLOSE_VIEWS:
-        tile_lo, tile_hi = _place_tile(tile, lo, hi, direction)
-        union_lo = Vector((min(lo.x, tile_lo.x), min(lo.y, tile_lo.y), 0.0))
+        tile_lo, tile_hi = _place_tile(tile, lo, hi, direction, floor)
+        union_lo = Vector((min(lo.x, tile_lo.x), min(lo.y, tile_lo.y), floor))
         union_hi = Vector((max(hi.x, tile_hi.x), max(hi.y, tile_hi.y), hi.z))
         target = (union_lo + union_hi) / 2
         _fit_camera(scene, camera, target, direction, _box_corners(lo, hi) + _box_corners(tile_lo, tile_hi))

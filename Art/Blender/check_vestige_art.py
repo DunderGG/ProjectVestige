@@ -89,6 +89,23 @@ if IN_BLENDER:
                                        for k in range(8) for z in (0.0, 0.3)])
         return asset
 
+    def tool(defect=None):
+        """A stick held at its middle: its pivot is off the floor, and it has a grip socket and no collision."""
+        slots = materials.Slots(["PaintTeal"])
+        bm = bmesh.new()
+        geo.add_box(bm, (-0.2, -0.02, -0.02), (0.6, 0.02, 0.02), slots["PaintTeal"])
+        asset = geo.finish_object("SM_Test", bm, slots)
+        if defect != "no_grip":
+            geo.add_socket(asset, "Grip", (0.1, 0, 0) if defect == "grip_off_pivot" else (0, 0, 0))
+        geo.add_socket(asset, "Tip", (0.6, 0, 0.1) if defect == "socket_in_the_air" else (0.6, 0, 0))
+        if defect == "socket_no_parent":
+            asset.sockets[1].parent = None
+        elif defect == "socket_turned":
+            asset.sockets[1].rotation_euler = (0, 0, 1)
+        elif defect == "collision":
+            geo.add_collision_box(asset, (-0.2, -0.02, -0.02), (0.6, 0.02, 0.5))
+        return asset
+
     def one_piece_defect(defect):
         def mutate(bm, slots):
             if defect == "off_centre":
@@ -260,8 +277,14 @@ if IN_BLENDER:
         run("SM_Test", lambda: textured(CASE[len("bad_textured_"):]), "prop", pivot_tol=0.15, collision=False, budget_reason="a test")
     elif CASE == "bad_wrong_name":
         run("SM_Other", good, "prop")
-    elif CASE == "bad_kind_tool":
-        run("SM_Test", good, "tool")
+    elif CASE == "bad_kind":
+        run("SM_Test", good, "crop")
+    elif CASE == "ok_tool":
+        run("SM_Test", tool, "tool", collision=False)
+    elif CASE == "bad_tool_collision":
+        run("SM_Test", lambda: tool("collision"), "tool")
+    elif CASE.startswith("bad_tool_"):
+        run("SM_Test", lambda: tool(CASE[len("bad_tool_"):]), "tool", collision=False)
     elif CASE == "bad_size":
         run("SM_Test", good, "prop", size=(1.0, 1.0, None), size_tol=0.005)
     elif CASE == "bad_collision_forbidden":
@@ -286,6 +309,7 @@ DEFECTS = ("off_pivot", "off_centre", "over_budget", "unused_slot", "no_slot", "
            "transform", "bad_material_name", "stray_object", "units", "inside_out", "flipped_face", "doubled_vertex",
            "zero_area", "non_manifold", "not_triangulated", "ucx_not_convex", "ucx_bad_name", "ucx_too_many_verts",
            "ucx_material", "ucx_open", "collision_too_low")
+TOOL_DEFECTS = ("no_grip", "grip_off_pivot", "socket_in_the_air", "socket_no_parent", "socket_turned", "collision")
 ARGUMENT_CASES = ("box_bevel_too_big", "box_taper_too_big", "box_skip_leaning_side", "ring_inner_over_outer",
                   "tube_one_point", "tube_zero_radius", "tube_same_points", "dome_one_ring", "cylinder_cone",
                   "prism_clockwise", "slots_twice", "slot_not_in_palette", "face_uses_missing_slot")
@@ -294,11 +318,12 @@ ARGUMENT_CASES = ("box_bevel_too_big", "box_taper_too_big", "box_skip_leaning_si
 PREVIEW_TRAP = os.path.join(ART, "_selftest_previews_must_not_exist")
 # name: (expected exit status, FBX expected, extra command line after the temp export dir)
 CASES = {name: (0, True, []) for name in ("ok_helpers", "ok_plain", "ok_hull", "ok_budget_reason", "ok_building",
-                                          "ok_collision_top_at_limit", "ok_no_collision", "ok_textured")}
+                                          "ok_collision_top_at_limit", "ok_no_collision", "ok_textured", "ok_tool")}
 CASES.update({f"bad_textured_{d}": (1, False, []) for d in ("two_uv_maps", "uv_outside")})
 TEXTURES = {f"T_Test_{kind}.png" for kind in ("BaseColor", "ARM", "Normal")}   # what a textured asset writes beside its FBX
-CASES.update({"bad_wrong_name": (1, False, []), "bad_kind_tool": (1, False, []), "bad_size": (1, False, []),
+CASES.update({"bad_wrong_name": (1, False, []), "bad_kind": (1, False, []), "bad_size": (1, False, []),
               "bad_collision_forbidden": (1, False, []), "bad_name_not_sm": (1, False, [])})
+CASES.update({f"bad_tool_{d}": (1, False, []) for d in TOOL_DEFECTS})
 CASES.update({f"bad_defect_{d}": (1, False, []) for d in DEFECTS})
 CASES.update({f"bad_args_{a}": (1, False, []) for a in ARGUMENT_CASES})
 CASES.update({
@@ -308,6 +333,14 @@ CASES.update({
 })
 # What the output of a case must contain, so it can't pass by failing for another reason.
 MESSAGES = {
+    "ok_tool": "SOCKET_Grip (0.000, 0.000, 0.000)",
+    "bad_kind": "kind must be one of",
+    "bad_tool_no_grip": "needs a SOCKET_Grip",
+    "bad_tool_grip_off_pivot": "must be at the origin",
+    "bad_tool_socket_in_the_air": "from the mesh",
+    "bad_tool_socket_no_parent": "with the mesh as its parent",
+    "bad_tool_socket_turned": "is turned or scaled",
+    "bad_tool_collision": "a tool is held",
     "bad_defect_over_budget": "is over the prop budget",
     "bad_defect_non_manifold": "edges shared by more than two faces",
     "bad_defect_collision_too_low": "the farmer steps up",

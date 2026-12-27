@@ -21,10 +21,9 @@ What it checks (the rules are in CONTRIBUTING.md, section 5):
   highest one reaching 0.46 m so the farmer can't step onto it (and none if the script says the
   player walks through the asset).
 
-Only the kinds that stand on the ground, "prop" and "building", are known so far. A crop (the pivot
-at the soil, no collision, under 1,000 triangles) and a tool (the pivot at the grip, a SOCKET_ empty,
-no collision, under 2,000) need their own pivot rule and socket check: add them with the first
-script for one of them.
+"prop" and "building" stand on the ground. A "tool" is held instead: its pivot is where the hand grips,
+marked by a SOCKET_Grip empty, and it has no collision. A crop (the pivot at the soil, no collision, under
+1,000 triangles) needs its own pivot rule: add it with the first script for one.
 """
 
 import hashlib
@@ -37,8 +36,8 @@ from mathutils import Matrix, Vector
 from .geometry import signed_volume
 
 # Triangles an asset of each kind must stay under: CONTRIBUTING.md, section 5, Budgets ("hundreds" for a
-# small prop, under about 10,000 for a building).
-BUDGETS = {"prop": 1000, "building": 10000}
+# small prop, under about 2,000 for a tool, under about 10,000 for a building).
+BUDGETS = {"prop": 1000, "tool": 2000, "building": 10000}
 
 UCX_MAX_VERTS = 32
 # The farmer steps up anything 0.45 m high or lower: that is Unreal's default MaxStepHeight for a character,
@@ -46,6 +45,8 @@ UCX_MAX_VERTS = 32
 # highest collision shape ends at or under it would be climbed onto, not bumped into.
 FARMER_STEP_HEIGHT = 0.45
 MIN_COLLISION_TOP = FARMER_STEP_HEIGHT + 0.01   # m
+GRIP_SOCKET = "SOCKET_Grip"
+SOCKET_REACH = 0.03   # m, how far a socket may be from the surface: the middle of a thick handle
 EPS_AREA = 1e-9    # m^2
 EPS_DOUBLE = 1e-5  # m
 EPS_TRANSFORM = 1e-6
@@ -139,12 +140,34 @@ def _check_collision(asset, problems, report):
     report["collision_top"] = max(tops, default=None)
 
 
+def _check_sockets(asset, kind, problems, report):
+    names = [socket.name for socket in asset.sockets]
+    report["sockets"] = [f"{s.name} {_fmt(s.matrix_world.translation)}" for s in asset.sockets]
+    if kind == "tool" and GRIP_SOCKET not in names:
+        problems.append(f"a tool needs a {GRIP_SOCKET} empty where the hand grips (add_socket)")
+    for socket in asset.sockets:
+        label, place = socket.name, socket.matrix_world.translation
+        if not re.fullmatch(r"SOCKET_[A-Za-z0-9]+", label):
+            problems.append(f"{label}: name a socket SOCKET_<Name>")
+        if socket.type != "EMPTY" or socket.parent is not asset.main:
+            problems.append(f"{label}: a socket must be an empty with the mesh as its parent")
+        turned = socket.matrix_world.to_3x3() - Matrix.Identity(3)
+        if max(abs(c) for row in turned for c in row) > EPS_TRANSFORM:
+            problems.append(f"{label}: is turned or scaled")
+        found, nearest, _, _ = asset.main.closest_point_on_mesh(place)
+        if not found or (nearest - place).length > SOCKET_REACH:
+            problems.append(f"{label}: is more than {SOCKET_REACH} m from the mesh")
+        if label == GRIP_SOCKET and place.length > EPS_TRANSFORM:
+            problems.append(f"{label}: must be at the origin, a tool's pivot is where the hand grips")
+
+
 def validate_asset(asset, kind, size=None, size_tol=0.01, pivot_tol=0.02, collision=True,
                    budget_reason=None):
     """Checks the asset, prints a summary and raises ValidationError listing every problem.
 
-    kind           "prop" or "building": picks the triangle budget. Both stand on the ground, so the
-                   origin must be where the asset touches it, in the middle of its footprint.
+    kind           "prop", "tool" or "building": picks the triangle budget. A prop and a building stand on the
+                   ground, so the origin must be where the asset touches it, in the middle of its footprint. A
+                   tool's origin is where the hand grips it, with a SOCKET_Grip there; pass collision=False.
     size           the size the asset must have, (x, y, z) in metres, None for an axis that is free.
                    Use it when a size is a promise to something else (the footprint the game's
                    interaction box is made for).
@@ -191,10 +214,11 @@ def validate_asset(asset, kind, size=None, size_tol=0.01, pivot_tol=0.02, collis
 
     if any(len(f.verts) != 3 for f in bm.faces):
         problems.append("not every polygon is a triangle; finish_object() triangulates, so the mesh was changed after it")
-    if abs(lo.z) > 0.002:
+    held = kind == "tool"
+    if not held and abs(lo.z) > 0.002:
         problems.append(f"the pivot should be at the bottom: the lowest point is at z = {lo.z:.4f}")
     center = (lo + hi) / 2
-    if abs(center.x) > pivot_tol or abs(center.y) > pivot_tol:
+    if not held and (abs(center.x) > pivot_tol or abs(center.y) > pivot_tol):
         problems.append(f"the pivot should be in the middle of the footprint: its centre is at x = {center.x:.3f}, y = {center.y:.3f}")
     if size is not None:
         for axis, want, have in zip("XYZ", size, dims):
@@ -269,7 +293,11 @@ def validate_asset(asset, kind, size=None, size_tol=0.01, pivot_tol=0.02, collis
                         "Unreal would make its own convex hull otherwise")
     if not collision and asset.collision:
         problems.append("collision=False says the player walks through it, but it has UCX_ shapes")
+    if held and collision:
+        problems.append("a tool is held, so it has no collision: pass collision=False")
     _check_collision(asset, problems, report)
+    if mesh.polygons:
+        _check_sockets(asset, kind, problems, report)
     top = report["collision_top"]
     if collision and top is not None and top < MIN_COLLISION_TOP - 1e-6:
         problems.append(f"the highest collision shape ends at z = {top:.3f} m, but the farmer steps up {FARMER_STEP_HEIGHT:.2f} m "
@@ -297,6 +325,7 @@ def _print_report(report, limit):
           f"UV maps: {report['uv_layers'] or 'none'}")
     top = report["collision_top"]
     print(f"[validate]   collision: {report['collision'] or 'none'}" + ("" if top is None else f", highest top z = {top:.3f} m"))
+    print(f"[validate]   sockets: {report.get('sockets') or 'none'}")
     print(f"[validate]   geometry fingerprint {report['fingerprint']} (Blender {bpy.app.version_string})")
     for note in report["notes"]:
         print(f"[validate]   NOTE {note}")
