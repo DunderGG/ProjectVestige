@@ -152,9 +152,11 @@ The nomad then decides whether the approved terms work for the route:
 
 **Placement:** Use only if an optional survivor path is selected. These are adaptable placeholders; do not combine them into a single convenient guide or make one survivor speak for others.
 
-### A shelter survivor
+### A shelter survivor *(merged into the sibling)*
 
-**Knowledge:** This person can speak only for their own experience. Their age, name, community and specific history remain to be developed.
+**Note:** Decided 2026-12-27 (LoreAudit L-40 Option A): the elderly shelter survivor **is** the sleeper's sibling. Use [F-03](Phase-06-Family.md#f-03---the-sibling-remains-their-own-person) for the reunion; keep the boundary tone below as reference for how wary they are of robots and uninvited visitors.
+
+**Knowledge:** This person speaks only for their own experience. Their name, pronouns and exact underground history remain open.
 
 **SHELTER SURVIVOR:** You're looking for the people who stayed underground?
 

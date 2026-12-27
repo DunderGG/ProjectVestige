@@ -1,6 +1,6 @@
 # Phase 6 - Late, parallel thread: The family message
 
-> **Spoilers.** These drafts keep the family's emotional story separate from the Continuance Trials. The late message resolves the parents' fate; the sibling's survival path remains separate and undecided.
+> **Spoilers.** These drafts keep the family's emotional story separate from the Continuance Trials. The late message resolves the parents' fate; the sibling is confirmed as the elderly shelter survivor, though their name, pronouns and meeting point remain open.
 
 ## F-01 - The family in fragments
 
@@ -94,26 +94,22 @@
 
 ## F-03 - The sibling remains their own person
 
-**Placement:** Optional first meeting, only if the sibling's path is chosen. Their name, history, survival route and feelings remain to be developed.
+**Placement:** Optional first meeting, when the family thread reaches the elderly sibling (formerly the separate "shelter survivor" concept). A child away from the farm when the war began, they survived underground and are now old, tough, and wary of robots. Their name, pronouns and exact location remain open.
 **Knowledge:** Kinship does not grant automatic trust, access to memories or authority over the sibling's choices.
 
-**SIBLING:** You found me.
+**SIBLING:** You look younger than I remember. Funny. I'm the one who got old.
 
-**PLAYER:** I wasn't sure I would.
+**PLAYER:** I wasn't sure I'd find you.
 
-**SIBLING:** I wasn't sure what I'd say if you found me. I still don't know what happens next.
+**SIBLING:** You shouldn't have trusted a robot to lead you to my door. Sit down—only if you came alone. I still don't know what happens next.
 
-**PLAYER:** You don't have to know yet. Do you want to sit down?
+**PLAYER:** You don't have to know yet. I won't push.
 
-**SIBLING:** Maybe for a minute. Not to explain my whole life, but... to hear why you came looking.
-
-**PLAYER:** I came because you're my family, and I spent seventy years under ice while the world broke. I had to know if you made it. But you don't owe me anything, and you don't have to pack your bags for the farm.
-
-**SIBLING:** Seventy years... Wait. Before anything else—what happened to Mom and Dad?
+**SIBLING:** Seventy years underground makes a long habit of not explaining yourself. Wait. Before anything else—what happened to Mom and Dad?
 
 **PLAYER:** *(Answers honestly from what the player has learned so far—if `F-02` has been read: they stayed to keep my pod going, got sick from the dust, and Hob buried them under the pear tree. If `F-02` has not been read: I only know they stayed above ground and are gone.)*
 
-**SIBLING:** *(Long pause. If `F-02` was shared: "Under the pear tree. Right." Otherwise: "Gone. Right.")* To you, breakfast at the farmhouse was yesterday morning. To me, it's a faded story about people I can barely picture. Give me some time to look at your face and figure out who's standing in front of me.
+**SIBLING:** *(Long pause. If `F-02` was shared: "Under the pear tree. Right." Otherwise: "Gone. Right.")* To you, breakfast at the farmhouse was yesterday morning. To me, it's a faded story about people I barely remember between sirens. Give me some time to look at your face and figure out who's standing in front of me.
 
 **PLAYER:** Take all the time you need.
 

@@ -296,9 +296,9 @@ The message explains the parents' informed choice to keep the sleeper's shelter 
 
 ### The sibling remains a separate question
 
-The sibling is definite in the sleeper's story, but their age, survival path and role are undecided (they must never overlap romance candidates Alice or Reed, the nomad, or Morrow). Possible outcomes include an elderly survivor of the shelter path, a sibling from a separate pod, reliable evidence that they survived, or an unresolved absence. Do not choose among these possibilities implicitly in an early clue.
+The sibling is definite in the sleeper's story and confirmed as **the elderly shelter survivor** (LoreAudit L-40 Option A, 2026-12-27): away as a child when the war began, they survived underground, are now old, tough, and wary of robots, and are strictly separate from Alice, Reed, the nomad and Morrow. Their name, pronouns and exact meeting point remain open.
 
-If the sibling is encountered, they are a person with their own history, boundaries and response to the sleeper. Kinship does not grant automatic trust, access to their memories or authority over their choices. Their story must fit the limited human cast and should not turn the nomad's private contact circuit into a convenient directory.
+If the sibling is encountered, they are a person with their own history, boundaries and response to the sleeper. Kinship does not grant automatic trust, access to their memories or authority over their choices. Their story must fit the cast rules in [Lore.md section 10](Lore.md#humans) and should not turn the nomad's private contact circuit into a convenient directory.
 
 ### Closing the family thread
 
@@ -336,8 +336,8 @@ Space clues across the story and let evidence accumulate from independent source
 | Layer | Proposed first release | Deferred to post-release |
 |---|---|---|
 | **Locations** | Farm, Wellspring, one wasteland site (**the old research campus**), **at most one faction hub** (the Bastion *or* the Archive) | Second faction hub, Iron Ridge pass zones, separate city maps |
-| **Main story** | Phase 1 (Opening), Phase 2 (Early, Wellspring + farm restoration), Phase 3 (Transition clues), compact Phase 4–5 at the single research campus, Phase 6 through `F-02` | Continuance Authority slow-discovery arc, `F-03` sibling meeting (pending L-40) |
-| **Humans (limit: 2)** | The sleeper + **the nomad** *(or swap for one human romance once L-30/L-39 are decided)* | Alice, Reed, Morrow, shelter survivor, living exhibit as separate cast |
+| **Main story** | Phase 1 (Opening), Phase 2 (Early, Wellspring + farm restoration), Phase 3 (Transition clues), compact Phase 4–5 at the single research campus, Phase 6 through `F-02` | Continuance Authority slow-discovery arc, `F-03` sibling meeting |
+| **Humans (limit: 2)** | The sleeper + **the nomad** *(or swap for one human romance once L-30 is decided)* | Alice, Reed, Morrow, the sibling (shelter survivor), living exhibit as separate cast |
 | **Robots** | Hob, Gage, Cleo, Sal, the Administrator, Brink, Darn, plus background residents | Extra hub Archons/commanders |
 | **Romances** | Prototype **one** robot romance first (L-36 gate), then second robot romance; hold third full arc slot open until L-30/L-56 are decided | Concurrent multi-romance expansion |
 
@@ -348,7 +348,7 @@ Pause adding new character or faction sheets until @DunderGG approves or adjusts
 - Exact quest, friendship and hub prerequisites for the middle reveal and optional investigations.
 - The identity, history, wishes and future of the living exhibit and other harmed people.
 - Which researchers or institutional leaders are identified, what they knew, and what accountability the affected people want.
-- The sibling's survival path, role and whether or when the sleeper meets them.
+- The sibling's name, pronouns, underground history, and whether or when the sleeper meets them (confirmed as the elderly shelter survivor, 2026-12-27).
 - How much the player can learn from optional investigations without making them necessary to understand the main story.
 - Which character arcs are implemented in the first playable story slice, and how the broader town-restoration arc interleaves with them.
 

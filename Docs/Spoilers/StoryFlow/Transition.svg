@@ -100,10 +100,10 @@
 	<rect class="optional" x="40" y="745" width="410" height="160" rx="12"/>
 	<text text-anchor="middle" x="245" y="780">
 		<tspan class="title">T-06 · OPTIONAL SURVIVOR PATHS</tspan>
-		<tspan class="copy" x="245" dy="25">Shelter survivor: own experience only</tspan>
+		<tspan class="copy" x="245" dy="25">Sibling (elderly shelter survivor)</tspan>
 		<tspan class="copy" x="245" dy="20">Second sleeper: distinct history and needs</tspan>
 		<tspan class="copy" x="245" dy="20">Disguised person: secret stays theirs</tspan>
-		<tspan class="copy" x="245" dy="20">Sibling: separate family lead</tspan>
+		<tspan class="copy" x="245" dy="20">Reunion drafted in F-03</tspan>
 	</text>
 	<rect class="uncertain" x="40" y="960" width="410" height="150" rx="12"/>
 	<text text-anchor="middle" x="245" y="996">
