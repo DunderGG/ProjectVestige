@@ -35,6 +35,7 @@ HALF = kit.SPAN / 2
 TOLERANCE = 0.001
 TEXTURE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Export", "House")
 LAMP_COLOUR = (1.0, 0.69, 0.43)     # 3000 K
+SKY_COLOUR = (0.55, 0.66, 0.8, 1.0)
 GROUND_COLOUR = "B3AA94"        # the game's Dust ground (EditorScripts/SetUpGroundMaterial.py)
 EAST, NORTH, WEST, SOUTH = 0, 90, 180, -90      # a piece's yaw when its front faces that way
 
@@ -319,7 +320,7 @@ VIEWS = {
     "close_joint": ((4.4, -6.7, 1.5), (3.0, -5.0, 1.25), 70),
     "close_eave": ((8.3, -7.6, 2.0), (4.8, -4.8, 3.5), 60),
     "close_door": ((8.2, -1.3, 1.7), (5.0, 0.0, 1.4), 70),
-    "close_wall": ((6.5, 1.7, 1.5), (5.0, 2.0, 1.3), 75),     # 1.5 m from a panel
+    "close_wall": ((6.5, -1.8, 1.5), (5.0, -2.1, 1.3), 75),   # 1.5 m from a panel
     "inside_close": ((3.4, -3.3, 1.7), (4.75, -4.1, 0.7), 80),     # the inside wall and the floor
 }
 
@@ -335,8 +336,9 @@ def texture_image(textures, kind):
 
 
 def game_material(key):
-    """The preview of the game's M_PropTextured instance: BaseColor x Tint, green roughness and blue metallic
-    from ARM, and the DirectX normal map with its green turned for Blender. ARM's red (ambient occlusion)
+    """The preview of the game's material instance: BaseColor x Tint, green roughness and blue metallic
+    from ARM, and the DirectX normal map with its green turned for Blender. A painted surface takes its
+    Tint from the paint's and the wood's by ARM's blue, and isn't metal. ARM's red (ambient occlusion)
     is left out: Unreal only dims indirect light with it, which Cycles works out itself."""
     surface = plan.SURFACES[key]
     material = bpy.data.materials.new("Game_" + key)
@@ -354,6 +356,13 @@ def game_material(key):
     tint.inputs[1].default_value = plan.tint(surface.colour)
     arm = nodes.new("ShaderNodeSeparateColor")
     link(texture("ARM"), arm.inputs[0])
+    if surface.wood is not None:
+        paint = nodes.new("ShaderNodeMix")
+        paint.data_type = "VECTOR"
+        link(arm.outputs[2], paint.inputs["Factor"])
+        paint.inputs[4].default_value = plan.tint(surface.wood)
+        paint.inputs[5].default_value = plan.tint(surface.colour)
+        link(paint.outputs[1], tint.inputs[1])
     bent = nodes.new("ShaderNodeSeparateColor")
     link(texture("Normal"), bent.inputs[0])
     flip = nodes.new("ShaderNodeMath")
@@ -368,7 +377,8 @@ def game_material(key):
     shader = nodes.get("Principled BSDF")
     link(tint.outputs[0], shader.inputs["Base Color"])
     link(arm.outputs[1], shader.inputs["Roughness"])
-    link(arm.outputs[2], shader.inputs["Metallic"])
+    if surface.wood is None:
+        link(arm.outputs[2], shader.inputs["Metallic"])
     link(normal.outputs[0], shader.inputs["Normal"])
     return material
 
@@ -384,8 +394,9 @@ def use_game_materials(assets):
             slots[index] = made[key]
     print("[house] tints (the colour a surface averages, and the Tint parameter, linear):")
     for key, surface in plan.SURFACES.items():
-        print(f"[house]   {key:18s} {surface.textures:7s} {surface.colour}  "
-              + ", ".join(f"{v:.3f}" for v in plan.tint(surface.colour)))
+        for colour in filter(None, (surface.colour, surface.wood)):
+            print(f"[house]   {key:18s} {surface.textures:7s} {colour}  "
+                  + ", ".join(f"{v:.3f}" for v in plan.tint(colour)))
 
 
 def capsule(name, radius, height, at, colour):
@@ -413,7 +424,7 @@ def setup_render():
     world = bpy.data.worlds.new("Sky")
     scene.world = world
     background = world.node_tree.nodes.get("Background")
-    background.inputs["Color"].default_value = (0.55, 0.66, 0.8, 1.0)
+    background.inputs["Color"].default_value = SKY_COLOUR
     background.inputs["Strength"].default_value = 0.8
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
     sun.data.energy = 3.0
@@ -507,6 +518,16 @@ def render_house(assets, house, folder):
             shoot(scene, camera, at, target, fov, os.path.join(folder, name + ".png"))
     scene.view_settings.exposure = 0.0
     scene.cycles.samples = 48
+    if take("sunset"):
+        # A low orange sun from the south-east, as in the title picture.
+        was = sun.rotation_euler.copy(), sun.data.energy
+        sun.rotation_euler, sun.data.energy = (math.radians(78), 0.0, math.radians(55)), 4.5
+        sun.data.color = (1.0, 0.55, 0.28)
+        background.inputs["Color"].default_value = (0.45, 0.4, 0.55, 1.0)
+        shoot(scene, camera, (14.0, -5.5, 1.9), (4.0, -1.0, 2.4), 70, os.path.join(folder, "sunset.png"))
+        sun.rotation_euler, sun.data.energy = was
+        sun.data.color = (1.0, 1.0, 1.0)
+        background.inputs["Color"].default_value = SKY_COLOUR
     if take("night"):
         sun.hide_render = True
         background.inputs["Strength"].default_value = 0.004

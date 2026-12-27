@@ -27,7 +27,9 @@ PLANKS_TILE_M = 2.0
 @dataclass(frozen=True)
 class Surface:
     """A material slot: the texture set, the colour it should average (see tint), the stand-in
-    roughness and the tile in metres. The other fields only matter to the Blender script's UVs."""
+    roughness and the tile in metres. A painted slot also has the colour of its bare wood: the material
+    tints by colour where the ARM map's blue (the paint mask) is 1 and by wood where it is 0, and isn't
+    metal. The other fields only matter to the Blender script's UVs."""
     textures: str
     colour: str
     roughness: float
@@ -36,16 +38,18 @@ class Surface:
     boards: tuple = None    # siding set used as trim: (board for a narrow part, lower board of the two
     #                         for a wide one), counted from v = 0; none of these has a butt joint
     v_offset: float = None  # m; a fixed height offset in place of the piece's own texture shift
+    wood: str = None        # the bare wood under peeling paint
 
 
 TRIM_BOARDS = (4, 1)        # the scan's boards without a butt joint: 4 alone, 1 and 2 together
+WOOD = "A99B84"             # pale weathered wood under the siding's and the shutters' paint
 
 SURFACES = {
-    "MI_House_Siding": Surface("Siding", "8C9286", 0.85, SIDING_TILE_M),
-    "MI_House_Trim": Surface("Siding", "CFC2A2", 0.80, SIDING_TILE_M, boards=TRIM_BOARDS),
-    "MI_House_Shutter": Surface("Siding", "4F6660", 0.80, SIDING_TILE_M, boards=TRIM_BOARDS),
-    "MI_House_Roof": Surface("Roof", "857466", 0.60, ROOF_TILE_M),
-    "MI_House_RoofRust": Surface("Roof", "83503A", 0.85, ROOF_TILE_M),
+    "MI_House_Siding": Surface("Siding", "773626", 0.85, SIDING_TILE_M, wood=WOOD),
+    "MI_House_Trim": Surface("Siding", "CFC2A2", 0.80, SIDING_TILE_M, boards=TRIM_BOARDS, wood="A3947A"),
+    "MI_House_Shutter": Surface("Siding", "465744", 0.80, SIDING_TILE_M, boards=TRIM_BOARDS, wood=WOOD),
+    "MI_House_Roof": Surface("Roof", "6A6864", 0.60, ROOF_TILE_M),
+    "MI_House_RoofRust": Surface("Roof", "6F5545", 0.85, ROOF_TILE_M),
     # 0.7 m up, so the scan's cluster of flakes sits by the skirting and not at eye height.
     "MI_House_Inside": Surface("Inside", "C4B999", 0.90, INSIDE_TILE_M, v_offset=0.7),
     "MI_House_Floor": Surface("Floor", "8F8468", 0.60, FLOOR_TILE_M),

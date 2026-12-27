@@ -29,7 +29,8 @@ Joints: each panel end carries half a cover batten, so two pieces meet in the mi
 The clapboards' laps are at the same heights in every piece. Nothing reaches past a piece's grid width.
 
 Surfaces: five CC0 texture sets (Art/Export/House/, made by prepare_house_textures.py), each times a
-tint. The slots, their sets and tints and the farmhouse's layout are in house_kit_plan.py. The FBX
+tint (the siding's set has two, paint and bare wood, picked by its ARM blue). The slots, their sets
+and tints and the farmhouse's layout are in house_kit_plan.py. The FBX
 materials are flat stand-ins that carry only the slot names. Every piece has one UV map at real-world
 scale, one tile 0 to 1:
     siding   u along the wall, a lap on every board seam (v); trim and shutters use the same set as
@@ -65,6 +66,8 @@ PLANK_HALF = 0.1            # m; how far from its middle a part may reach inside
 WIDE = 0.4                  # m; a face wider than this shows whole planks or boards
 TWO_BOARDS = 0.2            # m; a painted part wider than this shows two boards, else one
 BOARD_FACE = (0.14, 0.94)   # the part of a board's pitch clear of its seams, from its lower edge
+REPEAT_SLIDE = 0.77         # m; along the wall, for each tile height a board is up: the tile is 2.1 m, the
+                            # wall higher, and the same flakes must not stand over each other
 CAP_REACH = 0.4             # of a wave's pitch: the ridge cap takes only this strip, around a crest
 
 SIDING, TRIM, SHUTTER, ROOF, RUST, INSIDE, FLOOR, TIMBER = (
@@ -298,8 +301,12 @@ def add_board(build, board, lap_z):
     def height(p):
         return unslipped[p]
 
+    # The patch is one of the planks, which are picked by u: only the siding's own boards slide.
+    slide = 0.0 if surface.plank is not None else (
+        round((lap_z + build.v_shift) / BOARD_PITCH) // BOARDS_PER_TILE * REPEAT_SLIDE)
+
     def length(p):
-        return p[1]
+        return p[1] + slide
 
     face(height, length, front[0][0], front[0][1], front[1][1], front[1][0])
     # The lip and the broken ends get their depth into the UVs, or their texture would have no area.
