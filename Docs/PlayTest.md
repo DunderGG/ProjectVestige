@@ -44,11 +44,12 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 
 ### The pause menu, 2026-12-27
 
-**For the milestone 2 play-test.** Escape or the gamepad Menu button opens Continue, Settings and Quit (`Open a pause menu with Continue, Settings and Quit on Escape`). Keys, focus, the clock, the quit question and that quitting saves nothing are automated (`Vestige.PauseMenu.*`, `Vestige.PauseMenuInput.*`). Start the farm in Standalone Game, since Escape ends Play in the editor.
+**For the milestone 2 play-test.** Escape or the gamepad Menu button opens Continue, Settings, Quit to title and Quit to desktop (`Open a pause menu with Continue, Settings and Quit on Escape`, `Quit to the title from the pause menu`). Keys, focus, the clock, the quit question and that quitting saves nothing are automated (`Vestige.PauseMenu.*`, `Vestige.PauseMenuInput.*`). Start the farm in Standalone Game, since Escape ends Play in the editor.
 
 - [x] **In and out of the menu** (why a person: feel and hearing): open the menu with Escape and with the gamepad's Menu button, go into Settings and back, and close it. Does it feel quick, and do the sounds suit the farm as well as the title?
-   - @DunderGG, 2026-12-27: it does what he expects with the keyboard and a gamepad. He misses a way back to the title screen ([roadmap 4.7](Roadmap.md#47-starting-and-testing-the-slice)). He didn't mention the sounds.
-- [ ] **The question before quitting** (why a person: tone): choose Quit and read it. Is it clear what you would lose, without sounding alarming?
+   - @DunderGG, 2026-12-27: it does what he expects with the keyboard and a gamepad. He missed a way back to the title screen, which the menu has since then. He didn't mention the sounds.
+- [ ] **The question before quitting** (why a person: tone): choose Quit to title and read the question, then go back and read Quit to desktop's. Is it clear what you would lose, without sounding alarming?
+- [ ] **There and back** (why a person: feel and hearing): from the farm, Quit to title, wait a moment, then Continue. Do it twice. After the last press the game waits a quarter of a second, so its sound can finish. Does the step to the title feel quick and clean, or slow? Does the farm's sound stop too abruptly?
 
 ### The bag in the HUD's frames, 2026-12-27
 

@@ -577,6 +577,7 @@ Carry out these steps in order, except that writing and art preparation can over
    - P-01: the bed ignores F, and hides its prompt, for a few seconds after waking, so two quick presses sleep once
    - P-02: say that the farmer aims by walking, and answer F when nothing is marked. The aiming rule stays until the test shows more
    - P-03: the spring's name and prompt. P-04: longer texts stay longer. P-05: the observer's sheet
+- [x] Quit to title from the pause menu, which has Continue, Settings and Quit since 2026-12-27 ([Systems.md, section 6](Systems/06-UserInterface.md)). It is the first way back to the title, where the clock, the fields and the save registry still hold the unsaved day. It asks first, as Quit does, because today isn't saved. Lane C. Test that Quit to title followed by Continue gives the last saved morning, and by New game a fresh farm. @DunderGG asked for it after playing the packaged build (2026-12-27: "Most games have a button to go back to title screen or main menu, instead of just being able to quit the whole game"), so it comes next. Rebinding, accessibility and save slots stay in [section 6](Roadmap.md#6-before-a-public-release)
 
 ## 5. Milestone 3 and later
 

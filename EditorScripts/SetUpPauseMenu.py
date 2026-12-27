@@ -3,10 +3,18 @@
 
 """Author the farm's pause menu: IMC_PauseMenu, WBP_PauseMenu and its class on BP_HUD.
 
-The buttons are the title's (WBP_TitleButton), and the widget helpers and the menu sounds come from SetUpTitle.py. Both pages have
-the same fixed height and start at its top, so a row's place depends on neither the text nor the page: Keep playing stands exactly
-where Quit stood, and the confirming Quit one row lower, where the choices have nothing. The second press of a double-click on
-Quit then lands on Keep playing.
+The buttons are the title's (WBP_TitleButton), and the widget helpers and the menu sounds come from SetUpTitle.py. Both pages lie in
+one box of fixed height, so a row's place depends on neither the text nor the page. The choices start at its top and the question
+one row lower:
+
+    row 1  Continue          (empty)
+    row 2  Settings          plate
+    row 3  Quit to title     plate
+    row 4  Quit to desktop   Keep playing
+    row 5  (empty)           confirming button
+
+The second press of a double-click then lands on the plate, which takes no click, or on Keep playing, and never on the confirming
+button, which stands where the choices have nothing. A new choice adds a row, and the question moves down with it.
 
 Run it after SetUpSettings.py and the title scripts, with VestigeEditor built and the editor closed:
 UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
@@ -28,10 +36,15 @@ HUD = Title.BLUEPRINTS + "/BP_HUD"
 
 # Layout units (1920x1080 at DPI scale 1).
 PAGES_WIDTH = 760
-# "Keep playing" is 277 wide at the button's font, and the title's 447 leaves 275 beside the lamp.
-BUTTON_WIDTH = 520
+# "Quit to desktop" is 332 wide at the button's font. The title's 447 leaves 275 beside the lamp, and 560 leaves 388, so the text
+# doesn't touch it.
+BUTTON_WIDTH = 560
+CHOICES = ("ContinueButton", "SettingsButton", "QuitToTitleButton", "QuitToDesktopButton")
+ANSWERS = ("KeepPlayingButton", "ConfirmQuitButton")
 PLATE_ROWS = 2
-QUESTION_ROWS = PLATE_ROWS + 2
+# One row more than the choices, for the confirming button. The question fills the bottom rows.
+PAGE_ROWS = len(CHOICES) + 1
+QUESTION_TOP_ROWS = PAGE_ROWS - PLATE_ROWS - len(ANSWERS)
 PLATE_PADDING = (24, 16)
 QUESTION_TITLE_SIZE = 32
 QUESTION_TEXT_SIZE = 22
@@ -77,7 +90,7 @@ def make_question(make, parent):
     font.set_editor_property("typeface_font_name", "Regular")
     text.set_editor_property("font", font)
     text.slot.set_padding(unreal.Margin(0, QUESTION_TEXT_GAP, 0, 0))
-    for name in ("KeepPlayingButton", "ConfirmQuitButton"):
+    for name in ANSWERS:
         Title.choice(make, name, parent, BUTTON_WIDTH)
 
 
@@ -92,17 +105,18 @@ def make_menu(context, menu, back):
 
     pages_size = make(unreal.SizeBox, "PagesSize", layers)
     pages_size.set_width_override(PAGES_WIDTH)
-    pages_size.set_height_override(QUESTION_ROWS * Title.BUTTON_PITCH)
+    pages_size.set_height_override(PAGE_ROWS * Title.BUTTON_PITCH)
     Title.align(pages_size, *CENTER)
     pages = make(unreal.Overlay, "Pages", pages_size)
 
     choices = make(unreal.VerticalBox, "ChoicesPanel", pages)
     Title.align(choices, *TOP)
-    for name in ("ContinueButton", "SettingsButton", "QuitButton"):
+    for name in CHOICES:
         Title.choice(make, name, choices, BUTTON_WIDTH)
 
     question = make(unreal.VerticalBox, "ConfirmPanel", pages)
     Title.align(question, *TOP)
+    question.slot.set_padding(unreal.Margin(0, QUESTION_TOP_ROWS * Title.BUTTON_PITCH, 0, 0))
     question.set_visibility(unreal.SlateVisibility.COLLAPSED)
     make_question(make, question)
 

@@ -21,18 +21,20 @@ void UVestigePauseMenuWidget::NativeOnInitialized()
 	}
 	BindToBack(MenuAction);
 
-	ConfirmTitleText->SetText(LOCTEXT("QuitTitle", "Quit the game?"));
 	ConfirmText->SetText(
 		LOCTEXT("QuitWarning", "The farm is saved when you sleep. If you quit now, you lose everything you've done since this morning."));
 	SetUpChoice(
 		*ContinueButton, LOCTEXT("Continue", "Continue"), FSimpleDelegate::CreateUObject(this, &UVestigePauseMenuWidget::PressContinue));
 	SetUpChoice(
 		*SettingsButton, LOCTEXT("Settings", "Settings"), FSimpleDelegate::CreateUObject(this, &UVestigePauseMenuWidget::PressSettings));
-	SetUpChoice(*QuitButton, LOCTEXT("Quit", "Quit"), FSimpleDelegate::CreateUObject(this, &UVestigePauseMenuWidget::PressQuit));
+	SetUpChoice(*QuitToTitleButton, LOCTEXT("QuitToTitle", "Quit to title"),
+		FSimpleDelegate::CreateUObject(this, &UVestigePauseMenuWidget::PressQuit, EVestigePauseMenuFocus::QuitToTitle));
+	SetUpChoice(*QuitToDesktopButton, LOCTEXT("QuitToDesktop", "Quit to desktop"),
+		FSimpleDelegate::CreateUObject(this, &UVestigePauseMenuWidget::PressQuit, EVestigePauseMenuFocus::QuitToDesktop));
 	SetUpChoice(*KeepPlayingButton, LOCTEXT("KeepPlaying", "Keep playing"),
 		FSimpleDelegate::CreateUObject(this, &UVestigePauseMenuWidget::PressKeepPlaying));
-	SetUpChoice(*ConfirmQuitButton, LOCTEXT("ConfirmQuit", "Quit"),
-		FSimpleDelegate::CreateUObject(this, &UVestigePauseMenuWidget::PressConfirmQuit));
+	// The question gives it its label.
+	SetUpChoice(*ConfirmQuitButton, FText::GetEmpty(), FSimpleDelegate::CreateUObject(this, &UVestigePauseMenuWidget::PressConfirmQuit));
 }
 
 void UVestigePauseMenuWidget::NativeOnActivated()
@@ -65,8 +67,10 @@ UWidget* UVestigePauseMenuWidget::NativeGetDesiredFocusTarget() const
 		return ContinueButton;
 	case EVestigePauseMenuFocus::Settings:
 		return SettingsButton;
-	case EVestigePauseMenuFocus::Quit:
-		return QuitButton;
+	case EVestigePauseMenuFocus::QuitToTitle:
+		return QuitToTitleButton;
+	case EVestigePauseMenuFocus::QuitToDesktop:
+		return QuitToDesktopButton;
 	}
 	return ContinueButton;
 }
@@ -107,10 +111,16 @@ void UVestigePauseMenuWidget::PressSettings()
 	OnSettingsRequested.ExecuteIfBound();
 }
 
-void UVestigePauseMenuWidget::PressQuit()
+void UVestigePauseMenuWidget::PressQuit(EVestigePauseMenuFocus Quit)
 {
 	PlayMenuSound(ConfirmSound);
+	FocusedChoice = Quit;
 	bConfirming = true;
+	const bool bToTitle = Quit == EVestigePauseMenuFocus::QuitToTitle;
+	ConfirmTitleText->SetText(
+		bToTitle ? LOCTEXT("QuitToTitleQuestion", "Quit to the title?") : LOCTEXT("QuitToDesktopQuestion", "Quit the game?"));
+	const UVestigeSettingButton& Asked = bToTitle ? *QuitToTitleButton : *QuitToDesktopButton;
+	ConfirmQuitButton->SetLabel(Asked.GetLabel());
 	RefreshPage();
 }
 
@@ -122,7 +132,9 @@ void UVestigePauseMenuWidget::PressKeepPlaying()
 void UVestigePauseMenuWidget::PressConfirmQuit()
 {
 	PlayMenuSound(ConfirmSound);
-	OnQuitRequested.ExecuteIfBound();
+	const FSimpleDelegate& OnConfirmed =
+		FocusedChoice == EVestigePauseMenuFocus::QuitToTitle ? OnQuitToTitleRequested : OnQuitToDesktopRequested;
+	OnConfirmed.ExecuteIfBound();
 }
 
 void UVestigePauseMenuWidget::PressBack()
@@ -133,7 +145,6 @@ void UVestigePauseMenuWidget::PressBack()
 		return;
 	}
 	PlayMenuSound(BackSound);
-	FocusedChoice = EVestigePauseMenuFocus::Quit;
 	bConfirming = false;
 	RefreshPage();
 }

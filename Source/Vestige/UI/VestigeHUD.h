@@ -53,8 +53,8 @@ struct FVestigeFeedbackReport;
  * has changed, and pushes it to the widget; the messages are the one thing it keeps, and only until they fade. When a talk starts
  * it pushes DialogueWidgetClass (WBP_Dialogue) onto the menu layer and has the HUD widget hide the hotbar and cards until the
  * talk ends; the box runs itself. When the farmer asks for the bag it pushes BagWidgetClass (WBP_Bag) the same way, and the pause
- * menu when the player presses the menu key; it opens the settings and quits when that menu asks. The hotbar row and the item in
- * hand are a widget of their own that finds its data. The note on the target card while nothing is targeted is
+ * menu when the player presses the menu key; it opens the settings, leaves for the title and quits when that menu asks. The hotbar
+ * row and the item in hand are a widget of their own that finds its data. The note on the target card while nothing is targeted is
  * FVestigeIdleRotation's, and showing the prompt at its target is UVestigeFocusMarkerComponent's; the HUD tells both when a talk, a
  * screen or pause starts and ends. New HUD parts find their own data rather than growing this class (Systems.md, section 6).
  */
@@ -209,8 +209,17 @@ private:
 	/** Pushes the bag screen onto the menu layer, unless the one it pushed is still open. Bound to the farmer's OnBagRequested. */
 	void ShowBag();
 
-	/** Asks the engine to quit, once, without saving: the farm is saved when a day starts. Bound to the pause menu's confirmed Quit. */
-	void RequestQuit();
+	/**
+	 * Leaves for the title after VestigeUI::LeaveDelaySeconds, once, without saving: the farm is saved when a day starts. The menu stays
+	 * open, holding the clock, and ignores presses meanwhile. Bound to the pause menu's confirmed Quit to title.
+	 */
+	void RequestQuitToTitle();
+
+	/** Asks the save subsystem for the travel, and gives the menu back when it refuses. */
+	void SubmitQuitToTitle();
+
+	/** Asks the engine to quit, once, without saving. Bound to the pause menu's confirmed Quit to desktop. */
+	void RequestQuitToDesktop();
 
 	/** Bound to the interaction component's OnFocusChanged. */
 	void RefreshPromptText();
@@ -348,8 +357,9 @@ private:
 	int32 StatusDay = INDEX_NONE;
 	int32 StatusClockMinutes = INDEX_NONE;
 
-	/** Quit was asked for, so a second press before the game closes does nothing. */
-	bool bQuitting = false;
+	/** A quit was confirmed, so another one before the map closes does nothing. */
+	bool bLeaving = false;
+	FTimerHandle LeaveTimer;
 
 	FVestigeHudMessages Messages;
 	FTimerHandle ExpireTimer;

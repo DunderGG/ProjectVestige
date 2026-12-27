@@ -50,7 +50,7 @@ Don't say that it is a farming game, that you made it, or how long a day lasts.
 - **The exception: they slept before noon** (the first 4 minutes) without having worked a tile. Note it, let them play on, and stop at the next morning.
 - **30 minutes of play** have passed. Stop wherever they are.
 
-Then say "Thank you, that's all I need. Can I ask you a few questions?" and go to section 4. To close the game, press Escape (Menu on a gamepad), choose **Quit**, then **Quit** again.
+Then say "Thank you, that's all I need. Can I ask you a few questions?" and go to section 4. To close the game, press Escape (Menu on a gamepad), choose **Quit to desktop**, then **Quit to desktop** again.
 
 ## 3. The sheet, while they play
 

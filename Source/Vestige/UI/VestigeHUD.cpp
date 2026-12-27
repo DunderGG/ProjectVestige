@@ -39,6 +39,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Player/VestigePlayerCharacter.h"
 #include "Player/VestigePauseStateSource.h"
+#include "Save/VestigeSaveSubsystem.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "TimerManager.h"
 #include "UI/VestigeBagWidget.h"
@@ -49,6 +50,7 @@
 #include "UI/VestigeHudSettings.h"
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeMenuWidget.h"
 #include "UI/VestigeNavigationConfig.h"
 #include "UI/VestigePauseMenuWidget.h"
 #include "UI/VestigeSettingsWidget.h"
@@ -221,6 +223,7 @@ void AVestigeHUD::BeginPlay()
 
 void AVestigeHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	GetWorldTimerManager().ClearTimer(LeaveTimer);
 	IdleRotation.Stop();
 	if (IVestigePauseStateSource* PauseSource = Cast<IVestigePauseStateSource>(PlayerOwner))
 	{
@@ -707,18 +710,52 @@ void AVestigeHUD::ShowPauseMenu()
 		[this](UVestigePauseMenuWidget& Screen)
 		{
 			Screen.OnSettingsRequested.BindUObject(this, &AVestigeHUD::ShowSettings);
-			Screen.OnQuitRequested.BindUObject(this, &AVestigeHUD::RequestQuit);
+			Screen.OnQuitToTitleRequested.BindUObject(this, &AVestigeHUD::RequestQuitToTitle);
+			Screen.OnQuitToDesktopRequested.BindUObject(this, &AVestigeHUD::RequestQuitToDesktop);
 			Screen.ShowChoices();
 		});
 }
 
-void AVestigeHUD::RequestQuit()
+void AVestigeHUD::RequestQuitToTitle()
 {
-	if (bQuitting || !PlayerOwner)
+	if (bLeaving)
 	{
 		return;
 	}
-	bQuitting = true;
+	bLeaving = true;
+	if (UVestigePauseMenuWidget* Menu = PauseMenu.Get())
+	{
+		Menu->SetIgnoringPresses(true);
+	}
+	constexpr bool bLoop = false;
+	GetWorldTimerManager().SetTimer(LeaveTimer, this, &AVestigeHUD::SubmitQuitToTitle, VestigeUI::LeaveDelaySeconds, bLoop);
+}
+
+void AVestigeHUD::SubmitQuitToTitle()
+{
+	UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(GetWorld());
+	if (!Saves)
+	{
+		VESTIGE_LOG(this, LogVestige, Error, "There is no save subsystem, so the title can't open.");
+	}
+	else if (Saves->ReturnToTitle())
+	{
+		return;
+	}
+	bLeaving = false;
+	if (UVestigePauseMenuWidget* Menu = PauseMenu.Get())
+	{
+		Menu->SetIgnoringPresses(false);
+	}
+}
+
+void AVestigeHUD::RequestQuitToDesktop()
+{
+	if (bLeaving || !PlayerOwner)
+	{
+		return;
+	}
+	bLeaving = true;
 	VESTIGE_LOG(this, LogVestige, Log, "The player quit from the pause menu. Today isn't saved.");
 	constexpr bool bIgnorePlatformRestrictions = false;
 	UKismetSystemLibrary::QuitGame(this, PlayerOwner, EQuitPreference::Quit, bIgnorePlatformRestrictions);

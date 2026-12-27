@@ -57,7 +57,9 @@ namespace VestigePauseMenuTests
 		FActorTestSpawner Spawner;
 		UVestigeTestPauseMenuWidget* Menu = nullptr;
 		int32 SettingsRequests = 0;
+		/** Quits to the desktop asked of the HUD, and quits to the title. */
 		int32 QuitRequests = 0;
+		int32 TitleRequests = 0;
 
 		BEFORE_EACH()
 		{
@@ -76,10 +78,15 @@ namespace VestigePauseMenuTests
 				{
 					++SettingsRequests;
 				});
-			Menu->OnQuitRequested.BindLambda(
+			Menu->OnQuitToDesktopRequested.BindLambda(
 				[this]()
 				{
 					++QuitRequests;
+				});
+			Menu->OnQuitToTitleRequested.BindLambda(
+				[this]()
+				{
+					++TitleRequests;
 				});
 		}
 
@@ -167,12 +174,15 @@ namespace VestigePauseMenuTests
 			ASSERT_THAT(IsTrue(ShowsTheChoices()));
 			ASSERT_THAT(IsTrue(AsksForFocusOn(TEXT("ContinueButton"))));
 
-			// Left on the question.
-			Click(TEXT("QuitButton"));
-			Menu->DeactivateWidget();
-			Open();
-			ASSERT_THAT(IsTrue(ShowsTheChoices()));
-			ASSERT_THAT(IsTrue(AsksForFocusOn(TEXT("ContinueButton"))));
+			// Left on either question.
+			for (const TCHAR* Quit : {TEXT("QuitToTitleButton"), TEXT("QuitToDesktopButton")})
+			{
+				Click(Quit);
+				Menu->DeactivateWidget();
+				Open();
+				ASSERT_THAT(IsTrue(ShowsTheChoices()));
+				ASSERT_THAT(IsTrue(AsksForFocusOn(TEXT("ContinueButton"))));
+			}
 
 			// Left after Settings.
 			Click(TEXT("SettingsButton"));
@@ -212,56 +222,123 @@ namespace VestigePauseMenuTests
 			ASSERT_THAT(IsTrue(AsksForFocusOn(TEXT("SettingsButton"))));
 		}
 
-		TEST_METHOD(QuitAsksFirst)
+		TEST_METHOD(EachQuitAsksItsOwnQuestion)
 		{
-			Open();
-			Click(TEXT("QuitButton"));
-			ASSERT_THAT(IsTrue(QuitRequests == 0));
-			ASSERT_THAT(IsTrue(Menu->IsActivated() && ShowsTheQuestion()));
-			ASSERT_THAT(IsTrue(AsksForFocusOn(TEXT("KeepPlayingButton"))));
-			ASSERT_THAT(AreEqual(FString(TEXT("Quit the game?")), TextOf(TEXT("ConfirmTitleText"))));
-			ASSERT_THAT(
-				AreEqual(FString(TEXT("The farm is saved when you sleep. If you quit now, you lose everything you've done since this "
-									  "morning.")),
-					TextOf(TEXT("ConfirmText"))));
-			ASSERT_THAT(AreEqual(FString(TEXT("Keep playing")), LabelOf(TEXT("KeepPlayingButton"))));
-			ASSERT_THAT(AreEqual(FString(TEXT("Quit")), LabelOf(TEXT("ConfirmQuitButton"))));
+			TArray<FString> Questions;
+			for (const TCHAR* Quit : {TEXT("QuitToTitleButton"), TEXT("QuitToDesktopButton")})
+			{
+				Open();
+				Click(Quit);
+				ASSERT_THAT(IsTrue(QuitRequests == 0 && TitleRequests == 0));
+				ASSERT_THAT(IsTrue(Menu->IsActivated() && ShowsTheQuestion()));
+				ASSERT_THAT(IsTrue(AsksForFocusOn(TEXT("KeepPlayingButton"))));
+				// The button that confirms says what the choice that asked says.
+				ASSERT_THAT(AreEqual(LabelOf(Quit), LabelOf(TEXT("ConfirmQuitButton"))));
+				ASSERT_THAT(IsFalse(TextOf(TEXT("ConfirmText")).IsEmpty()));
+				Questions.Add(TextOf(TEXT("ConfirmTitleText")));
+				Menu->DeactivateWidget();
+			}
+			ASSERT_THAT(IsFalse(Questions[0].IsEmpty() || Questions[1].IsEmpty() || Questions[0] == Questions[1]));
+			ASSERT_THAT(IsFalse(LabelOf(TEXT("QuitToTitleButton")) == LabelOf(TEXT("QuitToDesktopButton"))));
 		}
 
 		TEST_METHOD(KeepPlayingClosesWithoutQuitting)
 		{
-			Open();
-			Click(TEXT("QuitButton"));
-			Click(TEXT("KeepPlayingButton"));
-			ASSERT_THAT(IsFalse(Menu->IsActivated()));
-			ASSERT_THAT(IsTrue(QuitRequests == 0));
+			for (const TCHAR* Quit : {TEXT("QuitToTitleButton"), TEXT("QuitToDesktopButton")})
+			{
+				Open();
+				Click(Quit);
+				Click(TEXT("KeepPlayingButton"));
+				ASSERT_THAT(IsFalse(Menu->IsActivated()));
+				ASSERT_THAT(IsTrue(QuitRequests == 0 && TitleRequests == 0));
+			}
 		}
 
-		TEST_METHOD(BackFromTheQuestionReturnsToQuit)
+		TEST_METHOD(BackFromAQuestionReturnsToTheChoiceThatAsked)
 		{
-			Open();
-			Click(TEXT("QuitButton"));
-			Menu->Back();
-			ASSERT_THAT(IsTrue(Menu->IsActivated() && ShowsTheChoices()));
-			ASSERT_THAT(IsTrue(AsksForFocusOn(TEXT("QuitButton"))));
-			ASSERT_THAT(IsTrue(QuitRequests == 0));
+			for (const TCHAR* Quit : {TEXT("QuitToTitleButton"), TEXT("QuitToDesktopButton")})
+			{
+				Open();
+				Click(Quit);
+				Menu->Back();
+				ASSERT_THAT(IsTrue(Menu->IsActivated() && ShowsTheChoices()));
+				ASSERT_THAT(IsTrue(AsksForFocusOn(Quit)));
+				ASSERT_THAT(IsTrue(QuitRequests == 0 && TitleRequests == 0));
+				Menu->DeactivateWidget();
+			}
 		}
 
-		TEST_METHOD(OnlyTheConfirmedQuitAsksToQuit)
+		TEST_METHOD(OnlyTheConfirmedQuitIsRequested)
 		{
+			// The other quit's question, backed out of, must leave nothing behind.
 			Open();
-			Click(TEXT("QuitButton"));
+			Click(TEXT("QuitToTitleButton"));
 			Menu->Back();
 			Click(TEXT("SettingsButton"));
 			Menu->Back();
 			Open();
-			Click(TEXT("QuitButton"));
+			Click(TEXT("QuitToTitleButton"));
 			Click(TEXT("KeepPlayingButton"));
 			Open();
-			ASSERT_THAT(IsTrue(QuitRequests == 0));
-			Click(TEXT("QuitButton"));
+			ASSERT_THAT(IsTrue(QuitRequests == 0 && TitleRequests == 0));
+			Click(TEXT("QuitToDesktopButton"));
 			Click(TEXT("ConfirmQuitButton"));
-			ASSERT_THAT(IsTrue(QuitRequests == 1));
+			ASSERT_THAT(IsTrue(QuitRequests == 1 && TitleRequests == 0));
+
+			Menu->DeactivateWidget();
+			Open();
+			Click(TEXT("QuitToDesktopButton"));
+			Menu->Back();
+			Click(TEXT("QuitToTitleButton"));
+			Click(TEXT("ConfirmQuitButton"));
+			ASSERT_THAT(IsTrue(QuitRequests == 1 && TitleRequests == 1));
+		}
+
+		/** Clicks every button and presses back, as a player could while the menu is leaving. */
+		void PressEverything()
+		{
+			for (const TCHAR* Name : {TEXT("ContinueButton"), TEXT("SettingsButton"), TEXT("QuitToTitleButton"),
+					 TEXT("QuitToDesktopButton"), TEXT("KeepPlayingButton"), TEXT("ConfirmQuitButton")})
+			{
+				Click(Name);
+				Choice(Name)->OnPlayerFocused().Broadcast();
+			}
+			Menu->Back();
+		}
+
+		TEST_METHOD(AMenuThatIgnoresPressesDoesNothing)
+		{
+			// On the choices.
+			Open();
+			Menu->SetIgnoringPresses(true);
+			PressEverything();
+			ASSERT_THAT(IsTrue(Menu->IsActivated() && ShowsTheChoices()));
+			ASSERT_THAT(IsTrue(AsksForFocusOn(TEXT("ContinueButton"))));
+			ASSERT_THAT(IsTrue(QuitRequests == 0 && TitleRequests == 0 && SettingsRequests == 0));
+			ASSERT_THAT(IsTrue(Menu->Played.IsEmpty()));
+
+			// On the question.
+			Menu->SetIgnoringPresses(false);
+			Click(TEXT("QuitToTitleButton"));
+			const FString Question = TextOf(TEXT("ConfirmTitleText"));
+			Menu->Played.Reset();
+			Menu->SetIgnoringPresses(true);
+			PressEverything();
+			ASSERT_THAT(IsTrue(Menu->IsActivated() && ShowsTheQuestion()));
+			ASSERT_THAT(AreEqual(Question, TextOf(TEXT("ConfirmTitleText"))));
+			ASSERT_THAT(IsTrue(QuitRequests == 0 && TitleRequests == 0 && SettingsRequests == 0));
+			ASSERT_THAT(IsTrue(Menu->Played.IsEmpty()));
+
+			// Each works again.
+			Menu->SetIgnoringPresses(false);
+			Click(TEXT("ConfirmQuitButton"));
+			ASSERT_THAT(IsTrue(TitleRequests == 1));
+			Menu->Back();
+			ASSERT_THAT(IsTrue(ShowsTheChoices()));
+			Click(TEXT("SettingsButton"));
+			ASSERT_THAT(IsTrue(SettingsRequests == 1));
+			Click(TEXT("ContinueButton"));
+			ASSERT_THAT(IsFalse(Menu->IsActivated()));
 		}
 
 		TEST_METHOD(TheOpenMenuHoldsTheClock)
@@ -271,7 +348,7 @@ namespace VestigePauseMenuTests
 			ASSERT_THAT(IsFalse(Clock->IsHeld()));
 			Open();
 			ASSERT_THAT(IsTrue(Clock->IsHeld()));
-			Click(TEXT("QuitButton"));
+			Click(TEXT("QuitToDesktopButton"));
 			ASSERT_THAT(IsTrue(Clock->IsHeld()));
 			Click(TEXT("KeepPlayingButton"));
 			ASSERT_THAT(IsFalse(Clock->IsHeld()));
@@ -308,18 +385,21 @@ namespace VestigePauseMenuTests
 			ASSERT_THAT(IsTrue(Plays(Back)));
 			Menu->DeactivateWidget();
 
-			Open();
-			ASSERT_THAT(IsTrue(Menu->Played.IsEmpty()));
-			Click(TEXT("QuitButton"));
-			ASSERT_THAT(IsTrue(Plays(Confirm)));
-			Menu->Back();
-			ASSERT_THAT(IsTrue(Plays(Back)));
-			Click(TEXT("QuitButton"));
-			ASSERT_THAT(IsTrue(Plays(Confirm)));
-			Click(TEXT("ConfirmQuitButton"));
-			ASSERT_THAT(IsTrue(Plays(Confirm)));
-			Click(TEXT("KeepPlayingButton"));
-			ASSERT_THAT(IsTrue(Plays(Back)));
+			for (const TCHAR* Quit : {TEXT("QuitToTitleButton"), TEXT("QuitToDesktopButton")})
+			{
+				Open();
+				ASSERT_THAT(IsTrue(Menu->Played.IsEmpty()));
+				Click(Quit);
+				ASSERT_THAT(IsTrue(Plays(Confirm)));
+				Menu->Back();
+				ASSERT_THAT(IsTrue(Plays(Back)));
+				Click(Quit);
+				ASSERT_THAT(IsTrue(Plays(Confirm)));
+				Click(TEXT("ConfirmQuitButton"));
+				ASSERT_THAT(IsTrue(Plays(Confirm)));
+				Click(TEXT("KeepPlayingButton"));
+				ASSERT_THAT(IsTrue(Plays(Back)));
+			}
 		}
 	};
 } // namespace VestigePauseMenuTests

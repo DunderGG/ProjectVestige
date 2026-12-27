@@ -14,6 +14,8 @@
 #include "HAL/FileManager.h"
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
+#include "Kismet/GameplayStatics.h"
+#include "Save/VestigeSaveGame.h"
 #include "Misc/FileHelper.h"
 #include "Misc/OutputDeviceRedirector.h"
 #include "Misc/Paths.h"
@@ -25,11 +27,14 @@
 #include "UI/VestigeHudWidget.h"
 #include "UI/VestigePauseMenuWidget.h"
 #include "UI/VestigeSettingsWidget.h"
+#include "UI/VestigeTitleWidget.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigePauseMenuInputTests
 {
 	using VestigeTestGame::FindGameWorld;
+	using VestigeTestGame::FSaveFiles;
+	using VestigeTestGame::ReadSaveFiles;
 	using VestigeTestSlate::PointOn;
 	using VestigeTestSlate::SendClick;
 	using VestigeTestSlate::SendKey;
@@ -136,21 +141,20 @@ namespace VestigePauseMenuInputTests
 		return Hotbar && Hotbar->GetVisibility() != ESlateVisibility::Collapsed;
 	}
 
-	/** Every file in the run's SaveGames folder, with when it was written and what it holds. */
-	TMap<FString, TPair<FDateTime, TArray<uint8>>> ReadSaveFiles()
+	constexpr TCHAR FarmMap[] = TEXT("/Game/Maps/L_Farm");
+	constexpr TCHAR TitleMap[] = TEXT("/Game/Maps/L_Title");
+
+	bool IsOnMap(const TCHAR* Map)
 	{
-		const FString Folder = FPaths::ProjectSavedDir() / TEXT("SaveGames");
-		TArray<FString> Names;
-		IFileManager::Get().FindFiles(Names, *(Folder / TEXT("*")), true, false);
-		TMap<FString, TPair<FDateTime, TArray<uint8>>> Files;
-		for (const FString& Name : Names)
-		{
-			const FString Path = Folder / Name;
-			TArray<uint8> Bytes;
-			FFileHelper::LoadFileToArray(Bytes, *Path);
-			Files.Add(Name, MakeTuple(IFileManager::Get().GetTimeStamp(*Path), MoveTemp(Bytes)));
-		}
-		return Files;
+		const UWorld* World = FindGameWorld();
+		return World && World->HasBegunPlay() && World->GetOutermost()->GetName() == Map;
+	}
+
+	/** Whether the title is open with the focus on Continue. */
+	bool IsTitleOnContinue()
+	{
+		const UVestigeTitleWidget* Title = FindScreen<UVestigeTitleWidget>();
+		return IsOnMap(TitleMap) && Title && IsFocused(Title->GetWidgetFromName(TEXT("ContinueButton")));
 	}
 
 	/** Counts the log lines that say the player quit. */
@@ -175,10 +179,28 @@ namespace VestigePauseMenuInputTests
 	TEST_CLASS_WITH_FLAGS(PauseMenuInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
 		int32 FramesWaited = 0;
+		/** Quits to the desktop asked of the HUD, and quits to the title. */
 		int32 QuitRequests = 0;
+		int32 TitleRequests = 0;
+		/** A save this test wrote, and the engine bit it set, both undone after it. */
+		bool bSeededSave = false;
+		bool bSetTearingDown = false;
 		/** Frames of a watched stretch in which the clock ran or the hotbar showed. */
 		int32 Slips = 0;
 		int32 WatchedFrames = 0;
+
+		AFTER_EACH()
+		{
+			UWorld* World = FindGameWorld();
+			if (bSetTearingDown && World)
+			{
+				World->bIsTearingDown = false;
+			}
+			if (bSeededSave && VestigeTestGame::IsVerifierSaveDirectory())
+			{
+				UGameplayStatics::DeleteGameInSlot(UVestigeSaveGame::SlotNames[1], UVestigeSaveGame::UserIndex);
+			}
+		}
 
 		void WaitFrames()
 		{
@@ -225,6 +247,16 @@ namespace VestigePauseMenuInputTests
 		/** Waits for the farmer and the menu key, closes what an earlier method left open and lets Common UI settle. */
 		void StartFromAClosedGame()
 		{
+			// A method before this one may have left the title open.
+			TestCommandBuilder.Then(
+				[]()
+				{
+					UWorld* World = FindGameWorld();
+					if (World && World->GetOutermost()->GetName() != FarmMap)
+					{
+						UGameplayStatics::OpenLevel(World, FarmMap);
+					}
+				});
 			WaitUntil(
 				TEXT("the farmer is in the game and the menu key is mapped"),
 				[]()
@@ -232,7 +264,7 @@ namespace VestigePauseMenuInputTests
 					const APlayerController* Controller = FindController();
 					const UEnhancedInputLocalPlayerSubsystem* Input = FindInputSubsystem();
 					const UInputMappingContext* Menu = LoadObject<UInputMappingContext>(nullptr, MenuContextPath);
-					return Controller && Controller->GetPawn() && Input && Menu && Input->HasMappingContext(Menu);
+					return IsOnMap(FarmMap) && Controller && Controller->GetPawn() && Input && Menu && Input->HasMappingContext(Menu);
 				},
 				SetupTimeout);
 			// The settings first: closing them opens the pause menu below.
@@ -457,24 +489,27 @@ namespace VestigePauseMenuInputTests
 				});
 		}
 
-		TEST_METHOD(EscapeFromTheQuestionReturnsToQuit)
+		TEST_METHOD(EscapeFromEitherQuestionReturnsToItsChoice)
 		{
 			OpenTheMenu();
 			Press(EKeys::Down);
 			WaitForFocus(TEXT("SettingsButton"));
-			Press(EKeys::Down);
-			WaitForFocus(TEXT("QuitButton"));
-			Press(EKeys::Enter);
-			WaitForFocus(TEXT("KeepPlayingButton"));
-			Press(EKeys::Escape);
-			WaitForFocus(TEXT("QuitButton"));
-			WaitFrames();
-			TestCommandBuilder.Then(
-				[this]()
-				{
-					ASSERT_THAT(IsTrue(IsOpen<UVestigePauseMenuWidget>()));
-					ASSERT_THAT(IsTrue(IsShown(TEXT("ChoicesPanel")) && !IsShown(TEXT("ConfirmPanel"))));
-				});
+			for (const FName Quit : {FName(TEXT("QuitToTitleButton")), FName(TEXT("QuitToDesktopButton"))})
+			{
+				Press(EKeys::Down);
+				WaitForFocus(Quit);
+				Press(EKeys::Enter);
+				WaitForFocus(TEXT("KeepPlayingButton"));
+				Press(EKeys::Escape);
+				WaitForFocus(Quit);
+				WaitFrames();
+				TestCommandBuilder.Then(
+					[this]()
+					{
+						ASSERT_THAT(IsTrue(IsOpen<UVestigePauseMenuWidget>()));
+						ASSERT_THAT(IsTrue(IsShown(TEXT("ChoicesPanel")) && !IsShown(TEXT("ConfirmPanel"))));
+					});
+			}
 		}
 
 		TEST_METHOD(TheGamepadAsksAndBacksOutOfQuit)
@@ -482,14 +517,17 @@ namespace VestigePauseMenuInputTests
 			OpenTheMenu(EKeys::Gamepad_Special_Right);
 			Press(EKeys::Gamepad_DPad_Down);
 			WaitForFocus(TEXT("SettingsButton"), true);
-			Press(EKeys::Gamepad_DPad_Down);
-			WaitForFocus(TEXT("QuitButton"), true);
-			PressAccept();
-			WaitForFocus(TEXT("KeepPlayingButton"), true);
-			Press(EKeys::Gamepad_DPad_Down);
-			WaitForFocus(TEXT("ConfirmQuitButton"), true);
-			Press(EKeys::Gamepad_FaceButton_Right);
-			WaitForFocus(TEXT("QuitButton"), true);
+			for (const FName Quit : {FName(TEXT("QuitToTitleButton")), FName(TEXT("QuitToDesktopButton"))})
+			{
+				Press(EKeys::Gamepad_DPad_Down);
+				WaitForFocus(Quit, true);
+				PressAccept();
+				WaitForFocus(TEXT("KeepPlayingButton"), true);
+				Press(EKeys::Gamepad_DPad_Down);
+				WaitForFocus(TEXT("ConfirmQuitButton"), true);
+				Press(EKeys::Gamepad_FaceButton_Right);
+				WaitForFocus(Quit, true);
+			}
 			PressAccept();
 			WaitForFocus(TEXT("KeepPlayingButton"), true);
 			// Keep playing closes the menu.
@@ -497,7 +535,7 @@ namespace VestigePauseMenuInputTests
 			WaitForTheMenuToClose();
 		}
 
-		/** Counts quit requests in the HUD's place, so the test doesn't close its own game. The HUD binds again at the next opening. */
+		/** Counts quit requests in the HUD's place, so the test doesn't close or leave its own game. The HUD binds again at the next opening. */
 		void CountQuitRequests()
 		{
 			TestCommandBuilder.Then(
@@ -505,9 +543,15 @@ namespace VestigePauseMenuInputTests
 				{
 					UVestigePauseMenuWidget* Menu = FindScreen<UVestigePauseMenuWidget>();
 					ASSERT_THAT(IsNotNull(Menu));
-					ASSERT_THAT(IsTrue(Menu->OnQuitRequested.IsBound()));
+					ASSERT_THAT(IsTrue(Menu->OnQuitToDesktopRequested.IsBound() && Menu->OnQuitToTitleRequested.IsBound()));
 					QuitRequests = 0;
-					Menu->OnQuitRequested.BindLambda(
+					TitleRequests = 0;
+					Menu->OnQuitToTitleRequested.BindLambda(
+						[this]()
+						{
+							++TitleRequests;
+						});
+					Menu->OnQuitToDesktopRequested.BindLambda(
 						[this]()
 						{
 							++QuitRequests;
@@ -532,7 +576,7 @@ namespace VestigePauseMenuInputTests
 			TestCommandBuilder.Then(
 				[]()
 				{
-					SendClick(PointOn(Choice(TEXT("QuitButton")), 0.5, 0.5), EKeys::LeftMouseButton);
+					SendClick(PointOn(Choice(TEXT("QuitToDesktopButton")), 0.5, 0.5), EKeys::LeftMouseButton);
 				});
 			WaitForTheQuestion();
 			TestCommandBuilder.Then(
@@ -549,46 +593,75 @@ namespace VestigePauseMenuInputTests
 				});
 		}
 
-		/** A quick double click on Quit, at a share of its height: the second press must land on Keep playing. */
-		void DoubleClickOnQuit(double DownShare)
+		/** The painted place of a button. */
+		static FBox2D PlaceOf(const UWidget* Widget) { return FBox2D(PointOn(Widget, 0.0, 0.0), PointOn(Widget, 1.0, 1.0)); }
+
+		/** A quick double click on a quit, at a share of its height: the second press must never confirm. */
+		void DoubleClickOnQuit(FName Quit, double DownShare)
 		{
 			OpenTheMenu();
 			CountQuitRequests();
 			const TSharedRef<FVector2D> Position = MakeShared<FVector2D>(FVector2D::ZeroVector);
-			const TSharedRef<FBox2D> QuitPlace = MakeShared<FBox2D>(ForceInit);
+			const TSharedRef<TArray<FBox2D>> Choices = MakeShared<TArray<FBox2D>>();
+			const TSharedRef<FBox2D> DesktopPlace = MakeShared<FBox2D>(ForceInit);
 			TestCommandBuilder.Then(
-				[Position, QuitPlace, DownShare]()
+				[Position, Choices, DesktopPlace, Quit, DownShare]()
 				{
-					const UWidget* Quit = Choice(TEXT("QuitButton"));
-					*Position = PointOn(Quit, 0.5, DownShare);
-					*QuitPlace = FBox2D(PointOn(Quit, 0.0, 0.0), PointOn(Quit, 1.0, 1.0));
+					for (const TCHAR* Name :
+						{TEXT("ContinueButton"), TEXT("SettingsButton"), TEXT("QuitToTitleButton"), TEXT("QuitToDesktopButton")})
+					{
+						Choices->Add(PlaceOf(Choice(Name)));
+					}
+					*DesktopPlace = PlaceOf(Choice(TEXT("QuitToDesktopButton")));
+					*Position = PointOn(Choice(Quit), 0.5, DownShare);
 					SendClick(*Position, EKeys::LeftMouseButton);
 				});
 			WaitForTheQuestion();
 			TestCommandBuilder.Then(
-				[this, Position, QuitPlace]()
+				[this, Position, Choices, DesktopPlace]()
 				{
-					const UWidget* KeepPlaying = Choice(TEXT("KeepPlayingButton"));
-					ASSERT_THAT(IsTrue(PointOn(KeepPlaying, 0.0, 0.0).Equals(QuitPlace->Min, 1.0)));
-					ASSERT_THAT(IsTrue(PointOn(KeepPlaying, 1.0, 1.0).Equals(QuitPlace->Max, 1.0)));
+					const FBox2D KeepPlaying = PlaceOf(Choice(TEXT("KeepPlayingButton")));
+					ASSERT_THAT(IsTrue(KeepPlaying.Min.Equals(DesktopPlace->Min, 1.0) && KeepPlaying.Max.Equals(DesktopPlace->Max, 1.0)));
+					// Wherever a choice was pressed, the confirming button isn't there.
+					const FBox2D Confirm = PlaceOf(Choice(TEXT("ConfirmQuitButton")));
+					for (const FBox2D& Place : *Choices)
+					{
+						ASSERT_THAT(IsFalse(Confirm.Intersect(Place)));
+					}
 					// A button clicks only while hovered, and the double-click press brings no move.
 					VestigeTestSlate::SendMouseMove(*Position);
 					VestigeTestSlate::SendMouseDoubleClickPress(*Position, EKeys::LeftMouseButton);
 				});
 			WaitFrames();
+			const bool bOnKeepPlaying = Quit == TEXT("QuitToDesktopButton");
 			TestCommandBuilder.Then(
-				[this]()
+				[this, bOnKeepPlaying]()
 				{
 					ASSERT_THAT(AreEqual(0, QuitRequests));
-					// Keep playing took the second press. Without this, a press that hit nothing would pass too.
-					ASSERT_THAT(IsFalse(IsOpen<UVestigePauseMenuWidget>()));
+					ASSERT_THAT(AreEqual(0, TitleRequests));
+					// From Quit to desktop, Keep playing took the second press: a press that hit nothing would pass too otherwise. From
+					// Quit to title there is nothing under it, so the question stays.
+					ASSERT_THAT(IsTrue(IsOpen<UVestigePauseMenuWidget>() != bOnKeepPlaying));
+					if (!bOnKeepPlaying)
+					{
+						ASSERT_THAT(IsTrue(IsShown(TEXT("ConfirmPanel"))));
+						ASSERT_THAT(IsTrue(IsFocused(Choice(TEXT("KeepPlayingButton")))));
+						SendKey(EKeys::Down);
+					}
 				});
+			if (!bOnKeepPlaying)
+			{
+				WaitForFocus(TEXT("ConfirmQuitButton"));
+			}
 		}
 
-		TEST_METHOD(ADoubleClickOnQuitDoesNotQuit)
+		TEST_METHOD(ADoubleClickOnEitherQuitDoesNotQuit)
 		{
-			DoubleClickOnQuit(0.5);
-			DoubleClickOnQuit(0.92);
+			for (const FName Quit : {FName(TEXT("QuitToTitleButton")), FName(TEXT("QuitToDesktopButton"))})
+			{
+				DoubleClickOnQuit(Quit, 0.5);
+				DoubleClickOnQuit(Quit, 0.92);
+			}
 		}
 
 		/** Clicks beside Name, at its height, with both mouse buttons. */
@@ -617,7 +690,9 @@ namespace VestigePauseMenuInputTests
 					ASSERT_THAT(IsTrue(IsFocused(Choice(TEXT("SettingsButton")))));
 					SendKey(EKeys::Down);
 				});
-			WaitForFocus(TEXT("QuitButton"));
+			WaitForFocus(TEXT("QuitToTitleButton"));
+			Press(EKeys::Down);
+			WaitForFocus(TEXT("QuitToDesktopButton"));
 			Press(EKeys::Enter);
 			WaitForFocus(TEXT("KeepPlayingButton"));
 			WaitForTheQuestion();
@@ -683,11 +758,11 @@ namespace VestigePauseMenuInputTests
 				{
 					APlayerController* Controller = FindGameWorld()->GetFirstPlayerController();
 					UVestigePauseMenuWidget* Menu = FindScreen<UVestigePauseMenuWidget>();
-					UCommonButtonBase* Quit = Cast<UCommonButtonBase>(Choice(TEXT("QuitButton")));
+					UCommonButtonBase* Quit = Cast<UCommonButtonBase>(Choice(TEXT("QuitToDesktopButton")));
 					UCommonButtonBase* Confirm = Cast<UCommonButtonBase>(Choice(TEXT("ConfirmQuitButton")));
-					ASSERT_THAT(IsTrue(Controller && Menu && Quit && Confirm && Menu->OnQuitRequested.IsBound()));
+					ASSERT_THAT(IsTrue(Controller && Menu && Quit && Confirm && Menu->OnQuitToDesktopRequested.IsBound()));
 
-					const TMap<FString, TPair<FDateTime, TArray<uint8>>> Before = ReadSaveFiles();
+					const FSaveFiles Before = ReadSaveFiles();
 					FQuitLines Lines;
 					GLog->AddOutputDevice(&Lines);
 					Quit->OnClicked().Broadcast();
@@ -702,14 +777,208 @@ namespace VestigePauseMenuInputTests
 					GLog->RemoveOutputDevice(&Lines);
 
 					ASSERT_THAT(AreEqual(1, Lines.Count));
-					const TMap<FString, TPair<FDateTime, TArray<uint8>>> After = ReadSaveFiles();
-					ASSERT_THAT(AreEqual(Before.Num(), After.Num()));
-					for (const TPair<FString, TPair<FDateTime, TArray<uint8>>>& File : After)
+					ASSERT_THAT(IsTrue(VestigeTestGame::AreSameFiles(Before, ReadSaveFiles())));
+				});
+		}
+
+		/** Writes a farm for the title to offer, only in the verifier's own save directory. */
+		void SeedASaveForTheTitle()
+		{
+			ASSERT_THAT(IsTrue(
+				VestigeTestGame::IsVerifierSaveDirectory(), TEXT("Only run PauseMenuInput in the verifier's disposable -Game directory.")));
+			TArray<uint8> Bytes;
+			bSeededSave = true;
+			ASSERT_THAT(IsTrue(VestigeTestGame::SeedFarm(Bytes)));
+		}
+
+		/** Opens the menu, chooses Quit to title and waits for the question, with the keyboard or the pad. */
+		void AskToQuitToTitle(bool bPad)
+		{
+			OpenTheMenu(bPad ? EKeys::Gamepad_Special_Right : EKeys::Escape);
+			Press(bPad ? EKeys::Gamepad_DPad_Down : EKeys::Down);
+			WaitForFocus(TEXT("SettingsButton"), bPad);
+			Press(bPad ? EKeys::Gamepad_DPad_Down : EKeys::Down);
+			WaitForFocus(TEXT("QuitToTitleButton"), bPad);
+			if (bPad)
+			{
+				PressAccept();
+			}
+			else
+			{
+				Press(EKeys::Enter);
+			}
+			WaitForFocus(TEXT("KeepPlayingButton"), bPad);
+			WaitForTheQuestion();
+		}
+
+		/** Moves down to the confirming button and presses it, through the HUD's real binding. */
+		void ConfirmTheQuestion(bool bPad)
+		{
+			Press(bPad ? EKeys::Gamepad_DPad_Down : EKeys::Down);
+			WaitForFocus(TEXT("ConfirmQuitButton"), bPad);
+			if (bPad)
+			{
+				PressAccept();
+			}
+			else
+			{
+				Press(EKeys::Enter);
+			}
+		}
+
+		void WaitForTheTitle()
+		{
+			WaitUntil(
+				TEXT("the title is open with the focus on Continue"),
+				[]()
+				{
+					return IsTitleOnContinue();
+				},
+				SetupTimeout);
+		}
+
+		/** Waits for so long by the world's time, for something that must not happen. */
+		void WaitSeconds(double Seconds)
+		{
+			const TSharedRef<double> Until = MakeShared<double>(0.0);
+			TestCommandBuilder.Then(
+				[Until, Seconds]()
+				{
+					*Until = FindGameWorld()->GetTimeSeconds() + Seconds;
+				});
+			WaitUntil(
+				TEXT("a while has passed"),
+				[Until]()
+				{
+					return FindGameWorld()->GetTimeSeconds() >= *Until;
+				},
+				SetupTimeout);
+		}
+
+		void ExpectConfirmingToOpenTheTitle(bool bPad)
+		{
+			SeedASaveForTheTitle();
+			AskToQuitToTitle(bPad);
+			ConfirmTheQuestion(bPad);
+			// The farm waits a moment, for the confirm sound, with the clock held.
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsOnMap(FarmMap)));
+					ASSERT_THAT(IsTrue(IsClockHeld()));
+				});
+			WaitForTheTitle();
+		}
+
+		TEST_METHOD(ConfirmingQuitToTitleOpensTheTitle) { ExpectConfirmingToOpenTheTitle(false); }
+
+		TEST_METHOD(ConfirmingQuitToTitleWithThePadOpensTheTitle) { ExpectConfirmingToOpenTheTitle(true); }
+
+		TEST_METHOD(ASecondPressWhileLeavingDoesNothing)
+		{
+			SeedASaveForTheTitle();
+			AskToQuitToTitle(false);
+			const TSharedRef<FVector2D> Confirm = MakeShared<FVector2D>(FVector2D::ZeroVector);
+			const TSharedRef<double> Confirmed = MakeShared<double>(0.0);
+			const auto StillAsking = [this]()
+			{
+				ASSERT_THAT(IsTrue(IsOnMap(FarmMap)));
+				ASSERT_THAT(IsTrue(IsOpen<UVestigePauseMenuWidget>()));
+				ASSERT_THAT(IsTrue(IsShown(TEXT("ConfirmPanel"))));
+				ASSERT_THAT(IsTrue(IsClockHeld()));
+			};
+			TestCommandBuilder.Then(
+				[Confirm, Confirmed, StillAsking]()
+				{
+					*Confirm = PointOn(Choice(TEXT("ConfirmQuitButton")), 0.5, 0.5);
+					*Confirmed = FindGameWorld()->GetTimeSeconds();
+					SendClick(*Confirm, EKeys::LeftMouseButton);
+					SendClick(*Confirm, EKeys::LeftMouseButton);
+					for (const FKey& Key : {EKeys::Enter, EKeys::Gamepad_FaceButton_Bottom, EKeys::Escape, EKeys::Gamepad_FaceButton_Right,
+							 EKeys::Gamepad_Special_Right})
 					{
-						const TPair<FDateTime, TArray<uint8>>* Old = Before.Find(File.Key);
-						ASSERT_THAT(IsNotNull(Old));
-						ASSERT_THAT(IsTrue(Old->Key == File.Value.Key && Old->Value == File.Value.Value, *File.Key));
+						SendKey(Key);
 					}
+					StillAsking();
+				});
+			// When a real second press comes: a few frames later, still inside the wait.
+			WaitUntil(TEXT("part of the wait has passed"),
+				[Confirmed]()
+				{
+					return FindGameWorld()->GetTimeSeconds() >= *Confirmed + 0.08;
+				});
+			TestCommandBuilder.Then(
+				[this, Confirm, Confirmed, StillAsking]()
+				{
+					ASSERT_THAT(IsTrue(FindGameWorld()->GetTimeSeconds() < *Confirmed + 0.25));
+					SendClick(PointOn(Choice(TEXT("KeepPlayingButton")), 0.5, 0.5), EKeys::LeftMouseButton);
+					SendKey(EKeys::Escape);
+					StillAsking();
+				});
+			WaitForTheTitle();
+			WaitSeconds(0.5);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsTitleOnContinue()));
+				});
+		}
+
+		TEST_METHOD(ARefusedQuitToTitleGivesTheMenuBack)
+		{
+			SeedASaveForTheTitle();
+			AskToQuitToTitle(false);
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("Can't travel while the world is tearing down"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			ConfirmTheQuestion(false);
+			// The farm has no refusal of its own to bring about, so the engine is told the world is closing, which travel refuses.
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					bSetTearingDown = true;
+					FindGameWorld()->bIsTearingDown = true;
+				});
+			WaitSeconds(0.6);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					FindGameWorld()->bIsTearingDown = false;
+					ASSERT_THAT(IsTrue(IsOnMap(FarmMap)));
+					ASSERT_THAT(IsTrue(IsOpen<UVestigePauseMenuWidget>() && IsShown(TEXT("ConfirmPanel"))));
+					ASSERT_THAT(IsTrue(IsClockHeld()));
+					SendKey(EKeys::Escape);
+				});
+			WaitForFocus(TEXT("QuitToTitleButton"));
+			Press(EKeys::Enter);
+			WaitForFocus(TEXT("KeepPlayingButton"));
+			ConfirmTheQuestion(false);
+			WaitForTheTitle();
+		}
+
+		/** A check of what a player sees. It doesn't prove the HUD clears its timer: a destroyed HUD's timer wouldn't fire anyway. */
+		TEST_METHOD(AMapThatClosesWhileLeavingOpensNoTitle)
+		{
+			AskToQuitToTitle(false);
+			ConfirmTheQuestion(false);
+			const TSharedRef<TWeakObjectPtr<UWorld>> Farm = MakeShared<TWeakObjectPtr<UWorld>>();
+			TestCommandBuilder.Then(
+				[Farm]()
+				{
+					*Farm = FindGameWorld();
+					UGameplayStatics::OpenLevel(FindGameWorld(), FarmMap);
+				});
+			WaitUntil(
+				TEXT("the farm has opened again"),
+				[Farm]()
+				{
+					return IsOnMap(FarmMap) && FindGameWorld() != Farm->Get();
+				},
+				SetupTimeout);
+			WaitSeconds(1.0);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(IsOnMap(FarmMap)));
 				});
 		}
 	};

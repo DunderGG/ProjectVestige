@@ -21,8 +21,9 @@ namespace VestigePauseMenu
 
 /**
  * The farm's pause menu: the base of WBP_PauseMenu (Content/Vestige/UI), a Common UI screen on the layout's menu layer (Systems.md,
- * section 6). It offers Continue, Settings and Quit, asks before it quits, since today isn't saved, and holds the clock while it is
- * open. The engine isn't paused. The HUD opens Settings and quits. It closes by deactivating itself, which pops it.
+ * section 6). It offers Continue, Settings, Quit to title and Quit to desktop, asks before either quit, since today isn't saved, and
+ * holds the clock while it is open. The engine isn't paused. The HUD opens Settings and carries out a confirmed quit. It closes by
+ * deactivating itself, which pops it.
  */
 UCLASS(Abstract, meta = (DisableNativeTick))
 class UVestigePauseMenuWidget : public UVestigeMenuWidget
@@ -39,8 +40,11 @@ public:
 	/** Settings was chosen. The menu gets the focus back on Settings when they close. */
 	FSimpleDelegate OnSettingsRequested;
 
-	/** Quit was confirmed. */
-	FSimpleDelegate OnQuitRequested;
+	/** Quit to title was confirmed. */
+	FSimpleDelegate OnQuitToTitleRequested;
+
+	/** Quit to desktop was confirmed. */
+	FSimpleDelegate OnQuitToDesktopRequested;
 
 protected:
 	virtual void NativeOnInitialized() override;
@@ -57,17 +61,24 @@ protected:
 	virtual void PressBack() override;
 
 private:
-	/** The choice that has the focus when the choices show. The question always focuses Keep playing. */
+	/**
+	 * The choice that has the focus when the choices show, and while the question shows, the quit that asked it. The question always
+	 * focuses Keep playing.
+	 */
 	enum class EVestigePauseMenuFocus : uint8
 	{
 		Continue,
 		Settings,
-		Quit
+		QuitToTitle,
+		QuitToDesktop
 	};
 
 	void PressContinue();
 	void PressSettings();
-	void PressQuit();
+
+	/** Asks the question of Quit, one of the two quits. */
+	void PressQuit(EVestigePauseMenuFocus Quit);
+
 	void PressKeepPlaying();
 	void PressConfirmQuit();
 
@@ -86,8 +97,9 @@ private:
 	TObjectPtr<UWidget> ChoicesPanel;
 
 	/**
-	 * The question before quitting, collapsed until Quit. KeepPlayingButton stands where QuitButton does and ConfirmQuitButton where
-	 * the choices have nothing, so the second press of a double-click on Quit never quits.
+	 * The question before either quit, collapsed until one is chosen. Its plate, which takes no click, covers the place of
+	 * QuitToTitleButton, KeepPlayingButton stands where QuitToDesktopButton does and ConfirmQuitButton where the choices have nothing,
+	 * so the second press of a double-click on a quit never confirms it.
 	 */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UWidget> ConfirmPanel;
@@ -105,11 +117,15 @@ private:
 	TObjectPtr<UVestigeSettingButton> SettingsButton;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UVestigeSettingButton> QuitButton;
+	TObjectPtr<UVestigeSettingButton> QuitToTitleButton;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UVestigeSettingButton> QuitToDesktopButton;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVestigeSettingButton> KeepPlayingButton;
 
+	/** Confirms the quit that asked. It has that choice's label. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVestigeSettingButton> ConfirmQuitButton;
 
