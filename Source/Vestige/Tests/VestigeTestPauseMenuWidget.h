@@ -25,7 +25,7 @@ public:
 	TArray<TObjectPtr<USoundBase>> Played;
 
 	/** A press of B, Escape or the menu key. */
-	void Back() { PressBack(); }
+	void Back() { RequestBack(); }
 
 	USoundBase* GetConfirmSoundForTests() const { return ConfirmSound; }
 	USoundBase* GetBackSoundForTests() const { return BackSound; }

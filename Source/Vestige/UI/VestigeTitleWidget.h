@@ -28,7 +28,7 @@ public:
 	 */
 	void ShowChoices(EVestigeLoadOutcome Outcome, const FText& SavedMorning, const FText& Error = FText::GetEmpty());
 
-	/** Say the farm is loading and ignore every press until ShowChoices. The buttons stay enabled, so the focus isn't dropped. */
+	/** Say the farm is loading and ignore every press until ShowChoices. */
 	void ShowLoading();
 
 	FOnVestigeStartRequested OnStartRequested;
@@ -42,9 +42,6 @@ protected:
 
 	/** Cancels the replacement. Nothing on the main choices. */
 	virtual void PressBack() override;
-
-	/** Silent once a start is accepted. */
-	virtual void PlayNavigateSound() override;
 
 private:
 	/** The ordinary choice that takes the focus when the title is shown. The confirmation always focuses Cancel. */
@@ -100,7 +97,4 @@ private:
 	bool bCanContinue = false;
 	bool bNeedsConfirmation = true;
 	bool bConfirming = false;
-
-	/** A start was accepted, so no press may change or cancel it. Only ShowChoices clears it. */
-	bool bStarting = false;
 };

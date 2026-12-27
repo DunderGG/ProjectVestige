@@ -79,7 +79,7 @@ void UVestigeTitleWidget::ShowChoices(EVestigeLoadOutcome Outcome, const FText& 
 	bNeedsConfirmation = Outcome != EVestigeLoadOutcome::NewGame;
 	FocusedChoice = bCanContinue ? EVestigeTitleFocus::Continue : EVestigeTitleFocus::NewGame;
 	bConfirming = false;
-	bStarting = false;
+	SetIgnoringPresses(false);
 	SaveMessage = Error.IsEmpty() ? VestigeTitleStatus::DescribeSave(Outcome, SavedMorning) : Error;
 	UpdateChoices();
 	if (!Error.IsEmpty())
@@ -90,13 +90,14 @@ void UVestigeTitleWidget::ShowChoices(EVestigeLoadOutcome Outcome, const FText& 
 
 void UVestigeTitleWidget::ShowLoading()
 {
-	bStarting = true;
+	// The start was accepted, so no press may change or cancel it.
+	SetIgnoringPresses(true);
 	MessageText->SetText(GetStatusText());
 }
 
 FText UVestigeTitleWidget::GetStatusText() const
 {
-	if (bStarting)
+	if (IsIgnoringPresses())
 	{
 		return LOCTEXT("Loading", "Loading your farm...");
 	}
@@ -121,15 +122,6 @@ void UVestigeTitleWidget::UpdateChoices()
 	}
 }
 
-void UVestigeTitleWidget::PlayNavigateSound()
-{
-	// The focus can still move after an accepted start, which ignores everything.
-	if (!bStarting)
-	{
-		Super::PlayNavigateSound();
-	}
-}
-
 void UVestigeTitleWidget::PressBack()
 {
 	PressCancel();
@@ -137,7 +129,7 @@ void UVestigeTitleWidget::PressBack()
 
 void UVestigeTitleWidget::PressContinue()
 {
-	if (bCanContinue && !bConfirming && !bStarting)
+	if (bCanContinue && !bConfirming)
 	{
 		PlayMenuSound(ConfirmSound);
 		OnStartRequested.ExecuteIfBound(EVestigeTitleChoice::Continue);
@@ -146,10 +138,6 @@ void UVestigeTitleWidget::PressContinue()
 
 void UVestigeTitleWidget::PressNewGame()
 {
-	if (bStarting)
-	{
-		return;
-	}
 	PlayMenuSound(ConfirmSound);
 	if (bNeedsConfirmation)
 	{
@@ -162,7 +150,7 @@ void UVestigeTitleWidget::PressNewGame()
 
 void UVestigeTitleWidget::PressSettings()
 {
-	if (!bConfirming && !bStarting)
+	if (!bConfirming)
 	{
 		PlayMenuSound(ConfirmSound);
 		// Closing Settings activates the title again, which asks for this focus.
@@ -173,7 +161,7 @@ void UVestigeTitleWidget::PressSettings()
 
 void UVestigeTitleWidget::PressQuit()
 {
-	if (!bConfirming && !bStarting)
+	if (!bConfirming)
 	{
 		PlayMenuSound(ConfirmSound);
 		OnQuitRequested.ExecuteIfBound();
@@ -182,7 +170,7 @@ void UVestigeTitleWidget::PressQuit()
 
 void UVestigeTitleWidget::PressCancel()
 {
-	if (bConfirming && !bStarting)
+	if (bConfirming)
 	{
 		PlayMenuSound(BackSound);
 		bConfirming = false;
@@ -193,7 +181,7 @@ void UVestigeTitleWidget::PressCancel()
 
 void UVestigeTitleWidget::PressReplace()
 {
-	if (bConfirming && !bStarting)
+	if (bConfirming)
 	{
 		PlayMenuSound(ConfirmSound);
 		OnStartRequested.ExecuteIfBound(EVestigeTitleChoice::Replace);

@@ -19,6 +19,7 @@
 #include "TimerManager.h"
 #include "UI/VestigeHUD.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigeMenuWidget.h"
 #include "UI/VestigeNavigationConfig.h"
 #include "UI/VestigeSettingsWidget.h"
 #include "UI/VestigeTitleSceneWidget.h"
@@ -32,9 +33,9 @@ namespace VestigeTitleScreen
 	constexpr int32 SceneZOrder = 0;
 	constexpr int32 LayoutZOrder = 1;
 
-	// Opening a map stops every sound and blocks the game thread that runs fades, so the fade ends a little before travel.
+	// Opening a map stops every sound and blocks the game thread that runs fades, so the fade ends a little before travel,
+	// VestigeUI::LeaveDelaySeconds after it starts.
 	constexpr float ThemeFadeOutSeconds = 0.2f;
-	constexpr float TravelDelaySeconds = 0.25f;
 }
 
 AVestigeTitleHUD::AVestigeTitleHUD()
@@ -208,7 +209,7 @@ void AVestigeTitleHUD::RequestStart(EVestigeTitleChoice Choice)
 	{
 		// The HUD's own timer, never a callback from the sound, so a sound can't keep the farm from opening.
 		constexpr bool bLoop = false;
-		GetWorldTimerManager().SetTimer(StartTimer, Submit, VestigeTitleScreen::TravelDelaySeconds, bLoop);
+		GetWorldTimerManager().SetTimer(StartTimer, Submit, VestigeUI::LeaveDelaySeconds, bLoop);
 		return;
 	}
 	// Travel runs before Slate draws, so submitting now would never show that the farm is loading.

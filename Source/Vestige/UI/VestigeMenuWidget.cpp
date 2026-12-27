@@ -41,14 +41,29 @@ void UVestigeMenuWidget::BindToBack(const UInputAction* Action)
 	{
 		constexpr bool bShowInActionBar = false;
 		RegisterUIActionBinding(
-			FBindUIActionArgs(Action, bShowInActionBar, FSimpleDelegate::CreateUObject(this, &UVestigeMenuWidget::PressBack)));
+			FBindUIActionArgs(Action, bShowInActionBar, FSimpleDelegate::CreateUObject(this, &UVestigeMenuWidget::RequestBack)));
+	}
+}
+
+void UVestigeMenuWidget::RequestBack()
+{
+	if (!bIgnoringPresses)
+	{
+		PressBack();
 	}
 }
 
 void UVestigeMenuWidget::SetUpChoice(UVestigeSettingButton& Button, const FText& Label, const FSimpleDelegate& OnPressed)
 {
 	Button.SetLabel(Label);
-	Button.OnClicked().Add(OnPressed);
+	Button.OnClicked().AddWeakLambda(this,
+		[this, OnPressed]()
+		{
+			if (!bIgnoringPresses)
+			{
+				OnPressed.ExecuteIfBound();
+			}
+		});
 	Button.OnPlayerFocused().AddUObject(this, &UVestigeMenuWidget::PlayNavigateSound);
 }
 
@@ -62,5 +77,9 @@ void UVestigeMenuWidget::PlayMenuSound(USoundBase* Sound)
 
 void UVestigeMenuWidget::PlayNavigateSound()
 {
-	PlayMenuSound(NavigateSound);
+	// The focus can still move while presses are ignored.
+	if (!bIgnoringPresses)
+	{
+		PlayMenuSound(NavigateSound);
+	}
 }
