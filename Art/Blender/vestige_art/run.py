@@ -34,9 +34,9 @@ def run(name, build, kind, **checks):
 
     name    the Unreal asset name, SM_Bed: also the FBX name, the main object and the default .blend.
     build   a function with no arguments that returns the geometry.Asset (after reset_scene()).
-    kind    "prop" or "building"; see validate.validate_asset.
+    kind    "prop", "building" or "kit"; see validate.validate_asset.
     checks  the other options of validate.validate_asset (size, size_tol, pivot_tol, collision,
-            budget_reason).
+            budget_reason, bounds).
     """
     args = cli.parse_args(name)
     try:

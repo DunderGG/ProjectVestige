@@ -21,6 +21,11 @@ What it checks (the rules are in CONTRIBUTING.md, section 5):
   highest one reaching 0.46 m so the farmer can't step onto it (and none if the script says the
   player walks through the asset).
 
+A "kit" piece (a building kit's wall, roof or floor, make_house_kit.py) snaps to a grid instead of
+standing in the middle of its footprint: its pivot and bottom rules are replaced by the exact bounds
+the script expects (bounds=), it has no lowest collision top (a floor slab is meant to be walked on),
+and it needs exactly one UV map, which may leave the texture (the surfaces tile).
+
 "prop" and "building" stand on the ground. A "tool" is held instead: its pivot is where the hand grips,
 marked by a SOCKET_Grip empty, and it has no collision. A crop (the pivot at the soil, no collision, under
 1,000 triangles) needs its own pivot rule: add it with the first script for one.
@@ -37,7 +42,7 @@ from .geometry import signed_volume
 
 # Triangles an asset of each kind must stay under: CONTRIBUTING.md, section 5, Budgets ("hundreds" for a
 # small prop, under about 2,000 for a tool, under about 10,000 for a building).
-BUDGETS = {"prop": 1000, "tool": 2000, "building": 10000}
+BUDGETS = {"prop": 1000, "tool": 2000, "building": 10000, "kit": 2000}   # "kit" is one piece; the whole house is a building
 
 UCX_MAX_VERTS = 32
 # The farmer steps up anything 0.45 m high or lower: that is Unreal's default MaxStepHeight for a character,
@@ -162,12 +167,16 @@ def _check_sockets(asset, kind, problems, report):
 
 
 def validate_asset(asset, kind, size=None, size_tol=0.01, pivot_tol=0.02, collision=True,
-                   budget_reason=None):
+                   budget_reason=None, bounds=None, bounds_tol=0.002):
     """Checks the asset, prints a summary and raises ValidationError listing every problem.
 
-    kind           "prop", "tool" or "building": picks the triangle budget. A prop and a building stand on the
+    kind           "prop", "tool", "building" or "kit": picks the triangle budget. A prop and a building stand on the
                    ground, so the origin must be where the asset touches it, in the middle of its footprint. A
                    tool's origin is where the hand grips it, with a SOCKET_Grip there; pass collision=False.
+                   A kit piece has bounds instead.
+    bounds         for a kit piece only, and required there: ((x, y, z) lowest, (x, y, z) highest)
+                   around the pivot, in metres, as the grid needs them.
+    bounds_tol     how far a kit piece's bounds may be from them, in metres.
     size           the size the asset must have, (x, y, z) in metres, None for an axis that is free.
                    Use it when a size is a promise to something else (the footprint the game's
                    interaction box is made for).
@@ -178,6 +187,8 @@ def validate_asset(asset, kind, size=None, size_tol=0.01, pivot_tol=0.02, collis
     """
     if kind not in BUDGETS:
         raise ValueError(f"kind must be one of {sorted(BUDGETS)}, not {kind!r}")
+    if (kind == "kit") != (bounds is not None):
+        raise ValueError("bounds= is required for a kit piece and only for a kit piece")
     problems, notes = [], []
     main = asset.main
     name = main.name
@@ -215,11 +226,17 @@ def validate_asset(asset, kind, size=None, size_tol=0.01, pivot_tol=0.02, collis
     if any(len(f.verts) != 3 for f in bm.faces):
         problems.append("not every polygon is a triangle; finish_object() triangulates, so the mesh was changed after it")
     held = kind == "tool"
-    if not held and abs(lo.z) > 0.002:
-        problems.append(f"the pivot should be at the bottom: the lowest point is at z = {lo.z:.4f}")
-    center = (lo + hi) / 2
-    if not held and (abs(center.x) > pivot_tol or abs(center.y) > pivot_tol):
-        problems.append(f"the pivot should be in the middle of the footprint: its centre is at x = {center.x:.3f}, y = {center.y:.3f}")
+    if kind == "kit":
+        for label, want, have in (("lowest", bounds[0], lo), ("highest", bounds[1], hi)):
+            if any(abs(w - h) > bounds_tol for w, h in zip(want, have)):
+                problems.append(f"the {label} corner of the bounds is {_fmt(have)} but the grid needs {_fmt(want)} "
+                                f"(+/- {bounds_tol})")
+    elif not held:
+        if abs(lo.z) > 0.002:
+            problems.append(f"the pivot should be at the bottom: the lowest point is at z = {lo.z:.4f}")
+        center = (lo + hi) / 2
+        if abs(center.x) > pivot_tol or abs(center.y) > pivot_tol:
+            problems.append(f"the pivot should be in the middle of the footprint: its centre is at x = {center.x:.3f}, y = {center.y:.3f}")
     if size is not None:
         for axis, want, have in zip("XYZ", size, dims):
             if want is not None and abs(have - want) > size_tol:
@@ -280,7 +297,10 @@ def validate_asset(asset, kind, size=None, size_tol=0.01, pivot_tol=0.02, collis
         problems.append("faces use a material slot that does not exist")
     report["slots"] = slots
     report["uv_layers"] = [layer.name for layer in mesh.uv_layers]
-    if asset.textures:
+    if kind == "kit":
+        if len(mesh.uv_layers) != 1:
+            problems.append(f"a kit piece needs exactly one UV map, not {len(mesh.uv_layers)}")
+    elif asset.textures:
         if len(mesh.uv_layers) != 1:
             problems.append(f"a textured mesh needs exactly one UV map, not {len(mesh.uv_layers)}")
         elif any(not -1e-4 <= c <= 1 + 1e-4 for loop in mesh.uv_layers[0].uv for c in loop.vector):
@@ -299,7 +319,7 @@ def validate_asset(asset, kind, size=None, size_tol=0.01, pivot_tol=0.02, collis
     if mesh.polygons:
         _check_sockets(asset, kind, problems, report)
     top = report["collision_top"]
-    if collision and top is not None and top < MIN_COLLISION_TOP - 1e-6:
+    if collision and kind != "kit" and top is not None and top < MIN_COLLISION_TOP - 1e-6:
         problems.append(f"the highest collision shape ends at z = {top:.3f} m, but the farmer steps up {FARMER_STEP_HEIGHT:.2f} m "
                         "(Unreal's default MaxStepHeight, which the project keeps), so they would climb onto it instead "
                         f"of being stopped: make a shape reach at least {MIN_COLLISION_TOP:.2f} m, or, if the player "

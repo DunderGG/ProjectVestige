@@ -248,6 +248,21 @@ if IN_BLENDER:
         asset.bake = bake_tiny
         return asset
 
+    def kit_piece(uv=True):
+        """A kit piece: a slab behind its pivot, too low to stop the farmer, with a UV map that tiles."""
+        slots = materials.Slots(["PaintTeal"])
+        bm = bmesh.new()
+        faces = geo.add_box(bm, (-0.25, 0.0, 0.0), (0.0, 2.0, 0.02), slots["PaintTeal"])
+        if uv:
+            layer = bm.loops.layers.uv.new("UVMap")
+            for face in faces:
+                for loop in face.loops:
+                    loop[layer].uv = (loop.vert.co.y, loop.vert.co.x)   # outside 0 to 1
+        asset = geo.finish_object("SM_Test", bm, slots)
+        geo.add_collision_box(asset, (-0.25, 0.0, 0.0), (0.0, 2.0, 0.02))
+        return asset
+
+    KIT_BOUNDS = ((-0.25, 0.0, 0.0), (0.0, 2.0, 0.02))
     CASE = os.environ["VESTIGE_CASE"]
     if CASE == "ok_helpers":
         run("SM_Test", ok_helpers, "prop")
@@ -275,6 +290,16 @@ if IN_BLENDER:
         run("SM_Test", textured, "prop", pivot_tol=0.15, collision=False, budget_reason="a test")
     elif CASE.startswith("bad_textured_"):
         run("SM_Test", lambda: textured(CASE[len("bad_textured_"):]), "prop", pivot_tol=0.15, collision=False, budget_reason="a test")
+    elif CASE == "ok_kit":
+        run("SM_Test", kit_piece, "kit", bounds=KIT_BOUNDS)
+    elif CASE == "bad_kit_bounds":
+        run("SM_Test", kit_piece, "kit", bounds=((-0.25, -1.0, 0.0), (0.0, 1.0, 0.02)))
+    elif CASE == "bad_kit_no_bounds":
+        run("SM_Test", kit_piece, "kit")
+    elif CASE == "bad_kit_no_uv":
+        run("SM_Test", lambda: kit_piece(uv=False), "kit", bounds=KIT_BOUNDS)
+    elif CASE == "bad_bounds_on_prop":
+        run("SM_Test", good, "prop", bounds=((-0.3, -0.3, 0.0), (0.3, 0.3, 0.4)))
     elif CASE == "bad_wrong_name":
         run("SM_Other", good, "prop")
     elif CASE == "bad_kind":
@@ -320,6 +345,8 @@ PREVIEW_TRAP = os.path.join(ART, "_selftest_previews_must_not_exist")
 CASES = {name: (0, True, []) for name in ("ok_helpers", "ok_plain", "ok_hull", "ok_budget_reason", "ok_building",
                                           "ok_collision_top_at_limit", "ok_no_collision", "ok_textured", "ok_tool")}
 CASES.update({f"bad_textured_{d}": (1, False, []) for d in ("two_uv_maps", "uv_outside")})
+CASES["ok_kit"] = (0, True, [])
+CASES.update({f"bad_{name}": (1, False, []) for name in ("kit_bounds", "kit_no_bounds", "kit_no_uv", "bounds_on_prop")})
 TEXTURES = {f"T_Test_{kind}.png" for kind in ("BaseColor", "ARM", "Normal")}   # what a textured asset writes beside its FBX
 CASES.update({"bad_wrong_name": (1, False, []), "bad_kind": (1, False, []), "bad_size": (1, False, []),
               "bad_collision_forbidden": (1, False, []), "bad_name_not_sm": (1, False, [])})
@@ -348,6 +375,10 @@ MESSAGES = {
     "bad_defect_ucx_open": "must be a closed solid",
     "bad_defect_not_triangulated": "not every polygon is a triangle",
     "bad_defect_no_slot": "has no material slot",
+    "bad_kit_bounds": "but the grid needs",
+    "bad_kit_no_bounds": "bounds= is required",
+    "bad_kit_no_uv": "a kit piece needs exactly one UV map",
+    "bad_bounds_on_prop": "only for a kit piece",
     "bad_textured_two_uv_maps": "needs exactly one UV map",
     "bad_textured_uv_outside": "the UV map leaves the texture",
 }
