@@ -7,8 +7,8 @@ This script only loads the textures SetUpHudArt.py imported; it never imports or
 It states WBP_Hotbar's whole tree (it removes the old root and builds the tree again, so a second run gives the same tree and
 the log lists it): the frame, the row of slots, the tab above the frame with the held item's name and the use key, the bag tab
 and, for a gamepad, the two step key caps. It gives WBP_ItemSlot the well (T_HUD_SlotWell) and the selection ring
-(T_HUD_SlotSelection), clears the plain frame colour and moves WBP_Bag's hotbar row clear of the ring. It does not touch
-WBP_Hud: SetUpHudCards.py places the tray there.
+(T_HUD_SlotSelection) and clears the plain frame colour. It does not touch WBP_Hud or WBP_Bag: SetUpHudCards.py places the
+tray in the HUD, and SetUpBagLook.py draws the bag's row in the same tray, with this script's brush.
 
 Run with UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash, with the editor closed.
@@ -26,11 +26,11 @@ from EditorScripts import Shared
 UI = "/Game/Vestige/UI"
 HOTBAR = UI + "/WBP_Hotbar"
 ITEM_SLOT = UI + "/WBP_ItemSlot"
-BAG = UI + "/WBP_Bag"
 TEXTURES = UI + "/HUD"
 
 # Sizes in layout units. The frame texture is 828 x 128 and drawn at that size; the slots are 76 (WBP_ItemSlot's root).
 FRAME_SIZE = (828, 128)
+FRAME_MARGIN = (0.09, 0.30, 0.09, 0.30)
 TAB_TEXTURE_SIZE = (256, 56)
 TAB_MARGIN = (0.16, 0.35, 0.16, 0.35)
 TAB_PADDING = (36, 6, 36, 10)
@@ -52,7 +52,6 @@ RING_OUTSET = 6
 WELL_CONTENT_PADDING = 6
 FRAME_THICKNESS = 2
 FRAME_CORNER_RADIUS = 15
-BAG_ROW_TOP_PADDING = 12
 
 
 def log(message):
@@ -104,6 +103,11 @@ def box_brush(texture, texture_size, margin):
     result.set_editor_property("margin", unreal.Margin(*margin))
     result.set_editor_property("image_size", vector(*texture_size))
     return result
+
+
+def tray_brush():
+    """The tray's frame, for the hotbar and for the bag's row of the same slots."""
+    return box_brush(load_texture("T_HUD_HotbarFrame"), FRAME_SIZE, FRAME_MARGIN)
 
 
 def rounded_brush(radius):
@@ -168,7 +172,7 @@ def build_hotbar():
         fail("Missing " + HOTBAR)
     tab_texture = load_texture("T_HUD_Tab")
     key_texture = load_texture("T_HUD_KeyCap")
-    frame_texture = load_texture("T_HUD_HotbarFrame")
+    frame_brush = tray_brush()
     blueprint.modify()
 
     # The old tree goes entirely (its root holds the lamp images), and the new one is stated from its root.
@@ -185,7 +189,7 @@ def build_hotbar():
     align(frame_box.slot, unreal.HorizontalAlignment.H_ALIGN_CENTER, unreal.VerticalAlignment.V_ALIGN_BOTTOM)
     layers = make(blueprint, unreal.Overlay, "FrameLayers", frame_box)
     frame = make(blueprint, unreal.Image, "HotbarFrame", layers)
-    frame.set_brush(box_brush(frame_texture, FRAME_SIZE, (0.09, 0.30, 0.09, 0.30)))
+    frame.set_brush(frame_brush)
     align(frame.slot, unreal.HorizontalAlignment.H_ALIGN_FILL, unreal.VerticalAlignment.V_ALIGN_FILL)
     row = make(blueprint, unreal.HorizontalBox, "Row", layers)
     align(row.slot, unreal.HorizontalAlignment.H_ALIGN_CENTER, unreal.VerticalAlignment.V_ALIGN_CENTER)
@@ -287,19 +291,6 @@ def build_item_slot():
     Shared.save(blueprint, log, fail)
 
 
-def place_in_bag():
-    bag = unreal.load_asset(BAG)
-    tree = tree_of(BAG)
-    row = unreal.find_object(tree, "HotbarRow") if tree else None
-    if not bag or not row:
-        fail("Missing the bag's HotbarRow.")
-    bag.modify()
-    # The selected slot's ring reaches past the tile, so the row keeps clear of the grid above it.
-    row.slot.set_padding(unreal.Margin(0, BAG_ROW_TOP_PADDING, 0, 0))
-    compile_checked(bag)
-    Shared.save(bag, log, fail)
-
-
 def dump(widget, depth=0):
     log("  " * depth + "{0} ({1})".format(widget.get_name(), widget.get_class().get_name()))
     if isinstance(widget, unreal.PanelWidget):
@@ -314,8 +305,8 @@ def main():
     hotbar = build_hotbar()
     tree = tree_of(HOTBAR)
     dump(unreal.find_object(tree, "HotbarRoot"))
-    place_in_bag()
     log("Hotbar saved.")
 
 
-main()
+if __name__ == "__main__":
+    main()

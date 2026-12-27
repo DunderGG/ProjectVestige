@@ -3,6 +3,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "CommonButtonBase.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/HorizontalBox.h"
 #include "Components/UniformGridPanel.h"
@@ -16,9 +17,12 @@
 #include "InputMappingContext.h"
 #include "Inventory/VestigeInventoryComponent.h"
 #include "Inventory/VestigeInventorySaveData.h"
+#include "Tests/VestigeWidgetLayout.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeBagSlotButton.h"
 #include "UI/VestigeBagWidget.h"
+#include "UI/VestigeHotbarWidget.h"
+#include "UI/VestigeHudWidget.h"
 #include "UI/VestigeItemSlotWidget.h"
 #include "UI/VestigeSlotPick.h"
 
@@ -323,6 +327,70 @@ namespace VestigeBagTests
 			ASSERT_THAT(IsTrue(Open()));
 
 			ASSERT_THAT(IsTrue(GetButton(0)->IsDragAllowedForTests()));
+		}
+
+		/** A Common UI button without a style draws the engine's grey button around its slot, in every state it has a brush for. */
+		TEST_METHOD(TheSlotButtonDrawsNothingAroundItsSlot)
+		{
+			ASSERT_THAT(IsTrue(Open()));
+
+			ASSERT_THAT(IsNotNull(GetButton(0)));
+			const UCommonButtonStyle* ButtonStyle = GetButton(0)->GetStyleCDO();
+			ASSERT_THAT(IsNotNull(ButtonStyle));
+			ASSERT_THAT(IsFalse(ButtonStyle->bSingleMaterial));
+			const TPair<const TCHAR*, const FSlateBrush*> StateBrushes[] = {{TEXT("normal"), &ButtonStyle->NormalBase},
+				{TEXT("hovered"), &ButtonStyle->NormalHovered}, {TEXT("pressed"), &ButtonStyle->NormalPressed},
+				{TEXT("selected"), &ButtonStyle->SelectedBase}, {TEXT("selected hovered"), &ButtonStyle->SelectedHovered},
+				{TEXT("selected pressed"), &ButtonStyle->SelectedPressed}, {TEXT("disabled"), &ButtonStyle->Disabled}};
+			for (const TPair<const TCHAR*, const FSlateBrush*>& State : StateBrushes)
+			{
+				ASSERT_THAT(IsTrue(State.Value->DrawAs == ESlateBrushDrawType::NoDrawType, State.Key));
+			}
+		}
+
+		/** Opening the bag must not make the hotbar's row jump or change size. */
+		TEST_METHOD(TheHotbarSlotsStayWhereTheHudDrawsThem)
+		{
+			UClass* HudClass = LoadClass<UVestigeHudWidget>(nullptr, TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C"));
+			ASSERT_THAT(IsNotNull(HudClass));
+			UVestigeHudWidget* Hud = CreateWidget<UVestigeHudWidget>(&Spawner.GetWorld(), HudClass);
+			ASSERT_THAT(IsNotNull(Hud));
+			// The hotbar looks for a player's inventory when its Slate widget is built, so it is given this one after that. The reference
+			// keeps that widget: a dropped one is built again, and the hotbar would lose the inventory.
+			const TSharedRef<SWidget> HudSlateWidget = Hud->TakeWidget();
+			UVestigeHotbarWidget* Hotbar = Cast<UVestigeHotbarWidget>(Hud->GetWidgetFromName(TEXT("Hotbar")));
+			ASSERT_THAT(IsNotNull(Hotbar));
+			Hotbar->FollowInventoryForTests(Inventory);
+			const UHorizontalBox* SlotRow = Cast<UHorizontalBox>(Hotbar->GetWidgetFromName(TEXT("SlotRow")));
+			ASSERT_THAT(IsNotNull(SlotRow));
+			ASSERT_THAT(IsTrue(Open()));
+
+			const int32 HotbarCount = Inventory->GetHotbarSlotCount();
+			ASSERT_THAT(IsTrue(HotbarCount > 0 && SlotRow->GetChildrenCount() == HotbarCount));
+			TArray<const UWidget*> HudSlots;
+			TArray<const UWidget*> BagSlots;
+			for (int32 Index = 0; Index < HotbarCount; ++Index)
+			{
+				ASSERT_THAT(IsNotNull(GetButton(Index)));
+				HudSlots.Add(SlotRow->GetChildAt(Index));
+				BagSlots.Add(GetButton(Index)->GetSlotView());
+			}
+
+			const FVector2D WindowSize(1920.0, 1080.0);
+			const TMap<const UWidget*, FSlateRect> HudRects = VestigeWidgetLayout::ArrangeInWindow(*Hud, WindowSize, HudSlots);
+			const TMap<const UWidget*, FSlateRect> BagRects = VestigeWidgetLayout::ArrangeInWindow(*Screen, WindowSize, BagSlots);
+			constexpr float Tolerance = 0.5f;
+			for (int32 Index = 0; Index < HotbarCount; ++Index)
+			{
+				const FSlateRect* HudRect = HudRects.Find(HudSlots[Index]);
+				const FSlateRect* BagRect = BagRects.Find(BagSlots[Index]);
+				ASSERT_THAT(IsTrue(HudRect && BagRect));
+				const FString Where = FString::Printf(TEXT("slot %d: HUD %s, bag %s"), Index, *HudRect->ToString(), *BagRect->ToString());
+				ASSERT_THAT(IsNear(HudRect->Left, BagRect->Left, Tolerance, *Where));
+				ASSERT_THAT(IsNear(HudRect->Top, BagRect->Top, Tolerance, *Where));
+				ASSERT_THAT(IsNear(HudRect->Right, BagRect->Right, Tolerance, *Where));
+				ASSERT_THAT(IsNear(HudRect->Bottom, BagRect->Bottom, Tolerance, *Where));
+			}
 		}
 
 		TEST_METHOD(APressOnTheButtonsPicksAndPlaces)

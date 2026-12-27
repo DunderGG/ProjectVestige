@@ -151,6 +151,11 @@ def brush(texture, size, draw_as=unreal.SlateBrushDrawType.IMAGE, margin=None, t
     return result
 
 
+def card_brush():
+    """The cards' frame, nine-sliced, for the status card and the bag's panel."""
+    return brush(load_texture("T_HUD_CardFrame"), FRAME_TEXTURE_SIZE, unreal.SlateBrushDrawType.BOX, FRAME_MARGIN)
+
+
 def canvas_place(widget, anchor, offsets, alignment):
     """A point anchor: the offsets are the position and, as the slot is auto sized, nothing else."""
     slot = widget.slot
@@ -247,7 +252,7 @@ def build_clock_pill(blueprint, column, date_text, texture):
 
 
 def build_status_card(blueprint, canvas, parts):
-    frame_texture = load_texture("T_HUD_CardFrame")
+    frame_brush = card_brush()
     rule_texture = load_texture("T_HUD_Rule")
     bezel_texture = load_texture("T_HUD_FrameLampBezel")
     glow_texture = load_texture("T_HUD_FrameLampGlow")
@@ -259,7 +264,7 @@ def build_status_card(blueprint, canvas, parts):
 
     # A border, not an image: its desired size is its content's, so the card grows upward with a longer translation.
     frame = make(blueprint, unreal.Border, "StatusFrame", card)
-    frame.set_brush(brush(frame_texture, FRAME_TEXTURE_SIZE, unreal.SlateBrushDrawType.BOX, FRAME_MARGIN))
+    frame.set_brush(frame_brush)
     frame.set_brush_color(unreal.LinearColor(1, 1, 1, 1))
     frame.set_padding(unreal.Margin(0, 0, 0, 0))
     fill_slot(frame.slot)
@@ -374,4 +379,5 @@ def main():
     log("Card layout saved.")
 
 
-main()
+if __name__ == "__main__":
+    main()

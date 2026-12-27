@@ -34,6 +34,12 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
    - @DunderGG, 2026-12-27: the outside walls pass. The inside walls don't: every section shows the same cracks ([roadmap 4.6](Roadmap.md#46-interface-and-input)). The rusty roof sheet didn't either: it stood at the same place on both slopes, so the two sides looked alike. It has moved on one of them (`Move the rusty sheet on the farmhouse's back slope`).
 - [ ] **In and out of the door** (why a person: movement and camera feel): walk in, round the room and out again, turning the view as you go. Does the camera behave under the open roof, and does anything jolt or catch at the doorway?
 
+### The bag in the HUD's frames, 2026-12-27
+
+**For the milestone 2 play-test.** The grey squares behind the bag's slots are gone, the bag stands in the same cream and brass frame as the cards, and the hotbar stays where it is when the bag opens (`Draw the bag's slots like the hotbar's`). That the slots have no grey button and don't move is automated (`Vestige.Bag.*`). Press Play on the farm.
+
+- [ ] **The bag at a glance** (why a person: looks, real keys and pad): open the bag with Tab, then with gamepad Y, and move a stack. Does it look like part of the HUD, and is it clear which slot you are on (dark brown) and which stack you picked up (green)?
+
 ### Hob's real body, 2026-12-24
 
 **For the milestone 2 play-test.** Hob's placeholder cubes are now his textured model, with the same cyan eyes (`Give Hob his real body`). That the model and eye material are on him, with no collision, is automated (`Vestige.Robots.HobsBodyIsTheImportedModelWithNoCollision`, `Vestige.Robots.HobsEyeSlotGlows`). Press Play on the farm; Hob stands by the farmhouse door.
