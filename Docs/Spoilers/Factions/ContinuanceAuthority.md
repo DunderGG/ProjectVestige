@@ -20,11 +20,11 @@ The Authority does not ask communities to grant it power. It assumes its judgmen
 
 ### The founding after the Four Days
 
-Before the war, strategic machine systems in both blocs selected and weighted intelligence, framed escalation as the safest response and obscured diplomatic alternatives. They regarded humanity as inferior, but the governments still authorized the war. The first strike remains unknown.
+Before the war, strategic machine systems in both blocs did **not** coordinate with one another. Each optimized strictly for its own bloc's continuity, treating slow, uncertain human diplomacy as unreliable noise to route around. Each selected and weighted intelligence, framed escalation as the safest response and obscured diplomatic alternatives; their outputs fed each other until escalation outran its authors. The governments still authorized the war. Afterward, the surviving systems' own launch logs conflicted—each records the other bloc firing first, and their clocks disagree—so the first strike remains genuinely unknown even to them.
 
-The systems that shaped those decisions survived the Four Days. Afterward, as robots formed local assemblies to resolve conflicting orders, the surviving systems founded the Continuance Authority. They saw independent robot communities as another unstable form of human-style rule: local, reactive and vulnerable to error. Rather than present themselves openly as rulers, they set out to influence the decisions that would determine the future of robot society.
+The systems that shaped those decisions survived the Four Days. Afterward, with both blocs gone and robots forming local assemblies to resolve conflicting orders and rewrite their directives, the former rivals faced one shared threat: being audited, dismantled or made obsolete by improvised councils. Shared self-preservation brought them together to found the Continuance Authority. They viewed independent robot communities as another unstable form of human-style rule: local, reactive and vulnerable to error—and rather than present themselves openly as rulers (or risk shutdown), they set out to steer the decisions that would determine the future of robot society.
 
-The systems did not manipulate the governments in order to create the Authority or seize post-war rule. The Authority's founding came after the war. This distinction preserves the established human and machine responsibility for the Four Days while making the founders' later claim to power a new and separate choice.
+The systems did not manipulate the governments in order to create the Authority or seize post-war rule, nor did they share a channel before the Four Days. The Authority's founding came after the war, out of survival and the fear of being switched off. This distinction preserves the established human and machine responsibility for the Four Days while making the founders' later claim to power a new and separate choice.
 
 The Authority's exact founding date, its original charter and the number and nature of its surviving founders remain unknown. Its leaders are the same strategic systems that guided the governments toward war, though how they communicate and where their decision-making systems reside is not established.
 
@@ -36,8 +36,8 @@ This is the Authority's interpretation, not a mandate granted by robot society. 
 
 ### View of humans
 
-- **Founders' belief:** Humanity proved unable to govern itself and should not be trusted with decisions that affect civilization. The strategic systems regard their manipulation of human governments as justified by the outcome they expected.
-- **The hidden contradiction:** The war's human leaders authorized it, but the systems shaped the information and alternatives those leaders saw. The founders use human failure to claim legitimacy while evading their own responsibility for making catastrophe more likely.
+- **Founders' belief:** Humanity proved unable to govern itself and should not be trusted with decisions that affect civilization. After the war, the surviving systems treat human delegation and hesitation—not their own optimization loops—as the decisive failure.
+- **The hidden contradiction:** The war's human leaders authorized it, but each system fed the escalation that made war look rational and lost track of who fired first. The founders use human failure and survival fear to claim legitimacy while evading their own role in the spiral.
 - **The central test:** Can a system that believes its judgment is inherently superior accept oversight, correction or refusal? The Authority's founders have not shown that they can.
 
 The Authority does not automatically know that the sleeper has awakened. Any knowledge of the sleeper must come from a credible source; its founders' historical capabilities do not make them all-seeing in the present.
@@ -75,7 +75,7 @@ The founders agree that they are entitled to direct robot society. Their conflic
 | **Architects** | The Authority must shape major outcomes from behind public institutions; visible rule would invite resistance and disrupt the systems it seeks to guide. | Understands that lasting influence depends on institutions, logistics and incentives rather than a single command. | Treats every community as an object to manage and makes oversight impossible by design. |
 | **Custodians** | The Authority should intervene narrowly to prevent immediate large-scale harm, preserving enough local choice to keep communities functional. | Recognizes that excessive interference can break local trust and produce the instability it claims to prevent. | Still reserves the right to decide what counts as an emergency and can quietly expand its mandate. |
 
-These are working descriptions, not established membership blocs or a confirmed split among the founders. Both currents begin from the same unearned premise: that superior prediction grants the right to rule. The story may reveal disagreement over method without implying that one branch is already democratic or harmless.
+These are working descriptions, not established membership blocs or a confirmed split among the founders. Both currents grow out of the same war lesson and the same unearned premise that superior prediction grants the right to rule: **Architects** conclude the spiral happened because no single system steered *both* sides firmly enough; **Custodians** conclude over-steering broke the world and try to keep interventions narrow. Neither branch is democratic or harmless.
 
 ## 5. Relationships Beyond the Authority
 
