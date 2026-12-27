@@ -114,6 +114,7 @@ void UVestigeItemSlotWidget::ApplyState()
 	Frame->SetPadding(FMargin(Thickness));
 
 	SelectionRing->SetVisibility(bSelected ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	SelectionRing->SetRenderOpacity(bPicked || bFocused ? FramedRingOpacity : 1.f);
 
 	// A picked stack is lifted as a render translation: the layout around the slot never moves.
 	SetRenderTranslation(FVector2D(0.0, bPicked ? -PickedRaise : 0.0));
@@ -168,5 +169,10 @@ float UVestigeItemSlotWidget::GetRaiseForTests() const
 bool UVestigeItemSlotWidget::IsSelectionRingShownForTests() const
 {
 	return SelectionRing->GetVisibility() != ESlateVisibility::Collapsed;
+}
+
+float UVestigeItemSlotWidget::GetSelectionRingOpacityForTests() const
+{
+	return SelectionRing->GetRenderOpacity();
 }
 #endif

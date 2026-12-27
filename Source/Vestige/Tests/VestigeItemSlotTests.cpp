@@ -211,6 +211,28 @@ namespace VestigeItemSlotTests
 			ASSERT_THAT(IsTrue(SlotWidget->GetRaiseForTests() > 0.f));
 		}
 
+		TEST_METHOD(TheRingDimsWhileTheHandSlotIsFocusedOrPicked)
+		{
+			// The ring covers the frame, so at full strength a focused or picked hand slot would look only selected.
+			SlotWidget->SetSelected(true);
+			const float FullOpacity = SlotWidget->GetSelectionRingOpacityForTests();
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(FullOpacity, 1.f)));
+
+			SlotWidget->SetFocused(true);
+			ASSERT_THAT(IsTrue(SlotWidget->IsSelectionRingShownForTests()));
+			ASSERT_THAT(IsTrue(SlotWidget->GetSelectionRingOpacityForTests() < FullOpacity));
+
+			SlotWidget->SetFocused(false);
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetSelectionRingOpacityForTests(), FullOpacity)));
+
+			SlotWidget->SetPicked(true);
+			ASSERT_THAT(IsTrue(SlotWidget->IsSelectionRingShownForTests()));
+			ASSERT_THAT(IsTrue(SlotWidget->GetSelectionRingOpacityForTests() < FullOpacity));
+
+			SlotWidget->SetPicked(false);
+			ASSERT_THAT(IsTrue(FMath::IsNearlyEqual(SlotWidget->GetSelectionRingOpacityForTests(), FullOpacity)));
+		}
+
 		TEST_METHOD(APickedSlotIsRaisedAndTheFocusDoesNotMoveIt)
 		{
 			SlotWidget->SetFocused(true);

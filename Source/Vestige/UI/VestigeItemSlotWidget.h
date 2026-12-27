@@ -78,8 +78,8 @@ public:
 	void SetPicked(bool bInPicked);
 
 	/**
-	 * Marks the slot as the one the bag screen's focus is on, so a gamepad or keyboard player sees where the focus is: a bright
-	 * frame, thicker than the plain one. Fires OnSlotStateChanged.
+	 * Marks the slot as the one the bag screen's focus is on, so a gamepad or keyboard player sees where the focus is: a coloured
+	 * frame, thicker than a picked slot's. Fires OnSlotStateChanged.
 	 */
 	void SetFocused(bool bInFocused);
 
@@ -99,6 +99,7 @@ public:
 	float GetWaterPercentForTests() const;
 	float GetRaiseForTests() const;
 	bool IsSelectionRingShownForTests() const;
+	float GetSelectionRingOpacityForTests() const;
 #endif
 
 protected:
@@ -146,7 +147,7 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
 	FSlateColor FrameColor = FLinearColor(0.f, 0.f, 0.f, 0.f);
 
-	/** The frame's colour while picked: the lighter panel of a stack in the player's hand. */
+	/** The frame's colour while the slot is the picked stack. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
 	FSlateColor PickedColor = FLinearColor(0.9f, 0.9f, 0.9f, 0.9f);
 
@@ -161,6 +162,13 @@ private:
 	/** The frame's thickness while the focus is on the slot. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
 	float FocusedFrameThickness = 3.f;
+
+	/**
+	 * The selection ring's opacity while the slot is also picked or focused. The ring is drawn over the frame, so at full strength
+	 * it hides the frame's colour; dimmed, the slot still reads as the one in hand.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0, ClampMax = 1))
+	float FramedRingOpacity = 0.35f;
 
 	/** How far a picked stack is lifted, in Slate units (about 6 px at 1280x800). A render translation, so the layout never moves. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
