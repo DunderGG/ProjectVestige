@@ -1,6 +1,6 @@
 # The first walk outside
 
-**Storyboard proposal · 2026-12-26.** Only the [photograph](README.md#home-farm-photograph) has visual approval. This sketches the walk between [O-01 and O-02](../Dialogue/Phase-01-Opening.md) in the [full opening](../StoryTimeline.md#phase-opening). The playable slice still starts outside.
+**Storyboard proposal · 2026-12-26.** @DunderGG approved the [photograph](README.md#home-farm-photograph) and all three [outdoor studies](#approved-views) as visual references. This sketches the walk between [O-01 and O-02](../Dialogue/Phase-01-Opening.md) in the [full opening](../StoryTimeline.md#phase-opening). The playable slice still starts outside.
 
 Let the player discover how long seventy years is in the space between a branch and the ground.
 
@@ -23,4 +23,28 @@ Walking past the print costs nothing. It stays there. Someone coming back in fro
 
 The photograph shows an ordinary day before the war. Leave the people unnamed. It cannot tell us who survived. Keep [O-05](../Dialogue/Phase-01-Opening.md#o-05---first-family-trace) for a separate find during restoration, when the mark on the table brings back Hob’s memory. No character assumes the player inspected the frame. Leave the roots undisturbed and any swing repair undecided.
 
-**Next study.** Sketch the [porch and the first few steps past the well](../../Levels/HomeFarm/README.md#from-the-gate-to-the-valley) at play height. Once the exposure settles, check that the well, the farmer and Hob leave the fork clear. Can someone who saw the print pick it out without a hint? Can someone who missed it see a clear way to the starter plot? If the limb disappears against the barn, try the bend in the lane before moving a landmark.
+## Approved views
+
+**ART-001 and ART-022 · r1 · 2026-12-26.** Codex coordinated the artist and OpenAI image generation. Independent art review approved the three compositions with the continuity concerns below. The farmer gives scale and leaves character creation open. Keep these full frames in the spoiler area.
+
+**1. At the doorway.** Look left as the farmer steps onto the porch. The fork clears the well. The low limb points away and almost looks cut off.
+
+![The farmer steps onto the porch with the well on the right and the crooked tree beyond](Porch-Codex.png)
+
+**2. Past the well.** The rim slips to the corner. The branch opens over empty grass while the gate and starter plot still give the player their bearings.
+
+![A few steps along the lane reveal the space under the low branch](PastWell-Codex.png)
+
+**3. At the bend.** An optional closer look. Leave the space under the branch clear. The gate drops out of this painting and the lane widens.
+
+![The low bough stretches across the hillside above empty grass](Bend-Codex.png)
+
+### Blockout check
+
+Walk the [planned route](../../Levels/HomeFarm/README.md#from-the-gate-to-the-valley) with the normal [400 cm camera arm](../../Systems/12-Camera.md), doorway collision and player-controlled look. Use one continuous tapering limb. The paintings may exaggerate how quickly it appears to lengthen. Record the distance from the threshold where the gap first reads. Capture the three views after exposure settles and compare the path width, gate, fork and roots across them.
+
+Check that the well, farmer and Hob leave the fork and gap clear. Can someone who saw the print recognise the tree without a hint? Can someone who missed it see a clear way to the starter plot? If the gap only reads at the bend, record that before moving landmarks or changing the camera.
+
+### Sources
+
+The porch uses the [inherited farm](../../../Images/ConceptArt/HomeFarm/Inheritance-Codex.png), the bare tree from the private ART-022 sheet `OldTree-r2b-Codex.png` and the [title farmer](../../../Images/ConceptArt/TitleScreen-Concept-Codex.png). The bend uses the porch and tree sheet. The intermediate view uses both outdoor paintings. The tree sheet drew on private photo references from [Mesnil-Mauger](https://www.arbredelannee.com/arbres/le-poirier-de-mesnil-mauger) and [Croatia](https://www.24sata.hr/news/rekorderka-imamo-stablo-kruske-starije-od-400-godina-487201/galerija-452305). Those photos are excluded. Review reference rights before production use.

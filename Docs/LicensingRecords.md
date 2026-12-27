@@ -85,6 +85,9 @@ Not recorded yet: `.editorconfig` and `.vsconfig`, whose origin nobody wrote dow
 | `Images/ConceptArt/Equipment/ART-005-r4-Dimensions.svg` and its PNG export | We | CC BY-NC-SA 4.0 | Vector projections of the measured project blockout with dimension lines and notes, drawn programmatically through Codex. No generated painting embedded | No |
 | `Docs/Spoilers/Art/HomeFarmPhoto-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), from @DunderGG's direction and the Concept E painting. Story reference only | No |
 | `Docs/Spoilers/Art/HomeFarmPhotoR2-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), 2026-12-26. @DunderGG's direction, Concept E, the earlier print, the project's devlog photograph and title concept. [Revision history](Spoilers/Art/README.md#revision-history) (spoilers). Story reference only | No |
+| `Docs/Spoilers/Art/Porch-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), 2026-12-26. Inherited farm, ART-022 r2b and title concept. [Sources](Spoilers/Art/OpeningReveal.md#sources) (spoilers). Visual reference only | No |
+| `Docs/Spoilers/Art/PastWell-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), 2026-12-26. Porch and bend studies. [Sources](Spoilers/Art/OpeningReveal.md#sources) (spoilers). Visual reference only | No |
+| `Docs/Spoilers/Art/Bend-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), 2026-12-26. Porch study and ART-022 r2b. [Sources](Spoilers/Art/OpeningReveal.md#sources) (spoilers). Visual reference only | No |
 
 ### Sounds from recordings
 
