@@ -42,14 +42,14 @@ class Surface:
 
 
 TRIM_BOARDS = (4, 1)        # the scan's boards without a butt joint: 4 alone, 1 and 2 together
-WOOD = "A99B84"             # pale weathered wood under the siding's and the shutters' paint
+WOOD = "776C5C"             # weathered wood under the siding's and the shutters' paint
 
 SURFACES = {
-    "MI_House_Siding": Surface("Siding", "773626", 0.85, SIDING_TILE_M, wood=WOOD),
-    "MI_House_Trim": Surface("Siding", "CFC2A2", 0.80, SIDING_TILE_M, boards=TRIM_BOARDS, wood="A3947A"),
-    "MI_House_Shutter": Surface("Siding", "465744", 0.80, SIDING_TILE_M, boards=TRIM_BOARDS, wood=WOOD),
-    "MI_House_Roof": Surface("Roof", "6A6864", 0.60, ROOF_TILE_M),
-    "MI_House_RoofRust": Surface("Roof", "6F5545", 0.85, ROOF_TILE_M),
+    "MI_House_Siding": Surface("Siding", "B1AEA5", 0.85, SIDING_TILE_M, wood=WOOD),
+    "MI_House_Trim": Surface("Siding", "94836A", 0.80, SIDING_TILE_M, boards=TRIM_BOARDS, wood="6F6555"),
+    "MI_House_Shutter": Surface("Siding", "4C665F", 0.80, SIDING_TILE_M, boards=TRIM_BOARDS, wood=WOOD),
+    "MI_House_Roof": Surface("Roof", "566F6A", 0.60, ROOF_TILE_M),
+    "MI_House_RoofRust": Surface("Roof", "75503D", 0.85, ROOF_TILE_M),
     # 0.7 m up, so the scan's cluster of flakes sits by the skirting and not at eye height.
     "MI_House_Inside": Surface("Inside", "C4B999", 0.90, INSIDE_TILE_M, v_offset=0.7),
     "MI_House_Floor": Surface("Floor", "8F8468", 0.60, FLOOR_TILE_M),
