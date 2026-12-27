@@ -11,6 +11,15 @@ Update this table when a finding changes status. The review below preserves the 
 
 | Finding | Status | Follow-up |
 | --- | --- | --- |
+| [L-59 · Live vertical-slice text mismatches, opening-tree ambiguity and a public-devlog spoiler leak](#l-59--live-vertical-slice-text-mismatches-opening-tree-ambiguity-and-a-public-devlog-spoiler-leak) | 🔴 Open | Fix Bloom Cabbage text, stale/leaky idle cards, `vestige-devlog/PUBLISHING.md` name leak and opening pear-tree canon. |
+| [L-60 · RomanceRules.md is not propagated to GameDesign.md or character sheets, and Archivist.md retains farm-partner perks](#l-60--romancerulesmd-is-not-propagated-to-gamedesignmd-or-character-sheets-and-archivistmd-retains-farm-partner-perks) | 🔴 Open | Sync L-31 rules and L-57 roster notes into GameDesign and character sheets; remove Cleo's section 6 partner perks. |
+| [L-61 · StoryFlow diagrams have drifted out of sync with the dialogue drafts](#l-61--storyflow-diagrams-have-drifted-out-of-sync-with-the-dialogue-drafts) | 🔴 Open | Reconcile `Transition.svg` ID collision (`T-02`–`T-07`), `Early.svg` (`E-12`–`E-15`), `LateResponse.svg`, `Family.svg` and `Overview.svg`. |
+| [L-62 · Stale canon leftovers from December 2026 decisions across lore, faction, region and roadmap docs](#l-62--stale-canon-leftovers-from-december-2026-decisions-across-lore-faction-region-and-roadmap-docs) | 🔴 Open | Propagate L-39, L-40, L-45, L-49, L-56 and Concept E updates across `StoryTimeline.md`, `Lore.md`, `Index.md`, `Reed.md`, `Region.md`, `Roadmap.md` and sheets. |
+| [L-63 · Vertical-slice Hob dialogue collides with Phase 1 opening scenes](#l-63--vertical-slice-hob-dialogue-collides-with-phase-1-opening-scenes) | 🔴 Open | Align `O-02` and `O-05` with `Hob-Trust.md` (`H-06` "I'd like to" and `H-07` first memory), resolve player-name rule and plan line retirement. |
+| [L-64 · Cleo's Event 1 consent script contradicts her arc, and Gage and Cleo remain structural twins](#l-64--cleos-event-1-consent-script-contradicts-her-arc-and-gage-and-cleo-remain-structural-twins) | 🔴 Open | Rewrite `Archivist.md` Event 1 so Archive protocol does not preempt Stages 3–5, connect Event 3 Choices A/B to Stage 5 and differentiate Gage/Cleo structure. |
+| [L-65 · Broken scene logic, privacy breaches and knowledge leaks in Phases 2 to 6 and Engineer.md](#l-65--broken-scene-logic-privacy-breaches-and-knowledge-leaks-in-phases-2-to-6-and-engineermd) | 🔴 Open | Fix `R-02` privacy leak, `T-02` sequence convergence, `M-01`/`M-03`/`R-03`, `E-05`/`Engineer.md` tense and backstory slips, and `T-06`/`F-03` closers. |
+| [L-66 · Uneven landing of tone, stakes and Authority-program rewrites](#l-66--uneven-landing-of-tone-stakes-and-authority-program-rewrites) | 🔴 Open | Add missing light beats, trim `T-03` inline flowchart/aphorisms, carry L-50/L-47 beyond one beat and reconcile Authority test-audience logic. |
+| [L-67 · First-release Wellspring and Archive cast readiness gaps under L-57](#l-67--first-release-wellspring-and-archive-cast-readiness-gaps-under-l-57) | 🔴 Open | Add Brink/Darn sheets (wire Darn into `O-04`), define the living exhibit, name an Archive Archon and draft Cleo's Events 3–5 in `Dialogue/`. |
 | [L-10 · The sleeper's own identity and agency are less developed than the world's history](#l-10--the-sleepers-own-identity-and-agency-are-less-developed-than-the-worlds-history) | ✅ Done | Archived: [resolved finding L-10](../Reviews/ResolvedFindingsArchive.md) |
 | [L-33 · Romance eligibility and player-character compatibility are undefined](#l-33--romance-eligibility-and-player-character-compatibility-are-undefined) | ✅ Done | Archived: [resolved finding L-33](../Reviews/ResolvedFindingsArchive.md) |
 | [L-34 · The dating stage lacks a character-specific player experience](#l-34--the-dating-stage-lacks-a-character-specific-player-experience) | ✅ Done | Archived: [resolved finding L-34](../Reviews/ResolvedFindingsArchive.md) |
@@ -511,3 +520,203 @@ Archived as [resolved finding L-55](../Reviews/ResolvedFindingsArchive.md#l-55-m
 ### Review limits
 
 This is a critical reading of documents, not a playtest, a line edit or an originality clearance. It reads each scene as written and does not judge how it will perform or sound. Several findings (L-37, L-39, L-40, L-55) touch fixed canon or the cast and are put as options for the maintainer; none has been changed in the lore. The recommended changes are proposals, and the first-release cut in L-57 is a design decision that belongs to the maintainer and the game designer.
+
+## Follow-up audit (2026-12-27)
+
+**Scope:** Full review of the current `Docs/Spoilers/` suite after the December 21–27 resolution sprint: [Lore.md](Lore.md), [StoryTimeline.md](StoryTimeline.md), [RomanceRules.md](RomanceRules.md), [Region.md](Region.md), [Brands.md](Brands.md), [Devlog.md](Devlog.md), all four faction sheets, all nine character sheets, all 41 drafted phase scenes plus Ready vertical-slice dialogue ([Hob-Everyday.md](Dialogue/Hob-Everyday.md), [Hob-Trust.md](Dialogue/Hob-Trust.md)) and [Voice/Hob-Lines.json](Voice/Hob-Lines.json), all seven [StoryFlow](StoryFlow/README.md) SVGs, item texts ([Items/Farm.md](Items/Farm.md), [Items/Contamination.md](Items/Contamination.md)), HUD texts ([HUD/IdleCardPool.md](HUD/IdleCardPool.md), [HUD/TargetCard.md](HUD/TargetCard.md)) and opening art docs ([Art/OpeningReveal.md](Art/OpeningReveal.md), [Art/README.md](Art/README.md)), cross-checked against [GameDesign.md](../GameDesign.md), [Roadmap.md](../Roadmap.md) and `vestige-devlog/PUBLISHING.md`. Verified Markdown link integrity via `Tools/check_docs.py` (0 broken links).
+
+### Executive assessment
+
+**Overall: 7/10** *(up from 5/10 on 2026-11-15)*.
+
+The late-December canon decisions resolved the core structural holes in the setting. The war's causal motive and unknowable first strike (L-37), regional human population scale (L-39), the sibling as elderly shelter survivor (L-40), Morrow's organic-brain body rules (L-55), shared tone guidance (L-09), the romance specification ([RomanceRules.md](RomanceRules.md), L-31–L-36), and the Ready vertical-slice writing ([Hob-Everyday.md](Dialogue/Hob-Everyday.md), [Hob-Trust.md](Dialogue/Hob-Trust.md), [Items/Farm.md](Items/Farm.md), [HUD/TargetCard.md](HUD/TargetCard.md), `E-12`, `E-13`, `F-02`) form a genuinely coherent, distinctive foundation.
+
+What remains is no longer missing worldbuilding. It is three concrete classes of work:
+1. **Live vertical-slice and public-devlog slips (L-59):** an outdated Bloom Cabbage description in live assets, stale/leaky HUD idle cards, a character name leaked in `vestige-devlog/PUBLISHING.md`, and an unclarified burial-tree vs. swing-tree collision in [Art/OpeningReveal.md](Art/OpeningReveal.md).
+2. **Propagation and sync debt from the December 21–27 sprint (L-60, L-61, L-62):** major resolved decisions were recorded in their anchor documents while leaving contradictory text in [GameDesign.md](../GameDesign.md), character sheets, [Factions/Index.md](Factions/Index.md), [StoryTimeline.md](StoryTimeline.md), [Region.md](Region.md), [Roadmap.md](../Roadmap.md) and the `StoryFlow/*.svg` diagrams (including a full scene-ID collision in [Transition.svg](StoryFlow/Transition.svg)).
+3. **Structural script and character-arc defects plus first-release cast gaps (L-63–L-67):** `O-02`/`O-05` colliding with Hob's Ready slice trust arc, Cleo's Event 1 IRB-style consent protocol undermining her own Stages 3–5, concrete privacy/sequence bugs in `R-02`/`T-02`/`M-01`/`R-03`/`E-05`, and missing first-release cast work for Wellspring and the provisional Archive hub (notably the living exhibit, Brink, Darn and Cleo's Events 3–5).
+
+| Area | Score | Change vs. Nov 15 | Assessment |
+|---|---:|:---:|---|
+| Core premise and history | 8/10 | +3 | L-37, L-38, L-39, L-40 and L-55 closed the biggest causal holes; one plausibility snag remains on the Authority's rigged tests (L-66). |
+| World rules and tone | 8/10 | +2 | Cinderium, comms, brands and "Warm with a shadow" are solid; ~17 non-harm draft scenes still lack a light beat (L-66). |
+| Ready vertical-slice text | 8/10 | *(new)* | Hob's slice dialogue, item prose and target cards are the strongest writing in the repo; a few live-slice mismatches need fixing (L-59). |
+| Character sheets and romance | 6/10 | +1 | [RomanceRules.md](RomanceRules.md) is crisp but not synced to sheets yet; Cleo's Event 1 breaks her arc and Gage/Cleo remain structural twins (L-60, L-64). |
+| Drafted scenes and branching | 5/10 | +1 | Standout highs (`E-12`, `E-13`, `F-02`, `R-07`), but broken privacy/sequence logic (`R-02`, `T-02`, `M-01`, `R-03`) and slice drift (`O-02` vs. `H-06`) (L-63, L-65). |
+| Cross-doc canon sync | 5/10 | 0 | Zero broken Markdown links, but widespread stale leftovers across SVGs, `StoryTimeline.md`, `Index.md`, `GameDesign.md` and sheets (L-60, L-61, L-62). |
+| First-release readiness | 6/10 | +3 | L-57 Option C and the provisional Archive hub give clear direction, but first-release Wellspring/Archive cast gaps remain (L-67). |
+
+### Status of previous open/partial findings
+
+| Finding | Status on 2026-12-27 | Notes |
+|---|---|---|
+| **L-07** (Playable character arcs) | **Partial — active** | Hob's slice arc is Ready; Wellspring/first-release cast still needs sheets/scenes for Brink, Darn, Administrator, Cleo Events 3–5 and the living exhibit (L-67). |
+| **L-17** (Paced reveal timeline) | **Partial — active** | Phases hold, but the `T-06` → `M-01` discovery bridge and quest prerequisites remain open; `StoryTimeline.md` needs L-40 cleanup (L-62). |
+| **L-30** (Human romance & roster) | **Partial — parked** | Option C holds until after the vertical slice / L-36 robot-romance prototype; sync status to [Alice.md](Characters/Alice.md), [Reed.md](Characters/Reed.md) and [RomanceRules.md](RomanceRules.md) (L-60). |
+| **L-56** (Placeholder humans) | **Partial — parked** | Full Stage 1–2 scenes wait on L-30 Option C; fix `Reed.md`'s internal self-contradiction and Archive-quarter seam (L-62). |
+| **L-57** (First-release scope) | **Partial — parked** | Option C starting targets + provisional Archive hub recorded; sync `"2 NPC humans besides the player"` and Archive default to [GameDesign.md](../GameDesign.md) (L-60). |
+| **L-58** (Residual continuity slips) | **Partial — active** | Item 9 (Sal's clinic register payoff & clinic restoration) remains open; item 4 (`E-05` / `Engineer.md` Event 4 dispatch timing) still has a residual tense bug tracked in L-65. |
+
+### New findings
+
+### L-59 — Live vertical-slice text mismatches, opening-tree ambiguity and a public-devlog spoiler leak
+
+**Severity: High**
+
+**Status: Open (2026-12-27).**
+
+Several issues affect player-facing vertical-slice assets, the public devlog repository or active opening art right now:
+1. **Live Bloom Cabbage text contradicts the shipped mesh:** [Items/Contamination.md](Items/Contamination.md) (`DA_Item_MutatedCabbage`, Status: Ready, ingested by `EditorScripts/SetUpItemDescriptions.py`) still says *"Its leaves curl the other way"*, whereas [GameDesign.md](../GameDesign.md#14-decision-log) (2026-12-13) changed the mutated cabbage to a three-headed mesh. The file's own note explicitly says to change the line if the mesh shows something else.
+2. **Stale and leaky HUD idle cards ([HUD/IdleCardPool.md](HUD/IdleCardPool.md)):** `G19` (*"When you stop moving, your targeted tile stays selected"*) and `G01` (*"outlined"* instead of the tile frame, omitting walk-direction aiming) contradict the 2026-12-26 aiming rule ([Roadmap.md 4.6](../Roadmap.md#46-interface-and-input)); `G10` hard-codes tunable `"eight"` waterings; `G05` and `G17` duplicate the same tip; `L06`, `L12` and `L15` pull unobservable or unbuilt light-spoiler details from [Region.md](Region.md#places) instead of its spoiler-free `#seen-from-the-farm` table; and all 20 `L01`–`L20` notes describe horizon landmarks not yet built in `L_Farm`.
+3. **Public-repo spoiler leak:** [Devlog.md](Devlog.md) states that `vestige-devlog/PUBLISHING.md` is spoiler-free and names no character or faction, yet `vestige-devlog/PUBLISHING.md` line 25 explicitly names **Morrow** (*"Morrow's clips are made with her locked voice profile..."*) in the public repository.
+4. **Opening pear-tree / burial-tree collision:** [Art/OpeningReveal.md](Art/OpeningReveal.md) places the family swing tree (drawn from pear-tree references, with *"Leave the roots undisturbed"*) directly in the front-yard lane between the porch and starter plot without stating whether it *is* the parents' burial pear tree ([Lore.md section 9](Lore.md#what-happened-to-the-family): *"at the edge of the garden"*) or a separate tree. It also cites an untracked scratch file (`Saved/AgentWork/old-tree-studies/OldTree-r2b-Codex.png`) and excluded third-party photo URLs, while [Art/README.md](Art/README.md) introduces two unexplained extra Hearthwell farm robots in the pre-war family snapshot.
+
+**Why it matters:** These affect the playable vertical slice, the public devlog repo and Concept E landscaping right now rather than future phases.
+
+**Recommended change:** Update `DA_Item_MutatedCabbage` in [Items/Contamination.md](Items/Contamination.md) and re-run `SetUpItemDescriptions.py`; revise [HUD/IdleCardPool.md](HUD/IdleCardPool.md) (`G01`, `G10`, `G17`, `G19`, `L06`/`L12`/`L15`, and decide whether unbuilt-backdrop `L01`–`L20` notes wait for the backdrop); remove Morrow's name from `vestige-devlog/PUBLISHING.md` (or update [Devlog.md](Devlog.md)'s guardrail accurately); and explicitly settle whether the opening swing tree and the parents' burial pear tree are the same tree before Concept E blockout locks placement.
+
+### L-60 — RomanceRules.md is not propagated to GameDesign.md or character sheets, and Archivist.md retains farm-partner perks
+
+**Severity: High**
+
+**Status: Open (2026-12-27).**
+
+The 2026-12-27 rules in [RomanceRules.md](RomanceRules.md) have not been synced into the documents writers and designers use day to day:
+1. [GameDesign.md section 8](../GameDesign.md#relationships) still describes *"dating and marriage"* without the finalized L-31 rules (`Friendship → Dating → Committed`, off-screen physical intimacy, multi-dating plus exclusive/non-monogamous commitment with per-character comfort, explicit breakups and capped per-character cooling-off), and [section 13](../GameDesign.md#first-release) does not yet note `"2 NPC humans besides the player"` or the provisional Archive hub default.
+2. [Engineer.md](Characters/Engineer.md) and [Archivist.md](Characters/Archivist.md) Stage 5 still force relocation to the farm (*"moves to the farm"* / *"moves into the player's farmhouse"*), jump straight from opt-in to commitment without the character-specific dating scenes or deepening conversation defined in [RomanceRules.md section 2](RomanceRules.md#2-character-specific-dating-structure-l-34), and record no per-character stance on non-monogamy or breakup cooling-off (nor what happens to an adjoining workshop/annex on move-out).
+3. **L-28/L-32 regression:** [Archivist.md section 6](Characters/Archivist.md) (`Blueprint Decryption` and `Heirloom Conservation`) still grants farm-resident material/convenience perks (home slate decryption and free exclusive heirloom seeds) that Gage, Alice and Reed explicitly do not grant.
+4. [Hob.md](Characters/Hob.md) never states Hob's `Friendship-only` boundary from [RomanceRules.md section 1](RomanceRules.md#1-eligibility-and-compatibility-l-33); [RomanceRules.md](RomanceRules.md) labels Morrow `Adult (human-origin)` rather than `Adult human` (weakening L-55) and lists Reed/Alice as `*(planned roster)*` without reconciling L-57's deferral; [Alice.md](Characters/Alice.md) and [Reed.md](Characters/Reed.md) still cite romance rules as unsettled in `LoreAudit.md`.
+
+**Why it matters:** A writer or implementer reading `GameDesign.md` or `Engineer.md`/`Archivist.md` will build forced relocation, missing dating beats or partner farm perks in direct conflict with the maintainer's 2026-12-27 decisions.
+
+**Recommended change:** Sync L-31 and L-57 into [GameDesign.md](../GameDesign.md), update Stage 4–5 and partnership sections in [Engineer.md](Characters/Engineer.md) and [Archivist.md](Characters/Archivist.md) (removing Cleo's section 6 material perks), record Hob's `Friendship-only` boundary in [Hob.md](Characters/Hob.md), fix Morrow's table wording and L-57 labels in [RomanceRules.md](RomanceRules.md), and update stale romance/roster notes in [Alice.md](Characters/Alice.md) and [Reed.md](Characters/Reed.md).
+
+### L-61 — StoryFlow diagrams have drifted out of sync with the dialogue drafts
+
+**Severity: High**
+
+**Status: Open (2026-12-27).**
+
+The visual story maps in [StoryFlow/](StoryFlow/README.md) no longer match the drafted scenes (an L-27 regression):
+1. **[Transition.svg](StoryFlow/Transition.svg) full scene-ID collision:** Header declares `T-01 to T-07`, whereas [Phase-03-Transition.md](Dialogue/Phase-03-Transition.md) and [Dialogue/README.md](Dialogue/README.md) define `T-01` to `T-06`. Every ID from `T-02` through `T-06` maps to a different scene between the SVG and the dialogue files, and `T-07` does not exist in `Dialogue/`.
+2. **[Early.svg](StoryFlow/Early.svg) sync failures:** Omits four drafted scenes (`E-12`–`E-15`), still shows the pre-L-48 `"no new damage"` outcome on `E-04`, and assigns wrong plot beats to `E-09` (describes undrafted Nomad Event 2 instead of the next-visit slate), `E-10` (still attributes the clinic encounter/ledger that moved to `E-12`) and `E-11` (describes a mail-carrier sealed letter instead of the found kitchen note).
+3. **[LateResponse.svg](StoryFlow/LateResponse.svg):** Omits `R-01`'s farm-produce option (L-47) and `R-03`'s Index Review Council accountability track (L-45), and retains pre-L-51 copy for `R-06` and `R-07`.
+4. **Other SVGs:** [Family.svg](StoryFlow/Family.svg) (`F-03`) still says `"Survival route, identity and timing open"` after L-40 Option A; [Middle.svg](StoryFlow/Middle.svg) omits `M-01`'s L-50 personal-dread choice and L-44 separate wings; [Opening.svg](StoryFlow/Opening.svg) omits Hob's L-42 sealed-item disclosure in `O-05` and puts Hob's choice in `O-06` instead of `E-02`; [Overview.svg](StoryFlow/Overview.svg) branches the Continuance Authority only off `Late Response` instead of seeding it in `Early`.
+
+**Why it matters:** Contributors use `StoryFlow/` as the navigation map for scene IDs and branching; conflicting IDs immediately cause misfiled dialogue and broken references.
+
+**Recommended change:** Re-sync `Transition.svg`, `Early.svg`, `LateResponse.svg`, `Family.svg`, `Middle.svg`, `Opening.svg` and `Overview.svg` against [Dialogue/README.md](Dialogue/README.md) and the current Phase 1–6 scripts.
+
+### L-62 — Stale canon leftovers from December 2026 decisions across lore, faction, region and roadmap docs
+
+**Severity: Medium**
+
+**Status: Open (2026-12-27).**
+
+Recent canon updates landed in one file while leaving contradictory statements across sibling documents:
+1. **Sibling & human scale (L-39, L-40):** [StoryTimeline.md](StoryTimeline.md) still calls the sibling's survival path `"undecided"` in Phases 1, 3 and 6 (contradicting its own Phase 6 confirmation 12 lines later) and still lists `"a shelter survivor"` separately from `"the sleeper's sibling"` in Phase 3; [Lore.md section 10](Lore.md#humans) still marks the living exhibit's L-57 cut `"pending approval"` and [section 12](Lore.md#12-lore-and-mods) still says `"a handful of humans survived"`; [Dialogue/README.md](Dialogue/README.md) and [Roadmap.md](../Roadmap.md#story) still list L-09, L-10, `"four to six"` humans, the sibling's path and the first strike as open.
+2. **Governance vocabulary & Index lag (L-45, L-49):** [Factions/Index.md](Factions/Index.md) section 8 still says `"Wellspring council"` (violating [Administrator.md](Characters/Administrator.md)'s sole term **the assembly**), still presents Cleo's Event 5 as a clean single-hearing win instead of an initial rejection and strained standing, and section 9 omits `R-03`'s Review Council accountability track. [Archivist.md](Characters/Archivist.md) also retains `"town council"` in section 5 and unnamed `"The Engineer"` (never Gage) in section 2.
+3. **Reed & the Archive seam (L-56):** [Lore.md section 10](Lore.md#humans) still places Reed in `"a robot city"`. [Reed.md](Characters/Reed.md) contradicts itself (`section 1` proposes a dial-and-instrument repairer in the Archive's outer commercial quarter with a drafted voice, while `sections 3, 9, 10` state occupation, location and voice are undecided), and [Archivist.md](Characters/Archivist.md) portrays the Archive as an encrypted-key institutional settlement with no commercial outer quarter.
+4. **Geography & brand drift:** [Region.md](Region.md) still describes the pre-Concept-E flat valley floor (no descending northwest valley/river vista or northeast quarry from [HomeFarm/README.md](../Levels/HomeFarm/README.md)) and never mentions **Iron Ridge** (used in [IronCreed.md](Factions/IronCreed.md) and [Lore.md](Lore.md)) alongside **The Copperbacks**; [Items/Farm.md](Items/Farm.md) says *"nothing settles who made these things"* after [Devlog.md](Devlog.md) and [Brands.md](Brands.md) confirmed Hearthwell made the sprinkler; [Brands.md](Brands.md) lacks a public-lock note on `Hearthwell Mechanical` despite two public devlog prints and omits Civitas `Municeps` and solar panels.
+5. **Misc stale refs & Hob pronouns:** [ClinicRobot.md](Characters/ClinicRobot.md) still treats L-39 and L-43 as open; `Engineer.md` and `Archivist.md` mix four incompatible boundary features (`flumes`, `drainage ditches`, `exposed pipes`, `dirt canal / irrigation levee`) and `Archivist.md` mentions an unestablished `"town tavern"`; Hob's pronouns still drift between `they`, `it` ([StoryTimeline.md](StoryTimeline.md)) and `his` ([GameDesign.md](../GameDesign.md), [Roadmap.md](../Roadmap.md)).
+
+**Why it matters:** Contradictory leftovers erode confidence in which document is authoritative and reintroduce resolved defects during future writing passes.
+
+**Recommended change:** Run one focused canon-sync sweep across the files above, settle Hob's pronoun once for all docs, and note in [Region.md](Region.md) how Concept E's vista and Iron Ridge relate to the Copperbacks.
+
+### L-63 — Vertical-slice Hob dialogue collides with Phase 1 opening scenes
+
+**Severity: High**
+
+**Status: Open (2026-12-27).**
+
+The Ready vertical-slice scripts ([Hob-Everyday.md](Dialogue/Hob-Everyday.md), [Hob-Trust.md](Dialogue/Hob-Trust.md)) have diverged from [Phase-01-Opening.md](Dialogue/Phase-01-Opening.md):
+1. **`"I'd like to"` arc short-circuited:** [Hob-Trust.md](Dialogue/Hob-Trust.md) builds Hob's slice arc around starting strictly dutiful (`"As instructed"`), offering opinions at Step 1 (`H-05`) and saying `"I'd like to"` for the first time at Step 2 (`H-06`: *"There's something I'd like to do. That's a new sentence for me."*). Yet **`O-02`** (Day 1 in the garden) already has Hob say *"I would like to clear the east bed with you"* and *"That sounds better than another list of orders"*, and `O-06` repeats `"I would like to"`.
+2. **First-memory collision:** `H-07` asserts it *"stays the first returning memory"* (remembering the sleeper's mother taught Hob to test soil), yet `O-05` in Phase 1 already has Hob remember *"your mother laughing"* and disclose the parents' sealed item.
+3. **Player-name contradiction & line duplication:** [Hob-Everyday.md](Dialogue/Hob-Everyday.md) states Hob will use the player's name once trust grows, whereas [Hob-Trust.md](Dialogue/Hob-Trust.md) states the game has no player name (`E-14` still uses `PLAYER`). Seven lines adapted from `O-01`..`E-02` into `Hob-Trust.md` have no retirement plan (unlike `H-01`) for when Phase 1–2 scenes ship.
+
+**Why it matters:** Hob is the only implemented character arc in the vertical slice; when the full opening is wired in, `O-02` and `O-05` will undercut the exact beats players already earned in `H-06` and `H-07`.
+
+**Recommended change:** Keep `O-02` dutiful (matching `H-01`/`H-04` until Step 2), sequence `O-05` cleanly relative to `H-07` (either keeping `O-05` without naming a personal memory of the mother or gating `O-05` after `H-07`), align the player-name rule across `Hob-Everyday.md`, `Hob-Trust.md` and Phase drafts, and document which slice lines retire when Phase 1–2 ship.
+
+### L-64 — Cleo's Event 1 consent script contradicts her arc, and Gage and Cleo remain structural twins
+
+**Severity: High**
+
+**Status: Open (2026-12-27).**
+
+1. **Event 1 collapses Stages 3 and 5:** In [Archivist.md](Characters/Archivist.md) Event 1 (`The Request`), Cleo recites an IRB-style compliance speech (*"Before I ask, my field protocol requires me to state the scope..."*) promising subject-reviewed excerpts, narrow access, right of withdrawal and Archive deletion on request. That directly contradicts her own flaw (*"the blind assumption that collection and preservation are absolute moral goods that override privacy and local consent"*), Stage 3 (denouncing redaction as *"academic malpractice!"*) and Stage 5 (the Review Council rejecting her monograph for allowing local redaction). [ClinicRobot.md](Characters/ClinicRobot.md) compounds this by citing `E-07` as the positive consent model before Cleo has learned that lesson.
+2. **Stage 5 branch collapse:** [Archivist.md](Characters/Archivist.md) Stage 3 section 5 still states the old single-redaction outcome (contradicting Event 3's Choice B stall note), and Stage 5 Event 5 hard-assumes Choice C (`Index Code 14-B`), leaving Choices A and B with no path into Stage 5.
+3. **Persistent Gage/Cleo structural mirroring (incomplete L-49):** Beyond Event 5's different outcome, [Engineer.md](Characters/Engineer.md) and [Archivist.md](Characters/Archivist.md) still mirror each other beat-for-beat: Aquifer Station Stage 1–2 triggers, pre-war Civitas pump mismatch solved by the sleeper, 3-choice Keeper conflict, 19:00 HQ-report defiance granting a hub pass, identical amber-visor-pulse + metal-hand romance opt-in, symbolic metal gift (`Alloy Alignment Ring` / `Precision Brass Caliper`) + farm annex, and identical 4-slot hub-unlock layouts.
+
+**Why it matters:** Cleo is the anchor character for the provisional first faction hub (**the Archive**, L-57); her opening scene cannot undercut the ethical arc her whole storyline exists to dramatize.
+
+**Recommended change:** Rewrite Cleo's Event 1 so the player still gets an honest, informed choice without attributing full subject-withdrawal ethics to standard Archive field protocol (e.g., Cleo is candid about what she wants to scan—not sneaky—but initially treats public preservation as the obvious good until Wellspring pushes back in Event 3). Give Event 3 Choices A and B real entry states into Stage 5, and diverge Cleo's Stage 1–4 staging, romance opt-in beat and hub flow from Gage's.
+
+### L-65 — Broken scene logic, privacy breaches and knowledge leaks in Phases 2 to 6 and Engineer.md
+
+**Severity: High**
+
+**Status: Open (2026-12-27).**
+
+Direct reading of the phase scripts and [Engineer.md](Characters/Engineer.md) turned up several mechanical and continuity breaks:
+1. **`R-02` ([Phase-05-Response.md](Dialogue/Phase-05-Response.md)) privacy breach & UI mismatch:** When the survivor selects `[Speak with Cleo alone]` and the player agrees (*"I'll wait outside. I won't ask Cleo what you said."*), the script immediately plays out the entire private conversation verbatim in front of the player, using four `SURVIVOR - CHOICES` blocks with no player-UI model.
+2. **`T-02` ([Phase-03-Transition.md](Dialogue/Phase-03-Transition.md)) sequence bug & convergence:** All three choices converge on *"Help change the public signal at the farm stop"*, even though `T-02` happens *before* `T-03` (`The farm as a limited stop`) and `T-03` can be declined by any of four parties.
+3. **`M-01` & `M-03` ([Phase-04-Middle.md](Dialogue/Phase-04-Middle.md)) knowledge leaks:** `M-01` Choice 2 asks *"Can we reach the person being kept here safely?"* when nothing in `M-01` has revealed anyone is alive inside the building; `M-01` Choice 1 asks *"Is that why they keep asking what I remember?"* with no prior scene showing anyone doing that; `M-03` asks *"Could the survivor tell us what happened?"* even though [Middle.svg](StoryFlow/Middle.svg) makes `M-02` optional.
+4. **`R-03` ([Phase-05-Response.md](Dialogue/Phase-05-Response.md)) wrong survivor & silent cancel:** Brings east-wing Iron Creed manifests to the west-wing Index exhibit (breaking L-44 separation), and Choice 2 on the Creed track silently cancels the Review Board filing (`"We keep the files under lock and key"`) when the player asks about public accountability.
+5. **`E-05` ([Phase-02-Early.md](Dialogue/Phase-02-Early.md)) & [Engineer.md](Characters/Engineer.md) residual slips:** `E-05` still mixes future tense (*"What will you put in the dispatch?"*) with a returned courier reply (residual L-58 item 4) and locks all L-13/L-19 pressure-test branch fallout inside Choice 2; `Engineer.md` Event 4 `[Emergency Abort]` still says *"retest tomorrow"* days after the test; `Engineer.md` Event 1 Choice C has the sleeper call Gage `"metal-head"` and claim *"I built irrigation conduits on this farm before you were cast"* (violating L-10's customizable sleeper and section 15 tone); `Engineer.md` section 4 mentions nonexistent `"farm hands"` and clinic patients eating produce; `R-07` drops the promised pressure-test history.
+6. **Overridden pauses & minor breaks:** `T-06` (`[Voice anger and pause]`), `O-01` (`[Ask for a moment]`) and `F-03` (`[Respect a request to leave]`) fall through into unconditional closing lines; `F-03` assumes a robot led the sleeper to the sibling's door (unestablished); `E-06` Choice 3 leaves romance/friendship state undefined; `R-01` Choices 2 and 4 clash with the medic handoff just agreed to; `O-03` makes the player volunteer `"Can I help?"` right before letting them decline town involvement; `Nomad.md` section 3 (`Wellspring's public space` in a radiation storm) conflicts with section 2 (`stays out of town interiors`).
+
+**Why it matters:** These are concrete script defects that break player trust, branch integrity or scene logic if implemented as written.
+
+**Recommended change:** Cut `R-02` to a brief wait-outside outcome when the survivor asks for privacy (and express player-facing choices as `PLAYER - CHOICES`); move `T-02`'s signal line to `E-09`'s fence slate or gate it on `T-03`; seed the living-person lead before `M-01` Choice 2 and guard `M-03` on whether `M-02` happened; decouple `R-03`'s Creed filing from the Index exhibit; fix `E-05`/`Engineer.md` tense, Choice 2 gating, `"metal-head"`/`farm hands` lines and pause-branch exits.
+
+### L-66 — Uneven landing of tone, stakes and Authority-program rewrites
+
+**Severity: Medium**
+
+**Status: Open (2026-12-27).**
+
+Several December 21–27 rewrites solved their target problems in showcase beats without carrying them through the full draft set:
+1. **Tone & light beats (L-51):** [Lore.md section 15](Lore.md#the-balance) requires at least one light beat in every scene outside the harm register, yet ~17 non-harm scenes (`O-02`, `O-04`, `O-06`, `E-01`–`E-07`, `E-09`, `T-01`–`T-04`, `T-06`, `R-04`, `R-06`) still have none while `E-10` crowds four jokes into two paragraphs. Hob still drops two aphorisms in `T-03`, compliance-jargon phrasing survives in `R-04` and `R-01`, and `T-03` still embeds 45 lines of inline flowchart prose inside the dialogue script (L-52).
+2. **Quarantined stakes & farming (L-46, L-47, L-50):** `L-50`'s recruitment brochure (`"returning pre-war biologicals"`) appears once in `T-06`, gets one optional line in `M-01` and never matters again. `L-47`'s farming respect is concentrated into one omnibus fence-line scene (`E-15`), which also assumes turnips even when potatoes, cabbages or Sinkwort triggered it.
+3. **Authority & trials plausibility friction (L-38, L-44):** [ContinuanceAuthority.md](Factions/ContinuanceAuthority.md) section 7 pairs the strong new **authorized signer** motive with *"rigged self-governance tests"* aimed at an *"internal audience"*—yet legacy un-rewritten robots check legal authorization rather than sociological tests, and the Authority hides its existence from modern robots. Sections 5, 8 and 9 also retain pre-L-38 `"machine-serving roles"` wording. Separately, L-44 never explains why two uncoordinated secret cells independently picked opposite wings of the same campus and used the exact same two euphemisms (`"nonviable"`, `"transferred"`).
+
+**Why it matters:** The showcase scenes prove the tone works; smoothing these seams keeps the rest of the game from feeling solemn or bolted-on by comparison.
+
+**Recommended change:** Add small grounded light beats to non-harm scenes during the next rewrite pass; move `T-03`'s flowchart logic into [ImplementationNotes.md](Dialogue/ImplementationNotes.md); make `E-15` crop-agnostic and let the recruitment brochure echo at least once in Phases 4–5; ground the shared trial euphemisms in pre-war Civitas clinical templates; and clarify or trim the Authority's rigged-test audience when the deferred Authority thread is developed.
+
+### L-67 — First-release Wellspring and Archive cast readiness gaps under L-57
+
+**Severity: Medium**
+
+**Status: Open (2026-12-27).**
+
+Under the provisional first-release starting targets in [StoryTimeline.md](StoryTimeline.md#proposed-first-release-story-cut-l-57) (Wellspring + the old research campus + **the Archive** as first hub; **the nomad** and **the living exhibit** as the 2 NPC humans), key first-release cast pieces are still missing or unauthored:
+1. **The living exhibit** (one of the two first-release NPC humans) still has no identity, history, condition or developed wishes.
+2. **Cleo's arc** stops at `E-07` (Event 1) in `Dialogue/`; Events 3, 4 and 5 are absent from the phase dialogue files, and **no Archive Archon** is named for Event 5 or `R-03`.
+3. **Wellspring Keepers:** **Brink** and **Darn** are in the first-release robot cast, yet neither has a character sheet, Darn is completely absent from `O-04` (which still says *"Both shifts completed their assigned checks"*), and `O-04`/`E-01`/`E-04`/`R-04` still use generic `KEEPER OPERATOR`. [Administrator.md](Characters/Administrator.md) has no schedule, relationships or events.
+4. **Pending slice writer hooks:** Hob's end-of-season recap line ([GameDesign.md section 5](../GameDesign.md#5-time-days-and-seasons)) and Hob's post-day-one-test tutorial lines ([Roadmap.md 4.4](../Roadmap.md#44-the-caretaker-robot)) remain to be drafted alongside the open clinic register payoff (L-58 item 9).
+
+**Why it matters:** These are the exact cast gaps blocking Milestone 3 (one town loop) and the provisional first-release story cut—unlike Alice, Reed, Morrow and the Authority, which are rightly deferred.
+
+**Recommended change:** Write Hob's slice recap and tutorial lines first; before Milestone 3, add brief sheets for Brink and Darn (wiring Darn into `O-04`), settle Sal's register payoff (L-58 item 9), draft Cleo's Events 3–5 in `Dialogue/` with a named opposing Archon, and author the living exhibit. Keep Alice, Reed, Morrow, the Authority, Bastion Readiness and `F-03` intentionally deferred until after the vertical slice and L-36 robot-romance prototype.
+
+### Positive foundations to preserve
+
+- The Ready vertical-slice writing ([Hob-Everyday.md](Dialogue/Hob-Everyday.md), [Hob-Trust.md](Dialogue/Hob-Trust.md), [Voice/Hob-Lines.json](Voice/Hob-Lines.json), [Items/Farm.md](Items/Farm.md), [HUD/TargetCard.md](HUD/TargetCard.md)): crisp, dryly funny, localization-safe and tightly wired into gameplay.
+- The L-37 war causation and Authority founding, plus L-38's courier/relay comms model and authorized-signer motive.
+- Standout scenes that nail the approved "Warm with a shadow" tone: `E-12` (Sal), `E-13` (After the Quiet), `F-02` (Hob's sealed message), `R-07` (the aquifer overhaul) and `M-02`'s calm first contact.
+- [RomanceRules.md](RomanceRules.md)'s clear state machine (`Friendship → Dating → Committed`, separate residence, explicit terms, capped cooling-off, L-36 prototype gate) and [AuthorityIntermediary.md](Characters/AuthorityIntermediary.md)'s three non-coerced outcomes.
+- Visual storytelling in [Art/OpeningReveal.md](Art/OpeningReveal.md) (once the burial-tree question is settled) and clean link hygiene across all 150 Markdown files.
+
+### Recommended correction order
+
+1. **Immediate (live slice, devlog & Concept E art — L-59):** Fix `DA_Item_MutatedCabbage`, clean up [HUD/IdleCardPool.md](HUD/IdleCardPool.md), remove Morrow's name from `vestige-devlog/PUBLISHING.md`, settle the opening swing-tree vs. burial pear-tree question, and draft Hob's slice recap and post-day-one-test tutorial lines (L-67).
+2. **Canon-sync cleanup pass (L-60, L-61, L-62):** Sync [RomanceRules.md](RomanceRules.md) and L-57 into [GameDesign.md](../GameDesign.md) and the character sheets (removing Cleo's section 6 partner perks), re-sync all `StoryFlow/*.svg` diagrams, clear stale L-39/L-40/L-45/L-49/L-56 leftovers across `StoryTimeline.md`, `Lore.md`, `Index.md`, `Reed.md`, `Region.md`, `Roadmap.md` and sheets, and settle Hob's pronoun.
+3. **Before Milestone 3 & first-hub drafting (L-63, L-64, L-65, L-67):** Align `O-02`/`O-05` with `Hob-Trust.md`; rewrite Cleo's Event 1, connect Event 3 Choices A/B to Stage 5 and differentiate Gage/Cleo; fix `R-02`, `T-02`, `M-01`/`M-03`, `R-03`, `E-05`/`Engineer.md` and pause-branch exits; add Brink/Darn sheets (wire Darn into `O-04`), decide Sal's register payoff (L-58 #9), name an Archive Archon, draft Cleo's Events 3–5 and author the living exhibit.
+4. **Next rewrite pass / deferred (L-66, L-30, L-56, L-57):** Add missing light beats, trim `T-03` flowchart prose, echo the L-50 brochure in Phases 4–5 and refine the Authority's rigged-test audience; keep Alice, Reed, Morrow, Authority scenes, Bastion Readiness and `F-03` deferred until after the vertical slice and L-36 prototype.
+
+### Review limits
+
+This is a cross-document narrative, continuity and scope review across all written lore, character, faction, dialogue, diagram, item, HUD and opening-art documents; it does not replace player testing of dialogue pacing, voice auditions or in-engine scene flow. No canon decisions were changed by this audit.
