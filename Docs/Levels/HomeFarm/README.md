@@ -92,7 +92,7 @@ The numbers the blockout is built to, read from the code on 2026-12-04. If one c
 | Walkable slope | under 44 degrees | engine default walkable floor angle |
 | Tile | 1 m; the grid's location is the field's north-west corner, columns run east (+X) and rows south (+Y) | `AFarmGrid::GetLocalTileCenter` |
 | Doorway | 1.5 m wide, 2.2 m high | room for the farmer and Hob to pass; the camera still pulls in at the wall |
-| Walls | 25 cm thick, 3 m high inside | Lumen's coarse distance field (see the farmhouse) |
+| Walls | 25 cm thick, 3.5 m high inside | Lumen's coarse distance field (see the farmhouse) |
 | Grid | the outer extents (farmhouse, floor, walkable area, boundary) in multiples of 50 cm; wall segments (equal parts of at most 2 m) and openings (the 1.5 m doorway centred on Y 4, the 1.2 m window) fall where the plan puts them, since 25 cm walls and those openings can't all sit on the grid | so the art pass's 50 cm kit fits the blockout's outside |
 
 ## Coordinate sheet
@@ -131,7 +131,7 @@ The sheet is the plan's best guess at fitting the targets; when the walk measure
 ## The places
 
 1. **The farmhouse** (west). A blockout box of 10 by 10 m outside, one room inside, the door facing the field. The room is part of `L_Farm`, not a separate level (2026-12-06, [GameDesign.md, section 14](../../GameDesign.md#14-decision-log)).
-   - **Inside:** the bed and room to turn around: at least 5 by 5 m clear, a ceiling 3.5 m high, and a doorway 1.5 m wide (Hob will walk through it once he has a schedule and navigation). Check that the bed's prompt is readable.
+   - **Inside:** the bed and room to turn around: at least 5 by 5 m clear, walls 3.5 m high under an open gable roof, and a doorway 1.5 m wide (Hob will walk through it once he has a schedule and navigation). Check that the bed's prompt is readable.
    - **The camera:** walls and roof block the camera channel (basic shapes do by default), so the 4 m spring arm pulls the camera in close behind the player indoors. The first 6 by 8 m room was too cramped in the play-test of 2026-12-05, so the room was made bigger; if it still is, hiding the roof or near walls while the player is inside is new behaviour with an owner, so it becomes a roadmap item for a design, not part of the blockout.
    - **Walls:** 25 cm thick, closed at every corner, and built from segments no longer than about 2 m (one cube stretched to 8 m has a coarse, distorted distance field and leaks more). Lumen here traces only the coarse global distance field (`r.Lumen.TraceMeshSDFs=0` in `DefaultEngine.ini`), so thin walls leak daylight and sky light into the room. Look at it at noon and at midnight, and once with Show > Visualize > Global Distance Field; thicken the blockout walls to 50 cm if it shows gaps.
    - **Light:** nights are properly dark (@DunderGG's preference), so the room gets one movable point light at its centre, a warm lamp colour (about 3000 K; the first light rendered bluish-white from a red-blue swap in the script and read as clinical in the play-test), its radius kept to the room, shadows on (a shadowless light passes through the walls and lights the yard at night; one shadowed light is within the budget), always on and with no logic (a light that switches with the time would be a design). Check how it reads under the night exposure, and look at `stat unit` with it on.
@@ -222,7 +222,7 @@ What is a stand-in today, and what replaces it. Each is made by the artist as a 
 
 | Stand-in | Replaced by | Waits for |
 |---|---|---|
-| Farmhouse boxes | a small modular kit on a 50 cm grid: wall, wall with the doorway, wall with the window, corner, floor, roof pieces; walls 3 m and 25 cm thick, as the metrics say. A kit, not one mesh, because the robot town reuses it | the blockout |
+| Farmhouse boxes | a small modular kit on a 50 cm grid: wall, wall with the doorway, wall with the window, corner, floor, roof pieces; walls 3.5 m high and 25 cm thick, open to a gable roof whose end stands over the door. A kit, not one mesh, because the robot town reuses it. Modelled on 2026-12-25 (`Art/Blender/make_house_kit.py`); where each piece stands is `LAYOUT` in `Art/Blender/house_kit_plan.py` | the import and the placing |
 | Boundary edge | a broken fence line and a low ridge, one kit piece repeated as instances | the blockout |
 | Blockout floor and everything past the boundary | a Landscape (see below) | the blockout |
 | Dirty-water spring | Test the [ART-005 footprint](../../Art/FarmEquipment.md#production-handoff) at the blockout position. Keep 1.5 m clear before the low bank, preserve the shortcut and leave the field-to-yard route open. The inlet and drain fit within the spring. | the blockout spring |

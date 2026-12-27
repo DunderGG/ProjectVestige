@@ -29,6 +29,16 @@ From [Poly Haven](https://polyhaven.com/license), CC0 1.0:
 - [Farm Soil](https://polyhaven.com/a/farm_soil) by Amal Kumar: the tilled fields.
 - [Gravel Floor](https://polyhaven.com/a/gravel_floor), photographed by Matterfield and processed by Jenelle van Heerden: the paths.
 
+### Building textures
+
+From [Poly Haven](https://polyhaven.com/license), CC0 1.0, used on the farmhouse:
+
+- [Weathered Plank Siding](https://polyhaven.com/a/weathered_plank_siding) by Dimitrios Savva: the outside walls, trim and shutters.
+- [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron), photographed by Dimitrios Savva and processed by Jenelle van Heerden: the roof.
+- [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) by Dimitrios Savva: the inside walls.
+- [Old Linoleum Flooring 01](https://polyhaven.com/a/old_linoleum_flooring_01) by Charlotte Baglioni: the floor.
+- [Weathered Planks](https://polyhaven.com/a/weathered_planks), photographed by Dimitrios Savva and processed by Dario Barresi: the bare timber.
+
 ### Sound recordings
 
 All under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so credit is optional; we give it gladly:
