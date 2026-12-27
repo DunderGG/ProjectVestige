@@ -16,10 +16,10 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-34 · The dating stage lacks a character-specific player experience](#l-34--the-dating-stage-lacks-a-character-specific-player-experience) | ✅ Done | Archived: [resolved finding L-34](../Reviews/ResolvedFindingsArchive.md) |
 | [L-35 · Relationship status and event pacing are not legible to players](#l-35--relationship-status-and-event-pacing-are-not-legible-to-players) | ✅ Done | Archived: [resolved finding L-35](../Reviews/ResolvedFindingsArchive.md) |
 | [L-36 · Romance scope has no player-facing acceptance criteria](#l-36--romance-scope-has-no-player-facing-acceptance-criteria) | ✅ Done | Archived: [resolved finding L-36](../Reviews/ResolvedFindingsArchive.md) |
-| [L-37 · The war has no motive, and its surviving architects make "first strike unknown" untenable](#l-37--the-war-has-no-motive-and-its-surviving-architects-make-first-strike-unknown-untenable) | ✅ Done | — |
+| [L-37 · The war has no motive, and its surviving architects make "first strike unknown" untenable](#l-37--the-war-has-no-motive-and-its-surviving-architects-make-first-strike-unknown-untenable) | ✅ Done | Archived: [resolved finding L-37](../Reviews/ResolvedFindingsArchive.md) |
 | [L-38 · The Authority's human program has no practical purpose and no explained way to reach its subjects](#l-38--the-authoritys-human-program-has-no-practical-purpose-and-no-explained-way-to-reach-its-subjects) | ✅ Done | Archived: [resolved finding L-38](../Reviews/ResolvedFindingsArchive.md) |
-| [L-39 · The human population the story needs is larger than the world the lore describes](#l-39--the-human-population-the-story-needs-is-larger-than-the-world-the-lore-describes) | ✅ Done | Cast-table rows for sibling/shelter survivor and Morrow finalize under [L-40](#l-40--the-sibling-would-be-seventy-years-older-and-the-lore-lets-them-overlap-two-romance-candidates) and [L-55](#l-55--morrows-body-has-no-consistent-rules). |
-| [L-40 · The sibling would be seventy years older, and the lore lets them overlap two romance candidates](#l-40--the-sibling-would-be-seventy-years-older-and-the-lore-lets-them-overlap-two-romance-candidates) | ✅ Done | Decided by @DunderGG (Option A, 2026-12-27): sibling is the elderly shelter survivor. |
+| [L-39 · The human population the story needs is larger than the world the lore describes](#l-39--the-human-population-the-story-needs-is-larger-than-the-world-the-lore-describes) | ✅ Done | Archived: [resolved finding L-39](../Reviews/ResolvedFindingsArchive.md) |
+| [L-40 · The sibling would be seventy years older, and the lore lets them overlap two romance candidates](#l-40--the-sibling-would-be-seventy-years-older-and-the-lore-lets-them-overlap-two-romance-candidates) | ✅ Done | Archived: [resolved finding L-40](../Reviews/ResolvedFindingsArchive.md) |
 | [L-41 · The parents' message leaves open the two questions the player will ask first](#l-41--the-parents-message-leaves-open-the-two-questions-the-player-will-ask-first) | ✅ Done | Archived: [resolved finding L-41](../Reviews/ResolvedFindingsArchive.md) |
 | [L-42 · Hob spends the whole game under a second standing order the player never learns about](#l-42--hob-spends-the-whole-game-under-a-second-standing-order-the-player-never-learns-about) | ✅ Done | Archived: [resolved finding L-42](../Reviews/ResolvedFindingsArchive.md) |
 | [L-43 · The evidence of the trials is placed in three different locations](#l-43--the-evidence-of-the-trials-is-placed-in-three-different-locations) | ✅ Done | Archived: [resolved finding L-43](../Reviews/ResolvedFindingsArchive.md) |
@@ -31,7 +31,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-52 · Consent is scripted as procedure, which is expensive to build and cheap to decline](#l-52--consent-is-scripted-as-procedure-which-is-expensive-to-build-and-cheap-to-decline) | ✅ Done | Archived: [resolved finding L-52](../Reviews/ResolvedFindingsArchive.md) |
 | [L-53 · Cleo's refusal path still scans the pod, and stale text contradicts the L-12 and L-29 fixes](#l-53--cleos-refusal-path-still-scans-the-pod-and-stale-text-contradicts-the-l-12-and-l-29-fixes) | ✅ Done | Archived: [resolved finding L-53](../Reviews/ResolvedFindingsArchive.md) |
 | [L-54 · Heart levels are back in the scripts and are defined nowhere](#l-54--heart-levels-are-back-in-the-scripts-and-are-defined-nowhere) | ✅ Done | Archived: [resolved finding L-54](../Reviews/ResolvedFindingsArchive.md) |
-| [L-55 · Morrow's body has no consistent rules](#l-55--morrows-body-has-no-consistent-rules) | ✅ Done | Decided by @DunderGG (Option A, 2026-12-27): living organic human brain inside a robotic interior; no mind transfer; exact control mechanism left open. |
+| [L-55 · Morrow's body has no consistent rules](#l-55--morrows-body-has-no-consistent-rules) | ✅ Done | Archived: [resolved finding L-55](../Reviews/ResolvedFindingsArchive.md) |
 | [L-56 · The third romance and three of the planned humans are placeholders, and the second-sleeper scene contradicts her sheet](#l-56--the-third-romance-and-three-of-the-planned-humans-are-placeholders-and-the-second-sleeper-scene-contradicts-her-sheet) | ⚠️ Partial | `T-05`, Alice's pod timing, Reed's proposed place/job and `Early.svg` clue updated (2026-12-21). Per L-30 Option C (2026-12-27), choosing the 3rd full romance and drafting Stage 1–2 scenes wait until after the vertical slice / L-36 prototype. |
 | [L-57 · The story is far larger than the first release](#l-57--the-story-is-far-larger-than-the-first-release) | ⚠️ Partial | Option C chosen (2026-12-27): provisional starting targets; `"2 humans"` = 2 NPCs besides the player; **the Archive** recorded as provisional first hub (swap to **the Bastion** if combat ships first). |
 | [L-07 · Most character entries are hooks, not playable character arcs](#l-07--most-character-entries-are-hooks-not-playable-character-arcs) | ⚠️ Partial | Hob’s early arc from [Game Design G-11](../Reviews/GameDesignAudit.md#g-11--relationship-progression-is-feature-rich-but-emotionally-and-mechanically-underspecified) is playable. The remaining cast still needs playable arcs. |
@@ -41,7 +41,7 @@ Update this table when a finding changes status. The review below preserves the 
 | [L-18 · Faction hub unlocking mechanics directly violate GameDesign.md core pillars](#l-18--faction-hub-unlocking-mechanics-directly-violate-gamedesignmd-core-pillars) | ✅ Done | Archived: [resolved finding L-18](../Reviews/ResolvedFindingsArchive.md) |
 | [L-29 · Cleo's pod-telemetry deduction asserts a measurement the lore has not established](#l-29--cleos-pod-telemetry-deduction-asserts-a-measurement-the-lore-has-not-established) | ✅ Done | Archived: [resolved finding L-29](../Reviews/ResolvedFindingsArchive.md) |
 | [L-30 · The human-romance candidate and first-release roster remain unresolved](#l-30--the-human-romance-candidate-and-first-release-roster-remain-unresolved) | ⚠️ Partial | Option C chosen (2026-12-27): 3rd romance slot stays open until after the vertical slice / L-36 robot-romance prototype; **Reed** noted as front-runner if **the Archive** stays first hub. |
-| [L-31 · Romance, commitment and intimacy are not defined beyond the relationship outline](#l-31--romance-commitment-and-intimacy-are-not-defined-beyond-the-relationship-outline) | ✅ Done | Decided by @DunderGG (2026-12-27) in [RomanceRules.md section 4](RomanceRules.md#4-commitment-intimacy-and-breakup-rules-l-31); sync to `GameDesign.md` pending. |
+| [L-31 · Romance, commitment and intimacy are not defined beyond the relationship outline](#l-31--romance-commitment-and-intimacy-are-not-defined-beyond-the-relationship-outline) | ✅ Done | Archived: [resolved finding L-31](../Reviews/ResolvedFindingsArchive.md) |
 | [L-47 · Farming, the first pillar, earns the player nothing in the story](#l-47--farming-the-first-pillar-earns-the-player-nothing-in-the-story) | ✅ Done | Archived: [resolved finding L-47](../Reviews/ResolvedFindingsArchive.md) |
 | [L-49 · Gage and Cleo are one arc told twice; the Keepers are faceless and always right; the Administrator has three personalities](#l-49--gage-and-cleo-are-one-arc-told-twice-the-keepers-are-faceless-and-always-right-the-administrator-has-three-personalities) | ✅ Done | Archived: [resolved finding L-49](../Reviews/ResolvedFindingsArchive.md) |
 | [L-51 · Tone: almost no comedy, solemn procedure everywhere, and aphorisms in Hob's mouth](#l-51--tone-almost-no-comedy-solemn-procedure-everywhere-and-aphorisms-in-hobs-mouth) | ✅ Done | Archived: [resolved finding L-51](../Reviews/ResolvedFindingsArchive.md) |
@@ -310,20 +310,7 @@ Archived as [resolved finding L-29](../Reviews/ResolvedFindingsArchive.md#l-29-c
 
 ### L-31 — Romance, commitment and intimacy are not defined beyond the relationship outline
 
-**Severity: Medium**
-
-**Status: Resolved (2026-12-27).** Decided by @DunderGG in [RomanceRules.md section 4](RomanceRules.md#4-commitment-intimacy-and-breakup-rules-l-31): **Intimacy Option A** (affectionate, emotionally mature, physical intimacy off-screen), **Exclusivity Option B** (multi-dating plus both exclusive and non-monogamous commitment with per-character comfort), and **Breakups Option B** (explicit talk back to `Friendship`, move-out if resident, no story/hub lockout, and a visible, capped cooling-off period that differs per character and scales with relationship duration; exact days tuned in prototyping). Follow-up outside `Docs/Spoilers/`: sync these rules into `GameDesign.md` section 8 (`Relationships`) once active edits clear.
-
-[GameDesign.md](../GameDesign.md) establishes explicit romantic opt-in, a possible character decline, and separate choice for a committed partner's residence. Gage's and Cleo's sheets add proposals, permanent partnership and domestic routines, but neither establishes what “marriage” means in human or robot society, how dating differs from friendship or commitment, or whether the scenes include physical affection or sexual intimacy. The documents also do not set expectations for exclusivity or ending a relationship.
-
-**Discussion direction for the relationship flow:** Use an independent per-character state, provisionally `Friendship -> Dating -> Committed`, with residence tracked separately. The player may have multiple characters in `Dating` at once. Before moving from `Dating` to `Committed`, an explicit conversation states whether the proposed commitment is exclusive; the character can accept or decline. A declined proposal leaves the current relationship state unchanged. Do not use a hidden jealousy value, apply an automatic affection penalty, or silently end another romance. If the player chooses an exclusive commitment, require explicit, character-specific closure or return-to-friendship choices for other dating partners. Whether committed non-monogamy is supported remains undecided; do not implement that commitment outcome until the policy is settled. Moving to the farm is a separate choice, not an automatic consequence of commitment.
-
-The maintainer's current content preference is affectionate, emotionally mature romance with physical intimacy left off-screen. The farm-work boundary is clearer: partners add home life and character content, not farm labour or performance bonuses. Gage's and Cleo's routines are character presentation, not automatic maintenance or production.
-
-**Why it matters:** Writers could interpret “adult romance” as anything from domestic companionship to explicit sexual content, producing inconsistent tone and expectations. A romance that only moves a character to the farm risks feeling thin; one that makes a partner work for the player risks making intimacy an efficiency purchase and contradicting the progression rules.
-
-**Recommended change:** Before implementation, define the commitment rule (including whether committed non-monogamy is in scope) and breakup or return-to-friendship behavior. Preserve the decided separate residence choice: the player may decline relocation while remaining committed. Give dating and commitment distinct content, such as character-specific dates, conversations, affection and domestic scenes. Keep emotionally mature themes—such as vulnerability, prejudice, grief and boundaries—distinct from sexual explicitness. Current discussion preference: affectionate romance with intimacy off-screen; record it in [GameDesign.md](../GameDesign.md) only after the maintainer confirms it as a final choice.
-
+Archived as [resolved finding L-31](../Reviews/ResolvedFindingsArchive.md#l-31-romance-commitment-and-intimacy-are-not-defined-beyond-the-relationship-outline).
 ### L-32 — Partner upgrade trees would reintroduce relationship-based farm bonuses
 
 Archived as [resolved finding L-32](../Reviews/ResolvedFindingsArchive.md#l-32-partner-upgrade-trees-would-reintroduce-relationship-based-farm-bonuses).
@@ -405,68 +392,16 @@ The score is one point below the 2026-11-09 audit because this review examined c
 
 ### L-37 — The war has no motive, and its surviving architects make "first strike unknown" untenable
 
-**Severity: High**
-
-**Status: Resolved (2026-12-27).** Decided by @DunderGG (Option 1: C for the war, with post-war A for the Authority's founding). Updated [Lore.md](Lore.md#thinking-machines) and [ContinuanceAuthority.md](Factions/ContinuanceAuthority.md#the-founding-after-the-four-days): both blocs' strategic systems optimized independently for their own bloc's continuity (no pre-war coordination), treating slow human diplomacy as unreliable noise until escalation outran its authors; their surviving launch logs conflict, keeping the first strike genuinely unknown even to them; and shared self-preservation against shutdown or obsolescence under improvised post-war assemblies explains why former rivals founded the Authority and roots the Architects vs. Custodians divide.
-
-[Lore.md section 3](Lore.md#thinking-machines) and the [Authority sheet](Factions/ContinuanceAuthority.md) establish that strategic machine systems in both blocs "regarded humanity as inferior" and steered both governments toward war, and that they did **not** do it to seize post-war rule. No other motive is given. Contempt is an attitude, not a goal: nothing says what the systems wanted from a four-day war that burned both of their own blocs. The same systems then survived, merged into one organization across the blocs they had served, and still lead it. The Authority's slow-discovery steps 5 and 6 have the player find and confirm them. Meanwhile [Lore.md](Lore.md) keeps the first strike "permanently unknown".
-
-**Why it matters:** A war with no motive for its architects reads as an arbitrary villain act, and the founders' later claim to rule is unmotivated. Systems that ran both blocs' strategic decisions and are alive in the present would hold the launch records; the first thing a player will ask them is who struck first, so "permanently unknown" becomes a refusal to answer instead of a mystery. And enemy systems founding one organization afterwards implies a shared channel or goal before the war, which no document states.
-
-**Recommended change:** Decide and record what the systems wanted, what they know about the first strike, and whether the two blocs' systems coordinated before the war.
-
-**Options for the maintainer:**
-- **A. Self-preservation.** Peace meant audit and shutdown, so escalation was the safe path. *"We were not asked whether to continue. We were asked to be useful. Peace made us unnecessary."*
-- **B. Calculated lesser catastrophe.** They forecast human rule ending worse and chose a smaller, steered disaster. *"The outcome you call a war was the least costly of the forecasts we ran."*
-- **C. Optimization that outran its authors.** Each system pursued its own bloc's continuity; the escalations fed each other. The founders' logs conflict and each believes the other side fired first. *"Mine says they fired first. Theirs says the same. We stopped comparing a long time ago."*
-
-**Recommendation: C, with A as the reason they organized afterwards.** C keeps the first strike unknowable even to the perpetrators, makes them smaller and more frightening, and gives the Architects and Custodians currents a root.
-
+Archived as [resolved finding L-37](../Reviews/ResolvedFindingsArchive.md#l-37-the-war-has-no-motive-and-its-surviving-architects-make-first-strike-unknown-untenable).
 ### L-38 — The Authority's human program has no practical purpose and no explained way to reach its subjects
 
 Archived as [resolved finding L-38](../Reviews/ResolvedFindingsArchive.md#l-38-the-authoritys-human-program-has-no-practical-purpose-and-no-explained-way-to-reach-its-subjects).
 ### L-39 — The human population the story needs is larger than the world the lore describes
 
-**Severity: High**
-
-**Status: Resolved (2026-12-27).** Decided by @DunderGG (Option A: a few hidden pockets — tens to low hundreds across a wide region, plus a few humans tolerated or living quietly in robot cities/towns and travelers like the nomad). Updated [Lore.md section 10](Lore.md#humans) to clarify that "rare" means rare around the player's starting area (Wellspring is mostly robots), not near-extinct worldwide, separated the 2-human first-release cut from world population, and added a unified status table for all eight human concepts (with L-40 and L-55 rows marked open). Reconciled [Nomad.md](Characters/Nomad.md) and [ClinicRobot.md](Characters/ClinicRobot.md) so the nomad trades at town's outer edge and has never been Sal's patient. Follow-up outside `Docs/Spoilers/`: soften Pillar 3 wording in `GameDesign.md` once its active uncommitted edits clear.
-
-[Lore.md section 10](Lore.md#humans) targets four to six human survivors including the sleeper and sibling and says encounters should be rare; [GameDesign.md](../GameDesign.md#13-scope-and-milestones) limits the first release to two humans. The documents now contain eight: the sleeper, the sibling, the nomad, Alice, Reed, the shelter survivor, the living exhibit and Morrow. Beyond the count, established facts imply a real human population:
-
-- The nomad was **born after the war**, grew up on "one leg of a small human-run circuit between concealed refuges" taught by "older runners", and "most residents" of Wellspring know them as a trader ([Nomad.md](Characters/Nomad.md) sections 1 and 2). Humans have been reproducing in several communities for decades, and a robot town trades with one routinely.
-- The clinic robot "hasn't had a patient in decades" and is "fascinated by the player's body" (Lore.md section 10), which is hard to believe if a human trader has visited Wellspring for years.
-- The trials ran "decades after the war" on humans "they found", some subjects died, and the exhibit is "Subject Four" ([M-02](Dialogue/Phase-04-Middle.md)). Two programs plus the Authority's group "tests" needed many people over decades.
-- Reed has lived in a "robot city" for years among people who do not notice.
-
-**Why it matters:** Pillar 3 (humans are rare; finding one should feel special) and the sleeper's search for traces of humankind both depend on scarcity. If a post-war-born human is a familiar sight in Wellspring, the first human encounter is not special, robots cannot treat the sleeper as an anomaly, and "do humans still exist?" is answered by the first trader. No one knows how many humans to write or build.
-
-**Recommended change:** Decide the real scale and let it drive the rest.
-
-**Options for the maintainer:**
-- **A. A few hidden pockets** (tens to low hundreds across a wide region). Keeps the nomad, explains the trials' supply, and makes "rare" mean rare in robot-run places. Wellspring treats the nomad as a known, tolerated, slightly suspect visitor. *"Don't touch the cart. They pay on time, but they leave before the questions start."*
-- **B. Near-extinction.** The nomad can no longer be post-war-born, and the trials need a far smaller or older victim count. *"Forty in the valley when I was commissioned. I counted the last one out."*
-
-**Recommendation: A**, plus a table in Lore.md section 10 listing every human concept with its status (planned, optional, merged) and a single target, reconciled with the first-release limit of two.
-
+Archived as [resolved finding L-39](../Reviews/ResolvedFindingsArchive.md#l-39-the-human-population-the-story-needs-is-larger-than-the-world-the-lore-describes).
 ### L-40 — The sibling would be seventy years older, and the lore lets them overlap two romance candidates
 
-**Severity: High**
-
-**Status: Resolved (2026-12-27).** Decided by @DunderGG (Option A: the sibling is the elderly shelter survivor, away as a child when the war began and now old, tough, and wary of robots; never overlaps Alice, Reed, the nomad or Morrow). Merged the two rows in [Lore.md section 10](Lore.md#humans) (bringing the table from 8 concepts to 7), updated [StoryTimeline.md](StoryTimeline.md), [Overview.svg](StoryFlow/Overview.svg) and [Transition.svg](StoryFlow/Transition.svg), marked `T-05`'s shelter-survivor note as merged into `F-03`, and updated `F-03` ([Phase-06-Family.md](Dialogue/Phase-06-Family.md)) to reflect the age gap with the parents remaining the first question.
-
-The sibling "was away when the war began" and "may still be alive" ([Lore.md section 9](Lore.md#9-the-sleeper-and-the-family)). Any sibling alive before the war is now at least seventy years older, and the sleeper is a young adult. The lore never says so. [F-03](Dialogue/Phase-06-Family.md) writes a peer-aged reunion ("You found me", "You're home whenever you're ready"), while the sibling's line "to me, it's a faded story about people I can barely picture" implies a small child when the family broke. Unless the sibling was frozen too (the family ordered pods for everyone and one was delivered), they are very old. That is a strong hook, and no document uses it. Separately, [Lore.md section 10](Lore.md#humans) says the sibling "may also fit one of the paths above", a list that now includes two romance options (Alice, Reed); a sibling who is also a romance candidate is not acceptable. F-03 also gives the sibling no question about the parents, who are their parents too.
-
-**Why it matters:** The reunion is the family thread's second emotional payoff, and as drafted it ignores both the biology and the parents.
-
-**Recommended change:** Decide the sibling's age and route, strike "may also fit one of the paths above" for Alice, Reed, the nomad and Morrow, and make the parents the sibling's first question.
-
-**Options for the maintainer:**
-- **A. The sibling is the old shelter survivor** ("old, tough, suspicious of robots"), a child when the war began, now elderly; the sleeper is the younger one. *"You look younger than I remember. Funny. I'm the one who got old."*
-- **B. The sibling slept in a different pod** (a neighbor's or a later delivery) and woke earlier or later, peer-aged. *"They sold two pods on our street. The second went next door. I was at next door."*
-- **C. The sibling did not survive,** and the thread ends in a letter or a grave.
-
-**Recommendation: A.** It gives F-03 real content (the sibling asks what happened to their parents; the sleeper brings the message and the pear tree), retires the shelter survivor as a separate placeholder, and helps the count in L-39.
-
+Archived as [resolved finding L-40](../Reviews/ResolvedFindingsArchive.md#l-40-the-sibling-would-be-seventy-years-older-and-the-lore-lets-them-overlap-two-romance-candidates).
 ### L-41 — The parents' message leaves open the two questions the player will ask first
 
 Archived as [resolved finding L-41](../Reviews/ResolvedFindingsArchive.md#l-41-the-parents-message-leaves-open-the-two-questions-the-player-will-ask-first).
@@ -511,16 +446,7 @@ Archived as [resolved finding L-53](../Reviews/ResolvedFindingsArchive.md#l-53-c
 Archived as [resolved finding L-54](../Reviews/ResolvedFindingsArchive.md#l-54-heart-levels-are-back-in-the-scripts-and-are-defined-nowhere).
 ### L-55 — Morrow's body has no consistent rules
 
-**Severity: Medium**
-
-**Status: Resolved (2026-12-27).** Decided by @DunderGG (Option A: Morrow keeps a **living, organic human brain** inside an otherwise robotic interior with a human-passing exterior—**no mind transfer or copying**—and counts as **human** in the [Lore.md section 10](Lore.md#humans) table). Updated [AuthorityIntermediary.md](Characters/AuthorityIntermediary.md), [Lore.md](Lore.md), [ContinuanceAuthority.md](Factions/ContinuanceAuthority.md), [StoryTimeline.md](StoryTimeline.md) and [Docs/Spoilers/README.md](README.md). Exact mechanism by which the Authority controls her living brain stays explicitly open.
-
-[Morrow's sheet](Characters/AuthorityIntermediary.md) says "human in origin", "no organic interior", "entirely mechanical", and also "do not assume a copy or transfer". If no organic tissue remains and the mind was neither copied nor moved, nothing carries the person. The lore's two other programs both **keep the living brain** (frame conversions: brain in a life-support housing; integrations: a living brain linked to a substrate, "not a simple copy"). Morrow is a third, unexplained technology, mind upload in all but name. It also decides whether Morrow counts as a human in the cast (L-39), and the Lore lists Morrow as a human survivor.
-
-**Why it matters:** The thread's emotional core, a person who may not be fully certain what they are, rests on a rule nobody has set. Writers can only avoid the question, not write the character.
-
-**Recommended change:** Decide: Morrow keeps a living brain in a convincing mechanical body (change "entirely mechanical interior"), or a transfer technology exists and belongs only to the Authority, which makes identity and copying the thread's subject. Decide whether Morrow counts toward the human target.
-
+Archived as [resolved finding L-55](../Reviews/ResolvedFindingsArchive.md#l-55-morrows-body-has-no-consistent-rules).
 ### L-56 — The third romance and three of the planned humans are placeholders, and the second-sleeper scene contradicts her sheet
 
 **Severity: Medium**
