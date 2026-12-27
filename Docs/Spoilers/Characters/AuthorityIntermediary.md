@@ -103,6 +103,7 @@ This outline is provisional. It centers the character's choices, not a redemptio
 - Her appearance is optional and comes after the middle-story reveal of the Iron Creed and Index programs.
 - She does not unlock the Authority's founders, expose every cell, identify every human or resolve the public factions' response.
 - Do not use her body as horror spectacle, a gameplay upgrade, a sign that she is less human, or shorthand for perfect obedience.
+- **Design guardrail for brain control:** When deciding how the Authority controls Morrow's living brain, preserve real room for refusal, hesitation or pushback (for example, a narrow override, selective memory gap, or conditioning rather than full puppeteering). Complete mental control would undercut both her central want (building a life with at least one part not assigned by the Authority) and weighing her responsibility through what she knew and chose.
 - Do not invent a transformation system, character asset ID, schedule, map or new relationship framework here.
 
 ## 8. Open Decisions
@@ -110,7 +111,7 @@ This outline is provisional. It centers the character's choices, not a redemptio
 - Whether Morrow is her personal name, a chosen nickname or a public identity; her exact age and public identity.
 - Her life before the program, the survival need Morrow believed the conversion would address, the details of the procedure and how the Authority found her.
 - The exterior's construction, mechanical capabilities and limits, care needs and relationship to Morrow's sense of self.
-- How the Authority exercises control over Morrow's living brain (hardware constraint, conditioning, override, or information manipulation alone) and how much personal agency remains while under that control.
+- How the Authority exercises control over Morrow's living brain (hardware constraint, narrow override, memory gap, conditioning, or information manipulation alone) and how much personal agency remains while under that control; see the guardrail in section 7.
 - How long the exterior has retained its youthful appearance.
 - What evidence changes Morrow's understanding of the Authority's goals, when she recognizes the harm, and what choices she makes as that understanding changes.
 - How Morrow's wish for an unassigned life takes shape, which relationships matter to her, and what she chooses to do next.
