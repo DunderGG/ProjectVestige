@@ -59,7 +59,7 @@ Four rings, out from the farm. Distances are from the farmhouse. Every piece is 
 
 ## Haze and the time of day
 
-Treat the [reference paintings](../../../Images/ConceptArt/HomeFarm/README.md) as studies of terrain and framing. For colour, follow [land health and the haze](../../GameDesign.md#land-health-and-the-haze). Test a copper tint in the air near disturbed ground. Clearing a gap through trees reveals the valley geometrically. Thinning local dust helps nearby detail, while distant visibility still depends on regional weather.
+Use the [woodland and orchard views](../../../Images/ConceptArt/HomeFarm/README.md#layout-and-sightlines) for terrain and framing. Match the [inherited farm](../../../Images/ConceptArt/HomeFarm/InheritedFarm-Codex.png) for colour and [how the haze builds with distance](../../Art/HomeFarm.md#cinderium-on-the-inherited-farm). Check the air between branches, across the barn roof and out to the hills. Clearing a gap through trees opens the sightline. As [land health](../../GameDesign.md#land-health-and-the-haze) improves, local dust thins while distant visibility still depends on regional weather.
 
 Nothing here adds a fog or a haze. The far layers get theirs for free from what the [lighting guide](../../Systems/29-Lighting.md) already places:
 

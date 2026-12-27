@@ -10,9 +10,21 @@ On 2026-12-25 @DunderGG chose the [woodland and orchard pair](../../Images/Conce
 
 Keep the old tree and winding lane recognisable across stages. Compare the same season and light. The bare crown, uneven first leaves and full blossom explore how recovery could read at a distance. Tree health rules and exact timing remain open. Preserve the well by the house in concept views, the shipping bin by the south gate, and the barn against the higher northeast ground. Show temporary dispensers only in slice captures or a removable overlay.
 
-### Next study
+### Cinderium on the inherited farm
 
-The selected paintings settle layout and sightlines. Their clear golden light is provisional. For the next colour study use the [dust and land recovery notes](../Spoilers/Lore.md#cinderium-dust-and-land-recovery) and [haze design](../GameDesign.md#land-health-and-the-haze). Compare the same camera, weather and sun angle. Try a thin copper veil over exposed ground and less local haze over restored cover. Leave the far valley under the same regional weather. Check that the soil cues still read beside the dust before choosing its intensity.
+On 2026-12-27 @DunderGG approved [ART-001 r4 B](../../Images/ConceptArt/HomeFarm/InheritedFarm-Codex.png) as the reference for the farm on arrival. Codex coordinated the artist and independent art review. The reviewer approved this 1672×941 painting for concept use. It supersedes the earlier low haze study for colour and atmosphere. Keep the woodland and orchard views for layout and sightlines.
+
+Show Cinderium embedded in broken clods and exposed roots. Carry irregular raspberry seams beyond the right field into worn ruts and gaps in the grass. Leave brown earth between deposits, with straw stubble and surviving tufts around them. Keep the fenced seedlings green and the stream blue.
+
+Three effects overlap in the same air.
+
+- **Regional haze** softens sunlight and reduces contrast with distance. Keep cool layers visible in the hills beyond the copper veil. Regional weather controls distant visibility.
+- **Local airborne dust** hangs throughout the yard. Keep the gate crisp and let the barn roof and trees soften behind the old tree's branches. As plant cover returns, less soil lifts into the air and nearby details become clearer.
+- **Near-ground dust** briefly thickens above exposed ruts, roots and furrows when wind or work disturbs the soil. Let it fade into the air above without a sharp upper edge. Keep the soil markings visible.
+
+These are visual cues for the [haze design](../GameDesign.md#land-health-and-the-haze). See the [dust and recovery notes](../Spoilers/Lore.md#cinderium-dust-and-land-recovery). When comparing recovery, hold the camera, sun angle and regional weather fixed. A healthier farm can brighten the yard without clearing the distant valley.
+
+### Standing view check
 
 Frame a matched pair from the west side of the cottage looking northwest. Keep the land gently descending and usable, with no cliff or staircase of terraces. Check the narrow view through wild undergrowth and the wider view between mature orchard rows. Keep the greenhouse off that line. Use the [backdrop guide](../Levels/HomeFarm/Backdrop.md#the-view-from-the-cottage) for the distance.
 

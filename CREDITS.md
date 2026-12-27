@@ -68,7 +68,7 @@ Much of Project Vestige is made with AI tools, directed by David Bennehag. [LICE
 
 - **Claude Code** (Anthropic), **Codex** (OpenAI) and **GitHub Copilot** (GitHub): code, tools and documentation, and the scripts that build models, textures, animations, sounds and music.
 - **OpenAI's image generation**, through ChatGPT and Codex: concept art, promotional images, the title screen's art, and the HUD's frames, lamps and compass landmarks.
-  - The [home farm studies](Images/ConceptArt/HomeFarm/README.md) were generated through Codex from @DunderGG's direction and the project's own artwork.
+  - The [home farm studies](Images/ConceptArt/HomeFarm/README.md) were generated through Codex from @DunderGG's direction and the project's own artwork. The [inherited farm](Images/ConceptArt/HomeFarm/InheritedFarm-Codex.png) builds on [Inheritance](Images/ConceptArt/HomeFarm/Inheritance-Codex.png) through successive soil, vegetation and haze studies.
   - The [dirty spring studies and material reference](Docs/Art/FarmEquipment.md#studies-and-review) were generated through Codex from @DunderGG's direction, farm captures and the project's home farm artwork.
   - The [photograph studies](Docs/Spoilers/Art/README.md#home-farm-photograph) (spoilers) also draw on the project's devlog photographs and title concept. OpenAI image generation through Codex, directed by @DunderGG.
   - The three [opening studies](Docs/Spoilers/Art/OpeningReveal.md#approved-views) (spoilers) were generated through Codex from the farm, tree and title concepts at @DunderGG's direction.

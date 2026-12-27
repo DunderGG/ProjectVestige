@@ -1,6 +1,14 @@
 # Home farm reference gallery
 
-@DunderGG selected the woodland and orchard direction on 2026-12-25. Use these four paintings together. The wide pair shows which ground could be reclaimed. The standing pair shows how much of the valley to reveal from the house.
+## Inherited farm
+
+On 2026-12-27 @DunderGG chose this painting for the soil, vegetation and light on arrival. Look for the dark raspberry seams between the roots, the thin grass beside the lane and the copper haze softening the barn and hills. See [the three overlapping effects](../../../Docs/Art/HomeFarm.md#cinderium-on-the-inherited-farm).
+
+[![The inherited farm with a clear foreground and distant hills softened by copper haze](InheritedFarm-Codex.png)](InheritedFarm-Codex.png)
+
+## Layout and sightlines
+
+@DunderGG selected the woodland and orchard direction on 2026-12-25. The wide pair shows which ground could be reclaimed. The standing pair shows how much of the valley to reveal from the house.
 
 | View | Inherited woodland | One possible restored orchard |
 |---|---|---|
