@@ -32,7 +32,7 @@ The Codex artist directed these five original PNGs for @DunderGG on 2026-12-26. 
 
 ### Production handoff
 
-**ART-005 r4 · 2026-12-26 · Awaiting visual approval.** The Codex artist projected the tested solids at one scale. The coordinator added dimensions and produced the separate finish study. The [editable SVG](../../Images/ConceptArt/Equipment/ART-005-r4-Dimensions.svg) and [2800 × 2320 PNG](../../Images/ConceptArt/Equipment/ART-005-r4-Dimensions.png) show the same geometry.
+**ART-005 r4 · 2026-12-26 · Approved by @DunderGG on 2026-12-27.** The Codex artist projected the tested solids at one scale. The coordinator added dimensions and produced the separate finish study. The [editable SVG](../../Images/ConceptArt/Equipment/ART-005-r4-Dimensions.svg) and [2800 × 2320 PNG](../../Images/ConceptArt/Equipment/ART-005-r4-Dimensions.png) show the same geometry.
 
 ![Front and east elevations, plan and three-quarter projection of the dirty spring](../../Images/ConceptArt/Equipment/ART-005-r4-Dimensions.png)
 
@@ -56,4 +56,20 @@ The temporary UE 5.8 study on `L_Farm` kept the [planned position](../Levels/Hom
 
 The well and original spring were captured from 220 cm away. The enlarged spring remained distinct from the pump well in greyscale thumbnails without prompts. The full approach cleared the overlap check. The farmer walked around the spring and on to the well, stopped 185.1 cm from the spring centre along Y with a live capsule radius of 35, and filled an empty can to 8/8 dirty. The camera stayed 400 cm from the pawn in all 13 enlarged views.
 
-After approval, model the banks and ledges first. Fit collision to the irregular shore and repeat the reach and route checks. Verify the submerged seam from the centred camera and an oblique angle with the HUD visible. The farmer partly hides it head-on. At night the unlit inlet disappeared. Test a restrained local glow without the bright reflections of the temporary lights. Record the final comparison under the [art workflow](README.md#brief-and-handoff-template).
+### Blender handoff
+
+The [Blender generator](../../Art/Blender/make_dirty_spring.py) is the source for [SM_DirtySpring.fbx](../../Art/Export/SM_DirtySpring.fbx). The home farm redesign owns placement, landscape and level transforms. The earlier playtest verified the prototype only.
+
+Rebuild from the repository root with Blender 5.0.1. The optional final argument saves an editable copy alongside the preview files. Omit everything from `--` after the script name to export just the FBX.
+
+```powershell
+blender --background --factory-startup --python-exit-code 1 --python Art/Blender/make_dirty_spring.py -- --save-blend Saved/AgentWork/spring-model/SM_DirtySpring.blend
+```
+
+The exported mesh measures 393.56 × 296.97 × 143.03 cm. Its 7,536 triangles exceed the usual small prop budget. This single four-metre landmark uses the larger allowance for the stepped banks, submerged bed, water and ground cover. Two closed convex collision hulls add 60 triangles. The low hull ends at Unreal +143 cm along the centre approach, 7 cm inside the rectangular prototype. The second hull covers the high rocks.
+
+- **Frame.** Work in metres at unit scale with Z up and the pivot at grade beneath the centre of the reserved 4 × 3 m area. The scoop shore faces Blender −Y, which becomes +Y in Unreal. The taller peak stays on +X. The inlet is at the back. Water sits 19 cm above the pivot.
+- **Access.** Keep a clear 4 × 1.5 m strip along the low shore. Allow the farmer to stand at the flat stone near local Unreal (−33, +125) cm. Start with the tested interaction half extents and centre above. Recheck prompt, refill and walking clearance against the imported collision, including at the curved ends.
+- **Finish.** Import vertex colours with Replace and keep the three material slots. The Blender shaders are previews. Rebuild granite and moss from the colour data, give the pool a translucent surface over the drain and light the cascade locally. Check the inlet after dark and the drain from both straight and oblique views. Follow the [art workflow](README.md#brief-and-handoff-template) for integration.
+
+The FBX carries linear `Col` colours and no UV maps. Use object-space detail for `MI_Spring_Granite`, transparency for `MI_Spring_Pool` and the separate `MI_Spring_Flow` slot for the cascade and six ripple arcs. If retaining the combined translucent mesh, keep Nanite off and provide LODs on import. The Blender lighting rigs stay outside the asset.

@@ -14,7 +14,7 @@ The [farm art pass](Roadmap.md#46-interface-and-input) needs a house, a dirty wa
 | ART-002 | [Farmhouse exterior](Art/Farmhouse.md) | High | Planned |
 | ART-003 | [Farmhouse interior](Art/Farmhouse.md) | High | Planned |
 | ART-004 | [Modular elevations](Art/Farmhouse.md) | High | Planned |
-| ART-005 | [Dirty spring · r4 modelling sheet and materials](Art/FarmEquipment.md#production-handoff) | High | Awaiting approval |
+| ART-005 | [Dirty spring · approved sheet and Blender handoff](Art/FarmEquipment.md#blender-handoff) | High | Ready for implementation |
 | ART-006 | [Farm boundary](Art/HomeFarm.md) | Medium | Planned |
 
 ## Optional studies for the current game
