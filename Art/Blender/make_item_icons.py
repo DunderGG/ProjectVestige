@@ -9,9 +9,9 @@ per base item, 128 x 128 with alpha.
 Every icon has the same camera and light: an orthographic three-quarter view from the front, left and
 above (the direction of the close ThreeQuarter preview, vestige_art/preview.py), framed to fit the
 item, on a clear background, with a dark outline so the silhouette reads on any slot. No text.
-    tools     the watering can is its exported mesh (Art/Export/SM_WateringCan.fbx); the hoe has no
-              mesh yet, so this script models a simple one for its icon only, seen from the side so
-              its L shape reads
+    tools     the watering can is its exported mesh (Art/Export/SM_WateringCan.fbx), and so is the
+              hoe (SM_Hoe.fbx, with its textures in Art/Export/Hoe/), seen from the side so its L
+              shape reads and with the middle of its handle left out
     machines  the sprinkler is its exported mesh (Art/Export/SM_Sprinkler.fbx)
     harvests  the crop's exported ripe mesh (Art/Export/SM_Crop_<Crop>_Ripe.fbx); for the potato,
               whose harvest is its tubers, the ripe mesh's tubers gathered into a cluster with the
@@ -47,6 +47,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from vestige_art import cli  # noqa: E402
 from vestige_art.materials import make_material  # noqa: E402
 from vestige_art.palette import PALETTE  # noqa: E402
+from vestige_art.surfaces import textured_material  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FBX_DIR = os.path.join(ROOT, "Art", "Export")
@@ -93,24 +94,16 @@ POTATO_CLUSTER = ((0.0, 0.0, 0.0), (-0.075, 0.05, 0.006), (0.02, 0.085, 0.012)) 
 POTATO_SPRIG_SCALE = 0.8
 POTATO_SPRIG_AT = (-0.07, 0.11, 0.0)  # behind the cluster
 
-# The hoe, modelled for its icon only (metres), seen from the side so it makes an L: a wooden handle,
-# a brass ferrule, a bent gooseneck and a wide, shallow steel blade with a bright worn edge.
-HOE_HANDLE_LENGTH = 0.38  # shorter than a real hoe's, so the blade is big enough to read in a slot
-HOE_HANDLE_RADIUS = 0.019
-HOE_NECK = 0.09
-HOE_BLADE_WIDTH = 0.16
-HOE_BLADE_HEIGHT = 0.085
-HOE_BLADE_THICKNESS = 0.008
-HOE_BLADE_ANGLE = math.radians(78)  # between the blade and the handle
-HOE_FACE_TURN = math.radians(-25)  # turned about the blade's outward axis, so its face shows and the L stays
-HOE_WOOD = ("8A5A34", 0.85)
-HOE_STEEL = ("7E868C", 0.4)
-HOE_EDGE = ("C3C8CC", 0.3)
+# The hoe is seen from the side so it makes an L. Its icon leaves out the middle of the handle (metres from the
+# grip, along the handle): at full length the blade would be too small to read in a slot, where the mend's bands
+# look like knots.
+HOE_CUT = (-0.10, 0.715)
+HOE_FACE_TURN = math.radians(-38)  # turned about the blade's outward axis, so its face shows and the L stays
 
 CROPS = ("Turnip", "Potato", "Cabbage", "CleanupCrop")
 # (icon name, item ID, how it is made, its crop, the mesh it uses)
 ICONS = (
-    [("Hoe", "Base.Hoe", "hoe", None, None),
+    [("Hoe", "Base.Hoe", "hoe", None, "SM_Hoe"),
      ("WateringCan", "Base.WateringCan", "mesh", None, "SM_WateringCan"),
      ("Sprinkler", "Base.Sprinkler", "mesh", None, "SM_Sprinkler")]
     + [(crop + "Seeds", f"Base.{crop}Seeds", "seeds", crop, f"SM_Crop_{crop}_Ripe") for crop in CROPS]
@@ -287,15 +280,6 @@ def axes_matrix(x_axis, y_axis, z_axis, centre):
     return m
 
 
-def add_rod(bm, start, end, thickness, material_index):
-    """A square bar from start to end in the local XZ plane."""
-    start, end = Vector(start), Vector(end)
-    along = (end - start).normalized()
-    side = Vector((0.0, 1.0, 0.0))
-    add_box(bm, Vector(((end - start).length + thickness, thickness, thickness)),
-            axes_matrix(along, side, along.cross(side), (start + end) / 2), material_index)
-
-
 # The crops
 
 def mesh_islands(bm):
@@ -398,54 +382,45 @@ def build_seeds(crop, mesh_name):
 
 # The hoe
 
-def build_hoe():
-    wood = make_material("Icon_HoeWood", *HOE_WOOD)
-    steel = make_material("Icon_HoeSteel", *HOE_STEEL)
-    edge = make_material("Icon_HoeEdge", *HOE_EDGE)
-    brass_hex, brass_rough = PALETTE["Brass"]
-    brass = make_material("Icon_HoeBrass", brass_hex, brass_rough)
+def cut_out(obj, low, high):
+    """Takes the piece between x = low and x = high out of a rod along X and closes the gap."""
     bm = bmesh.new()
-    # The handle along +Z from the grip at the origin; the L lies in the local XZ plane.
-    handle = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=HOE_HANDLE_RADIUS,
-                                   radius2=HOE_HANDLE_RADIUS * 0.85, depth=HOE_HANDLE_LENGTH)
-    bmesh.ops.translate(bm, vec=(0, 0, HOE_HANDLE_LENGTH / 2), verts=handle["verts"])
-    for face in {f for v in handle["verts"] for f in v.link_faces}:
-        face.material_index = 0
-    top = HOE_HANDLE_LENGTH
-    ferrule = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=HOE_HANDLE_RADIUS * 1.3,
-                                    radius2=HOE_HANDLE_RADIUS * 1.3, depth=0.05)
-    bmesh.ops.translate(bm, vec=(0, 0, top - 0.025), verts=ferrule["verts"])
-    for face in {f for v in ferrule["verts"] for f in v.link_faces}:
-        face.material_index = 3
-    # The gooseneck: up and forward out of the ferrule, then bending forward and down.
-    bend = Vector((HOE_NECK * 0.45, 0.0, top + 0.045))
-    tip = Vector((HOE_NECK, 0.0, top + 0.02))
-    add_rod(bm, (0.0, 0.0, top - 0.01), bend, 0.014, 1)
-    add_rod(bm, bend, tip, 0.014, 1)
-    # The blade, wide and shallow, standing out from the neck at HOE_BLADE_ANGLE to the handle (seen
-    # from the grip): its height runs along `out`, its width along Y.
-    out = Vector((math.sin(HOE_BLADE_ANGLE), 0.0, -math.cos(HOE_BLADE_ANGLE)))
-    width = Vector((0.0, 1.0, 0.0))
-    normal = out.cross(width)
-    add_box(bm, Vector((HOE_BLADE_HEIGHT, HOE_BLADE_WIDTH, HOE_BLADE_THICKNESS)),
-            axes_matrix(out, width, normal, tip + out * (HOE_BLADE_HEIGHT / 2)), 1)
-    # The worn cutting edge, a bright strip along the blade's far end.
-    add_box(bm, Vector((0.016, HOE_BLADE_WIDTH * 1.001, HOE_BLADE_THICKNESS * 1.2)),
-            axes_matrix(out, width, normal, tip + out * (HOE_BLADE_HEIGHT - 0.008)), 2)
-    obj = finish("Icon_Hoe", bm, [wood, steel, edge, brass])
+    bm.from_mesh(obj.data)
+    middles = []
+    for x in (low, high):
+        everything = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        cut = bmesh.ops.bisect_plane(bm, geom=everything, plane_co=(x, 0, 0), plane_no=(1, 0, 0))["geom_cut"]
+        verts = [v for v in cut if isinstance(v, bmesh.types.BMVert)]
+        middles.append(sum((v.co for v in verts), Vector()) / len(verts))
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if low < f.calc_center_median().x < high], context="FACES")
+    bmesh.ops.translate(bm, vec=middles[1] - middles[0], verts=[v for v in bm.verts if v.co.x < low + 1e-5])
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def build_hoe(mesh_name):
+    obj = import_mesh(mesh_name)
+    base_name = mesh_name.removeprefix("SM_")
+    images = {}
+    for kind in ("BaseColor", "ARM", "Normal"):
+        images[kind] = bpy.data.images.load(os.path.join(FBX_DIR, base_name, f"T_{base_name}_{kind}.png"))
+        images[kind].colorspace_settings.name = "sRGB" if kind == "BaseColor" else "Non-Color"
+    obj.material_slots[0].material = textured_material("Icon_" + base_name, images)
+    cut_out(obj, *HOE_CUT)
     # The L in the view's plane: the handle from the lower left to the upper right, the blade at the
     # top pointing down and to the right, then turned about the blade's outward axis so its face shows.
     right, up = view_axes()
     handle_dir = (right + up).normalized()
     blade_dir = (right - up).normalized()
     basis = axes_matrix(blade_dir, handle_dir.cross(blade_dir), handle_dir, Vector())
-    obj.matrix_world = basis @ Matrix.Rotation(HOE_FACE_TURN, 4, "X")
+    stand_up = Matrix.Rotation(math.radians(-90), 4, "Y")  # the mesh's handle runs along +X and its blade hangs to -Z
+    obj.matrix_world = basis @ Matrix.Rotation(HOE_FACE_TURN, 4, "X") @ stand_up
     return [obj]
 
 
 def build_icon(kind, crop, mesh_name):
     if kind == "hoe":
-        return build_hoe()
+        return build_hoe(mesh_name)
     if kind == "seeds":
         return build_seeds(crop, mesh_name)
     objects = build_crop(mesh_name)
