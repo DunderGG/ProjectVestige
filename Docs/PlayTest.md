@@ -26,6 +26,13 @@ The one place for what to check by hand in the editor.
 
 Checks for recent changes that haven't been confirmed in the editor yet. Each names the commit to look at if something is wrong. When a check passes, tick it (or tell the agent, who ticks it); once every check under a heading has passed, the heading moves to the end of [PlayTestArchive.md](PlayTestArchive.md), unchanged except that its links to this file's own headings (such as `#3-smoke-test`) get the `PlayTest.md` prefix. The agent that edits this file next archives every heading whose checks have all passed, so headings ticked by hand move too. When one fails, write what you saw under it; it is fixed before new work starts.
 
+**Play-test notes** (@DunderGG, since 2026-12-27): he writes what he notices while playing in his own notes document, "Project Vestige play-test notes", which is private and kept outside this repository. An agent working for him finds the link in the project's memory, or asks him for it.
+
+1. **Before a play-test,** the agent adds a session under "New notes": the build, a few questions from the pending checks below, and room for anything else.
+2. **While playing,** he writes one line per thing he notices, in any words and any order. `?` marks a question, `+` something to keep.
+3. **When he says he is done,** the agent reads the new notes and turns each one into a fix, a tick or a new check in this file, an item in [Roadmap.md](Roadmap.md), or an answer to his question.
+4. **Afterwards,** the agent moves the session to "Handled notes" with a table that says where each note went, and leaves his own words under it unchanged.
+
 ### The farmhouse from its building kit, 2026-12-27
 
 **For the milestone 2 play-test.** The box house is now a real one, in the same spot: peeling white boards, a teal tin roof with a rusty patch, and an open roof inside (`Build the farmhouse from its kit`). That the walls are closed, the doorway is 1.5 m wide, the bed stands inside with room to turn and nothing else on the farm moved is automated (`Vestige.Level.*` and the script tests).
