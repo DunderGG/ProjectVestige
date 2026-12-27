@@ -331,17 +331,15 @@ Space clues across the story and let evidence accumulate from independent source
 
 ## Proposed first-release story cut (L-57)
 
-> **Proposed — awaiting maintainer and game designer approval.** This section does **not** delete any character sheet, faction or draft scene. It maps the existing story onto [GameDesign.md section 13](../GameDesign.md#13-scope-and-milestones)'s first-release limits (farm, Wellspring, two wasteland zones, about ten robots, two humans, three romances, one hub beyond Wellspring).
+> **Provisional — Option C chosen by @DunderGG (2026-12-27).** No strict final cut is locked while there is no set deadline; treat [GameDesign.md section 13](../GameDesign.md#13-scope-and-milestones) as **starting targets** to revisit after the vertical slice. This section does **not** delete any character sheet, faction or draft scene. **Guardrail:** pause adding new character or faction sheets until existing ones are playable.
 
-| Layer | Proposed first release | Deferred to post-release |
+| Layer | Starting target (first release) | Likely post-release |
 |---|---|---|
-| **Locations** | Farm, Wellspring, one wasteland site (**the old research campus**), **at most one faction hub** (the Bastion *or* the Archive) | Second faction hub, Iron Ridge pass zones, separate city maps |
+| **Locations** | Farm, Wellspring, **the old research campus**, **1 faction hub first** *(recommended: **the Archive** for seeds/lore + Reed's outer quarter; **the Bastion** if combat ships sooner)* | Second faction hub, Iron Ridge pass zones, separate city maps |
 | **Main story** | Phase 1 (Opening), Phase 2 (Early, Wellspring + farm restoration), Phase 3 (Transition clues), compact Phase 4–5 at the single research campus, Phase 6 through `F-02` | Continuance Authority slow-discovery arc, `F-03` sibling meeting |
-| **Humans (limit: 2)** | The sleeper + **the nomad** *(or swap for one human romance once L-30 is decided)* | Alice, Reed, Morrow, the sibling (shelter survivor), living exhibit as separate cast |
+| **Humans (limit: 2 NPCs besides the player)** | **The nomad** + **the living exhibit** *(clarified by @DunderGG, 2026-12-27: the player doesn't count against the 2-human limit; swap once L-30 is decided)* | Alice, Reed, Morrow, the sibling (elderly shelter survivor) |
 | **Robots** | Hob, Gage, Cleo, Sal, the Administrator, Brink, Darn, plus background residents | Extra hub Archons/commanders |
 | **Romances** | Prototype **one** robot romance first (L-36 gate), then second robot romance; hold third full arc slot open until L-30/L-56 are decided | Concurrent multi-romance expansion |
-
-Pause adding new character or faction sheets until @DunderGG approves or adjusts this cut.
 
 ## Decisions still open
 
