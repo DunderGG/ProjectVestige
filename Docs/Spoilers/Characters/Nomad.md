@@ -34,7 +34,7 @@ The two sheets are alternatives: the nomad's gender is still undecided.
   - **Hob:** The nomad respects Hob's seventy years of practical care but is unsettled by an order that defined a person's entire life. Hob's first-hand knowledge of the farm makes them essential to deciding whether it can become a safe stop; the nomad will not treat that decision as the sleeper's alone.
   - **Gage:** Mutual respect mixed with friction. Gage prefers an inspected, defended corridor; the nomad knows that a visible, well-maintained route can also attract attention. They agree that preparation matters, but disagree about whether security comes from fortification or discretion.
   - **Cleo:** Their conversations expose a useful distinction between recording information and having permission to circulate it. Cleo's arc gives her a basis to understand why the nomad's redactions are not incomplete research; the nomad learns that a carefully limited record can help a community remember dangers without naming the people at risk.
-  - **Wellspring:** Most residents know the nomad as a difficult but fair trader. Some are pleased by rare goods and news; others understandably worry that a human circuit could make the town a target. The nomad accepts that concern rather than treating hospitality as owed.
+  - **Wellspring:** Residents know the nomad as a guarded, tolerated visitor who trades briskly at the outer edge of town and leaves before the questions start. Some appreciate the rare goods and news; others worry that a human circuit could draw unwanted attention. The nomad stays out of town interiors and never visits the clinic, accepting Wellspring's caution rather than treating hospitality as owed.
 
 ---
 
