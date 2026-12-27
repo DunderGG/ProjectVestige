@@ -7,7 +7,7 @@ Resolved finding details are collected in the [resolved findings archive](Resolv
 | [First-day player review](FirstDayReview.md#finding-status) | 2 | 0 | 2 | 5 | 2026-12-25 | The sunrise in the west and two small HUD faults. The five fixes that the day-one test waited for are done. |
 | [Code and architecture review](CodeReview.md#finding-status) | 0 | 2 | 1 | 27 | 2026-11-04 | Blueprint tool support, a benchmark on target hardware, and writing saves in the background once they grow. |
 | [Licensing audit](LicensingAudit.md#finding-status) | 1 | 2 | 0 | 7 | 2026-10-26 | The [open licensing questions](../../LICENSING.md#what-we-checked-and-what-we-dont-know) that replaced the lawyer's check. |
-| [Lore audit (spoilers)](../Spoilers/LoreAudit.md#finding-status) | 1 | 7 | 0 | 50 | 2026-11-15 | Decisions on the world's history and cast, character arcs, the pacing of the story, romance rules, and how much story the first release holds. |
+| [Lore audit (spoilers)](../Spoilers/LoreAudit.md#finding-status) | 0 | 7 | 0 | 51 | 2026-11-15 | Decisions on the world's history and cast, character arcs, the pacing of the story, romance rules, and how much story the first release holds. |
 | [Voice acting review](VoiceActingReview.md#finding-status) | 2 | 0 | 1 | 16 | 2026-12-02 | Recovering the first audition, a test import cleanup, and the release checks for AI voices. |
 | [Architecture audit](ArchitectureAudit.md#finding-status) | 0 | 1 | 2 | 16 | 2026-10-29 | The target-hardware benchmark shared with the code review, plus deferred content ID redirects and Blueprint hooks. |
 | [Game design audit](GameDesignAudit.md#finding-status) | 0 | 2 | 0 | 11 | 2026-10-26 | A land-health simulation and decisions on pollution and exposure. |
@@ -16,7 +16,7 @@ Resolved finding details are collected in the [resolved findings archive](Resolv
 <!-- Written by Tools/update_review_counts.py: start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="ReviewFindings-Dark.svg">
-  <img src="ReviewFindings-Light.svg" width="760" alt="150 of 176 findings done, 26 left. The table above has the numbers per review.">
+  <img src="ReviewFindings-Light.svg" width="760" alt="151 of 176 findings done, 25 left. The table above has the numbers per review.">
 </picture>
 <!-- Written by Tools/update_review_counts.py: end -->
 
