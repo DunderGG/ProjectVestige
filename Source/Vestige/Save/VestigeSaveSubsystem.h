@@ -73,7 +73,8 @@ struct FVestigeTitleSave
  * UVestigeSaveRegistry, which gives each owner its part; tells the player how loading went once that map has begun play.
  * Writes every record after an explicit new game's map begins play and each time a new day starts. Alternates slots
  * without overwriting the newest good save. A refused save is protected until an explicit new game. Knows no owner of saved state.
- * A game-instance subsystem, so ordinary travel to another map doesn't load it again.
+ * Leaves the farm for the title, and forgets the game in memory whenever the title's map opens, so the title always starts as at
+ * launch. A game-instance subsystem, so ordinary travel to any other map keeps the game and doesn't load it again.
  */
 UCLASS()
 class UVestigeSaveSubsystem : public UGameInstanceSubsystem
@@ -110,7 +111,8 @@ public:
 
 	/**
 	 * Requests a restart of the current map. Only that destination clears the slots (including a refused save),
-	 * starts the registry's new game and writes its day-one checkpoint.
+	 * starts the registry's new game and writes its day-one checkpoint. Refused with a log line on the title, which has no farm to
+	 * restart.
 	 */
 	void StartNewGame();
 
@@ -119,6 +121,12 @@ public:
 
 	/** Queues travel from the title. False if the request was stale or could not start. */
 	bool StartFromTitle(FName FarmMap, EVestigeTitleChoice Choice);
+
+	/**
+	 * Queues travel from the farm to the title, without saving, and drops an outstanding farm request. The game stays whole until
+	 * the title's map opens, which forgets it. False, with a log line, when travel can't start or the title is already open.
+	 */
+	bool ReturnToTitle();
 
 private:
 	enum class EVestigeMapStart : uint8
@@ -135,6 +143,10 @@ private:
 	};
 
 	void PrepareMap(UWorld* World, const UWorld::InitializationValues InitializationValues);
+
+	/** The game instance's playing world, or nullptr with a log line that says why it can't travel. */
+	const UWorld* FindTravelWorld() const;
+
 	bool RequestTravel(const FString& Map, EVestigeTitleChoice Choice);
 	void AcceptRequest(const FActorsInitializedParams& Params);
 	void CancelFailedTravel(UWorld* World, ETravelFailure::Type FailureType, const FString& Error);
@@ -142,6 +154,9 @@ private:
 	bool ResetForNewGame(int32 SlotToKeepLast, EVestigeTitleChoice Choice);
 	void FinishMapStart(EVestigeMapStart Result);
 	void UnbindStartingWorld();
+
+	/** Resets the registry, its game-instance owners and this subsystem to what they are at launch. Touches no file. */
+	void ForgetGame();
 
 	/** Reads the slots and hands the newest good save to the registry, or turns saving off if it can't be loaded. */
 	void LoadGame();
@@ -152,7 +167,9 @@ private:
 	/** Writes every record at the new game's checkpoint or on the clock's OnNewDayFinished. */
 	void SaveGame(int32 NewDay, EVestigeSavePoint SavePoint);
 
-	/** Turns saving off for the rest of the session and keeps Reason, a Vestige.Feedback tag, to report to the player. */
+	/**
+	 * Turns saving off until a new game starts or the title opens, and keeps Reason, a Vestige.Feedback tag, to report to the player.
+	 */
 	void RefuseToSave(const FGameplayTag& Reason);
 
 	/** Reports Tag, with the values a text about it may use, for the player in the open map. */
@@ -171,13 +188,13 @@ private:
 
 	TWeakObjectPtr<UWorld> StartingWorld;
 
-	/** What is reported to the player once the first map has begun play. */
+	/** What is reported to the player once the map a game starts on has begun play. Forgotten when the title opens. */
 	TArray<FVestigeFeedbackReport> PendingReports;
 
-	/** True once the save has been loaded, or a new game started. Nothing is saved before. */
+	/** True once the save has been loaded, or a new game started, until the title opens. Nothing is saved while it is false. */
 	bool bGameStarted = false;
 
-	/** False once a save couldn't be loaded, so no new day can overwrite it. */
+	/** False once a save couldn't be loaded, so no new day can overwrite it. True again when a new game starts or the title opens. */
 	bool bSavingAllowed = true;
 
 	/** The slot holding the newest good save, which the next save must not overwrite. INDEX_NONE before there is one. */

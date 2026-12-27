@@ -33,6 +33,11 @@ namespace VestigeSaveTravel
 	{
 		return UWorld::RemovePIEPrefix(World.GetPackage()->GetName());
 	}
+
+	bool IsTitle(const UWorld& World)
+	{
+		return GetMapPackage(World) == TitlePackage;
+	}
 }
 
 namespace VestigeSaveFile
@@ -246,10 +251,16 @@ void UVestigeSaveSubsystem::Deinitialize()
 void UVestigeSaveSubsystem::StartNewGame()
 {
 	const UWorld* World = GetWorld();
-	if (World)
+	if (!World)
 	{
-		RequestTravel(VestigeSaveTravel::GetMapPackage(*World), EVestigeTitleChoice::Replace);
+		return;
 	}
+	if (VestigeSaveTravel::IsTitle(*World))
+	{
+		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't restart the farm from the title: no farm is open.");
+		return;
+	}
+	RequestTravel(VestigeSaveTravel::GetMapPackage(*World), EVestigeTitleChoice::Replace);
 }
 
 FVestigeTitleSave UVestigeSaveSubsystem::ProbeTitleSave() const
@@ -260,8 +271,8 @@ FVestigeTitleSave UVestigeSaveSubsystem::ProbeTitleSave() const
 bool UVestigeSaveSubsystem::StartFromTitle(FName FarmMap, EVestigeTitleChoice Choice)
 {
 	const UWorld* World = GetWorld();
-	if (!World || VestigeSaveTravel::GetMapPackage(*World) != VestigeSaveTravel::TitlePackage || FarmMap.IsNone()
-		|| FarmMap == FName(VestigeSaveTravel::TitlePackage) || !RequestedURL.IsEmpty())
+	if (!World || !VestigeSaveTravel::IsTitle(*World) || FarmMap.IsNone() || FarmMap == FName(VestigeSaveTravel::TitlePackage)
+		|| !RequestedURL.IsEmpty())
 	{
 		return false;
 	}
@@ -273,37 +284,66 @@ bool UVestigeSaveSubsystem::StartFromTitle(FName FarmMap, EVestigeTitleChoice Ch
 	return RequestTravel(FarmMap.ToString(), Choice);
 }
 
-bool UVestigeSaveSubsystem::RequestTravel(const FString& Map, EVestigeTitleChoice Choice)
+bool UVestigeSaveSubsystem::ReturnToTitle()
+{
+	const UWorld* World = FindTravelWorld();
+	if (!World)
+	{
+		return false;
+	}
+	if (VestigeSaveTravel::IsTitle(*World))
+	{
+		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't leave for the title: it is already open.");
+		return false;
+	}
+
+	// The engine keeps only the last travel, so a farm that was requested before this never opens.
+	RequestedURL.Reset();
+	VESTIGE_LOG(this, LogVestigeSave, Log, "Leaving the farm for the title. Day {Day} isn't saved.", Clock->GetCurrentDay());
+	UGameplayStatics::OpenLevel(World, FName(VestigeSaveTravel::TitlePackage));
+	return true;
+}
+
+const UWorld* UVestigeSaveSubsystem::FindTravelWorld() const
 {
 	const UGameInstance* GameInstance = GetGameInstance();
 	const UWorld* World = GameInstance ? GameInstance->GetWorld() : nullptr;
 	if (!World || !World->IsGameWorld() || !World->HasBegunPlay())
 	{
 		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't travel without a playing game world.");
-		return false;
+		return nullptr;
 	}
 	if (World->bIsTearingDown)
 	{
 		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't travel while the world is tearing down.");
-		return false;
+		return nullptr;
 	}
 	if (World->GetGameInstance() != GameInstance)
 	{
 		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't travel in another game instance's world.");
-		return false;
+		return nullptr;
 	}
 	if (!GEngine || !GEngine->GetWorldContextFromWorld(World))
 	{
 		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't travel without a world context for travel.");
-		return false;
+		return nullptr;
 	}
 	if (!Registry || !Clock)
 	{
 		VESTIGE_LOG(
 			this, LogVestigeSave, Warning, "Can't travel without the {Dependency}.", !Registry ? TEXT("save registry") : TEXT("clock"));
+		return nullptr;
+	}
+	return World;
+}
+
+bool UVestigeSaveSubsystem::RequestTravel(const FString& Map, EVestigeTitleChoice Choice)
+{
+	const UWorld* World = FindTravelWorld();
+	if (!World)
+	{
 		return false;
 	}
-
 	if (Map.IsEmpty())
 	{
 		VESTIGE_LOG(this, LogVestigeSave, Warning, "Can't travel: the current map has no package name.");
@@ -311,7 +351,7 @@ bool UVestigeSaveSubsystem::RequestTravel(const FString& Map, EVestigeTitleChoic
 	}
 
 	RequestedChoice = Choice;
-	bRequestedFromTitle = VestigeSaveTravel::GetMapPackage(*World) == VestigeSaveTravel::TitlePackage;
+	bRequestedFromTitle = VestigeSaveTravel::IsTitle(*World);
 	const FString Option = VestigeSaveTravel::RequestKey + FGuid::NewGuid().ToString();
 	RequestedURL = Map + TEXT("?") + Option;
 	UGameplayStatics::OpenLevel(World, FName(*Map), true, Option);
@@ -334,6 +374,16 @@ void UVestigeSaveSubsystem::PrepareMap(UWorld* World, const UWorld::Initializati
 	{
 		return;
 	}
+	if (VestigeSaveTravel::IsTitle(*World))
+	{
+		// However the title was reached, and in an automated run too. The farm that closed has written its last parts by now, and no
+		// actor of the title exists yet.
+		if (World == GetGameInstance()->GetWorld())
+		{
+			ForgetGame();
+		}
+		return;
+	}
 	if (!RequestedURL.IsEmpty())
 	{
 		if (World == GetGameInstance()->GetWorld())
@@ -345,7 +395,7 @@ void UVestigeSaveSubsystem::PrepareMap(UWorld* World, const UWorld::Initializati
 		return;
 	}
 	// A test world must never trigger the automatic first-map load.
-	if (bGameStarted || GIsAutomationTesting || VestigeSaveTravel::GetMapPackage(*World) == VestigeSaveTravel::TitlePackage)
+	if (bGameStarted || GIsAutomationTesting)
 	{
 		return;
 	}
@@ -497,6 +547,23 @@ void UVestigeSaveSubsystem::UnbindStartingWorld()
 		World->OnWorldBeginPlay.RemoveAll(this);
 	}
 	StartingWorld.Reset();
+}
+
+void UVestigeSaveSubsystem::ForgetGame()
+{
+	TRACE_CPUPROFILER_EVENT_SCOPE(UVestigeSaveSubsystem::ForgetGame);
+
+	UnbindStartingWorld();
+	RequestedURL.Reset();
+	PendingReports.Reset();
+	bGameStarted = false;
+	bSavingAllowed = true;
+	NewestSlot = INDEX_NONE;
+	NewestSequence = 0;
+	if (Registry)
+	{
+		Registry->StartNewGame();
+	}
 }
 
 void UVestigeSaveSubsystem::FinishMapStart(EVestigeMapStart Result)

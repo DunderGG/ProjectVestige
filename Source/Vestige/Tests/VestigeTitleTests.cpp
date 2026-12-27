@@ -4,30 +4,58 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Blueprint/GameViewportSubsystem.h"
+#include "AbilitySystem/VestigeGameplayTags.h"
+#include "AbilitySystem/VestigeStaminaSet.h"
+#include "AbilitySystemComponent.h"
+#include "Audio/VestigeTitleMusicComponent.h"
+#include "Characters/VestigeRelationshipComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/Border.h"
 #include "Components/TextBlock.h"
+#include "Content/VestigeCharacterData.h"
+#include "Content/VestigeItemData.h"
+#include "Core/VestigeMilestoneSubsystem.h"
+#include "Core/VestigeSaveRegistry.h"
 #include "Core/VestigeSettingsLocal.h"
 #include "CQTest.h"
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
+#include "EngineUtils.h"
+#include "EnhancedInputSubsystems.h"
+#include "Farming/FarmField.h"
+#include "Farming/FarmFieldSaveData.h"
+#include "Farming/FarmGrid.h"
+#include "Farming/FarmShippingSubsystem.h"
+#include "Farming/FarmWaterSubsystem.h"
+#include "Farming/VestigeRestComponent.h"
+#include "Farming/VestigeRestSaveData.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Application/SlateUser.h"
 #include "Game/VestigeTitleGameMode.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "Input/CommonUIActionRouterBase.h"
+#include "InputMappingContext.h"
+#include "Inventory/VestigeInventoryComponent.h"
+#include "Inventory/VestigeWalletComponent.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "PlatformFeatures.h"
+#include "Player/VestigePlayerCharacter.h"
+#include "Serialization/MemoryWriter.h"
 #include "Save/VestigeSaveGame.h"
 #include "Save/VestigeSaveSubsystem.h"
 #include "Tests/VestigeTestGame.h"
 #include "Time/VestigeClockSaveData.h"
 #include "Time/VestigeClockSubsystem.h"
 #include "UI/VestigeHUD.h"
+#include "UI/VestigeHudWidget.h"
 #include "UI/VestigeLayoutWidget.h"
+#include "UI/VestigePauseMenuWidget.h"
 #include "UI/VestigeSettingRow.h"
 #include "UI/VestigeSettingsWidget.h"
 #include "UI/VestigeTitleButton.h"
@@ -39,11 +67,13 @@
 namespace VestigeTitleTests
 {
 	using VestigeTestGame::FindGameWorld;
+	using VestigeTestGame::ReadSaveFiles;
+	using VestigeTestGame::SeedFarm;
 	constexpr TCHAR TitleMap[] = TEXT("/Game/Maps/L_Title");
 	constexpr TCHAR FarmMap[] = TEXT("/Game/Maps/L_Farm");
 	constexpr TCHAR TitleHudPath[] = TEXT("/Game/Vestige/Blueprints/BP_TitleHUD.BP_TitleHUD_C");
 	constexpr TCHAR TitleWidgetPath[] = TEXT("/Game/Vestige/UI/WBP_Title.WBP_Title_C");
-	constexpr int32 SavedDay = 7;
+	constexpr int32 SavedDay = VestigeTestGame::SeededDay;
 	constexpr int32 User = UVestigeSaveGame::UserIndex;
 	constexpr const TCHAR* First = UVestigeSaveGame::SlotNames[0];
 	constexpr const TCHAR* Second = UVestigeSaveGame::SlotNames[1];
@@ -357,19 +387,6 @@ namespace VestigeTitleTests
 		}
 	}
 
-	/** Use the second slot alone so a reset must remove it and leave a new first slot. */
-	bool SeedFarm(TArray<uint8>& Bytes, int32 Version = UVestigeSaveGame::CurrentVersion, int32 Day = SavedDay)
-	{
-		UVestigeSaveGame* Save = NewObject<UVestigeSaveGame>();
-		Save->SaveVersion = Version;
-		Save->SaveSequence = SavedDay;
-		FVestigeClockSaveData Morning;
-		Morning.Day = Day;
-		Morning.TimeOfDay = 6.f;
-		Save->Records.Add(TEXT("Base.Clock"), FVestigeSaveRecord::Write(Morning));
-		return UGameplayStatics::SaveGameToSlot(Save, Second, User) && UGameplayStatics::LoadDataFromSlot(Bytes, Second, User);
-	}
-
 	/** The first slot's file, for bytes the save system would not write. Only inside the verifier's disposable directory. */
 	FString FirstSlotFile()
 	{
@@ -382,10 +399,202 @@ namespace VestigeTitleTests
 		return Settings && HasFocusOn(Settings->GetRowForTests(Id));
 	}
 
+	const FName ClockKey(TEXT("Base.Clock"));
+	const FName FieldsKey(TEXT("Base.Fields"));
+	/** How many parts a farm saves today. A new one must join ChangeEveryOwner. */
+	constexpr int32 FewestSavedParts = 10;
+
+	/** Saved records by key, as the bytes a save holds, so they can be compared. */
+	using FParts = TMap<FName, TArray<uint8>>;
+
+	FParts ToParts(const TMap<FName, FVestigeSaveRecord>& Records)
+	{
+		FParts Parts;
+		for (const TPair<FName, FVestigeSaveRecord>& Entry : Records)
+		{
+			FVestigeSaveRecord Record = Entry.Value;
+			// A new game picks the fields' seed at random, so it is set equal.
+			FFarmFieldsSaveData Fields;
+			if (Entry.Key == FieldsKey && Record.Read(Fields))
+			{
+				Fields.MutationSeed = 0;
+				Record = FVestigeSaveRecord::Write(Fields);
+			}
+			FMemoryWriter Writer(Parts.Add(Entry.Key));
+			Record.Serialize(Writer);
+		}
+		return Parts;
+	}
+
+	/** What every owner of the running game would save now. */
+	FParts CurrentParts()
+	{
+		UVestigeSaveRegistry* Registry = UVestigeSaveRegistry::Get(FindGameWorld());
+		return Registry ? ToParts(Registry->CollectRecords()) : FParts();
+	}
+
+	/** The newest farm in the slots. */
+	const UVestigeSaveGame* NewestFarm()
+	{
+		const UVestigeSaveGame* Newest = nullptr;
+		for (const TCHAR* Slot : UVestigeSaveGame::SlotNames)
+		{
+			const UVestigeSaveGame* Save = UGameplayStatics::DoesSaveGameExist(Slot, User)
+				? Cast<UVestigeSaveGame>(UGameplayStatics::LoadGameFromSlot(Slot, User))
+				: nullptr;
+			if (Save && (!Newest || Save->SaveSequence > Newest->SaveSequence))
+			{
+				Newest = Save;
+			}
+		}
+		return Newest;
+	}
+
+	/** The keys that aren't in both or whose parts differ, so a failure names them. Empty when A and B are the same. */
+	FString Differences(const FParts& A, const FParts& B)
+	{
+		TSet<FName> Keys;
+		A.GetKeys(Keys);
+		for (const TPair<FName, TArray<uint8>>& Part : B)
+		{
+			Keys.Add(Part.Key);
+		}
+		FString Different;
+		for (const FName& Key : Keys)
+		{
+			const TArray<uint8>* InA = A.Find(Key);
+			const TArray<uint8>* InB = B.Find(Key);
+			if (!InA || !InB || *InA != *InB)
+			{
+				Different += Key.ToString() + TEXT(" ");
+			}
+		}
+		return Different;
+	}
+
+	/** The keys of Saved that Current lacks or holds unchanged, so a failure names the owners a test doesn't cover. */
+	FString Unchanged(const FParts& Saved, const FParts& Current)
+	{
+		FString Same;
+		for (const TPair<FName, TArray<uint8>>& Part : Saved)
+		{
+			const TArray<uint8>* Now = Current.Find(Part.Key);
+			if (!Now || *Now == Part.Value)
+			{
+				Same += Part.Key.ToString() + TEXT(" ");
+			}
+		}
+		return Same;
+	}
+
+	/** Changes what every saved owner holds on the running farm. False if one of them couldn't be changed. */
+	bool ChangeEveryOwner()
+	{
+		UWorld* World = FindGameWorld();
+		const APlayerController* Controller = World ? World->GetFirstPlayerController() : nullptr;
+		AVestigePlayerCharacter* Farmer = Controller ? Cast<AVestigePlayerCharacter>(Controller->GetPawn()) : nullptr;
+		APlayerState* State = Controller ? Controller->PlayerState : nullptr;
+		UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(World);
+		UFarmShippingSubsystem* Shipping = UFarmShippingSubsystem::Get(World);
+		UFarmWaterSubsystem* Water = UFarmWaterSubsystem::Get(World);
+		UVestigeMilestoneSubsystem* Milestones = UVestigeMilestoneSubsystem::Get(World);
+		if (!Farmer || !State || !Clock || !Shipping || !Water || !Milestones)
+		{
+			return false;
+		}
+		UVestigeInventoryComponent* Inventory = UVestigeInventoryComponent::FindForPawn(Farmer);
+		UVestigeWalletComponent* Wallet = UVestigeWalletComponent::FindForPawn(Farmer);
+		UVestigeRestComponent* Rest = UVestigeRestComponent::Find(State);
+		UVestigeRelationshipComponent* Relationships = UVestigeRelationshipComponent::Find(State);
+		UAbilitySystemComponent* Abilities = Farmer->GetAbilitySystemComponent();
+		TActorIterator<AFarmGrid> Grid(World);
+		UFarmField* Field = Grid ? Grid->GetField() : nullptr;
+		if (!Inventory || !Wallet || !Rest || !Relationships || !Abilities || !Field)
+		{
+			return false;
+		}
+
+		bool bChanged = Clock->AdvanceTo(Clock->GetTimeOfDay() + 2.f);
+
+		bool bTilled = false;
+		for (int32 Y = 0; Y < Field->GetSize().Y && !bTilled; ++Y)
+		{
+			for (int32 X = 0; X < Field->GetSize().X && !bTilled; ++X)
+			{
+				bTilled = Field->Till(FIntPoint(X, Y));
+			}
+		}
+		bChanged &= bTilled;
+
+		// One stack into the shipping bin and another into the bag.
+		const FPrimaryAssetId Turnip(UVestigeItemData::AssetType, TEXT("Base.Turnip"));
+		bChanged &= Inventory->AddItem(Turnip, 3);
+		int32 Shipped = 0;
+		for (int32 Slot = 0; Slot < Inventory->GetSlots().Num() && Shipped == 0; ++Slot)
+		{
+			const UVestigeItemData* Item = Inventory->GetSlots()[Slot].Item;
+			if (Item && Item->GetPrimaryAssetId() == Turnip)
+			{
+				Shipped = Shipping->ShipFromSlot(*Inventory, Slot).Count;
+			}
+		}
+		bChanged &= Shipped > 0;
+		bChanged &= Inventory->AddItem(Turnip, 2);
+
+		bChanged &= Wallet->AddMoney(37);
+		bChanged &= Water->DrawCleanWater(1) == 1;
+		FVestigeRestSaveData Tired;
+		Tired.bExhausted = true;
+		Rest->RestoreFromSaveData(Tired);
+		bChanged &= Rest->IsExhausted();
+		const float Stamina = Abilities->GetNumericAttributeBase(UVestigeStaminaSet::GetStaminaAttribute());
+		Abilities->SetNumericAttributeBase(UVestigeStaminaSet::GetStaminaAttribute(), Stamina - 13.f);
+		Relationships->RecordTalk(FPrimaryAssetId(UVestigeCharacterData::AssetType, TEXT("Base.Hob")), Clock->GetCurrentDay());
+		// Stays reached, so a second change has nothing to add to it.
+		Milestones->Reach(VestigeGameplayTags::Milestone_Farm_Cleaned);
+		return bChanged;
+	}
+
+	/** Widgets of a class that are on a screen now, whichever world's they were: they are the game instance's. */
+	template <typename T> int32 CountOnScreen()
+	{
+		int32 Count = 0;
+		for (TObjectIterator<T> It; It; ++It)
+		{
+			Count += !It->HasAnyFlags(RF_ClassDefaultObject) && It->IsConstructed() ? 1 : 0;
+		}
+		return Count;
+	}
+
+	bool IsPauseMenuOpen()
+	{
+		for (TObjectIterator<UVestigePauseMenuWidget> It; It; ++It)
+		{
+			if (!It->HasAnyFlags(RF_ClassDefaultObject) && It->IsConstructed() && It->IsActivated())
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool IsContextApplied(const TCHAR* Path)
+	{
+		const ULocalPlayer* Player = LocalPlayer();
+		const UEnhancedInputLocalPlayerSubsystem* Input = Player ? Player->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+		const UInputMappingContext* Context = LoadObject<UInputMappingContext>(nullptr, Path);
+		return Input && Context && Input->HasMappingContext(Context);
+	}
+
+	constexpr TCHAR MenuKeyContext[] = TEXT("/Game/Vestige/Input/IMC_Menu.IMC_Menu");
+	constexpr TCHAR FarmingContext[] = TEXT("/Game/Vestige/Input/IMC_Farming.IMC_Farming");
+
 	TEST_CLASS_WITH_FLAGS(TitleInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
 		TArray<uint8> Original;
 		FDelegateHandle ArrivingFarm;
+		FDelegateHandle LoadedFarm;
+		FDelegateHandle InitializedFarm;
 
 		BEFORE_EACH()
 		{
@@ -402,19 +611,30 @@ namespace VestigeTitleTests
 			}
 		}
 
-		AFTER_EACH() { FCoreUObjectDelegates::PreLoadMap.Remove(ArrivingFarm); }
+		AFTER_EACH()
+		{
+			FCoreUObjectDelegates::PreLoadMap.Remove(ArrivingFarm);
+			FCoreUObjectDelegates::PostLoadMapWithWorld.Remove(LoadedFarm);
+			FWorldDelegates::OnWorldInitializedActors.Remove(InitializedFarm);
+		}
 
 		void OpenTitle(FName InitialFocus)
 		{
 			const TWeakObjectPtr<UWorld> Previous = FindGameWorld();
 			ASSERT_THAT(IsTrue(Previous.IsValid()));
 			UGameplayStatics::OpenLevel(Previous.Get(), TitleMap);
+			WaitForTitle(MakeShared<TWeakObjectPtr<UWorld>>(Previous), InitialFocus);
+		}
+
+		/** Waits for a title that isn't the world in Previous, which the step before sets. */
+		void WaitForTitle(TSharedRef<TWeakObjectPtr<UWorld>> Previous, FName InitialFocus)
+		{
 			TestCommandBuilder
 				.Until(
 					TEXT("the title has initial focus"),
 					[Previous, InitialFocus]()
 					{
-						return Previous.Get() != FindGameWorld() && HasFocus(InitialFocus);
+						return Previous->Get() != FindGameWorld() && HasFocus(InitialFocus);
 					},
 					Timeout)
 				.Then(
@@ -1174,6 +1394,471 @@ namespace VestigeTitleTests
 				{
 					CheckUnchanged();
 				});
+		}
+
+		/** Starts a new farm from a title with empty slots, which writes its day-one checkpoint. */
+		void StartAFarm()
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			StartAndCheckDayOne(EKeys::Enter);
+		}
+
+		/** Sleeps: the game writes the new morning itself. */
+		void EndTheDay()
+		{
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
+					ASSERT_THAT(IsNotNull(Clock));
+					Clock->StartNextDay();
+				});
+		}
+
+		void ChangeTheFarm()
+		{
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(ChangeEveryOwner()));
+				});
+		}
+
+		/** Leaves the farm as a confirmed Quit to title does, and waits for the title with the focus on Continue. */
+		void QuitToTitle()
+		{
+			const TSharedRef<TWeakObjectPtr<UWorld>> Farm = MakeShared<TWeakObjectPtr<UWorld>>();
+			TestCommandBuilder.Then(
+				[this, Farm]()
+				{
+					*Farm = FindGameWorld();
+					UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(FindGameWorld());
+					ASSERT_THAT(IsNotNull(Saves));
+					ASSERT_THAT(IsTrue(Saves->ReturnToTitle()));
+				});
+			WaitForTitle(Farm, TEXT("ContinueButton"));
+		}
+
+		/** Keeps what every owner holds when the next farm has begun play, before its first frame. */
+		void CaptureTheNextFarm(TSharedRef<FParts> Parts)
+		{
+			TestCommandBuilder.Then(
+				[this, Parts]()
+				{
+					FCoreUObjectDelegates::PostLoadMapWithWorld.Remove(LoadedFarm);
+					LoadedFarm = FCoreUObjectDelegates::PostLoadMapWithWorld.AddLambda(
+						[Parts](UWorld* World)
+						{
+							if (Parts->IsEmpty() && World && World->GetOutermost()->GetName() == FarmMap)
+							{
+								UVestigeSaveRegistry* Registry = UVestigeSaveRegistry::Get(World);
+								*Parts = Registry ? ToParts(Registry->CollectRecords()) : FParts();
+							}
+						});
+				});
+		}
+
+		/** Waits for so long by the world's time, for something that must not happen. */
+		void WaitSeconds(double Seconds)
+		{
+			const TSharedRef<double> Until = MakeShared<double>(0.0);
+			TestCommandBuilder
+				.Then(
+					[Until, Seconds]()
+					{
+						*Until = FindGameWorld()->GetTimeSeconds() + Seconds;
+					})
+				.Until(
+					TEXT("a while has passed"),
+					[Until]()
+					{
+						return FindGameWorld()->GetTimeSeconds() >= *Until;
+					},
+					Timeout);
+		}
+
+		TEST_METHOD(QuitToTitleThenContinueGivesTheSavedMorning)
+		{
+			StartAFarm();
+			EndTheDay();
+			ChangeTheFarm();
+			const TSharedRef<FParts> Saved = MakeShared<FParts>();
+			TestCommandBuilder.Then(
+				[this, Saved]()
+				{
+					const UVestigeSaveGame* Morning = NewestFarm();
+					ASSERT_THAT(IsNotNull(Morning));
+					*Saved = ToParts(Morning->Records);
+					ASSERT_THAT(IsTrue(Saved->Num() >= FewestSavedParts));
+					// Every owner the file holds is different now, so none passes by not having changed.
+					ASSERT_THAT(AreEqual(FString(), Unchanged(*Saved, CurrentParts())));
+				});
+			QuitToTitle();
+			const TSharedRef<FParts> Loaded = MakeShared<FParts>();
+			CaptureTheNextFarm(Loaded);
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::Enter);
+				});
+			WaitForFarm(2);
+			TestCommandBuilder.Then(
+				[this, Saved, Loaded]()
+				{
+					ASSERT_THAT(AreEqual(FString(), Differences(*Saved, *Loaded)));
+				});
+		}
+
+		TEST_METHOD(QuitToTitleThenNewGameGivesAFreshFarm)
+		{
+			const TSharedRef<FParts> FirstFarm = MakeShared<FParts>();
+			OpenTitle(TEXT("NewGameButton"));
+			CaptureTheNextFarm(FirstFarm);
+			StartAndCheckDayOne(EKeys::Enter);
+			EndTheDay();
+			ChangeTheFarm();
+			TestCommandBuilder.Then(
+				[this, FirstFarm]()
+				{
+					ASSERT_THAT(IsTrue(FirstFarm->Num() >= FewestSavedParts));
+					ASSERT_THAT(AreEqual(FString(), Unchanged(*FirstFarm, CurrentParts())));
+				});
+			QuitToTitle();
+			Press(EKeys::Down, TEXT("NewGameButton"));
+			Press(EKeys::Enter, TEXT("CancelButton"));
+			Press(EKeys::Down, TEXT("ReplaceButton"));
+			const TSharedRef<FParts> Fresh = MakeShared<FParts>();
+			CaptureTheNextFarm(Fresh);
+			StartAndCheckDayOne(EKeys::Enter);
+			TestCommandBuilder.Then(
+				[this, FirstFarm, Fresh]()
+				{
+					ASSERT_THAT(AreEqual(FString(), Differences(*FirstFarm, *Fresh)));
+				});
+		}
+
+		/** On the title, what a farm left must be what a new game gives: no owner is named, so a new one is covered. */
+		void CheckTheTitleHoldsNothing()
+		{
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					UVestigeSaveRegistry* Registry = UVestigeSaveRegistry::Get(FindGameWorld());
+					const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
+					ASSERT_THAT(IsNotNull(Registry));
+					ASSERT_THAT(IsNotNull(Clock));
+					const FParts Left = CurrentParts();
+					const FVestigeDayEnd DayEnd = Clock->GetLastDayEnd();
+					Registry->StartNewGame();
+					ASSERT_THAT(AreEqual(FString(), Differences(Left, CurrentParts())));
+					const FVestigeDayEnd None;
+					ASSERT_THAT(
+						IsTrue(DayEnd.Day == None.Day && DayEnd.TimeOfDay == None.TimeOfDay && DayEnd.bEndedEarly == None.bEndedEarly));
+				});
+		}
+
+		/** Changes the farm, ends the day and changes it again, so every record and the last day's end differ from a new game's. */
+		void DirtyTheFarm(TSharedRef<FParts> NewGame)
+		{
+			ChangeTheFarm();
+			EndTheDay();
+			ChangeTheFarm();
+			TestCommandBuilder.Then(
+				[this, NewGame]()
+				{
+					ASSERT_THAT(IsTrue(NewGame->Num() >= FewestSavedParts));
+					ASSERT_THAT(AreEqual(FString(), Unchanged(*NewGame, CurrentParts())));
+					ASSERT_THAT(IsTrue(UVestigeClockSubsystem::Get(FindGameWorld())->GetLastDayEnd().Day > 0));
+				});
+		}
+
+		TEST_METHOD(TheTitleHoldsNothingOfTheFarm)
+		{
+			const TSharedRef<FParts> NewGame = MakeShared<FParts>();
+			OpenTitle(TEXT("NewGameButton"));
+			CaptureTheNextFarm(NewGame);
+			StartAndCheckDayOne(EKeys::Enter);
+
+			DirtyTheFarm(NewGame);
+			QuitToTitle();
+			CheckTheTitleHoldsNothing();
+
+			// Reached some other way, as the engine's own fallback to the default map does.
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::Enter);
+				});
+			WaitForFarm(2);
+			DirtyTheFarm(NewGame);
+			const TSharedRef<TWeakObjectPtr<UWorld>> Farm = MakeShared<TWeakObjectPtr<UWorld>>();
+			TestCommandBuilder.Then(
+				[Farm]()
+				{
+					*Farm = FindGameWorld();
+					UGameplayStatics::OpenLevel(FindGameWorld(), TitleMap);
+				});
+			WaitForTitle(Farm, TEXT("ContinueButton"));
+			CheckTheTitleHoldsNothing();
+		}
+
+		TEST_METHOD(StartNewGameOnTheTitleIsRefused)
+		{
+			ASSERT_THAT(IsTrue(SeedFarm(Original)));
+			OpenTitle(TEXT("ContinueButton"));
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("Can't restart the farm from the title"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			const TSharedRef<TWeakObjectPtr<UWorld>> Title = MakeShared<TWeakObjectPtr<UWorld>>();
+			TestCommandBuilder.Then(
+				[this, Title]()
+				{
+					*Title = FindGameWorld();
+					UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(FindGameWorld());
+					ASSERT_THAT(IsNotNull(Saves));
+					Saves->StartNewGame();
+				});
+			WaitSeconds(0.5);
+			TestCommandBuilder.Then(
+				[this, Title]()
+				{
+					ASSERT_THAT(IsTrue(FindGameWorld() == Title->Get()));
+					CheckUnchanged();
+				});
+		}
+
+		TEST_METHOD(QuitToTitleWritesNoSave)
+		{
+			StartAFarm();
+			EndTheDay();
+			ChangeTheFarm();
+			const TSharedRef<VestigeTestGame::FSaveFiles> Before = MakeShared<VestigeTestGame::FSaveFiles>();
+			TestCommandBuilder.Then(
+				[this, Before]()
+				{
+					*Before = ReadSaveFiles();
+					ASSERT_THAT(IsTrue(Before->Num() > 0));
+				});
+			QuitToTitle();
+			TestCommandBuilder.Then(
+				[this, Before]()
+				{
+					ASSERT_THAT(IsTrue(VestigeTestGame::AreSameFiles(*Before, ReadSaveFiles())));
+				});
+		}
+
+		TEST_METHOD(ANewDayOnTheTitleWritesNothing)
+		{
+			StartAFarm();
+			QuitToTitle();
+			const TSharedRef<VestigeTestGame::FSaveFiles> Before = MakeShared<VestigeTestGame::FSaveFiles>();
+			TestCommandBuilder.Then(
+				[this, Before]()
+				{
+					*Before = ReadSaveFiles();
+					ASSERT_THAT(IsTrue(Before->Num() > 0));
+				});
+			EndTheDay();
+			TestCommandBuilder.Then(
+				[this, Before]()
+				{
+					ASSERT_THAT(IsTrue(VestigeTestGame::AreSameFiles(*Before, ReadSaveFiles())));
+				});
+		}
+
+		TEST_METHOD(AFarmThatCouldNotSaveSavesAgainAfterTheTitle)
+		{
+			OpenTitle(TEXT("NewGameButton"));
+			TestRunner->AddExpectedMessagePlain(
+				TEXT("Not saving day"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					// A file appears after the new farm was accepted and before its day-one checkpoint is written.
+					InitializedFarm = FWorldDelegates::OnWorldInitializedActors.AddLambda(
+						[this](const FActorsInitializedParams& Params)
+						{
+							if (Params.World && Params.World->GetOutermost()->GetName() == FarmMap && Original.IsEmpty())
+							{
+								ASSERT_THAT(IsTrue(SeedFarm(Original)));
+							}
+						});
+					SendKey(EKeys::Enter);
+				});
+			WaitForFarm(1);
+			EndTheDay();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					FWorldDelegates::OnWorldInitializedActors.Remove(InitializedFarm);
+					// Saving is off: not even the new day was written.
+					CheckUnchanged();
+				});
+			QuitToTitle();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::Enter);
+				});
+			WaitForFarm(SavedDay);
+			EndTheDay();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UVestigeSaveGame* Save = NewestFarm();
+					ASSERT_THAT(IsNotNull(Save));
+					ASSERT_THAT(IsTrue(UGameplayStatics::DoesSaveGameExist(First, User)));
+					ASSERT_THAT(AreEqual(SavedDay + 1, Save->SaveSequence));
+				});
+		}
+
+		TEST_METHOD(QuitToTitleDropsAnOutstandingNewGame)
+		{
+			StartAFarm();
+			EndTheDay();
+			const TSharedRef<VestigeTestGame::FSaveFiles> Before = MakeShared<VestigeTestGame::FSaveFiles>();
+			const TSharedRef<TWeakObjectPtr<UWorld>> Farm = MakeShared<TWeakObjectPtr<UWorld>>();
+			TestCommandBuilder.Then(
+				[this, Before, Farm]()
+				{
+					*Before = ReadSaveFiles();
+					*Farm = FindGameWorld();
+					UVestigeSaveSubsystem* Saves = UVestigeSaveSubsystem::Get(FindGameWorld());
+					ASSERT_THAT(IsNotNull(Saves));
+					Saves->StartNewGame();
+					ASSERT_THAT(IsTrue(Saves->ReturnToTitle()));
+				});
+			WaitForTitle(Farm, TEXT("ContinueButton"));
+			TestCommandBuilder.Then(
+				[this, Before]()
+				{
+					ASSERT_THAT(IsTrue(VestigeTestGame::AreSameFiles(*Before, ReadSaveFiles())));
+					SendKey(EKeys::Enter);
+				});
+			WaitForFarm(2);
+			TestCommandBuilder.Then(
+				[this, Before]()
+				{
+					ASSERT_THAT(IsTrue(VestigeTestGame::AreSameFiles(*Before, ReadSaveFiles())));
+				});
+		}
+
+		/** The title as at a fresh start: its cursor, input, focus and theme, and nothing of the farm left over. */
+		void CheckTheTitleAfterAFarm()
+		{
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					const UWorld* World = FindGameWorld();
+					const APlayerController* Controller = World->GetFirstPlayerController();
+					ASSERT_THAT(IsTrue(Controller->ShouldShowMouseCursor()));
+					const UCommonUIActionRouterBase* Router = LocalPlayer()->GetSubsystem<UCommonUIActionRouterBase>();
+					ASSERT_THAT(IsNotNull(Router));
+					ASSERT_THAT(IsTrue(Router->GetActiveInputMode() == ECommonInputMode::Menu));
+					ASSERT_THAT(IsTrue(HasFocus(TEXT("ContinueButton"))));
+					ASSERT_THAT(AreEqual(0, CountOnScreen<UVestigeHudWidget>()));
+					ASSERT_THAT(AreEqual(0, CountOnScreen<UVestigePauseMenuWidget>()));
+					ASSERT_THAT(AreEqual(1, CountOnScreen<UVestigeTitleWidget>()));
+					ASSERT_THAT(IsFalse(IsContextApplied(MenuKeyContext)));
+					ASSERT_THAT(IsFalse(IsContextApplied(FarmingContext)));
+					// The run has no audio device, so this shows the theme was started, not that it is heard.
+					const AHUD* Hud = Controller->GetHUD();
+					const UVestigeTitleMusicComponent* Music = Hud ? Hud->FindComponentByClass<UVestigeTitleMusicComponent>() : nullptr;
+					ASSERT_THAT(IsNotNull(Music));
+					ASSERT_THAT(IsTrue(Music->GetAudioComponentForTests() && Music->GetAudioComponentForTests()->Sound));
+					ASSERT_THAT(IsFalse(UGameplayStatics::GetEnableWorldRendering(World)));
+					ASSERT_THAT(IsTrue(UVestigeClockSubsystem::Get(World)->IsHeld()));
+				});
+		}
+
+		/** A real click on Settings opens them, and Escape comes back. */
+		void ClickSettingsAndReturn()
+		{
+			WaitForPainted(TEXT("SettingsButton"));
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						const FVector2D Position = PointOn(Button(TEXT("SettingsButton")), 0.5, 0.5);
+						SendMouseDown(Position);
+						SendMouseUp(Position);
+					})
+				.Until(
+					TEXT("the click opens Settings"),
+					[]()
+					{
+						return OpenSettings() && HasFocusOn(OpenSettings());
+					},
+					Timeout)
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Escape);
+					})
+				.Until(
+					TEXT("Settings is closed"),
+					[]()
+					{
+						return !OpenSettings() && HasFocus(TEXT("SettingsButton"));
+					},
+					Timeout);
+		}
+
+		/** The farm after the title: one HUD, its keys back and the world running. WaitForFarm has checked the clock and the drawing. */
+		void CheckTheFarmAfterTheTitle()
+		{
+			TestCommandBuilder
+				.Until(
+					TEXT("the farm has its menu key and its HUD"),
+					[]()
+					{
+						return IsContextApplied(MenuKeyContext) && CountOnScreen<UVestigeHudWidget>() > 0;
+					},
+					Timeout)
+				.Then(
+					[this]()
+					{
+						ASSERT_THAT(AreEqual(1, CountOnScreen<UVestigeHudWidget>()));
+						ASSERT_THAT(AreEqual(0, CountOnScreen<UVestigeTitleWidget>()));
+					});
+		}
+
+		TEST_METHOD(TheTitleAfterTheFarmWorksAsAtAFreshStart)
+		{
+			StartAFarm();
+			CheckTheFarmAfterTheTitle();
+			TestCommandBuilder
+				.Then(
+					[]()
+					{
+						SendKey(EKeys::Escape);
+					})
+				.Until(
+					TEXT("the pause menu is open"),
+					[]()
+					{
+						return IsPauseMenuOpen();
+					},
+					Timeout);
+			QuitToTitle();
+			CheckTheTitleAfterAFarm();
+			ClickSettingsAndReturn();
+		}
+
+		TEST_METHOD(TwoRoundTripsLeaveNothingBehind)
+		{
+			StartAFarm();
+			for (int32 Trip = 0; Trip < 2; ++Trip)
+			{
+				QuitToTitle();
+				CheckTheTitleAfterAFarm();
+				TestCommandBuilder.Then(
+					[]()
+					{
+						SendKey(EKeys::Enter);
+					});
+				WaitForFarm(1);
+				CheckTheFarmAfterTheTitle();
+			}
 		}
 	};
 } // namespace VestigeTitleTests
