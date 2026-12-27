@@ -84,9 +84,10 @@ LAYOUT = (
        ("Corner", -HALF_CM, HALF_CM, 0, 180), ("Corner", HALF_CM, HALF_CM, 0, 90)]
     + [("Floor_200", x, y, 0, 0) for x in _BAYS for y in _BAYS]
     + [("Gable", HALF_CM, 0, WALL_H_CM, 0), ("Gable", -HALF_CM, 0, WALL_H_CM, 180)]
-    # The two roof slopes, each with one patched piece.
+    # The two roof slopes, each with one patched piece. They are turned 180 degrees from each other, so seen from
+    # outside x 200 on the south is matched by x -200 on the north and mirrored by x 200. The north's patch is at neither.
     + [("Roof_200B" if x == 200 else "Roof_200A", x, HALF_CM, WALL_H_CM, 90) for x in _BAYS]
-    + [("Roof_200B" if x == -200 else "Roof_200A", x, -HALF_CM, WALL_H_CM, -90) for x in _BAYS]
+    + [("Roof_200B" if x == 400 else "Roof_200A", x, -HALF_CM, WALL_H_CM, -90) for x in _BAYS]
     + [("RoofEnd_Left", -HALF_CM, HALF_CM, WALL_H_CM, 90), ("RoofEnd_Right", HALF_CM, HALF_CM, WALL_H_CM, 90),
        ("RoofEnd_Left", HALF_CM, -HALF_CM, WALL_H_CM, -90), ("RoofEnd_Right", -HALF_CM, -HALF_CM, WALL_H_CM, -90)]
 )
