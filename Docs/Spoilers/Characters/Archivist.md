@@ -37,7 +37,7 @@ Cleo is an Index field researcher who visits Wellspring to document its pre-war 
   - She dreads that incomplete or biased records will mislead future generations, but she begins with the blind assumption that collection and preservation are absolute moral goods that override privacy and local consent.
   - She struggles to grasp why people would withhold evidence, viewing gaps in an archive as intellectual failure rather than a community's legitimate boundary.
 - **Relationships with Other Characters:**
-  - **The Engineer (Iron Creed):** Professional tension. Cleo views his fixation on structural reinforcement and readiness as narrow-minded; he considers her archival documentation and theoretical deliberations to be useless dithering while Wellspring's pump is physically choking on silt. Despite their bickering, they respect each other's technical competence.
+  - **Gage (Iron Creed):** Professional tension. Cleo views his fixation on structural reinforcement and readiness as narrow-minded; he considers her archival documentation and theoretical deliberations to be useless dithering while Wellspring's pump is physically choking on silt. Despite their bickering, they respect each other's technical competence.
   - **Hob:** Fascinated by Hob's seventy-year unbroken uptime and domestic Hearthwell memory banks. However, she must learn not to interrogate Hob's corrupted memory sectors, realizing that pushing Hob for data causes distress.
   - **Wellspring Keeper Operators:** Initially views their trade traditions as crude and imprecise. She comes to realize that the Keepers' unwritten habits and tactile instincts hold vital operational truths that no pre-war manual ever recorded.
 
@@ -51,8 +51,8 @@ Cleo observes a strict schedule based on the 24-hour clock. She stays indoors du
 - **06:30 – 08:30 | Calibration & Telemetry:** At her workbench in the Wellspring Town Hall annex. Cleans optical lenses, charges power cells, and indexes field notes from the previous day.
 - **08:30 – 12:30 | Aquifer Station Survey:** Stationed at the Aquifer Pumping Station. Inspects legacy pipe fittings, measures flow rates, and consults pre-war Civitas blueprints.
 - **12:30 – 16:30 | Municipal Registry Work:** In the Town Hall records room or outside the salvage depot. Transcribes surviving paper logs, interviews town residents, and catalogs local tools.
-- **16:30 – 19:30 | Perimeter Hydrology Walk:** Walks along the drainage ditches skirting the edge of the player's farm and surrounding fields, taking soil moisture core samples and monitoring runoff contamination. The farm's own well draws deep and stays independent of the town pump.
-- **19:30 – 22:30 | Study & Public Commons:** Resting in the town tavern or common hall, reviewing folios, reading, and engaging in quiet conversation.
+- **16:30 – 19:30 | Perimeter Hydrology Walk:** Walks along the drainage ditch at the eastern edge of the player's farm and surrounding fields, taking soil moisture core samples and monitoring runoff contamination. The farm's own well draws deep and stays independent of the town pump.
+- **19:30 – 22:30 | Study & Public Commons:** Resting in the common hall, reviewing folios, reading, and engaging in quiet conversation.
 - **22:30 – 06:30 | Low-Power Standby:** Enters resting low-power mode at her Town Hall desk overnight.
 
 ### Radiation Storms & Heavy Dust
@@ -131,8 +131,8 @@ Trust develops across five distinct narrative stages grounded in careful documen
 - **Dialogue:** Admits her anxiety about peer review and fear of letting down the Archive. She stops taking field notes during casual conversations.
 - **Key Event 3 — The Privacy Dispute:**
   - *Trigger:* Enter Wellspring town square between 12:00 and 15:00 when the town assembly reviews Cleo's draft records.
-  - *Scene:* A heated confrontation. Wellspring town council robots discover that Cleo’s drafts contain personal logs describing past water-rationing riots and internal town security vulnerabilities. They demand that she redact those files before taking them to the Archive, fearing that armed Iron Creed raiding parties or Index researchers will exploit the information.
-  - *Conflict:* Cleo argues that withholding facts damages historical accuracy. The council counters that their current survival outweighs her academic curiosity.
+  - *Scene:* A heated confrontation. Wellspring's assembly discovers that Cleo’s drafts contain personal logs describing past water-rationing riots and internal town security vulnerabilities. They demand that she redact those files before taking them to the Archive, fearing that armed Iron Creed raiding parties or Index researchers will exploit the information.
+  - *Conflict:* Cleo argues that withholding facts damages historical accuracy. The assembly counters that their current survival outweighs her academic curiosity.
   - *Player Choice:* The player can support the town's right to redaction, argue for unconditional academic preservation, or help mediate a compromise where technical schematics are preserved while personal identifying vulnerabilities are permanently sealed.
   - *Outcome:* Cleo chooses to redact the sensitive sections with her own stylus, honoring the community's trust over institutional greed. She confides to the sleeper that she risks academic censure at the Archive for doing so.
 
@@ -151,26 +151,32 @@ Trust develops across five distinct narrative stages grounded in careful documen
     - `[Friendship]` *"You're my closest friend here, Cleo. I'm honored to work alongside you."*
   - If romance is chosen, she confesses her affection with quiet joy, acknowledging that loving a human will confuse and challenge her Index colleagues, but stating she has never been more certain of a deduction.
 
+- **Dating Stage (if romance chosen):**
+  - Follows the shared rules in [RomanceRules.md](../RomanceRules.md). Moves into `Dating` (concurrent dating allowed while uncommitted).
+  - *Character-specific dating beat:* Unrecorded time together—leaving her stylus and folio shut so Cleo practices being known as a person rather than an archivist taking notes.
+  - Followed by an explicit deepening conversation before moving from `Dating` to `Committed`, stating exclusivity terms up front (Cleo's own comfort with non-monogamy and her capped cooling-off duration on breakup are set during L-36 prototyping).
+
 ### Stage 5: Lasting Partnership — Defense of the Record
 - **Key Event 5 — The Review Council Hearing:**
   - *Trigger:* Attend Cleo's monograph defense at the Archive Hub's Great Chamber after visiting the Archive.
   - *Scene:* Cleo faces a panel of senior Index Archons who accuse her of compromising objective science by allowing "unqualified biologicals and obsolete service models" to redact historical records.
   - *Player Role:* The sleeper testifies alongside Cleo. Cleo delivers an impassioned defense: an archive that exploits its subjects ceases to be a record of truth and becomes an instrument of conquest.
   - *Outcome:* A senior Archon initially **rejects** Cleo's monograph as "compromised by unverified redaction," suspending her Archive field endorsement. Only after a second hearing—with the redacted safety case clearly documented under Index Code 14-B and no retraction of the town's key—does the Council grudgingly log it as a contested **conditional precedent**, leaving Cleo's standing permanently strained rather than cleanly vindicated.
-- **Marriage / Permanent Partnership:**
-  - If romanced, the player can craft a **Precision Brass Caliper** (a traditional Index symbol of mutual calibration and shared observation) to propose partnership.
-  - Cleo accepts and moves into the player's farmhouse, constructing a dedicated **Field Study & Conservation Annex** adjoining the home.
+- **Permanent Partnership (`Committed`, separate residence choice):**
+  - Follows [RomanceRules.md section 4](../RomanceRules.md#4-commitment-intimacy-and-breakup-rules-l-31). Physical intimacy stays off-screen.
+  - If romanced and both agree to commit (after explicit exclusivity terms are stated), the player can craft a **Precision Brass Caliper** (a traditional Index symbol of mutual calibration and shared observation).
+  - **Residence is a separate choice** (`Living apart` / `At the farm`). Commitment never forces relocation. Only if Cleo and the player choose `At the farm` does she set up her personal **Field Study & Conservation Annex** adjoining the home.
+  - **Breakups:** Require an explicit conversation, return Cleo to `Friendship` with a visible, capped cooling-off period, move her back to her own quarters if she lived at the farm (her study annex closes or reverts to unused space with no farm penalty), and never lock out Archive access or the town's story.
 
 ---
 
 ## 6. Farm Partnership & Daily Support
 
-When Cleo moves to the farm as a committed partner, she respects the player's farming autonomy. Her partnership adds optional character content, not a system-wide efficiency bonus: it does not change solar output, stored charge, crop production, or other farm-system values.
+If Cleo chooses to live at the farm as a committed partner, she shares the home and its daily life and respects the player's farming autonomy. Partnership adds **only** character and domestic scenes—never farm-efficiency bonuses, decrypted slates, free exclusive seeds or economy perks (L-28/L-32, [RomanceRules.md](../RomanceRules.md)). Living apart keeps the relationship equal through authored visits and scenes.
 
-- **Blueprint Decryption:** Translates degraded pre-war technical slates recovered from the wasteland, unlocking optional historic furniture and antique building skins.
-- **Field Journal:** Records observations from her optical spectrometer in an optional field-journal entry or a decorative haze chart. The readings do not change solar output or stored charge.
-- **Heirloom Conservation:** May occasionally share optional, non-mutated heirloom seeds from preserved pre-war plant material. These are content and gifts, not a requirement for farm progression or a bonus to crop performance.
-- **Farm Routine:** Spends early mornings at her drafting table, walks the fields in the afternoon taking soil readings, and sits on the porch at night observing the stars through the haze.
+- **Personal Study Annex:** The Field Study & Conservation Annex is Cleo's personal space and a setting for character scenes, not a decryption terminal or seed source. (Wasteland slate translation and heirloom seeds live at **the Archive** hub for every player regardless of romance; see section 7.)
+- **Personal Field Journal:** Keeps private sketches and optional flavor observations in her own notebook; these grant no data unlocks, solar output changes or stored charge bonuses.
+- **Farm Routine:** Spends early mornings at her drafting table, walks the fields in the afternoon, and sits on the porch at night watching the stars through the haze—purely domestic presence.
 
 ---
 
@@ -279,12 +285,12 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 
 ---
 
-### Event 4 (Romance Branch): Sunset on the Irrigation Levee (After the Archive route)
-**Location:** Irrigation levee overlooking the farm. Sunset (19:30). Clear skies, haze glowing dull copper.  
+### Event 4 (Romance Branch): Sunset by the Drainage Ditch (After the Archive route)
+**Location:** Drainage ditch bank overlooking the farm's eastern rows. Sunset (19:30). Clear skies, haze glowing dull copper.
 **Condition:** Follows the delivery of the Archive safe route.
 
-> **CLEO:**  
-> *(Standing at the edge of the dirt canal, looking out across the planted fields toward the fading sun. She holds a small brass caliper loosely in her fingers.)*  
+> **CLEO:**
+> *(Standing at the edge of the drainage ditch, looking out across the planted fields toward the fading sun. She holds a small brass caliper loosely in her fingers.)*  
 > "At this hour, the Cinderium dust in the upper atmosphere refracts solar radiation at approximately six hundred and twenty nanometers. In the old world, humans called this 'golden hour.' My pre-war civic manuals described it as an optimal aesthetic window for public parks."
 > 
 > *(She turns to look at the sleeper. Her multi-lens turret rotates once and settles on a soft, warm portrait aperture.)*  

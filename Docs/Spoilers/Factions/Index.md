@@ -80,7 +80,7 @@ The faction has no settled answer. Its institutional prestige, access to rare sy
 
 ## 6. The Archive Hub
 
-The Archive is the Index's major hub: a research-and-archive settlement where members preserve records, conduct peer review and maintain specialized computational systems. It gives the faction a physical center without turning it into an exclusive state. Visitors find active debate alongside the reassuring order of labeled drawers, careful restoration and systems built to keep knowledge usable long after its original makers are gone.
+The Archive is the Index's major hub: a research-and-archive settlement where members preserve records, conduct peer review and maintain specialized computational systems. It gives the faction a physical center without turning it into an exclusive state. Visitors find active debate alongside the reassuring order of labeled drawers, careful restoration and systems built to keep knowledge usable long after its original makers are gone. Outside its encrypted inner stacks sits a modest **outer quarter** where independent repairers and non-Index tradespeople rent narrow workshops (see [Reed.md](../Characters/Reed.md)).
 
 The sleeper first reaches the Archive through a relationship of trust, not by winning an ideological test. Once Cleo has completed the Wellspring records exchange with community-approved limits, she shares an encrypted navigation key and a safe route around active curfew enforcers and feral-machine corridors. The invitation is available through friendship; romance is not required.
 
@@ -110,10 +110,10 @@ The integrations expose the Index's deepest contradiction. A faction devoted to 
 - Cleo arrives seeking Wellspring's pre-war aquifer records and initially treats the sleeper as an invaluable primary source rather than a person navigating grief and displacement.
 - Her request to check whether the sleeper's cryo pod retained technical logs—and, separately, to ask about the family's water-rationing cards—establishes the issue directly: the sleeper may agree, refuse or demand clear terms about access and storage. Cleo begins to learn that consent changes what a valid record is.
 - A mismatch between formal Civitas diagrams and the town's improvised plumbing shows her that Keeper oral knowledge and local practice are evidence, not noise. She credits the operator whose experience corrects the blueprint.
-- The Wellspring council later challenges a draft containing personal water-rationing logs and security vulnerabilities. Cleo must choose to protect the community's safety while preserving the technical record and its uncertainty honestly.
-- At the Archive, the Review Council subjects her community-approved monograph to scrutiny. Senior Archons accuse her of allowing "unqualified biologicals and obsolete service models" to compromise objectivity. Her defense establishes the Wellspring precedent: an archive that exploits its subjects stops being a record of truth and becomes an instrument of conquest.
+- Wellspring's **assembly** later challenges a draft containing personal water-rationing logs and security vulnerabilities. Cleo must choose to protect the community's safety while preserving the technical record and its uncertainty honestly.
+- At the Archive, the Review Council subjects her community-approved monograph to scrutiny. Senior Archons accuse her of allowing "unqualified biologicals and obsolete service models" to compromise objectivity, initially **rejecting** the monograph and suspending her field endorsement. Only after a second hearing—with the redacted safety case documented under Index Code 14-B and no retraction of the town's key—does the Council grudgingly log it as a contested **conditional precedent**, leaving Cleo's standing permanently strained rather than cleanly vindicated.
 
-The Council's grudging acceptance is not a faction-wide reform. It creates a contested example that other members can cite, reject, improve on or attempt to reverse. Cleo's courage has social cost, especially because her personal closeness to a human farmer gives hostile colleagues an easy way to dismiss her judgment. Her friendship or romance with the sleeper remains a relationship between people, never proof that the Index has become safe or changed as a whole.
+That strained conditional precedent is not a faction-wide reform. It creates a contested example that other members can cite, reject, improve on or attempt to reverse. Cleo's courage has real social cost, especially because her personal closeness to a human farmer gives hostile colleagues an easy way to dismiss her judgment. Her friendship or romance with the sleeper remains a relationship between people, never proof that the Index has become safe or changed as a whole.
 
 ## 9. Story Arc Direction
 
@@ -125,6 +125,7 @@ The faction's story asks who has the right to preserve and interpret knowledge, 
 4. **A public choice:** Cleo honors the community's limits and presents gaps, uncertainty and the reasons for them honestly. Trust earns the sleeper an invitation and route to the Archive; access is a result of exchange, not romance.
 5. **The Archive responds:** At the hub, Cleo defends the monograph before the Review Council. Its divided reaction creates possibilities for reform, resistance and renewed conflict without making one archivist representative of the whole network.
 6. **The deeper record:** Evidence in the Cognitive Wing connects the living exhibit to the integrations. The player and willing allies must distinguish revealing the truth from repeating the violation by deciding a survivor's story for them.
+7. **Specific accountability (`R-03`):** Alongside the Iron Creed's Bastion Review Board track, Cleo can file a sealed challenge with the Archive's **Review Council** citing the accession stamps and Wellspring precedent—with no survivor name or testimony—without guaranteeing Council censure or turning membership into guilt (L-45).
 
 ## 10. Symbol and Visual Language
 

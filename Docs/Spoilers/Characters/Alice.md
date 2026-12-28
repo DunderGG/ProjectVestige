@@ -82,7 +82,7 @@ The arc should establish trust through the character's actions and shared choice
 
 ### Stage 5: A Home by Choice
 
-- Long-term commitment, exclusivity, marriage terminology and breakup behavior follow the shared romance rules in [LoreAudit.md](../LoreAudit.md#l-31--romance-commitment-and-intimacy-are-not-defined-beyond-the-relationship-outline); they are not settled by this character sheet.
+- Long-term commitment, exclusivity, off-screen intimacy, breakup cooling-off and residence follow the finalized shared rules in [RomanceRules.md](../RomanceRules.md#4-commitment-intimacy-and-breakup-rules-l-31).
 - If committed, Alice decides separately with the player whether to move to the farm. Commitment does not require relocation.
 - Her project and other relationships continue regardless of romance or residence.
 
@@ -103,9 +103,9 @@ The arc should establish trust through the character's actions and shared choice
 ## 8. Content and Implementation Notes
 
 - This is a story and character proposal, not an implemented character asset. Do not invent a content ID, schedule system, or new romance framework in this document.
-- Alice's status as a potential romance option is decided. Her full romance arc and relationship-specific milestones remain open; do not infer other characters' romance eligibility from pronouns, appearance, or human status.
+- Alice's status as a potential romance option is decided, and her slot vs. Reed remains open until after the vertical slice and L-36 robot-romance prototype (L-30 Option C). Do not infer other characters' romance eligibility from pronouns, appearance, or human status.
 - Keep the friendship and romance routes separate from any future recruited-worker or automation systems.
-- The current direction for affectionate, non-explicit romance and multiple dating relationships is recorded provisionally in [LoreAudit.md](../LoreAudit.md); commitment rules still need a shared decision.
+- Shared relationship flow (`Friendship → Dating → Committed`), off-screen physical intimacy, concurrent dating, exclusive/non-monogamous commitment and capped per-character breakup cooling-off are finalized in [RomanceRules.md](../RomanceRules.md#4-commitment-intimacy-and-breakup-rules-l-31); Alice's own stance on non-monogamy and cooling-off duration will be set when her full arc is drafted.
 
 ## 9. Key Event Outlines
 
@@ -127,6 +127,5 @@ The gathering may appear at a seasonal event if Alice and the participants choos
 - The pod's maker, location, condition, awakening date, Alice's exact age, and how she survived after waking.
 - Alice's home, first meeting location, and independent relationships.
 - The creative or community project's specific form, participants, costs, and outcome.
-- Alice's worldview, boundaries and reasons for considering a relationship with the sleeper.
-- The shared commitment, exclusivity, breakup and residence rules that apply to every romance.
+- Alice's worldview, boundaries, comfort with non-monogamy, breakup cooling-off duration and reasons for considering a relationship with the sleeper.
 - Daily and seasonal schedule, gift preferences, event triggers, and post-commitment scenes.

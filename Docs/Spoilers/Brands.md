@@ -41,6 +41,7 @@ Contents
 - **Where it appears:** the farm's machine dispenser, by emblem and colours only (no lettering); Hob names the model in the slice's first meeting ([H-01](Dialogue/Hob-Everyday.md#h-01---first-meeting-slice)); the farm is "a small, isolated Hearthwell system" ([Hob.md](Characters/Hob.md)); the Hearthwell maintenance shed on the farm ([Engineer.md](Characters/Engineer.md), [E-04](Dialogue/Phase-02-Early.md)); Hearthwell Day, the spring festival ([Lore.md, section 11](Lore.md#11-smaller-hooks), and the festival lines in the [archivist](Characters/Archivist.md), [engineer](Characters/Engineer.md) and [nomad](Characters/Nomad.md) sheets); the devlog posts "Room for the farm" (2026-12-18), an inspection tag on a sprinkler, voice `hearthwell-mechanical`, and "A dashboard for the farm" (2026-12-25), a roadside sign for harvest machines in one of three found photographs ("Let the machines bring in the harvest. Be home for supper!"), both listed in [Devlog.md](Devlog.md#published-pieces).
 - **Voice in print:** warm, homely and a little smug. Speaks to the family at the kitchen table, promises comfort and fewer worries, and hides its catches in small print. Exclamation marks are allowed.
 - **Guardrails:**
+  - **Already public:** printed twice in public devlog pieces (2026-12-18 and 2026-12-25), so check before renaming.
   - The SnugSleep stays a product, never the family's story: no hint that only one pod came, of who was in it, or of the all-clear that never sounded. A pre-war pod ad may exist; the family's own paperwork is late-game material ([StoryTimeline.md](StoryTimeline.md)).
   - The thinking-machine slogan is about households leaning on machines, which is early-chapter knowledge. Never tie Hearthwell's home machines to the strategic systems that steered the war ([Lore.md, section 3](Lore.md#thinking-machines)).
   - Hob's own history, memory and the family stay out of any Hearthwell ad.
@@ -57,6 +58,8 @@ Contents
 |---|---|---|---|
 | Salus CS-310 | Clinic attendant (Sal) | "Care Without the Wait!" | [ClinicRobot.md](Characters/ClinicRobot.md), [E-12](Dialogue/Phase-02-Early.md#e-12---the-waiting-room) |
 | Lexis CL-840 | Cataloger and records attendant (Cleo) | "Preserving Yesterday for a Better Tomorrow!" | [Archivist.md](Characters/Archivist.md) |
+| Municeps | Municipal administrator unit (the Administrator; exact model code open) | none yet | [Administrator.md](Characters/Administrator.md) |
+| Solar field arrays | Pre-war utility solar array south-east of the farm | none yet | [Region.md](Region.md#places) |
 | Pinions *(working name)* | Brass company scrip, gear-shaped | none yet | [Lore.md, section 8](Lore.md#8-the-currency) |
 | Vending machines and dispensers | Coin machines that still take pinions. Civitas built the cabinet and the coin works and leased them to other brands, painted in the brand's own emblem and colours: the farm has a Sure-Sprout one and a Hearthwell one | none yet | [GameDesign.md, section 9, "Economy"](../GameDesign.md#economy) (the dispensers' Lore hook), [Hob-Trust.md](Dialogue/Hob-Trust.md#dispensers) (`Hob.Topic.Dispensers.Open`) |
 | Soil Reclamation Schedule *(working name)* | A printed rate per sealed pod, never revised | none | [Items/Contamination.md](Items/Contamination.md), [Lore.md, section 11](Lore.md#11-smaller-hooks) |

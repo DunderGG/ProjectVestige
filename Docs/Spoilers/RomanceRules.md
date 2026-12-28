@@ -10,15 +10,15 @@ Never infer attraction or eligibility from a character's gender, pronouns, robot
 |---|---|---|---|
 | **Gage** | Adult robot | **Romanceable** | Mutual respect earned through shared work; explicit opt-in after Bastion dispatch |
 | **Cleo** | Adult robot | **Romanceable** | Mutual trust grounded in consent and stewardship; explicit opt-in after Archive route |
-| **Reed** | Adult human | **Romanceable** *(planned roster)* | Disclosure of his humanity is **not** a condition of romance |
-| **Alice** | Adult human | **Potential romance** *(planned roster)* | Independent project continues regardless; rescue/pod history is not a romance track |
+| **Reed** | Adult human | **Romanceable** *(planned roster; deferred under L-57/L-30 Option C)* | Disclosure of his humanity is **not** a condition of romance |
+| **Alice** | Adult human | **Potential romance** *(planned roster; deferred under L-57/L-30 Option C)* | Independent project continues regardless; rescue/pod history is not a romance track |
 | **Hob** | Adult robot | **Friendship-only** | Caretaker/tutorial history risks blurring duty and dependence with desire |
 | **The nomad** | Adult human | **Friendship-only** | Chooses to keep traveling; platonic intimacy with clear boundaries |
 | **Sal** | Adult robot | **Friendship-only** | Clinic attendant and town source |
 | **The Administrator** | Adult robot | **Friendship-only** | Town chair; no romance planned |
 | **The sibling** | Family | **Never romanceable** | Family thread only |
 | **The living exhibit** | Survivor | **Never romanceable** | Recovery and agency come first; never a rescue reward |
-| **Morrow** | Adult (human-origin) | **Not romanceable by default** | Coerced recruitment arc; eligibility undecided |
+| **Morrow** | Adult human | **Not romanceable by default** | Living organic brain in a robotic body (L-55); coerced recruitment arc, eligibility undecided |
 
 All romanceable options are adults. Any future change to Hob's friendship-only status would require a separately authored arc addressing the caretaker-history concern and explicit maintainer approval.
 

@@ -52,7 +52,7 @@ Gage maintains a rigorous schedule based on the 24-hour clock. During hazardous 
 - **06:00 – 08:00 | Torque Checks & Calisthenics:** Outside the Wellspring blacksmith workshop. Performs joint actuator tests, grinds tool bits, and cleans pneumatic fittings.
 - **08:00 – 13:00 | Aquifer Pump Manifold:** Submerged in the lower intake crawlway of the Aquifer Station. Welds seam cracks, monitors hydrostatic pressure, and replaces worn packing gaskets.
 - **13:00 – 17:00 | Machine Shop & Fabrication:** At the town forge. Lathing replacement brass bushings, threading pipe couplings, and consulting with Keeper mechanics.
-- **17:00 – 20:30 | Aqueduct Perimeter Patrol:** Walks the elevated concrete flumes running from the pump toward the surrounding fields and past the sleeper's farm boundary, inspecting expansion joints and silt traps. The farm itself relies on its own deep well, independent of Wellspring's pump.
+- **17:00 – 20:30 | Water-Main Perimeter Patrol:** Walks Wellspring's main supply pipe and the drainage ditch skirting the eastern edge of the sleeper's farm boundary, inspecting expansion joints and silt traps. The farm itself relies on its own deep well, independent of Wellspring's pump.
 - **20:30 – 23:00 | Common House / Forge Hearth:** Resting near the forge fire, sharpening cutting edges, oiling joint seals, and sharing quiet, dry conversation.
 - **23:00 – 06:00 | Workshop Recharge Standby:** Recharging power cells in the workshop cradle overnight.
 
@@ -157,20 +157,27 @@ Trust develops across five distinct narrative stages grounded in shared maintena
     - `[Friendship]` *"You're the most dependable partner I've ever had, Gage. I'm honored to stand with you."*
   - If romance is chosen, his optical visor glows a deep, steady amber. He carefully rests his heavy metal hand over the player’s, admitting that while his chassis was engineered for war, he has found his home here.
 
+- **Dating Stage (if romance chosen):**
+  - Follows the shared rules in [RomanceRules.md](../RomanceRules.md). Moves into `Dating` (concurrent dating allowed while unmarried/uncommitted).
+  - *Character-specific dating beat:* Quiet time away from machinery and duty—sharing a meal or listening to the valley settle without checking a pressure gauge or "fixing" anything, letting Gage enjoy being cared *for* rather than bracing for failure.
+  - Followed by an explicit deepening conversation before moving from `Dating` to `Committed`, stating exclusivity terms up front (Gage's own comfort with non-monogamy and his capped cooling-off duration on breakup are set during L-36 prototyping).
+
 ### Stage 5: Lasting Commitment — The Overhaul & Partnership
 - **Key Event 5 — The Main Aquifer Overhaul:**
   - *Trigger:* Town restoration milestone: triggering the primary aquifer turbine startup event alongside the joint repair team (Gage, Keeper operators, and the sleeper).
   - *Scene:* The joint repair team fires up the primary aquifer turbine. Water surges through the cleaned manifolds, filling Wellspring’s storage towers for the first time in thirty years.
   - *Outcome:* Gage formally presents his joint-cooperation doctrine to visiting Bastion observers, establishing that resilience is multiplied when factions support one another rather than isolating themselves behind armor.
-- **Marriage / Permanent Partnership:**
-  - If romanced, the player can forge an **Alloy Alignment Ring** (a polished steel-and-brass collar ring symbolizing permanent structural reinforcement).
-  - Gage accepts with quiet emotion and moves to the farm, constructing a dedicated **Heavy Maintenance & Forge Workshop** adjoining the barn or farmhouse.
+- **Permanent Partnership (`Committed`, separate residence choice):**
+  - Follows [RomanceRules.md section 4](../RomanceRules.md#4-commitment-intimacy-and-breakup-rules-l-31). Physical intimacy stays off-screen.
+  - If romanced and both agree to commit (after explicit exclusivity terms are stated), the player can offer an **Alloy Alignment Ring** (a polished steel-and-brass collar ring symbolizing mutual reinforcement).
+  - **Residence is a separate choice** (`Living apart` / `At the farm`). Commitment never forces relocation. Only if Gage and the player choose `At the farm` does he set up his personal **Heavy Maintenance & Forge Workshop** adjoining the barn or farmhouse.
+  - **Breakups:** Require an explicit conversation, return Gage to `Friendship` with a visible, capped cooling-off period, move him back to his own quarters if he lived at the farm (his workshop annex closes or reverts to unused space with no farm penalty), and never lock out Bastion access or the town's story.
 
 ---
 
 ## 6. Farm Partnership & Daily Support
 
-When Gage moves to the farm as a committed partner, he shares the home and its daily life. Partnership is not an efficiency upgrade: it does not change farm production, machine jam chance, building durability, storm protection, or tool stamina costs.
+If Gage chooses to live at the farm as a committed partner, he shares the home and its daily life. Partnership is not an efficiency upgrade: it does not change farm production, machine jam chance, building durability, storm protection, or tool stamina costs. Living apart keeps the relationship equal through authored visits and scenes.
 
 - **Workshop:** The Heavy Maintenance & Forge Workshop is Gage's personal space and a setting for character scenes, not a processing station, automatic repair service, or source of equipment upgrades.
 - **Shared upkeep:** Gage may be seen checking his own tools or inspecting a fence and irrigation line. These routines are character moments, not automatic farm maintenance or storm protection.
@@ -327,7 +334,7 @@ Gage’s dialogue reflects his pragmatic mindset, mechanical vigilance, and dry 
 
 ### Daily Seasonal Dialogue
 - **Spring:** *"The ground is thawing into mud. Watch the tractor wheels and soil moisture; if you sink an axle into that silt, we'll need three come-alongs and a hydraulic jack to drag it out."*
-- **Summer:** *"High heat causes thermal expansion in exposed pipe runs. If you hear a high metallic ping along the irrigation levee, that's just the slip-joints doing their job. Stay hydrated, sleeper; human heat exhaustion sets in fast."*
+- **Summer:** *"High heat causes thermal expansion in exposed pipe runs. If you hear a high metallic ping along the main supply pipe, that's just the slip-joints doing their job. Stay hydrated, sleeper; human heat exhaustion sets in fast."*
 - **Autumn:** *"Harvest season. Good. Get the crops in and store the grain high before the autumn rain rots it. A full silo is the best fortification a settlement can have against winter."*
 - **Winter:** *"Sub-zero freeze. I drained the outdoor water lines and filled the pump bearings with low-temp grease. Keep your fireplace banked; biological bodies don't tolerate freezing temperatures like tungsten frames do."*
 

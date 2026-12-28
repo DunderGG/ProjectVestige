@@ -8,7 +8,7 @@ Descriptions for the nine everyday farm items, written by the writer on 2026-12-
 
 - **Status: Ready.** Each text goes into the item's `Description`, as asset text; `EditorScripts/SetUpItemDescriptions.py` reads them from this table, so run it after changing one. The names are already in the game and don't change.
 - **Length:** at most about 150 characters and two sentences, with no numbers, so a tuning change stays a data change.
-- **No new lore**, so there is no decision log entry. No brand is named: the maker names are still working names, and nothing settles who made these things.
+- **No new lore**, so there is no decision log entry. No brand is named here: the maker names stay working names; [Brands.md](../Brands.md#hearthwell-mechanical-working-name) records that Hearthwell Mechanical made the farm's sprinkler (2026-12-18).
 
 | Content ID | Asset | Field | Text | Source |
 |---|---|---|---|---|

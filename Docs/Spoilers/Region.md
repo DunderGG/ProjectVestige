@@ -10,13 +10,13 @@ Directions are north-up, as in the [home farm plan](../Levels/HomeFarm/README.md
 
 ## The lie of the land
 
-The farm sits on the floor of a broad, shallow valley that opens to the south. High ground closes the north, a low hill rises in the west, the town stands east, and the south runs out flat towards the old cities. The same aquifer feeds the farm's deep well and Wellspring's pump; snowmelt off the northern range recharges it, which is why there was a farm and a town here at all.
+The farm sits on the floor of a broad, shallow valley that opens to the south. High ground closes the north, a low hill rises in the west, the town stands east, and the south runs out flat towards the old cities. Under the Concept E master plan ([HomeFarm/README.md](../Levels/HomeFarm/README.md#from-the-gate-to-the-valley)), ground west of the cottage falls gently northwest toward a wooded river valley vista, and a northeast quarry shelf sits behind the barn; these are planned level features not yet built in the slice. The same aquifer feeds the farm's deep well and Wellspring's pump; snowmelt off the northern range recharges it, which is why there was a farm and a town here at all.
 
 ## Places
 
 | Place | Where | Why it is there | Seen from the farm |
 |---|---|---|---|
-| **The Copperbacks** *(working name)*, a mountain range | north, about 10 to 20 km, filling the north-west to the north-east | The region's high ground and the aquifer's source. Locals named it for its colour: the haze turns its snow and bare rock coppery. Snow in winter, bare rock in summer | Always, as a soft silhouette; crisp ridges only when the haze is thin |
+| **The Copperbacks** *(working name)*, a mountain range | north, about 10 to 20 km, filling the north-west to the north-east | The region's high ground and the aquifer's source. Locals named it for its colour: the haze turns its snow and bare rock coppery. Snow in winter, bare rock in summer. **Iron Ridge** *(used in [IronCreed.md](Factions/IronCreed.md) and [Lore.md](Lore.md))* refers to the mountain passes leading toward the Bastion; whether they cut through the eastern Copperbacks or a farther range stays open | Always, as a soft silhouette; crisp ridges only when the haze is thin |
 | **The dam** | north, about 15 km, in a valley of the range | Pre-war hydro-electric dam that powered the region alongside Cinderium. A wasteland zone later; whether anything there still runs is that zone's story | Only when the haze is thin: a pale notch in a valley |
 | **The pylon line** | from the dam south-east to Wellspring, passing about 1 km north-east of the farm | Carried the dam's power to the town and its farms. Several towers are down. Whether it can carry anything again is left to the dam and the town | Always: a line of towers, a few leaning or fallen |
 | **The broadcast tower** | west-north-west, about 3 to 4 km, on a low hill | The old regional broadcast tower, where Sunny still reads the forecast. Its warning light was never switched off | Always; its red light blinks at night, the brightest thing on a dark horizon |

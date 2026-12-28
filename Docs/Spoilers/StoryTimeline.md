@@ -65,7 +65,7 @@ The Keeper story can develop alongside repairs: a service failure exposes how se
 
 ### Family traces begin
 
-Letters, photographs, damaged recordings or Hob's partial memories can appear during farm restoration. Early pieces should be affectionate, ordinary or incomplete: they establish that the parents stayed above ground and are gone, but do not determine their fate or explain the missing family pod. The sibling's survival path and whether the sleeper will meet them remain undecided.
+Letters, photographs, damaged recordings or Hob's partial memories can appear during farm restoration. Early pieces should be affectionate, ordinary or incomplete: they establish that the parents stayed above ground and are gone, but do not determine their fate or explain the missing family pod. The sibling is confirmed as the elderly shelter survivor (L-40 Option A, 2026-12-27); their name, pronouns and whether the sleeper meets them remain undecided.
 
 ### Knowledge boundary and handoff
 
@@ -130,7 +130,7 @@ Other encounters can build the feeling of a populated robot world: the administr
 
 ### The family mystery continues in parallel
 
-Farm finds, messages and the mail carrier can gradually widen the family's story. Each artifact should add a piece of ordinary context or a credible lead; none should announce that the parents' fate or the sibling's story is already solved. The sibling remains an optional story thread whose final role and timing are open.
+Farm finds, messages and the mail carrier can gradually widen the family's story. Each artifact should add a piece of ordinary context or a credible lead; none should announce that the parents' fate or the sibling's meeting is already solved. The sibling remains an optional story thread whose name, pronouns and meeting timing are open (confirmed as the elderly shelter survivor, L-40).
 
 ### First irregularities
 
@@ -174,13 +174,12 @@ Wellspring residents also retain their own concerns. They may fear that exposing
 
 ### Other possible survivor stories
 
-The lore also leaves room for a shelter survivor, a second sleeper, a human living in disguise among robots, an Authority-altered intermediary, and the sleeper's sibling. These are possible paths, not a required checklist or a fixed cast. If included, each should enter through a credible lead and have a distinct relationship to the sleeper and the world:
+The lore also leaves room for a second sleeper, a human living in disguise among robots, an Authority-altered intermediary, and the sleeper's sibling (who **is** the elderly shelter survivor, L-40 Option A). These are possible paths, not a required checklist or a fixed cast. If included, each should enter through a credible lead and have a distinct relationship to the sleeper and the world:
 
-- A shelter survivor can offer a first-hand but limited account of how one community endured; they do not stand for all hidden humans.
+- The sleeper's sibling (the elderly shelter survivor) can offer a first-hand but limited account of how one underground community endured; they do not stand for all hidden humans. Their name, pronouns and whether or when they meet the sleeper remain undecided.
 - A second sleeper can share the disorientation of waking into a changed world while having their own history and choices.
 - Discovering a disguised human can create a secret held by both people, not automatic permission for the sleeper to reveal it.
 - The Authority's intermediary can offer one person's perspective on an imposed service role and human-contact work; she is distinct from Reed and the Index's living exhibit, not a directory to other survivors or proof of the Authority's full reach.
-- The sibling remains part of the family thread; their survival path and whether or when they meet the sleeper are undecided.
 
 Any such story must preserve the limited-cast goal and avoid making the nomad's private contact circuit a convenient guide to every survivor.
 
@@ -286,13 +285,13 @@ No branch should treat withholding testimony as failure, force reconciliation wi
 
 Family traces appear from the opening onward in the farm, old addresses, letters, photographs, recordings and Hob's damaged memory. Their order can vary with exploration. Each item should provide a credible piece of the family's history without requiring the player to find every item to understand the late message.
 
-The player learns only gradually that the parents stayed above ground and are gone; the sleeper entered the pod because only one family pod arrived before the war; and the sibling was away when the war began and may still be alive. At the message scene, the family thread resolves: the parents stayed to maintain the farm's shelter, became fatally ill through repeated Cinderium exposure, and died at the farm. Hob laid them to rest beneath the old pear tree at the garden's edge. The sibling's survival path and whether the sleeper meets them remain undecided.
+The player learns only gradually that the parents stayed above ground and are gone; the sleeper entered the pod because only one family pod arrived before the war; and the sibling was away when the war began and may still be alive. At the message scene, the family thread resolves: the parents stayed to maintain the farm's shelter, became fatally ill through repeated Cinderium exposure, and died at the farm. Hob laid them to rest beneath the old pear tree at the garden's edge. The sibling is confirmed as the elderly shelter survivor (L-40 Option A); their name, pronouns and whether the sleeper meets them remain undecided.
 
 ### Hob's sealed message
 
 Hob holds a message the parents wrote together after the Four Days, with the instruction to deliver it "when the farm is whole again." Hob mentions holding something sealed early on ([O-05](Dialogue/Phase-01-Opening.md#o-05---first-family-trace)), keeping its contents closed, so the player sees the promise from the start. The visible threshold is a weather-safe farmhouse, clean running water, a food-producing garden, and Hob having freely chosen what comes next (staying at the farm, splitting time with Wellspring, or choosing elsewhere). These are understandable restoration and relationship milestones, not a hidden completion percentage, a day count, town completion, faction progress, or a penalty if Hob chooses a path off the farm.
 
-The message explains the parents' informed choice to keep the sleeper's shelter running despite the danger to themselves, their love, their wish to be laid to rest beneath the old pear tree, and their wish that the farm become a living home. Hob then confirms that it fulfilled the burial request. This preserves what the parents could plausibly know while giving the player a complete answer about their fate. The message does not reveal a surviving sibling's location, settle the world's human population or explain the Continuance Trials.
+The message explains the parents' informed choice to keep the sleeper's shelter running despite the danger to themselves, their love, their wish to be laid to rest beneath the old pear tree, and their wish that the farm become a living home. Hob then confirms that they fulfilled the burial request. This preserves what the parents could plausibly know while giving the player a complete answer about their fate. The message does not reveal a surviving sibling's location, settle the world's human population or explain the Continuance Trials.
 
 ### The sibling remains a separate question
 

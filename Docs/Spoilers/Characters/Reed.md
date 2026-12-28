@@ -31,7 +31,7 @@ The disguised survivor is a human man who has spent years living in a robot city
 ## 3. Routine and Availability
 
 - He should be encountered through story and exploration while already going about his own life, not in captivity, distress or need of rescue.
-- His work, usual location, home and daily schedule are undecided. Define these only after the city setting and his role there are established.
+- His exact home, interior and daily schedule remain undecided until he enters the active cast (L-30/L-57 Option C). *Proposed (reversible, L-56):* a dial-and-instrument repairer renting a narrow workshop in **the Archive**'s outer quarter, avoiding a new city map.
 - Relationship events should be authored and findable; privacy should not depend on the player missing a random appearance or failing to identify clues.
 - Do not assume a new city map or faction hub for this character. His setting and scope must fit the planned locations or be considered separately.
 
@@ -86,7 +86,7 @@ The outline below is provisional and focuses on trust and self-determination. Fr
 
 - He decides what his relationships and public identity look like going forward. He need not make a public announcement or leave the city for the arc to resolve.
 - Friendship remains meaningful whether or not he shares more of his history.
-- Any commitment, exclusivity, breakup and residence rules follow the shared romance design; this sheet does not settle them.
+- Any commitment, exclusivity, off-screen intimacy, breakup cooling-off and residence rules follow [RomanceRules.md](../RomanceRules.md#4-commitment-intimacy-and-breakup-rules-l-31); Reed's own stance on non-monogamy and cooling-off duration will be set when his full arc is drafted.
 
 ## 6. Partnership, Residence and Farm Presence
 
@@ -108,11 +108,11 @@ The outline below is provisional and focuses on trust and self-determination. Fr
 - This is a provisional story proposal, not an implemented character asset. Do not invent a content ID, schedule system, city map or new romance framework in this document.
 - His romance eligibility is decided; do not make disclosure a prerequisite for romance.
 - If implemented, character events should preserve privacy choices and provide clear friendship progression without requiring a secret reveal.
-- Reconcile the planned release target of two humans and three romance arcs with the full cast roster.
+- L-57 Option C clarifies that `"2 humans"` means 2 NPC humans besides the player and defers Reed's full arc until after the vertical slice and L-36 robot-romance prototype (L-30 Option C; Reed is the current front-runner for the third romance if **the Archive** stays the first hub).
 
 ## 9. Key Event Outlines
 
-These are outline beats only. Dialogue, exact triggers, location, the survivor's occupation and voice are not drafted.
+These are outline beats only. Dialogue, exact triggers, final location details and schedule are not drafted.
 
 1. **First meeting:** The player encounters him in his ordinary city routine; no emergency or identity puzzle is involved.
 2. **Everyday connection:** He shares a small part of his interests or work, independent of the player's help.
@@ -124,8 +124,8 @@ These are outline beats only. Dialogue, exact triggers, location, the survivor's
 
 - The details and history behind the name Reed, and whether it is the identity he uses in the city.
 - Pronouns and age.
-- His occupation, specific interests, home, city location and relationships outside the player.
-- How long he has lived in the city, how he arrived and the practical plausibility of his clothing, mannerisms and public identity.
+- Specific interests, exact home inside **the Archive**'s outer quarter (occupation/placement proposed in section 1, reversible per L-56) and relationships outside the player.
+- How long he has lived in the settlement, how he arrived and the practical plausibility of his clothing, mannerisms and public identity.
 - Who knows or suspects his humanity, what risks concealment creates, and whether he chooses to tell anyone.
 - What he wants from a relationship and how his romance differs from friendship.
 - Whether this is a distinct survivor or overlaps with another human cast hook.
