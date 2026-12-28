@@ -48,7 +48,8 @@ public:
 
 	/**
 	 * When the crop grows and how long it takes, for the target card: "Grows in spring and summer. 10 days to ripen.", or "Grows all
-	 * year. ..." for a crop of every season. The seasons are Calendar's, in its order.
+	 * year. ..." for a crop of every season. The seasons are Calendar's, in its order. A crop whose seeds are refused on clean soil
+	 * starts with "Only in contaminated soil."
 	 */
 	static FText FormatGrowingLine(const UFarmCropData& Crop, const FVestigeCalendar& Calendar);
 

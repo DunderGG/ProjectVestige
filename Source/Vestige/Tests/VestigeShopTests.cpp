@@ -741,8 +741,11 @@ namespace VestigeShopTests
 			return Season;
 		}
 
-		/** The growing line of a crop of these seasons and days, in a calendar of four seasons named Alpha to Delta. */
-		FString GrowingLine(int32 Days, std::initializer_list<const TCHAR*> SeasonTags)
+		/**
+		 * The growing line of a crop of these seasons and days, whose seeds need soil contaminated at least MinContamination, in a
+		 * calendar of four seasons named Alpha to Delta.
+		 */
+		FString GrowingLine(int32 Days, std::initializer_list<const TCHAR*> SeasonTags, int32 MinContamination = 0)
 		{
 			const FVestigeCalendar Calendar = FVestigeCalendar::MakeForTests(10,
 				{MakeSeason(Spring, TEXT("Alpha")), MakeSeason(Summer, TEXT("Beta")), MakeSeason(Autumn, TEXT("Gamma")),
@@ -755,6 +758,7 @@ namespace VestigeShopTests
 				Listed.AddTag(FGameplayTag::RequestGameplayTag(FName(SeasonTag)));
 			}
 			Crop.SetSeasonsForTests(Listed);
+			Crop.SetContaminationResponseForTests({1, 1, 1}, MinContamination, 0);
 			return AFarmShopDispenser::FormatGrowingLine(Crop, Calendar).ToString();
 		}
 
@@ -779,6 +783,14 @@ namespace VestigeShopTests
 		{
 			ASSERT_THAT(AreEqual(GrowingLine(1, {Spring}), FString(TEXT("Grows in alpha. 1\u00A0day to ripen."))));
 			ASSERT_THAT(AreEqual(GrowingLine(1, {Spring, Summer, Autumn, Winter}), FString(TEXT("Grows all year. 1\u00A0day to ripen."))));
+		}
+
+		TEST_METHOD(TheGrowingLineStartsWithTheContaminatedSoilACropNeeds)
+		{
+			ASSERT_THAT(AreEqual(GrowingLine(5, {Spring, Summer, Autumn, Winter}, 1),
+				FString(TEXT("Only in contaminated soil. Grows all year. 5\u00A0days to ripen."))));
+			ASSERT_THAT(
+				AreEqual(GrowingLine(10, {Spring}, 2), FString(TEXT("Only in contaminated soil. Grows in alpha. 10\u00A0days to ripen."))));
 		}
 
 		TEST_METHOD(BuyingIntoTheHotbarReportsTheItemCountAndPrice)

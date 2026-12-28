@@ -93,6 +93,9 @@ namespace FarmShopDispenserWindow
 
 namespace FarmShopDispenserText
 {
+	/** The contamination level of clean soil. */
+	constexpr int32 CleanLevel = 0;
+
 	/** Names as they are listed in a sentence: "spring", "spring and summer", "spring, summer and autumn". */
 	FText JoinInSentence(TArray<FText> Names)
 	{
@@ -225,13 +228,19 @@ FText AFarmShopDispenser::FormatGrowingLine(const UFarmCropData& Crop, const FVe
 	}
 
 	const FText Days = FText::AsNumber(Crop.GetDaysToMature());
-	if (SeasonNames.Num() == Calendar.GetSeasons().Num())
+	const bool bAllYear = SeasonNames.Num() == Calendar.GetSeasons().Num();
+	const FText SeasonsAndDays = bAllYear
+		? FText::FormatNamed(
+			  LOCTEXT("GrowsAllYear", "Grows all year. {Days}\u00A0{Days}|plural(one=day,other=days) to ripen."), TEXT("Days"), Days)
+		: FText::FormatNamed(LOCTEXT("GrowsInSeasons", "Grows in {Seasons}. {Days}\u00A0{Days}|plural(one=day,other=days) to ripen."),
+			  TEXT("Seasons"), FarmShopDispenserText::JoinInSentence(MoveTemp(SeasonNames)), TEXT("Days"), Days);
+	if (Crop.GetMinPlantingContamination() <= FarmShopDispenserText::CleanLevel)
 	{
-		return FText::FormatNamed(
-			LOCTEXT("GrowsAllYear", "Grows all year. {Days}\u00A0{Days}|plural(one=day,other=days) to ripen."), TEXT("Days"), Days);
+		return SeasonsAndDays;
 	}
-	return FText::FormatNamed(LOCTEXT("GrowsInSeasons", "Grows in {Seasons}. {Days}\u00A0{Days}|plural(one=day,other=days) to ripen."),
-		TEXT("Seasons"), FarmShopDispenserText::JoinInSentence(MoveTemp(SeasonNames)), TEXT("Days"), Days);
+	// First, so the player reads it before buying seeds the clean field refuses.
+	return FText::FormatNamed(
+		LOCTEXT("OnlyInContaminatedSoil", "Only in contaminated soil. {SeasonsAndDays}"), TEXT("SeasonsAndDays"), SeasonsAndDays);
 }
 
 void AFarmShopDispenser::ShowOffer(int32 Index)
