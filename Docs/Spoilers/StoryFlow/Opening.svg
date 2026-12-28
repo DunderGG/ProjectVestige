@@ -68,15 +68,15 @@
 	<rect class="side" x="50" y="205" width="350" height="100" rx="12"/>
 	<text text-anchor="middle" x="225" y="241">
 		<tspan class="title">O-05 · FIRST FAMILY TRACE</tspan>
-		<tspan class="copy" x="225" dy="28">An ordinary object; the parents' fate is still unknown to the player</tspan>
-		<tspan class="copy" x="225" dy="21">Can surface during restoration; player may defer</tspan>
+		<tspan class="copy" x="225" dy="28">Ordinary object; parents' fate still unknown</tspan>
+		<tspan class="copy" x="225" dy="21">Hob discloses sealed item held "until whole" (L-42)</tspan>
 	</text>
 
 	<rect class="main" x="520" y="665" width="460" height="140" rx="12"/>
 	<text text-anchor="middle" x="750" y="701">
 		<tspan class="title">O-06 · A HOME, NOT A MISSION</tspan>
 		<tspan class="copy" x="750" dy="28">The sleeper can choose what to take on next</tspan>
-		<tspan class="copy" x="750" dy="21">Hob decides whether to stay or join town recovery</tspan>
+		<tspan class="copy" x="750" dy="21">Hob hasn't decided yet (choice lands in E-02)</tspan>
 		<tspan class="copy" x="750" dy="21">Opening ends on curiosity, not a conspiracy reveal</tspan>
 	</text>
 

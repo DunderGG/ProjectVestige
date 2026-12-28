@@ -38,8 +38,8 @@
 	<rect class="main" x="590" y="65" width="520" height="110" rx="12"/>
 	<text text-anchor="middle" x="850" y="101">
 		<tspan class="title">M-01 · REACH THE OLD RESEARCH INSTITUTE</tspan>
-		<tspan class="copy" x="850" dy="27">Compare intake forms, procedure logs and transfer records</tspan>
-		<tspan class="copy" x="850" dy="21">Do not treat one missing file as proof</tspan>
+		<tspan class="copy" x="850" dy="27">Separate east &amp; west wings; independent power loops</tspan>
+		<tspan class="copy" x="850" dy="21">Intake logs &amp; L-50 brochure dread; no collective guilt</tspan>
 	</text>
 
 	<rect class="optional" x="40" y="250" width="380" height="175" rx="12"/>
@@ -80,9 +80,8 @@
 	<rect class="main" x="590" y="680" width="520" height="170" rx="12"/>
 	<text text-anchor="middle" x="850" y="718">
 		<tspan class="title">PLAYER CHOOSES THE NEXT STEP</tspan>
-		<tspan class="copy" x="850" dy="27">Prioritize contact → check route and door first</tspan>
-		<tspan class="copy" x="850" dy="21">Clarify evidence → separate fact from inference</tspan>
-		<tspan class="copy" x="850" dy="21">Pause → take time; evidence remains</tspan>
+		<tspan class="copy" x="850" dy="27">Voice dread (brochure) · prioritize contact</tspan>
+		<tspan class="copy" x="850" dy="21">Clarify evidence · pause (records remain)</tspan>
 	</text>
 
 	<rect class="optional" x="1180" y="610" width="480" height="170" rx="12"/>

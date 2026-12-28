@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1840" viewBox="0 0 1800 1840" role="img" aria-labelledby="title description">
 	<title id="title">Early story flow by independent downward story lane</title>
-	<desc id="description">Eleven drafted early scenes are grouped into six independent story lanes. Each lane reads from top to bottom. Gage's inspection, repair test, report and evening conversation form one arc, followed by an optional, undrafted Bastion-readiness outline beat after route access. Cleo's records work and the nomad's route visits have their own downward progression. The first clinic irregularity is ambiguous and stays unresolved until corroborated; it should not feel like a solved secret.</desc>
+	<desc id="description">Fifteen drafted early scenes are grouped into six independent story lanes. Each lane reads from top to bottom. Gage's inspection, repair test, report and evening conversation form one arc, followed by an optional, undrafted Bastion-readiness outline beat after route access. Cleo's records work and the nomad's route visits have their own downward progression. Clinic and town irregularities are ambiguous and stay unresolved until corroborated.</desc>
 	<defs>
 		<marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
 			<path d="M 0 0 L 10 5 L 0 10 z" fill="#435466"/>
@@ -25,34 +25,61 @@
 	</defs>
 
 	<rect class="background" width="1800" height="1800"/>
-	<text class="small" x="40" y="35">Drafted scenes E-01 to E-11 · read each lane from top to bottom; lanes are independent, not a single quest chain</text>
+	<text class="small" x="40" y="35">Drafted scenes E-01 to E-15 · read each lane from top to bottom; lanes are independent, not a single quest chain</text>
 
 	<rect class="lane" x="35" y="65" width="550" height="750" rx="14"/>
 	<text class="lane-title" x="55" y="98">Wellspring and town life</text>
-	<rect class="card" x="65" y="125" width="490" height="130" rx="10"/>
+	<rect class="card" x="65" y="125" width="490" height="125" rx="10"/>
 	<text text-anchor="middle" x="310" y="159">
 		<tspan class="title">E-01 · REPAIR HUDDLE</tspan>
 		<tspan class="copy" x="310" dy="25">Operators' knowledge and old diagrams</tspan>
 		<tspan class="copy" x="310" dy="20">are brought together</tspan>
 		<tspan class="copy" x="310" dy="20">Shared log is a trial if the town agrees</tspan>
 	</text>
-	<rect class="optional" x="65" y="310" width="490" height="160" rx="10"/>
-	<text text-anchor="middle" x="310" y="345">
+	<rect class="optional" x="65" y="275" width="490" height="135" rx="10"/>
+	<text text-anchor="middle" x="310" y="309">
 		<tspan class="title">E-10 · TOWN LIFE · OPTIONAL</tspan>
-		<tspan class="copy" x="310" dy="25">Forecast, clinic encounter, festival</tspan>
-		<tspan class="copy" x="310" dy="20">and other everyday scenes</tspan>
-		<tspan class="copy" x="310" dy="20">Torn ledger / “transferred” is ambiguous</tspan>
-		<tspan class="copy" x="310" dy="20">No fixed order relative to E-01</tspan>
+		<tspan class="copy" x="310" dy="25">Sunny's forecast, Founders' Fair, vending joke</tspan>
+		<tspan class="copy" x="310" dy="20">Handbill links clinic &amp; institute by month only</tspan>
+		<tspan class="copy" x="310" dy="20">Ambiguous; no fixed order relative to E-01</tspan>
+	</text>
+	<rect class="optional" x="65" y="435" width="490" height="145" rx="10"/>
+	<text text-anchor="middle" x="310" y="469">
+		<tspan class="title">E-12 · THE WAITING ROOM · OPTIONAL</tspan>
+		<tspan class="copy" x="310" dy="25">Meet Sal; pulse check is optional &amp; private</tspan>
+		<tspan class="copy" x="310" dy="20">Covered register shows "Transferred" rows</tspan>
+		<tspan class="copy" x="310" dy="20">No trial mention; strip stays on</tspan>
+	</text>
+	<rect class="optional" x="65" y="605" width="490" height="145" rx="10"/>
+	<text text-anchor="middle" x="310" y="639">
+		<tspan class="title">E-13 · AFTER THE QUIET · OPTIONAL</tspan>
+		<tspan class="copy" x="310" dy="25">Brink &amp; Gage share standing-order memories</tspan>
+		<tspan class="copy" x="310" dy="20">Explains Brink's caution without blame</tspan>
+		<tspan class="copy" x="310" dy="20">After E-03 or E-04</tspan>
 	</text>
 
 	<rect class="lane" x="625" y="65" width="550" height="750" rx="14"/>
-	<text class="lane-title" x="645" y="98">Hob</text>
+	<text class="lane-title" x="645" y="98">Hob &amp; the farm</text>
 	<rect class="card" x="655" y="125" width="490" height="150" rx="10"/>
 	<text text-anchor="middle" x="900" y="161">
 		<tspan class="title">E-02 · HOB'S NEXT PURPOSE</tspan>
 		<tspan class="copy" x="900" dy="27">Hob considers farm or town work</tspan>
 		<tspan class="copy" x="900" dy="21">The choice is theirs, not an extension</tspan>
 		<tspan class="copy" x="900" dy="21">of the old caretaker order</tspan>
+	</text>
+	<rect class="optional" x="655" y="315" width="490" height="150" rx="10"/>
+	<text text-anchor="middle" x="900" y="351">
+		<tspan class="title">E-14 · THE OLD HEARTHWELL · OPTIONAL</tspan>
+		<tspan class="copy" x="900" dy="25">Town robot mocks Hob; Brink backs them</tspan>
+		<tspan class="copy" x="900" dy="20">Push back, ask Hob, or let it pass</tspan>
+		<tspan class="copy" x="900" dy="20">Shows Continuance disdain directly</tspan>
+	</text>
+	<rect class="optional" x="655" y="505" width="490" height="165" rx="10"/>
+	<text text-anchor="middle" x="900" y="541">
+		<tspan class="title">E-15 · WHAT GROWS PAST THE DITCH</tspan>
+		<tspan class="copy" x="900" dy="25">First healthy crop or Sinkwort pod</tspan>
+		<tspan class="copy" x="900" dy="20">Brink, Gage &amp; Cleo notice land recovery</tspan>
+		<tspan class="copy" x="900" dy="20">Offer pod, defer seed, or keep private</tspan>
 	</text>
 
 	<rect class="lane" x="1215" y="65" width="550" height="750" rx="14"/>
@@ -73,7 +100,7 @@
 		<tspan class="copy" x="1490" dy="25">Operator verifies the farm fitting</tspan>
 		<tspan class="copy" x="1490" dy="20">Abort → cracked pin / silt</tspan>
 		<tspan class="copy" x="1490" dy="20">Push ahead → gasket failure</tspan>
-		<tspan class="copy" x="1490" dy="20">Stepped bleed-down → no new damage</tspan>
+		<tspan class="copy" x="1490" dy="20">Stepped bleed-down → 65 bar; scored packing</tspan>
 		<tspan class="copy" x="1490" dy="20">Chosen consequence carries into the report</tspan>
 	</text>
 	<rect class="card" x="1245" y="505" width="490" height="90" rx="10"/>
@@ -138,9 +165,9 @@
 	<rect class="card" x="655" y="1130" width="490" height="165" rx="10"/>
 	<text text-anchor="middle" x="900" y="1165">
 		<tspan class="title">E-09 · NEXT-VISIT SLATE</tspan>
-		<tspan class="copy" x="900" dy="25">Observe damage and report only what is known</tspan>
-		<tspan class="copy" x="900" dy="20">Keep the signal quiet and use safe channels</tspan>
-		<tspan class="copy" x="900" dy="20">Do not infer a contact's fate</tspan>
+		<tspan class="copy" x="900" dy="25">Private fence-post slate for the next trade swing</tspan>
+		<tspan class="copy" x="900" dy="20">Face-out = open; turned in = pass on by</tspan>
+		<tspan class="copy" x="900" dy="20">Not T-03's route-stop marker; no names</tspan>
 	</text>
 
 	<rect class="lane" x="1215" y="850" width="550" height="750" rx="14"/>
@@ -148,10 +175,10 @@
 	<rect class="uncertain" x="1245" y="915" width="490" height="180" rx="10"/>
 	<text text-anchor="middle" x="1490" y="949">
 		<tspan class="title">E-11 · FAMILY TRACES CONTINUE</tspan>
-		<tspan class="copy" x="1490" dy="25">Mail carrier delivers a sealed letter</tspan>
-		<tspan class="copy" x="1490" dy="20">to the parents' address</tspan>
-		<tspan class="copy" x="1490" dy="20">Player and Hob can leave it unopened</tspan>
-		<tspan class="copy" x="1490" dy="20">The player still lacks the full family story; the sibling's path remains open</tspan>
+		<tspan class="copy" x="1490" dy="25">Found kitchen note with a date on the back</tspan>
+		<tspan class="copy" x="1490" dy="20">Mother knew the sleeper was going under</tspan>
+		<tspan class="copy" x="1490" dy="20">Kept beside the tin on the dresser</tspan>
+		<tspan class="copy" x="1490" dy="20">Full family story still unknown; sibling open</tspan>
 	</text>
 	<rect class="optional" x="1245" y="1130" width="490" height="165" rx="10"/>
 	<text text-anchor="middle" x="1490" y="1165">

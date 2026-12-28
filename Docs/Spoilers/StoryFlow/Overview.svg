@@ -43,6 +43,7 @@
 	<path class="branch" d="M 980 370 H 1040 V 560 H 1090"/>
 	<path class="branch" d="M 1090 605 C 1040 605 1035 615 980 615"/>
 	<path class="branch" d="M 980 635 C 1035 635 1040 735 1090 735"/>
+	<path class="branch" d="M 980 215 H 1065 V 715 H 1090"/>
 
 	<path class="trunk" d="M 750 780 V 930"/>
 	<path class="path" d="M 750 930 H 205 V 965"/>
@@ -115,7 +116,7 @@
 	<rect class="side" x="1090" y="690" width="380" height="90" rx="12"/>
 	<text text-anchor="middle" x="1280" y="724">
 		<tspan class="title">CONTINUANCE AUTHORITY</tspan>
-		<tspan class="copy" x="1280" dy="27">Optional late thread: separate hidden program</tspan>
+		<tspan class="copy" x="1280" dy="27">Seeded in Early; optional late reveal</tspan>
 	</text>
 
 	<rect class="response" x="30" y="965" width="350" height="105" rx="12"/>

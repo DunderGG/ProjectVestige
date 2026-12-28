@@ -55,7 +55,7 @@
 	<rect class="optional" x="45" y="455" width="380" height="155" rx="10"/>
 	<text text-anchor="middle" x="235" y="489">
 		<tspan class="title">ONLY THE CHOSEN HELP</tspan>
-		<tspan class="copy" x="235" dy="24">Arrange requested equipment help, with limits</tspan>
+		<tspan class="copy" x="235" dy="24">Arrange requested equipment, food or farm help</tspan>
 		<tspan class="copy" x="235" dy="19">Offer privacy; do not send another person</tspan>
 		<tspan class="copy" x="235" dy="19">Offer a quieter room to inspect, not assume</tspan>
 		<tspan class="copy" x="235" dy="19">they want to stay there</tspan>
@@ -141,9 +141,9 @@
 	<rect class="open" x="935" y="920" width="370" height="145" rx="10"/>
 	<text text-anchor="middle" x="1120" y="955">
 		<tspan class="title">NO PROMISED VERDICT</tspan>
-		<tspan class="copy" x="1120" dy="24">Review outcome remains uncertain</tspan>
-		<tspan class="copy" x="1120" dy="19">Accountability can remain unfinished</tspan>
-		<tspan class="copy" x="1120" dy="19">without making survivor care conditional</tspan>
+		<tspan class="copy" x="1120" dy="24">Separate tracks: Index Review Council</tspan>
+		<tspan class="copy" x="1120" dy="19">(west wing) &amp; Bastion Review Board (east)</tspan>
+		<tspan class="copy" x="1120" dy="19">No promised verdict or shutdown</tspan>
 	</text>
 
 	<rect class="lane" x="1345" y="230" width="430" height="1110" rx="14"/>
@@ -185,16 +185,16 @@
 	<rect class="optional" x="650" y="1430" width="500" height="175" rx="10"/>
 	<text text-anchor="middle" x="900" y="1466">
 		<tspan class="title">R-06 · THE ROUTE CONTINUES BY CHOICE</tspan>
-		<tspan class="copy" x="900" dy="25">Agreed stops may share limited supplies and warnings</tspan>
-		<tspan class="copy" x="900" dy="19">No names or route book; agree on limits and review</tspan>
-		<tspan class="copy" x="900" dy="19">The farm may decline; the nomad remains free to travel</tspan>
+		<tspan class="copy" x="900" dy="25">Trail stays open if Wellspring wants trade</tspan>
+		<tspan class="copy" x="900" dy="19">Otherwise nomad loops around the salt pans</tspan>
+		<tspan class="copy" x="900" dy="19">Cairns, dry straw and clean well; no forcing</tspan>
 	</text>
 	<rect class="optional" x="1245" y="1430" width="500" height="175" rx="10"/>
 	<text text-anchor="middle" x="1495" y="1466">
 		<tspan class="title">R-07 · THE AQUIFER OVERHAUL</tspan>
-		<tspan class="copy" x="1495" dy="25">Operators control the work and clear the line</tspan>
-		<tspan class="copy" x="1495" dy="19">Earlier pressure-test consequences stay in the report</tspan>
-		<tspan class="copy" x="1495" dy="19">A character payoff, not a survivor-response prerequisite</tspan>
+		<tspan class="copy" x="1495" dy="25">Towers fill for the first time in 30 years</tspan>
+		<tspan class="copy" x="1495" dy="19">Joy first: cracked bell, dry floor, full kettle</tspan>
+		<tspan class="copy" x="1495" dy="19">Inspection waits for next week</tspan>
 	</text>
 	<text class="small" x="900" y="1650" text-anchor="middle">These arcs can overlap the response; none is a prerequisite for care, privacy or accountability.</text>
 
