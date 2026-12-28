@@ -19,11 +19,11 @@
 
 - **[Arrange only the requested care]** "I'll tell the medic: equipment only, no examination or questions. I'll wait outside."
   - **SURVIVOR:** Good. Make sure they hear that before they come. I'll stop the visit if I need to.
-- **[Offer privacy]** "I can leave you alone. You can call if you want me."
+- **[Offer privacy]** "I'll pass that rule to the medic, then leave you alone. You can call if you want me."
   - **SURVIVOR:** Do that. Don't send someone else to check on me.
-- **[Offer a quieter room]** "There's a quieter room down the hall. Want to look at it?"
+- **[Offer a quieter room]** "After the medic checks the rig, there's a quieter room down the hall if you want to look at it."
   - **SURVIVOR:** I'll look first. I won't stay unless I decide to.
-- **[Leave clean farm produce by the door]** "I brought clean-grown roots and a kettle of boiled well water. I can leave them on the step and go."
+- **[Leave clean farm produce by the door]** "I'll pass that rule to the medic, and leave clean-grown roots and boiled well water on the step."
   - **SURVIVOR:** Leave them on the step. Don't wait for me to eat them.
 
 **PLAYER:** All right.
@@ -36,14 +36,17 @@
 
 **PLAYER:** Cleo can listen, if you want. I can stay or step outside. You can also stop here.
 
-**SURVIVOR - CHOICES**
+**SURVIVOR - AUTHORED CHOICE (non-player beat; controls whether PLAYER stays):**
 
 - **[Speak with Cleo alone]** "I want to speak with Cleo alone."
   - **PLAYER:** I'll wait outside. I won't ask Cleo what you said.
+  - **Outcome:** *Scene ends for PLAYER here. Do not play or display the private conversation below; whatever happens between SURVIVOR and CLEO stays off-screen and private unless SURVIVOR chooses to tell PLAYER later (L-65).*
 - **[Allow the player to stay]** "You can stay. Don't answer for me."
-  - **PLAYER:** I won't.
+  - **PLAYER:** I won't. *(Continues into the witnessed conversation below; PLAYER listens only.)*
 - **[Stop before talking]** "I don't want to talk today."
   - **CLEO:** All right. We can leave it there. *(Scene ends.)*
+
+**ONLY IF SURVIVOR ALLOWED PLAYER TO STAY (witnessed off-player decisions; not player-UI prompts):**
 
 **SURVIVOR:** The researchers used to stand behind the glass with clipboards. Every time I coughed, they made a check mark.
 
@@ -53,7 +56,7 @@
 
 **CLEO:** No one. I haven't made a record. If you ask me to write one, deciding whether I keep it—and whether anyone else sees it—will be separate choices.
 
-**SURVIVOR - CHOICES**
+**SURVIVOR - AUTHORED RESPONSE (witnessed by PLAYER):**
 
 - **[Talk without a record]** "I want to talk, but I don't want it written down."
   - **CLEO:** Understood. The notebook stays shut. I won't take notes or make a copy.
@@ -69,7 +72,7 @@
 
 **CLEO:** I'll read it back exactly: "They watched from behind the glass and marked each time I coughed." Is that what you want on the page?
 
-**SURVIVOR - CHOICES**
+**SURVIVOR - AUTHORED RESPONSE (witnessed by PLAYER):**
 
 - **[Approve the exact wording]** "That's right."
 - **[Correct the wording]** "Change it to: 'They watched from behind the glass and marked my coughs.' Read it back again."
@@ -81,7 +84,7 @@
 
 **CLEO:** The words are yours. You can take the page, ask me to keep it sealed until you ask for it back, or have me destroy it now. I won't copy it or share it.
 
-**SURVIVOR - CHOICES**
+**SURVIVOR - AUTHORED RESPONSE (witnessed by PLAYER):**
 
 - **[Keep the page]** "Give it to me. I'll decide what to do with it."
   - **CLEO:** Of course.
@@ -115,30 +118,22 @@
 
 ### Iron Creed accountability — the east wing manifests
 
-**GAGE:** I tracked the serial stamp on the restraints we found in the east wing—the Creed's conversion wing, separate from what the Index did to you. Leads to a field forge out of Iron Ridge. There's a master sapper's punch mark on the hinge.
+**Speakers:** PLAYER, GAGE (plus an **east-wing witness only if one is ever established**; never the west-wing Index exhibit, preserving L-44 separation).
 
-**SURVIVOR:** Are you going to drag me in front of them?
+**GAGE:** I tracked the serial stamp on the restraints we found in the east wing—completely separate from the Index's west wing. Leads to a field forge out of Iron Ridge. There's a master sapper's punch mark on the hinge.
 
-**PLAYER:** Nobody is dragging you anywhere. You never have to lay eyes on their uniforms again.
+**PLAYER:** Who has to face them?
 
-**SURVIVOR:** I don't want to see their faces. I just want their forge fires put out so they never cast another collar.
-
-**GAGE:** I won't lie to you: I can't promise Bastion Command will shut down that forge. The Review Board respects stamped manifests and chain of custody, so I can put the batch records on their docket myself and demand the authorization be suspended. Your name stays off the paper. You don't owe them a single breath of testimony.
+**GAGE:** Nobody gets dragged in front of that board who didn't ask to be there. I won't lie to you: I can't promise Bastion Command will shut down that forge. The Review Board respects stamped manifests and chain of custody, so I can put the batch records on their docket myself and demand the authorization be suspended—no victim names on the paper.
 
 **PLAYER - CHOICES**
 
-- **[Support a private filing]** "Submit the batch numbers and logs to the Review Board without putting their name on the docket."
-  - **SURVIVOR:** Yes. Don't promise me what Bastion Command will decide. Just make them look at the mark.
-- **[Ask about public accountability]** "Would you want the town to know what was built out there?"
-  - **SURVIVOR:** Not today. Don't bring it up again unless I ask.
-- **[Pause the process]** "We can lock the evidence in the forge safe and hold off."
-  - **SURVIVOR:** Yes. Let the dust settle first.
-
-**GAGE [IF PRIVATE FILING]:** I'll submit the manifests to the Review Board. I can't promise a cold forge, but your name won't be on the paper.
-
-**GAGE [IF PUBLIC ACCOUNTABILITY]:** We keep the files under lock and key. I won't bring public reports up again.
-
-**GAGE [IF THE PROCESS IS PAUSED]:** The manifests stay sealed in my iron chest. No reports until you give the word.
+- **[Support a private Review Board filing]** "Submit the batch numbers and logs to the Review Board without naming any person."
+  - **GAGE:** Done. I'll file the manifests under chain of custody. I can't promise a cold forge, but no survivor's name touches the docket.
+- **[Ask about public release in Wellspring]** "Should the town know what was built out there?"
+  - **GAGE:** Not without the assembly deciding how much risk they want, and never with a victim's name. That keeps the private Review Board filing separate—say the word on that track too.
+- **[Pause the process]** "We can lock the manifests in the forge safe and hold off."
+  - **GAGE:** The manifests stay sealed in my iron chest. No docket opens until someone gives the word.
 
 ## R-04 - Wellspring decides its own limits
 
@@ -218,7 +213,11 @@
 
 **BRINK:** Thirty years dry. Look at that gauge pin—right where the paint wore off. I didn't think I'd hear that rush again.
 
-**GAGE:** *(Visor gleaming bright amber, tapping the dry flange with a wrench)* Solid weld. Dry floor. First beer—well, first fresh oil-can—is on the Bastion tab.
+**GAGE:** *(Visor gleaming bright amber, tapping the dry flange with a wrench)*
+- *(If `E-04` emergency abort)* "Replaced shear pin held clean under full head. Worth the day we waited."
+- *(If `E-04` pushed ahead)* "New gasket held dry—because we actually listened to the chatter this time."
+- *(If `E-04` stepped bleed-down)* "Swapped winter packing held sixty-five, then full load without a whisper."
+First beer—well, first fresh oil-can—is on the Bastion tab.
 
 **CLEO:** I am logging "historic return of municipal head pressure" and adding one exclamation mark. Do not tell the Archons.
 

@@ -86,7 +86,7 @@
 **PLAYER - CHOICES**
 
 - **[Visit the resting place]** "Take me to them."
-  - **HOB:** I will. The path is clear enough now. We can go slowly.
+  - **HOB:** I will. It's quiet out there. We can sit by the roots for a while.
 - **[Stay inside]** "Not yet. Stay with me a while."
   - **HOB:** Of course. I'll put the kettle on and sit at the table.
 - **[Ask for space]** "I need to be alone."
@@ -101,7 +101,7 @@
 
 **PLAYER:** I wasn't sure I'd find you.
 
-**SIBLING:** You shouldn't have trusted a robot to lead you to my door. Sit down—only if you came alone. I still don't know what happens next.
+**SIBLING:** I don't trust machines near my door, so sit down—only if you came alone. I still don't know what happens next.
 
 **PLAYER:** You don't have to know yet. I won't push.
 
@@ -121,6 +121,7 @@
   - **SIBLING:** A little space. And knowing you won't disappear if I ask for it.
 - **[Respect a request to leave]** "I'll head back. The porch lantern on the farm will stay lit for you."
   - **SIBLING:** Thank you. I think... I'd like to know that lantern is burning.
+  - **Outcome:** *PLAYER leaves; skip the closing exchange below.*
 
 **PLAYER:** As much time as you need. You're home whenever you're ready.
 

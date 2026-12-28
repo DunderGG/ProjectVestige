@@ -52,7 +52,7 @@ The nomad does not live in Wellspring, so a fixed town daily schedule would be f
 ### Radiation Storms, Heavy Dust and Winter
 
 - **Hazardous weather:** The nomad does not arrive during a radiation storm or heavy dust event. A pending visit is postponed, not cancelled, and the marker remains as a clear promise that the player has not missed content.
-- **If already present:** The nomad uses the agreed shelter or Wellspring's public space, trades only when it is safe, and offers route observations after the storm. They do not ask the player to travel into unsafe weather merely to preserve a delivery schedule.
+- **If already present:** The nomad uses the agreed shelter or an outer-edge lean-to outside Wellspring's town interior, trades only when it is safe, and offers route observations after the storm. They do not ask the player to travel into unsafe weather merely to preserve a delivery schedule.
 - **Winter:** Winter runs are less frequent and more deliberate. The nomad carries more repair material, preserved food and weatherproof gear, while their dialogue emphasizes closed passes, ice, short daylight and the value of a maintained shelter.
 
 ---

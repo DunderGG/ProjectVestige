@@ -94,7 +94,7 @@ Gage appreciates practical, industrial-grade materials that contribute to mainte
 ### Gift Dialogue Responses
 - **Loved:** *"Now that is a serious piece of metallurgy. Tungsten-carbide, ground true, zero balance flutter. I can bore out the seized intake sleeve with this in half the time. You know what real work takes, sleeper. My thanks."*
 - **Liked:** *"Clean stock. No slag inclusions, square edges. This will machine down into clean valve seats. A practical choice."*
-- **Neutral:** *"Field produce. I have no digestive tract, but the town clinic or the farm hands will find a use for it. Put it on the bench."*
+- **Neutral:** *"Field produce. I have no digestive tract, though someone with a kitchen will find a use for it. Put it on the bench."*
 - **Disliked:** *"What am I supposed to do with this? It's fragile, decorative, and chips if you look at it wrong. Keep it clear of the machine floor."*
 - **Hated:** *"A copper penny jammed into a fuse box. Do you have any idea how many frames have burned down because someone substituted an unrated jumper for a proper circuit breaker? Get this hazardous trash off my station."*
 
@@ -243,8 +243,8 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 >   * **GAGE:** *(Pauses, tilting his chassis toward the water intake. He rests his metal gauntlet against the steel pipe, feeling the vibration).*  
 >   * "...Pulsing on the intake stroke. You caught the beat before my meter did, and you're right—I haven't asked Brink how it ran last winter. Hand me that forty-millimeter socket from the bench, will you? Keep a firm grip."
 > 
-> * **[Choice C — Push Back on Condescension]:** *"I built irrigation conduits on this farm before you were cast, metal-head. Don't lecture me about water pressure."*  
->   * **GAGE:** *(Eyes narrow, emitting a low warning click from his voice box.)* "Pre-war domestic PVC is a toy compared to an industrial aquifer main, civilian. Bravery without load calculations is just suicide with extra noise. But if you're so determined to be useful, grab the torque brace and hold this flange steady while I seat the bolt. Don't slip."
+> * **[Choice C — Push Back on Condescension]:** *"Don't lecture me like I'm a stray tool. Explain what you're testing and let me decide where I stand."*
+>   * **GAGE:** *(Eyes narrow, emitting a low warning click from his voice box.)* "Bravery without load calculations is just suicide with extra noise, civilian. Still—fair enough. You want to see what I'm testing? Grab the torque brace and hold this flange steady while I seat the bolt. Don't slip."
 
 ---
 
@@ -295,7 +295,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 >
 > **OUTCOME-SPECIFIC DIALOGUE:**
 >
-> * **[Emergency Abort]:** *"The report records the cracked shear pin, the silt cleanup, the Keeper operator's warning and your call to stop before the flange failed. We replace the pin, flush the reservoir and retest tomorrow. No one gets to call that caution cowardice."*
+> * **[Emergency Abort]:** *"The report records the cracked shear pin, the silt cleanup, the Keeper operator's warning and your call to stop before the flange failed. Replacing the pin and flushing the reservoir cost us a full day—and no one gets to call that caution cowardice."*
 >
 > * **[Push Ahead]:** *"The report records the gasket rupture, the cleanup and the extra repair time. I ignored the operator's warning and kept the pressure on. You backed my call, but the decision was mine. I won't file a damaged seal as a successful test."*
 >

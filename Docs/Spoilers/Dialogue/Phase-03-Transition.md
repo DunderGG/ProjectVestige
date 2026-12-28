@@ -58,7 +58,7 @@
 
 **PLAYER:** What do you need from me?
 
-**NOMAD:** Help change the public signal at the farm stop. The rest stays between the people who use those routes.
+**NOMAD:** If you want to help, flip your private fence-line slate blank until I pass new marks—if we ever agree a public stop later, we'll decide its signal then. The rest stays between the people who use those routes.
 
 ## T-03 - The farm as a limited stop
 
@@ -210,6 +210,7 @@ The nomad then decides whether the approved terms work for the route:
   - **CLEO:** Methodical—and honest. One more source, verified under proper light, before we lay the pages on the town table.
 - **[Voice anger and pause]** "I just lost seventy years and now someone wants to hand me a brochure for a better body. Stop here and tell the town."
   - **GAGE:** Sound call. You're allowed to be angry. If the town's timbers aren't stout enough to brace the tunnel, we don't keep digging deeper.
+  - **Outcome:** *Scene ends here; skip the closing exchange below.*
 - **[Keep digging despite the risk]** "I want to know what they're promising—and who wrote it. We keep looking."
   - **CLEO:** Then we set strict survey markers. We aren't walking into a trap on a raw hunch.
 

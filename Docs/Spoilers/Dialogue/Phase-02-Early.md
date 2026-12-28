@@ -139,13 +139,16 @@
 
 **GAGE:** I hadn't thought a human could be that kind of partner. Until today.
 
-**PLAYER:** What will you put in the dispatch to the Bastion?
+**PLAYER:** What did you put in the dispatch to the Bastion?
 
-**GAGE:** The unvarnished truth. The exact pressure spikes, the seal failure if it happened, and the names of the Keeper operators who manned the valves. Bastion doctrine wants me to sign this as a unilateral Iron Creed operation to polish our standing. I won't do it. A report that erases the crew who held the wrenches is cowardice.
+**GAGE:** The unvarnished truth. The exact pressure spikes, the seal failure if it happened, and the names of the Keeper operators who manned the valves. Bastion doctrine wanted me to sign it as a unilateral Iron Creed operation to polish our standing. I didn't do it. A report that erases the crew who held the wrenches is cowardice.
+- *(If emergency abort)* "I logged the cracked shear pin, the silt flush, the operator's warning, and your call to stop before the flange failed."
+- *(If pushed ahead)* "I logged the gasket rupture, the cleanup, and that I ignored the operator's warning. My call, not yours."
+- *(If stepped bleed-down)* "I logged the sixty-five bar hold, the scored bypass packing, and the winter replacement still owed."
 
 **PLAYER - CHOICES**
 
-- **[Ask about the Bastion's reaction]** "Will your command penalize you for an honest report?"
+- **[Ask about the Bastion's reaction]** "Did your command penalize you for an honest report?"
   - **GAGE:** Let them try. High Command respects numbers that hold under pressure more than pretty excuses. Their return dispatch crossed the ridge this morning—they accepted the assessment and issued an official transit pass for you through Iron Ridge.
 - **[Ask whether he trusts the player]** "Why vouch for me?"
   - **GAGE:**
@@ -179,36 +182,35 @@
   - **GAGE:** *(Gives a firm, respectful nod, his grip tightening briefly in camaraderie.)* "Right back at you. Any time the pressure spikes in this valley, you and I hold the valve together. That's a sapper's promise."
 - **[Ask about the road ahead]** "What should I expect when I travel to the Bastion?"
   - **GAGE:** Heavy steam hammers, iron discipline, and people who measure your worth by your grip on a wrench. Keep your boots planted and show them the convoy pass. They'll know you stand with me.
+  - **Outcome:** *Romance/friendship state stays undecided; Gage leaves the offer open without locking either path.*
 
 ## E-07 - Cleo's request and pod telemetry
 
-**Placement:** Aquifer Pumping Station exterior. Cleo is scanning an exposed intake pipe with her optical turret.
-**Knowledge:** Cleo discovers an 84% discrepancy between pre-war Civitas blueprints and the actual manifold. She asks whether the sleeper will let her check for the pod's own suspension and utility logs, which might be compared with station records and the family's rationing account.
+**Placement:** Wellspring Town Hall records annex (distinct from Gage's catwalk introduction). Cleo has municipal blueprints spread across the survey table.
+**Knowledge:** Cleo discovers an 84% discrepancy between pre-war Civitas blueprints and the actual manifold. She asks candidly to check the pod's suspension/utility logs and family rationing cards, initially treating public preservation as an obvious good—setting up her growth in Events 3 and 5 rather than pre-empting it (L-64).
 
-**CLEO:** Ah. Citizen—forgive me, my indexing subroutines default to pre-war civic designations. Your timing is fortuitous.
+**CLEO:** Ah. Citizen—forgive me, my indexing subroutines default to pre-war civic designations. Your timing is remarkably convenient.
 
 **PLAYER:** What are you looking at?
 
-**CLEO:** An eighty-four percent discrepancy between the Civitas municipal schematics and this intake manifold. The historical plan routes twenty thousand hectoliters daily to residential blocks, yet the physical pipe terminates in a hand-beaten cap.
+**CLEO:** An eighty-four percent discrepancy between the Civitas municipal schematics and Wellspring's physical manifold. On paper, twenty thousand hectoliters daily feed the residential blocks. In the dirt, the pipe ends in a hand-beaten cap.
 
 **PLAYER:** You think the blueprint was wrong?
 
-**CLEO:** Blueprints record intentions; physical metal records what people actually built when supplies ran short. Your Hearthwell pod may have kept logs of its own suspension and utility status. If any survived, their timestamps might help us compare the pod's operation with this station's records and your family's rationing cards. They could not tell us municipal pressure directly.
-
-**CLEO:** I would like to check whether those technical logs survived. And... if you are willing, I would like to ask about your family's water-rationing cards from that final month.
+**CLEO:** Blueprints record intentions; physical metal records what people actually built when supplies ran short. Your Hearthwell pod may have kept logs of its own suspension and utility status. Their timestamps could be compared with station records—not municipal pressure directly—and I would also like to copy any surviving water-rationing cards from your family's final month.
 
 **PLAYER:** That sounds personal.
 
-**CLEO:** It is. That is why I state the scope before touching a dial. I would keep an encrypted copy locally while comparing it with station records, then erase the raw scan after transcription. You would review any excerpt before I submitted it to the Archive Review Council. If you refuse, I will use ground-penetrating radar on the station's buried pipes only—never aimed at your farm or your pod—and your refusal will not be noted as a gap in testimony.
+**CLEO:** I suppose it is. I tend to think of damp paper as something we owe future engineers before it turns to pulp. I want to be plain with you, though: I won't touch your pod or your family's cards unless you say yes.
 
 **PLAYER - CHOICES**
 
-- **[Technical diagnostics only]** "You may check for the pod's technical logs, but my family's rationing cards stay private. I'll review any excerpt before you share it."
-  - **CLEO:** Understood: technical logs only. I will not examine personal memories or family cards. You may withdraw or narrow that permission at any time, and Archive copies will be removed upon request.
-- **[Technical logs and interview]** "You can check for the pod's technical logs and ask about the rationing cards. But I inspect the exact excerpt before it leaves this valley."
-  - **CLEO:** Agreed. Word for word under your own lamp. Lived human memory gives weight to numbers that otherwise remain cold.
+- **[Technical diagnostics only]** "You may check for the pod's technical logs, but my family's rationing cards stay private."
+  - **CLEO:** *(Pauses, surprised, then nods.)* Technical logs only. I... assumed you would want the household record saved too. I won't touch the cards or ask about your family.
+- **[Technical logs and interview]** "You can check both—just show me what you put in the file."
+  - **CLEO:** Gladly. I'll keep my questions to the rationing cards and show you the pages when I transcribe them. Lived memory gives weight to numbers that otherwise stay cold.
 - **[Refusal]** "No. Don't scan my pod, and don't dig into my family's records."
-  - **CLEO:** *(Steps back, her optical visor dimming fractionally as she caps her stylus.)* Understood. I will point the ground-penetrating radar at the station's pipes only—not your farm and not your pod. Your boundary is recorded without judgment.
+  - **CLEO:** *(Lowers her stylus, puzzled rather than offended.)* None at all? ...Understood. I will point the ground-penetrating radar strictly at the station's buried pipes—never at your farm or your pod. An empty line in the margin is still a faithful record of what was available.
 
 ## E-08 - The nomad's first arrival and trade
 

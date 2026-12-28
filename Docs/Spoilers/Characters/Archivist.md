@@ -116,10 +116,10 @@ Trust develops across five distinct narrative stages grounded in careful documen
 - **Attitude:** Professional respect; acknowledges that lived human context fills blind spots in written blueprints.
 - **Dialogue:** Calls the player by their chosen name. Asks what things *meant* to people rather than just how they functioned.
 - **Key Event 1 — The Request:**
-  - *Trigger:* Enter the Aquifer Station after initial introductions in Wellspring on a clear day.
-  - *Scene:* Before asking, Cleo states that she wants to check whether the pod retained logs of its own suspension and utility status, and may also ask about the family's water-rationing cards. Any surviving pod logs could be compared with station records and the family's account; they do not directly measure municipal pressure. She explains that she would keep a temporary encrypted copy in her field folio, erase the raw scan after transcription, and submit only an excerpt the sleeper has reviewed and approved to the Archive Review Council and assigned water-systems researchers. Approved excerpts remain in the Archive's research collection only while permission stands; the sleeper can stop the scan or withdraw permission later, and Cleo will erase her copy and have the Archive remove its copies.
-  - *Choice:* The sleeper can allow technical diagnostics only, also agree to a voluntary interview about the family's rationing, or refuse all access. Either permission allows review of the proposed excerpt before it is shared; refusal does not count as withheld testimony.
-  - *Outcome:* Cleo follows the chosen scope and sharing limits. Her disclosure is careful but procedural: she still treats consent as a condition for valid collection rather than fully understanding the sleeper's ownership of the record. The encounter begins her shift from extracting data toward stewardship.
+  - *Trigger:* Visit the **Town Hall records annex** (not the Aquifer catwalk, distinguishing Cleo's paper-and-microfiche opening from Gage's mechanical one) after initial introductions in Wellspring.
+  - *Scene:* Cleo is candid about what she wants to scan—never sneaky—and initially assumes public preservation is an obvious good. She asks to check whether the pod retained logs of its own suspension and utility status (which could be compared with station records, though they do not directly measure municipal pressure) and to ask about the family's water-rationing cards, saying she intends to file what she finds in the Archive's public collection so future engineers have a complete record. She does **not** yet volunteer IRB-style excerpt review or withdrawal guarantees—that lesson arrives through Wellspring's pushback in Event 3.
+  - *Choice:* The sleeper can allow technical diagnostics only, also agree to a voluntary interview about the family's rationing, or refuse all access.
+  - *Outcome:* Cleo honors the player's answer at once (never scanning the pod on refusal, never pushing past a limit) even though she is genuinely surprised that anyone would want less preserved. That quiet friction begins her shift from treating preservation as an automatic good toward learning genuine stewardship in Events 3 and 5.
 - **Key Event 2 — The Incomplete Archive:**
   - *Trigger:* Follows The Request; speak with Cleo at the Town Hall records desk when discrepancies appear in the pre-war diagrams.
   - *Scene:* Cleo discovers that pre-war Civitas engineering diagrams of the pump do not match the physical pipe junctions in the ground. The manuals show a bypass valve that does not exist.
@@ -134,22 +134,22 @@ Trust develops across five distinct narrative stages grounded in careful documen
   - *Scene:* A heated confrontation. Wellspring's assembly discovers that Cleo’s drafts contain personal logs describing past water-rationing riots and internal town security vulnerabilities. They demand that she redact those files before taking them to the Archive, fearing that armed Iron Creed raiding parties or Index researchers will exploit the information.
   - *Conflict:* Cleo argues that withholding facts damages historical accuracy. The assembly counters that their current survival outweighs her academic curiosity.
   - *Player Choice:* The player can support the town's right to redaction, argue for unconditional academic preservation, or help mediate a compromise where technical schematics are preserved while personal identifying vulnerabilities are permanently sealed.
-  - *Outcome:* Cleo chooses to redact the sensitive sections with her own stylus, honoring the community's trust over institutional greed. She confides to the sleeper that she risks academic censure at the Archive for doing so.
+  - *Outcome:* Follows the chosen branch rather than collapsing into one line: **Choice A** strikes the coordinates cleanly while keeping the valve failure documented; **Choice B** leaves the draft unredacted, stalling courier clearance until a later repair talk revises it; **Choice C** seals only the coordinates under an `Index Code 14-B` conditional embargo while Wellspring holds the key. Each branch carries directly into Stage 5's Review Council hearing.
 
 ### Stage 4: Ethical Stewardship & Hub Invitation — The Archive Route
 - **Attitude:** Deep mutual trust, emotional warmth, intellectual companionship.
 - **Key Event 4 — The Route to the Archive:**
-  - *Trigger:* Follows Event 3 (The Privacy Dispute); visit Cleo's workbench after 19:00 when she completes the community-approved Wellspring Monograph.
-  - *Scene:* Cleo finishes compiling her Wellspring Monograph, complete with community-approved redactions, Keeper oral credits, and the sleeper's verified annotations. She must travel to the Archive to submit the work to the Review Council.
-  - *The Reveal:* Cleo provides the sleeper with an encrypted navigation key and maps a verified safe route through the wasteland that avoids active curfew enforcers and feral machine corridors.
-  - *Hub Unlock:* Unlocks **The Archive** as a visitable location on the world map. This unlock is earned through completing the records exchange and honoring the community's redaction limits; it does **not** require gift-grinding or entering a romance.
+  - *Trigger:* Follows Event 3 (The Privacy Dispute); meet Cleo at the **Town Hall records annex in the afternoon** as she packs her monograph folio into the courier satchel (deliberately distinct from Gage's 19:00 workshop dispatch).
+  - *Scene:* Cleo finishes compiling her Wellspring Monograph—carrying forward whichever Event 3 outcome was chosen—complete with Keeper oral credits and the sleeper's verified annotations. She prepares to travel to the Archive for peer review.
+  - *The Reveal:* Cleo hands the sleeper an **Archive reader's key** and sketches safe waypoints around active curfew enforcers and feral machine corridors (a scholarly reader's pass with staggered stack access, distinct from Gage's reinforced Bastion convoy pass).
+  - *Hub Unlock:* Unlocks **The Archive** as a visitable location on the world map. This unlock is earned through completing the Wellspring records exchange; it does **not** require gift-grinding or entering a romance.
 - **Romance Opt-In (Explicit Choice):**
-  - Following the hub reveal, during a quiet walk by the farm perimeter at sunset (19:30), Cleo pauses to adjust her optical turret, visibly nervous.
-  - She admits that observing the sleeper has fundamentally altered her internal algorithms—not as a researcher observing a subject, but as a person desiring to be known by another.
+  - Separate from packing the folio, during a quiet evening by the farm's drainage ditch bank (19:30), Cleo pauses mid-observation, shuts her folio and caps her brass stylus without writing a single line.
+  - She admits she does not want to keep only a catalog of the sleeper—she wants to be known back, unrecorded.
   - *Dialogue Choice:*
     - `[Romance]` *"I feel the same way, Cleo. I want to build something together."*
     - `[Friendship]` *"You're my closest friend here, Cleo. I'm honored to work alongside you."*
-  - If romance is chosen, she confesses her affection with quiet joy, acknowledging that loving a human will confuse and challenge her Index colleagues, but stating she has never been more certain of a deduction.
+  - If romance is chosen, she leaves the folio closed on the bank beside them and lets the moment pass unmeasured—choosing warmth over analysis.
 
 - **Dating Stage (if romance chosen):**
   - Follows the shared rules in [RomanceRules.md](../RomanceRules.md). Moves into `Dating` (concurrent dating allowed while uncommitted).
@@ -161,7 +161,10 @@ Trust develops across five distinct narrative stages grounded in careful documen
   - *Trigger:* Attend Cleo's monograph defense at the Archive Hub's Great Chamber after visiting the Archive.
   - *Scene:* Cleo faces a panel of senior Index Archons who accuse her of compromising objective science by allowing "unqualified biologicals and obsolete service models" to redact historical records.
   - *Player Role:* The sleeper testifies alongside Cleo. Cleo delivers an impassioned defense: an archive that exploits its subjects ceases to be a record of truth and becomes an instrument of conquest.
-  - *Outcome:* A senior Archon initially **rejects** Cleo's monograph as "compromised by unverified redaction," suspending her Archive field endorsement. Only after a second hearing—with the redacted safety case clearly documented under Index Code 14-B and no retraction of the town's key—does the Council grudgingly log it as a contested **conditional precedent**, leaving Cleo's standing permanently strained rather than cleanly vindicated.
+  - *Outcome (branch-aware):*
+    - *If Event 3 Choice A (redacted coordinates):* A senior Archon initially **rejects** the monograph as *"compromised by unverified omission"* and suspends her field endorsement; a follow-up hearing accepts only a narrow safety note without restoring the struck coordinates, leaving Cleo's standing strained.
+    - *If Event 3 Choice B (unredacted draft):* Either a later Wellspring repair talk led Cleo to revise (entering the hearing above), or she brings the stalled dispatch straight to the Council and must confront openly what publishing without town consent cost Wellspring's trust before the Council even rules.
+    - *If Event 3 Choice C (`Index Code 14-B` embargo):* A senior Archon initially **rejects** the monograph as *"compromised by unverified redaction,"* suspending her field endorsement. Only after a second hearing—with the redacted safety case documented under `Index Code 14-B` and no retraction of the town's key—does the Council grudgingly log it as a contested **conditional precedent**, leaving Cleo's standing permanently strained rather than cleanly vindicated.
 - **Permanent Partnership (`Committed`, separate residence choice):**
   - Follows [RomanceRules.md section 4](../RomanceRules.md#4-commitment-intimacy-and-breakup-rules-l-31). Physical intimacy stays off-screen.
   - If romanced and both agree to commit (after explicit exclusivity terms are stated), the player can craft a **Precision Brass Caliper** (a traditional Index symbol of mutual calibration and shared observation).
@@ -216,32 +219,29 @@ Visiting the Archive through Cleo’s storyline opens unique facilities that adh
 These scripts provide direct reference for dialogue tables, cinematic cues, and character voice.
 
 ### Event 1: The Request (After initial introductions)
-**Location:** Aquifer Pumping Station exterior. Clear weather.  
-**Condition:** Sleeper approaches Cleo while she is scanning an exposed intake pipe.
+**Location:** Wellspring Town Hall records annex. Clear weather.
+**Condition:** Sleeper visits Cleo's blueprint table, laid out with yellowed municipal schematics and rolled microfiche.
 
-> **CLEO:**  
-> *(Her left ocular turret rotates with a soft `[Click-whir]`, adjusting from macro-focus to wide focal length as the sleeper approaches.)*  
-> "Ah. Sleeper. Or rather—Citizen. Forgive me; my indexing subroutines default to pre-war civic designations. Your presence is timely."
-> 
-> *(She taps a polished brass stylus against her leatherette folio.)*  
-> "I have encountered an eighty-four percent discrepancy between the Civitas municipal schematics and this station's actual piping manifold. According to the original municipal charter, this branch was designed to route twenty thousand hectoliters daily to the residential quadrant. Yet the physical flange appears to terminate in a sealed cap."
-> 
-> *(She steps closer, her scanner emitting a low diagnostic chime.)*  
-> "You were alive when this sector was operational. Hearthwell home pods sometimes retained logs of their own suspension timing and utility status; if yours did, those timestamps could be compared with station records, though they would not measure municipal pressure directly. Before I ask, my field protocol requires me to state the scope. I want to check whether those technical logs survived. I would also like to ask about your family's water-rationing cards, but only if you agree to an interview."
+> **CLEO:**
+> *(Her left ocular turret rotates with a soft `[Click-whir]`, shifting from a creased schematic to the sleeper.)*
+> "Ah. Sleeper. Or rather—Citizen. Forgive me; my indexing subroutines default to pre-war civic designations. You walked in at a remarkably convenient moment."
 >
-> *(She taps the edge of her folio, as if reciting a checklist.)*
-> "I would keep a temporary encrypted copy here while I compare it with the station records, then erase the raw scan after transcription. You would review any excerpt before I sent it to the Archive. Only the Review Council and researchers assigned to the water-system study would see an excerpt you approve; it would remain in the Archive's research collection only while your permission stands. You can stop the scan or withdraw later; I will erase my copy and have the Archive remove its copies. I will not record a refusal as withheld testimony. Which, if any, of those records may I access?"
-> 
+> *(She taps a polished brass stylus against a blueprint labeled in faded blue ink.)*
+> "I have encountered an eighty-four percent discrepancy between the Civitas municipal schematics and Wellspring's physical intake manifold. On paper, twenty thousand hectoliters daily feed the residential quadrant. In the dirt, the pipe stops at a hand-beaten cap."
+>
+> *(She squares her folio briskly, pleased with the question.)*
+> "Your Hearthwell pod may have retained logs of its own suspension timing and utility status. Those timestamps could be cross-checked against the station records—they would not measure municipal pressure directly, of course—and I would also like to copy any surviving water-rationing cards from your family's final month. The public collection needs a complete baseline before we lose another decade to damp paper. May I look at both?"
+>
 > **PLAYER DIALOGUE CHOICES:**
-> 
-> * **[Choice A — Technical Records Only]:** *"You may read the pod's technical logs, but don't ask me about my family's ration cards. I'll review any excerpt before you send it."*
->   * **CLEO:** *(Nods briskly, her stylus poised above the vellum.)* "Understood: technical logs only, with your review before any excerpt is shared. I will not access personal memories or interview you about your family. You may narrow or withdraw that permission at any time; I will have any approved Archive copies removed."
-> 
-> * **[Choice B — Records and Interview]:** *"You may read the technical logs and ask me about the ration cards. I still want to review the exact excerpt before it goes to the Archive."*
->   * **CLEO:** *(Her lens turret gives a subtle twitch.)* "Agreed. I will keep the interview within that subject, show you the excerpt, and send nothing until you approve it. You may correct it, narrow the permission, or withdraw it later; I will have any approved Archive copies removed."
-> 
-> * **[Choice C — Refusal]:** *"No. Don't access my pod or ask me about my family."*
->   * **CLEO:** *(Steps back slightly, her visor dimming by a fraction.)* "Understood. I will aim the ground-penetrating radar at the station's pipes only—never at your farm or your pod—and I will not record your refusal as a gap in your testimony." *(She closes her folio without making a note.)*
+>
+> * **[Choice A — Technical Records Only]:** *"You can check the pod's technical logs, but my family's ration cards stay private."*
+>   * **CLEO:** *(Blinks once—visibly surprised, stylus hovering—then nods.)* "Technical logs only. I... admit I assumed you would want the household record preserved as well, while the ink is readable. Still, I won't touch the cards or ask about your family."
+>
+> * **[Choice B — Records and Interview]:** *"You can check both—just keep me posted on what you put in the file."*
+>   * **CLEO:** *(Her lens turret gives a quick, pleased click.)* "Gladly. I'll keep my questions to the rationing cards and show you the pages when I transcribe them. Accurate context is scarce enough."
+>
+> * **[Choice C — Refusal]:** *"No. Don't scan my pod or ask me about my family."*
+>   * **CLEO:** *(Lowers the stylus a beat too late, puzzled rather than offended.)* "None at all? ...Understood. I will point the ground-penetrating radar strictly at the station's buried pipes—never at your farm or your pod. An empty line in the margin is still a faithful record of what was available." *(She closes her folio without taking a note.)*
 
 ---
 
@@ -304,9 +304,9 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 > 
 > **PLAYER DIALOGUE CHOICES:**
 > 
-> * **[Romance]:** *"I want that too, Cleo. We'll build something real here, together."*  
->   * **CLEO:** *(Her visor pulses with a warm, steady amber light. She reaches out, gently resting her metal fingertips against the player's palm.)*  
->   "Then my calculations are complete. My colleagues in the Archive will find my subsequent reports highly irregular. They will demand to know how a scholar of the Index could bind herself to a human farmer. Let them convene their hearings. I have never been more certain of a conclusion."
+> * **[Romance]:** *"I want that too, Cleo. We'll build something real here, together."*
+>   * **CLEO:** *(She clicks her brass stylus shut, lays her closed folio flat on the grassy bank beside her, and leaves it untouched.)*
+>   "Then I am not going to write a single footnote about this evening. My colleagues in the Archive will find my silence highly irregular. Let them convene their hearings—I would rather live this part than index it."
 > 
 > * **[Friendship]:** *"You're the best friend and partner I could ask for, Cleo. Let's finish the archive together."*  
 >   * **CLEO:** *(Pauses for a microsecond, then offers a warm, dignified nod of her head.)*  

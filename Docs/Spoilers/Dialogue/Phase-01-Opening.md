@@ -33,6 +33,7 @@
   - **HOB:** I know. I didn't have a choice about the pod failing—and I won't tell you to feel grateful for it.
 - **[Ask for a moment]** "I need a minute."
   - **HOB:** Of course. I'll stay by the door. Ask me to leave if you want quiet.
+  - **Outcome:** *Beat pauses here until PLAYER speaks again; skip the closing line below.*
 
 **HOB:** The farm is still here. We can start with the next thing, not the whole world.
 
@@ -58,9 +59,9 @@
 **PLAYER - CHOICES**
 
 - **[Invite Hob's opinion]** "What would you like to work on?"
-  - **HOB:** I would like to clear the east bed with you. If that's all right.
+  - **HOB:** The east bed is the sensible start. I can help you clear it, if that's what you want.
 - **[Offer help without assuming]** "You can show me what needs doing. We can decide the rest together."
-  - **HOB:** That sounds better than another list of orders.
+  - **HOB:** That sounds straightforward. I can work with that.
 - **[Focus on the farm]** "Let's get one bed planted first."
   - **HOB:** Yes. One bed is a good size for today.
 
@@ -80,9 +81,9 @@
 
 **KEEPER OPERATOR (Brink):** Water's the urgent thing. The pump is holding today, but the intake has been catching again. And keep both boots behind the painted rail—I've mended enough broken things without adding a wrist to the log.
 
-**PLAYER:** Can I help?
+**PLAYER:** Sounds serious.
 
-**KEEPER OPERATOR:** You can help once we know which parts fit. The operators handle the pump.
+**KEEPER OPERATOR:** It is. We're waiting to see which parts fit. The operators handle the pump.
 
 **TOWN ADMINISTRATOR:** And the assembly decides what Wellspring spends on it. If you have an opinion, you can give it. You don't have to take responsibility for the whole town.
 
@@ -123,7 +124,7 @@
 
 ## O-05 - First family trace
 
-**Placement:** The sleeper finds an ordinary note or photograph while restoring the farmhouse.
+**Placement:** The sleeper finds an ordinary note or photograph while restoring the farmhouse. Sequence **after `H-07`** ([Hob-Trust.md](Hob-Trust.md#h-07---the-memory-step-3)) so the soil squeeze test stays Hob's first returning memory of the sleeper's mother (L-63).
 **Knowledge:** The item supports the parents' presence above ground. It does not settle their fate or explain the missing pod.
 
 **PLAYER:** I remember this table. Not this mark on it.
@@ -172,7 +173,7 @@
 
 **PLAYER:** What will you do?
 
-**HOB:** I haven't decided. I might stay and help here. I might see what the town needs. I would like to choose after I've had a little time.
+**HOB:** I haven't decided. I might stay and help here. I might see what the town needs. I think I'll choose after I've had a little time.
 
 **PLAYER:** Then take the time.
 

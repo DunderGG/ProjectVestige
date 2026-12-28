@@ -12,7 +12,7 @@ The lines for Hob's first item in the game ([Roadmap.md, 4.4](../../Roadmap.md),
 - **Speaker:** every line marked HOB shows Hob's display name from the character data (`VestigeCharacter:Base.Hob`). Reply lines are the player's and have no speaker.
 - **Line IDs** are the stable keys for the `FText` entries; never reuse or renumber one. The numbers leave gaps so lines can be added between them.
 - **Length:** at most 110 characters for a HOB line and 40 for a reply (English), inside the designer's limit of about 150 characters (three lines in the box with room for German at one third longer). The longest HOB line here (`Hob.Meet.020`) is 100 characters; the longest reply is 27.
-- **No placeholders** in this set. Hob does not say the player's name yet; that comes with the trust track, when using the name means something.
+- **No placeholders** in this set. The vertical slice has no player-name input yet, so Hob uses no player name here or in the trust track; full phase drafts reserve `PLAYER` for when character naming is implemented (L-63).
 - **No pronoun for Hob** appears in any line, so the open pronoun question (see [Hob's sheet](../Characters/Hob.md#open-decisions)) changes no text here.
 - **Working names in the text:** "Hob" and the maker "Hearthwell" ([Lore.md, section 7](../Lore.md#7-the-robot-makers)) are working names. A rename changes `Hob.Meet.Answer.Name` and the display name, nothing else.
 

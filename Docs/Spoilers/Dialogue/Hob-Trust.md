@@ -11,7 +11,7 @@ The lines for Hob's trust track ([Roadmap.md, 4.4](../../Roadmap.md), "The caret
 - **Status: Ready** for every line in this file: final wording, voice and continuity checked. How the conditions below are coded is the architect's design; the order and priority of talks are the game designer's (section 15, questions 1, 4, 6 and 8). This file says only what each line needs to stay true.
 - **Speaker:** HOB lines show Hob's display name (`VestigeCharacter:Base.Hob`). Reply lines are the player's and have no speaker.
 - **Length:** at most 110 characters for a HOB line and 40 for a reply (English), as in H-01 to H-03; the longest of each are listed at the end of the file.
-- **No placeholders.** Hob says no player name (the game has none, question 5).
+- **No placeholders.** The vertical slice has no player-name input yet (question 5); full phase drafts reserve `PLAYER` for when character naming is implemented (L-63).
 - **No third-person pronoun for Hob** in any line. "Her" in H-07 is the sleeper's mother.
 - **Item names in the text:** "Sinkwort" and "Bloom" are the display names in [Items/Contamination.md](../Items/Contamination.md); "Civitas" is a maker's working name ([Lore.md, section 7](../Lore.md#7-the-robot-makers)). A rename changes the lines that use them.
 - **Line IDs** are stable keys; never reuse or renumber one.
@@ -37,6 +37,8 @@ The lines for Hob's trust track ([Roadmap.md, 4.4](../../Roadmap.md), "The caret
 | `Hob.Step.Memory.040`, `Hob.Step.Memory.Answer.Else` | O-05: "I won't fill the gap with a guess." | Same promise, new memory |
 
 Every other line is new: the phase drafts have no farm topics, greetings or watering lines, and their family memories (O-05's laughter, E-11's kitchen notes) are later traces that this first memory must not use up.
+
+**Retirement plan when Phases 1–2 ship (L-63):** `H-01` retires when `O-01` ships; `H-02`, `H-03`, and `H-04`–`H-11` stay active (they belong to the daily farm loop, not the opening cutscenes). The seven adapted lines above stay in `Hob-Trust.md` as the slice/early trust arc; `O-02` and `O-06` no longer use `"I'd like to"` so `H-06` keeps that first moment, and `O-05` sequences after `H-07` so the soil test stays the first returning memory. If any single line ends up feeling repeated during full-game playtesting, keep the `Hob-Trust.md` version and trim the duplicate phrasing in the Phase 1–2 draft.
 
 ## H-04 - Farm topics
 

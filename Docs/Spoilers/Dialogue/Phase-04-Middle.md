@@ -23,13 +23,13 @@
 
 **CLEO:** And here in the west wing, they treated living minds like surplus components to be slotted into a rack. Look at these intake logs... after day three, they stopped using names entirely. Just accession codes.
 
-**GAGE:** The storm warped the outer latch on this service door, and the rooftop solar loop's still humming just enough to keep the scrubbers turning. Whoever ran this wing locked up and left—I want the signatures on both wings' logs before we accuse anyone. Every bolt has someone's mark on it.
+**GAGE:** The storm warped the outer latch on this service door, and the rooftop solar loop's still humming just enough to keep the scrubbers turning—and there's fresh condensation inside the shuttered bay. Someone might still be alive behind that glass. Whoever ran this wing locked up and left; I want the signatures on both wings' logs before we accuse anyone. Every bolt has someone's mark on it.
 
 **PLAYER - CHOICES**
 
-- **[Voice the personal dread]** "That brochure—that could have been my name on this intake line. Is that why they keep asking what I remember?"
+- **[Voice the personal dread]** "That brochure—that could have been my name on this intake line."
   - **GAGE:** Nobody puts a clamp on you while I'm standing in this doorway. Check your footing first, then we decide who we go looking for.
-- **[Prioritize finding the person]** "Can we reach the person being kept here safely?"
+- **[Prioritize checking the bay]** "If someone's still alive behind that shutter, can we reach them safely?"
   - **GAGE:** Check your footing and watch the door frame. You don't rush into an unbraced room blind.
 - **[Ask what the records establish]** "Let's separate what we know from what we suspect."
   - **CLEO:** The physical logs prove the machinery was installed and operated here. They don't prove every engineer in the valley was complicit. We document what's bolted to the floor before we accuse the world.
@@ -79,7 +79,7 @@
 
 **CLEO:** A cold word for a pulse stopping. They wrote it with the same pencil they used to log battery levels.
 
-**PLAYER:** Could the survivor tell us what happened?
+**PLAYER:** *(Only if `M-02` happened and PLAYER met the living exhibit)* Could the person in the bay tell us what happened?
 
 **CLEO:** We don't interrogate someone who barely survived an ordeal just to fill a footnote in an index. If they never speak of it, the silence stands.
 
