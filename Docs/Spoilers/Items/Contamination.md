@@ -44,9 +44,9 @@ A normal crop that ripens mutated on lightly contaminated soil. The prefix **Blo
 | `VestigeItem:Base.MutatedPotato` | `DA_Item_MutatedPotato` | `DisplayName` | Bloom Potato |
 | `VestigeItem:Base.MutatedPotato` | `DA_Item_MutatedPotato` | Description | A potato that ripened in contaminated soil and grew in directions potatoes don't. Safe to eat, and it sells for more than a plain one. |
 | `VestigeItem:Base.MutatedCabbage` | `DA_Item_MutatedCabbage` | `DisplayName` | Bloom Cabbage |
-| `VestigeItem:Base.MutatedCabbage` | `DA_Item_MutatedCabbage` | Description | Its leaves curl the other way, and it squeaks less when you cut it. Grown in contaminated soil, safe to eat, and it sells for more. |
+| `VestigeItem:Base.MutatedCabbage` | `DA_Item_MutatedCabbage` | Description | Split into three lopsided heads, and it squeaks less when you cut it. Grown in contaminated soil, safe to eat, and it sells for more. |
 
-- The descriptions don't fix a shape ("the wrong shape", "directions potatoes don't", "curl the other way"), so the artist's meshes stay free. Only the cabbage's curled leaves is a detail; if its mesh shows something else, the line changes to match.
+- The descriptions don't fix a shape for the turnip or potato ("the wrong shape", "directions potatoes don't"), so their meshes stay free. The cabbage matches the three-headed mutated mesh decided on 2026-12-13 ([GameDesign.md, section 14](../../GameDesign.md#14-decision-log)).
 - **For translators:** "Bloom" means a flush of colour or a flowering, not a disease. Pick a positive word for it and use the same one on all three.
 - If the mutation becomes question 4's option (b) instead (a stalled crop turns into Sinkwort), no new text is needed: the crop is Sinkwort.
 
