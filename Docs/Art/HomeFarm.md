@@ -6,9 +6,9 @@ Use the [level plan](../Levels/HomeFarm/README.md), [farm pass](../Roadmap.md#46
 
 ### Selected direction
 
-On 2026-12-25 @DunderGG chose the [woodland and orchard pair](../../Images/ConceptArt/HomeFarm/README.md) after comparing layouts. The artist and independent art reviewer approved the files for concept reference. Earlier yard arrangements and the steep cliff study are superseded. Follow [the master plan](../Levels/HomeFarm/README.md#full-property-master-plan) for the full property. The [existing reservations](../Levels/HomeFarm/HomeFarmFull.svg) explain the current gameplay constraints.
+Use the [120 × 80 m plan](../Levels/HomeFarm/HomeFarmConcept.svg) for every placement and camera study. [Layout.json](../Levels/HomeFarm/Layout.json) supplies its measurements. The [woodland and orchard pair](../../Images/ConceptArt/HomeFarm/README.md) selected on 2026-12-25 guides the valley opening and restoration.
 
-Keep the old tree and winding lane recognisable across stages. Compare the same season and light. The bare crown, uneven first leaves and full blossom explore how recovery could read at a distance. Tree health rules and exact timing remain open. Preserve the well by the house in concept views, the shipping bin by the south gate, and the barn against the higher northeast ground. Show temporary dispensers only in slice captures or a removable overlay.
+Keep the old tree and winding lane recognisable across stages. Compare the same season and light. The bare crown, uneven first leaves and full blossom explore how recovery could read at a distance. Tree health rules and exact timing remain open. Preserve the well left of the lane when leaving the house in concept views, the shipping bin by the south gate, and the barn against the higher northeast ground. Show temporary dispensers only in slice captures or a removable overlay.
 
 ### Cinderium on the inherited farm
 

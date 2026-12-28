@@ -1,5 +1,7 @@
 # Home farm reference gallery
 
+Use the [120 × 80 m overview](../../../Docs/Levels/HomeFarm/HomeFarmConcept.svg) for placement. All paintings here guide composition, colour and atmosphere. The [layout data](../../../Docs/Levels/HomeFarm/Layout.json) takes precedence wherever proportions or directions differ.
+
 ## Inherited farm
 
 On 2026-12-27 @DunderGG chose this painting for the soil, vegetation and light on arrival. Look for the dark raspberry seams between the roots, the thin grass beside the lane and the copper haze softening the barn and hills. See [the three overlapping effects](../../../Docs/Art/HomeFarm.md#cinderium-on-the-inherited-farm).
