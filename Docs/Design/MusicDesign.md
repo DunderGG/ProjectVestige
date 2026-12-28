@@ -53,7 +53,7 @@ Every tune has a name, and the game shows it when the tune starts, as @DunderGG 
 | --- | --- | --- |
 | Title theme | The Gate Left Open | Its phrase ends open. The title screen doesn't show it |
 | Morning 1 | A Pocket of Seeds | A small hope you can carry |
-| Morning 2 | Warm Bread, Open Window | The brightest, a sunny kitchen |
+| Morning 2 | How Tall We Were | Children's height marks on a doorframe: bright, but in the past tense |
 | Morning 3 | The Quiet Cup | Slow and spare. Nobody drinks from it now |
 | Day 1 | Hat on the Fencepost | Work in the sun, lightly swaying |
 | Day 2 | Done by Hand | Unhurried work |
