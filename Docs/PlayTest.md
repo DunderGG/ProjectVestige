@@ -57,11 +57,11 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 - [ ] **Replanting** (why a person: tedium): buy 10 seeds one press at a time. Is it tedious?
    - @DunderGG, 2026-12-27, on the Sinkwort Seeds card, which this check also asked about: it should say that the seed needs contaminated soil, so nobody buys it and then can't use it.
 
-### The morning music on real instruments, 2026-12-24
+### Music through the farm's day, 2026-12-28
 
-**For the milestone 2 play-test.** The same morning tune now plays on recorded harp, piano and strings (`Play the farm's morning music on recorded instruments`). When it starts, fades and stops is automated (`Vestige.FarmMusic.*`).
+**For the milestone 2 play-test.** Four short pieces now play each day: in the morning, about 10:30, about 15:00 and about 19:30 (`Play music at four moments of the farm's day`). When they start and which one plays is automated (`Vestige.MusicSchedule.*`, `Vestige.FarmMusic.*`).
 
-- [ ] **The level in the game** (why a person: taste and hearing): sleep and stay on the farm for the first minute of the morning. It is about 3 dB quieter than the old cue. Is it easy to hear over the birds and breeze without getting in the way?
+- [ ] **A day with music** (why a person: hearing and taste): play one whole farm day without skipping time, then go to bed. Can you hear each piece over the birds and the breeze without it getting in the way? Is there still a stretch that feels too long without music, or is there now too much?
 
 
 ### The title's buttons and Settings, 2026-12-23

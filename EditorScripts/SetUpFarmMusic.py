@@ -1,9 +1,14 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
-r"""Import the recordings of the farm's tunes and place the native music actor in L_Farm.
+r"""Set up the farm's music: import the recordings, make the tunes and give them to the native music actor in L_Farm.
 
-The scripts Art/Audio/make_farm_*_music.py regenerate the source WAVs in Art/Export.
+1. Imports each recording in TUNES from Art/Export, which the scripts Art/Audio/make_farm_*_music.py regenerate.
+2. Makes a DA_Tune_* for each tune, with its recordings and the name it has in Docs/Design/MusicDesign.md, "Names". So to change a
+   name, edit that table and run this script. A tune without exactly one name there fails the script before anything is saved.
+3. Places the actor if it is missing and fills its three sets of tunes. It saves L_Farm only when something changed there: check
+   first that the map has no uncommitted change of someone else's.
+
 With the editor closed and VestigeEditor built, run from the project directory in cmd.exe:
 
     UnrealEditor-Cmd.exe "%CD:\=/%/Vestige.uproject" -run=pythonscript ^
@@ -15,6 +20,7 @@ Set VESTIGE_REIMPORT_AUDIO=1 to reimport every source WAV. Safe to run again: it
 
 import math
 import os
+import re
 import sys
 import wave
 
@@ -30,15 +36,20 @@ MUSIC_FOLDER = AUDIO_FOLDER + "/Music"
 MAP_PATH = "/Game/Maps/L_Farm"
 SOURCE_FOLDER = os.path.join(unreal.Paths.project_dir(), "Art", "Export")
 
-# Each tune and its recordings. The first tune has one; the others have two, by different instruments.
+NAMES_FILE = os.path.join(unreal.Paths.project_dir(), "Docs", "Design", "MusicDesign.md")
+# It has a name in the same table, but the title screen doesn't show it.
+NAMED_ELSEWHERE = ("Title theme",)
+
+# Each tune: the end of its asset's name, the actor's set it belongs to and its recordings. A set keeps this order, which the
+# game's choice depends on: moving a tune changes which day plays what.
 TUNES = (
-    ("Morning1", ("S_Music_FarmMorning",)),
-    ("Morning2", ("S_Music_FarmMorning2_A", "S_Music_FarmMorning2_B")),
-    ("Morning3", ("S_Music_FarmMorning3_A", "S_Music_FarmMorning3_B")),
-    ("Day1", ("S_Music_FarmDay1_A", "S_Music_FarmDay1_B")),
-    ("Day2", ("S_Music_FarmDay2_A", "S_Music_FarmDay2_B")),
-    ("Evening1", ("S_Music_FarmEvening1_A", "S_Music_FarmEvening1_B")),
-    ("Evening2", ("S_Music_FarmEvening2_A", "S_Music_FarmEvening2_B")),
+    ("Morning1", "morning_tunes", ("S_Music_FarmMorning",)),
+    ("Morning2", "morning_tunes", ("S_Music_FarmMorning2_A", "S_Music_FarmMorning2_B")),
+    ("Morning3", "morning_tunes", ("S_Music_FarmMorning3_A", "S_Music_FarmMorning3_B")),
+    ("Day1", "day_tunes", ("S_Music_FarmDay1_A", "S_Music_FarmDay1_B")),
+    ("Day2", "day_tunes", ("S_Music_FarmDay2_A", "S_Music_FarmDay2_B")),
+    ("Evening1", "evening_tunes", ("S_Music_FarmEvening1_A", "S_Music_FarmEvening1_B")),
+    ("Evening2", "evening_tunes", ("S_Music_FarmEvening2_A", "S_Music_FarmEvening2_B")),
 )
 
 
@@ -48,6 +59,34 @@ def log(message):
 
 def save(asset):
     Shared.save(asset, log)
+
+
+def read_names(markdown):
+    """The tunes' names by suffix ("Morning1"), from the table under "## Names". Every tune in TUNES has exactly one."""
+    section = re.search(r"^## Names[ \t]*$(.*?)(?=^## |\Z)", markdown, re.MULTILINE | re.DOTALL)
+    if not section:
+        raise RuntimeError("MusicDesign.md has no section called Names")
+
+    suffixes = [suffix for suffix, _, _ in TUNES]
+    names = {}
+    for row in re.findall(r"^\|(.*)\|[ \t]*$", section.group(1), re.MULTILINE):
+        cells = [cell.strip() for cell in row.split("|")]
+        tune = cells[0]
+        if tune == "Tune" or set(tune) <= set("-:") or tune in NAMED_ELSEWHERE:
+            continue
+        suffix = tune.replace(" ", "")
+        if suffix not in suffixes:
+            raise RuntimeError(f"MusicDesign.md names a tune this script doesn't know: {tune}")
+        if suffix in names:
+            raise RuntimeError(f"MusicDesign.md names {tune} twice")
+        if len(cells) < 2 or not cells[1]:
+            raise RuntimeError(f"MusicDesign.md gives {tune} no name")
+        names[suffix] = cells[1]
+
+    missing = [suffix for suffix in suffixes if suffix not in names]
+    if missing:
+        raise RuntimeError("MusicDesign.md has no name for " + ", ".join(missing))
+    return names
 
 
 def set_up_music_class():
@@ -144,42 +183,84 @@ def set_up_recording(name, music):
     return recording
 
 
-def set_up_farm_actor(actor_class, recording):
-    if not unreal.EditorLoadingAndSavingUtils.load_map(MAP_PATH):
-        raise RuntimeError("Can't load " + MAP_PATH)
+def make_tune(asset_name):
+    factory = unreal.DataAssetFactory()
+    factory.set_editor_property("data_asset_class", unreal.VestigeTuneData)
+    return unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        asset_name, MUSIC_FOLDER, unreal.VestigeTuneData, factory)
+
+
+def set_up_tune(suffix, tune_name, recordings):
+    asset_name = "DA_Tune_" + suffix
+    path = MUSIC_FOLDER + "/" + asset_name
+    made = not unreal.EditorAssetLibrary.does_asset_exist(path)
+    tune = make_tune(asset_name) if made else unreal.EditorAssetLibrary.load_asset(path)
+    if not isinstance(tune, unreal.VestigeTuneData):
+        raise RuntimeError("Can't load or create " + path)
+
+    changed = list(tune.get_editor_property("recordings")) != recordings
+    if changed:
+        tune.modify()
+        tune.set_editor_property("recordings", recordings)
+    current = tune.get_editor_property("name")
+    if unreal.TextLibrary.text_is_culture_invariant(current) or unreal.TextLibrary.conv_text_to_string(current) != tune_name:
+        tune.modify()
+        # Keyed, so the name is gathered for translation. A string set from Python in any other way never is.
+        if not unreal.TextLibrary.edit_text_property_source_string(tune, "Name", tune_name):
+            raise RuntimeError("Can't set the name of " + path)
+        changed = True
+    if made or changed:
+        save(tune)
+    log(f"{asset_name}: \"{tune.get_editor_property('name')}\", {[recording.get_name() for recording in recordings]}")
+    return tune
+
+
+def find_or_place_actor(actor_class):
+    """The map's music actor, and whether it was placed now."""
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     matches = [actor for actor in actors.get_all_level_actors() if isinstance(actor, actor_class)]
     if len(matches) > 1:
         raise RuntimeError(MAP_PATH + " already has multiple VestigeFarmMusic actors")
+    if matches:
+        return matches[0], False
 
-    placed = not matches
-    if placed:
-        farm_music = actors.spawn_actor_from_class(actor_class, unreal.Vector(), unreal.Rotator())
-        if farm_music is None:
-            raise RuntimeError("Can't place VestigeFarmMusic in " + MAP_PATH)
-        farm_music.set_actor_label("Farm Music")
-        log("placed Farm Music in " + MAP_PATH)
-    else:
-        farm_music = matches[0]
+    farm_music = actors.spawn_actor_from_class(actor_class, unreal.Vector(), unreal.Rotator())
+    if farm_music is None:
+        raise RuntimeError("Can't place VestigeFarmMusic in " + MAP_PATH)
+    farm_music.set_actor_label("Farm Music")
+    log("placed Farm Music in " + MAP_PATH)
+    return farm_music, True
 
-    changed = farm_music.get_editor_property("morning_music") != recording
+
+def set_up_farm_actor(actor_class, tune_sets):
+    if not unreal.EditorLoadingAndSavingUtils.load_map(MAP_PATH):
+        raise RuntimeError("Can't load " + MAP_PATH)
+    farm_music, changed = find_or_place_actor(actor_class)
+    for set_name, tunes in tune_sets.items():
+        if list(farm_music.get_editor_property(set_name)) != tunes:
+            farm_music.modify()
+            farm_music.set_editor_property(set_name, tunes)
+            changed = True
+        if list(farm_music.get_editor_property(set_name)) != tunes:
+            raise RuntimeError("Can't assign Farm Music " + set_name)
+        log(f"Farm Music {set_name}: {[tune.get_name() for tune in tunes]}")
     if changed:
-        farm_music.modify()
-        farm_music.set_editor_property("morning_music", recording)
-    if farm_music.get_editor_property("morning_music") != recording:
-        raise RuntimeError("Can't assign Farm Music morning_music")
-    if placed or changed:
         if not unreal.EditorLoadingAndSavingUtils.save_current_level():
             raise RuntimeError("Can't save " + MAP_PATH)
         log("saved " + MAP_PATH)
-    log(f"Farm Music morning_music: {recording.get_path_name()}")
 
 
 def main():
     actor_class = unreal.VestigeFarmMusic
+    with open(NAMES_FILE, encoding="utf-8") as design:
+        tune_names = read_names(design.read())
+
     music = set_up_music_class()
-    recordings = {suffix: [set_up_recording(name, music) for name in names] for suffix, names in TUNES}
-    set_up_farm_actor(actor_class, recordings["Morning1"][0])
+    tune_sets = {}
+    for suffix, set_name, recording_names in TUNES:
+        recordings = [set_up_recording(name, music) for name in recording_names]
+        tune_sets.setdefault(set_name, []).append(set_up_tune(suffix, tune_names[suffix], recordings))
+    set_up_farm_actor(actor_class, tune_sets)
     log("done")
 
 

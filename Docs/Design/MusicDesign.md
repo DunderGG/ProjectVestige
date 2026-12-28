@@ -33,7 +33,7 @@ Every new tune has two recordings, A and B: the same notes played by different i
 
 - **A moment only picks from its own set.** The evening tunes are slower and calmer than the morning's, and they would sound wrong at sunrise.
 - **Never the same tune twice in a row.** A and B count as one tune. A morning or an evening never repeats the tune of the day before, and the late morning and the afternoon of one day never share a tune.
-- **Otherwise it is random,** which tune and then which recording. With only two evening tunes, that means they alternate and the recording is the surprise. The same goes for the afternoon, which gets the tune the late morning left.
+- **Otherwise it is random,** which tune and then which recording. The day's number decides, so a day loaded again sounds the same and every farm hears the same order. With only two evening tunes, that means they alternate and the recording is the surprise. The same goes for the afternoon, which gets the tune the late morning left.
 
 In a season of 28 days, a daytime recording then plays about 14 times, an evening one about 7, and a morning one about 5 (the first tune has a single recording, so about 9). With two tunes for two moments, both daytime tunes play every day, so that set wears thin first.
 
@@ -60,7 +60,9 @@ Every tune has a name, and the game shows it when the tune starts, as @DunderGG 
 | Evening 1 | Boots by the Door | It closes the phrase the title leaves open: someone came home |
 | Evening 2 | Apron on Its Hook | The day's work set down, and never picked up again |
 
-**On screen:** one line of text with a small note beside it in the top right corner, which the HUD leaves free. It has no box, or it would look like the game's messages, which ask to be read. It often stands against bright sky, so the text needs a soft shadow or outline. It fades in about two seconds after the tune starts, stays about four seconds and fades out. It shows only the first time a tune plays after the game is started, so at most seven times in a sitting: four a day would be 112 in a season, and a cozy detail would turn into a notification. If the HUD is hidden at that moment, the name is skipped and may show the next time. The game doesn't save which names were shown.
+**On screen:** one line of text with a small note beside it in the top right corner, which the HUD leaves free. It has no box, or it would look like the game's messages, which ask to be read. It often stands against bright sky, so the text needs a soft shadow or outline. It fades in about two seconds after the tune starts, stays about four seconds and fades out. It shows only the first time a tune plays after the game is started, so at most seven times in a sitting: four a day would be 112 in a season, and a cozy detail would turn into a notification. If a menu, the bag or a talk is open at that moment, or the music is turned off, the name is skipped and may show the next time. The game doesn't save which names were shown.
+
+**To change a name,** edit the table and run `EditorScripts/SetUpFarmMusic.py` with the editor closed. The game's texts come from this table.
 
 ## Instruments
 
@@ -121,13 +123,12 @@ The morning and evening tunes are at -23 LUFS and the daytime ones at -24, a lit
 
 - **Name the first notes before going on.** A sketch for a morning cue opened on the third, fifth and second notes of its key, which is how a very well-known lullaby from a game begins. Our own approved morning cue happens to open on the same three, and then goes elsewhere. @DunderGG compared the two on 2026-12-28 and hears no likeness, so the cue stays. Writing the opening down as steps of the scale, and asking which famous tune starts that way, takes a minute and finds this before anyone listens.
 
-**Not known yet:** how the pieces sound in the game, over the birds and menu sounds, and whether they hold up after many mornings or loops. [PlayTest.md](../PlayTest.md) has a listening check for each piece, and the answers belong here. No check covers a whole season of mornings. The recordings also can't improve a weak tune, so composing is now the part to watch.
+**Not known yet:** how the pieces sound in the game, over the birds and menu sounds, and whether they hold up after many mornings or loops. [PlayTest.md](../PlayTest.md) has a listening check over one farm day, which plays four of the thirteen recordings, and the answers belong here. No check covers a whole season of mornings. The recordings also can't improve a weak tune, so composing is now the part to watch.
 
 ## Next pieces
 
-1. **The rest of the farm's day.** The twelve recordings are ready to import, but the game plays one piece a day and fades it out at dusk. Filling the four moments [above](#when-music-plays) and showing the [names](#names) needs a design first ([roadmap](../Roadmap.md#6-before-a-public-release)): a set of recordings for each moment, a moment that starts at a set hour, the limits on the random choice, and an evening piece that dusk doesn't stop. If the choice follows from the day's number, nothing has to be saved and reloading a day plays the same music.
-2. **A third daytime tune,** if the play-test finds the daytime set repeats too much.
-3. **The town, the seasons and other places** get music when they are built. Their mood is decided then, with the place in front of us.
+1. **A third daytime tune,** if the play-test finds the daytime set repeats too much.
+2. **The town, the seasons and other places** get music when they are built. Their mood is decided then, with the place in front of us.
 
 ## Making a new piece
 
