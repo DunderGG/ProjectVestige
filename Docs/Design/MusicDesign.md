@@ -47,18 +47,18 @@ One cue a day was too little: @DunderGG's play-test on 2026-12-27 found "too lon
 
 ## Names
 
-Every tune has a name, and the game shows it when the tune starts, as @DunderGG suggested on 2026-12-28. The names are the writer's, proposed that day, and wait for @DunderGG's yes. Both recordings of a tune share its name.
+Every tune has a name, and the game shows it when the tune starts, as @DunderGG suggested on 2026-12-28. The names are the writer's, and @DunderGG chose them the same day, except those of Morning 3 and Evening 2, which wait for his yes. He prefers homely things and signs of a person to weather and light. Both recordings of a tune share its name.
 
 | Tune | Name | Why |
 | --- | --- | --- |
 | Title theme | The Gate Left Open | Its phrase ends open. The title screen doesn't show it |
 | Morning 1 | A Pocket of Seeds | A small hope you can carry |
-| Morning 2 | Washing on the Line | Bright and airy, and somebody lives here |
-| Morning 3 | Fog Between the Rows | Mist, with gaps like the melody's |
-| Day 1 | Ask the Scarecrow | Curious |
-| Day 2 | Shade Under the Cart | A low, cool rest in the heat |
-| Evening 1 | Closing the Gate | It closes the phrase the title leaves open |
-| Evening 2 | Lamps, One by One | It steps down as the lights come on |
+| Morning 2 | Warm Bread, Open Window | The brightest, a sunny kitchen |
+| Morning 3 | Tea Before Talking | The long gaps are the not talking |
+| Day 1 | Hat on the Fencepost | Work in the sun, lightly swaying |
+| Day 2 | Done by Hand | Unhurried work |
+| Evening 1 | Boots by the Door | It closes the phrase the title leaves open: someone came home |
+| Evening 2 | Two Bowls Drying | The phrase comes twice, and so did supper |
 
 **On screen:** one line of text with a small note beside it in the top right corner, which the HUD leaves free. It has no box, or it would look like the game's messages, which ask to be read. It often stands against bright sky, so the text needs a soft shadow or outline. It fades in about two seconds after the tune starts, stays about four seconds and fades out. It shows only the first time a tune plays after the game is started, so at most seven times in a sitting: four a day would be 112 in a season, and a cozy detail would turn into a notification. If the HUD is hidden at that moment, the name is skipped and may show the next time. The game doesn't save which names were shown.
 
