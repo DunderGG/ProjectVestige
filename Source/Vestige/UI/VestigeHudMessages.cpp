@@ -3,6 +3,8 @@
 
 #include "UI/VestigeHudMessages.h"
 
+#include "UI/VestigeFade.h"
+
 void FVestigeHudMessages::Add(const FVestigeHudMessage& Message, int32 MaxMessages)
 {
 	while (!Messages.IsEmpty() && Messages.Num() >= MaxMessages)
@@ -49,8 +51,5 @@ int32 FVestigeHudMessages::FindFirstToExpire() const
 float FVestigeHudMessages::GetOpacity(double StartTime, double Now, double Lifetime)
 {
 	using namespace VestigeHudMessageFade;
-	const double Age = Now - StartTime;
-	const double FadeIn = FMath::Clamp(Age / FadeInSeconds, 0.0, 1.0);
-	const double FadeOut = FMath::Clamp((Lifetime - Age) / FadeOutSeconds, 0.0, 1.0);
-	return static_cast<float>(FMath::Min(FadeIn, FadeOut));
+	return VestigeUI::GetFadeOpacity(Now - StartTime, Lifetime, FadeInSeconds, FadeOutSeconds);
 }

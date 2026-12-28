@@ -54,6 +54,7 @@ namespace VestigeHudWidgetTests
 	const TCHAR* const HudWidgetPath = TEXT("/Game/Vestige/UI/WBP_Hud.WBP_Hud_C");
 	const TCHAR* const LayoutWidgetPath = TEXT("/Game/Vestige/UI/WBP_Layout.WBP_Layout_C");
 	const TCHAR* const MessageWidgetPath = TEXT("/Game/Vestige/UI/WBP_HudMessage.WBP_HudMessage_C");
+	const TCHAR* const TuneNameWidgetPath = TEXT("/Game/Vestige/UI/WBP_TuneName.WBP_TuneName_C");
 	const TCHAR* const GameModePath = TEXT("/Game/Vestige/Blueprints/BP_GameMode.BP_GameMode_C");
 	constexpr double Lifetime = 3.0;
 	constexpr float SmallestReadableFontSize = 13.f;
@@ -145,6 +146,7 @@ namespace VestigeHudWidgetTests
 			}
 		}
 
+		/** The message boxes and the tune's name fade by themselves while they show; nothing else ticks. */
 		TEST_METHOD(OnlyTheMessageBoxesTick)
 		{
 			TArray<const TCHAR*> NonTickingPaths(TextWidgetPaths, UE_ARRAY_COUNT(TextWidgetPaths));
@@ -158,16 +160,21 @@ namespace VestigeHudWidgetTests
 				ASSERT_THAT(IsFalse(WidgetClass->ClassRequiresNativeTick(), Path));
 			}
 
-			const UWidgetBlueprintGeneratedClass* MessageClass =
-				Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, MessageWidgetPath));
-			ASSERT_THAT(IsNotNull(MessageClass));
-			ASSERT_THAT(IsTrue(MessageClass->ClassRequiresNativeTick()));
+			for (const TCHAR* Path : {MessageWidgetPath, TuneNameWidgetPath})
+			{
+				const UWidgetBlueprintGeneratedClass* FadingClass =
+					Cast<UWidgetBlueprintGeneratedClass>(LoadClass<UUserWidget>(nullptr, Path));
+				ASSERT_THAT(IsNotNull(FadingClass, Path));
+				ASSERT_THAT(IsTrue(FadingClass->ClassRequiresNativeTick(), Path));
+			}
 		}
 
 		TEST_METHOD(TheHotbarAndMenuTextsMeetTheFontMinimum)
 		{
 			// A size of 13 keeps text at least 12 px at 1280x800.
-			for (const TCHAR* Path : TextWidgetPaths)
+			TArray<const TCHAR*> Paths(TextWidgetPaths, UE_ARRAY_COUNT(TextWidgetPaths));
+			Paths.Add(TuneNameWidgetPath);
+			for (const TCHAR* Path : Paths)
 			{
 				UClass* WidgetClass = LoadClass<UUserWidget>(nullptr, Path);
 				ASSERT_THAT(IsNotNull(WidgetClass, Path));

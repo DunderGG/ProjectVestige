@@ -29,8 +29,15 @@
 #include "UI/VestigeHudMessageWidget.h"
 #include "UI/VestigeHudMessages.h"
 #include "UI/VestigeTargetCardWidget.h"
+#include "UI/VestigeTuneNameWidget.h"
 
 #define LOCTEXT_NAMESPACE "VestigeHudStatus"
+
+namespace VestigeHudLayout
+{
+	/** The gap between the compass and the tune's name under it, in layout units. */
+	constexpr float TuneNameGap = 8.f;
+}
 
 UVestigeHudWidget::UVestigeHudWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
@@ -60,7 +67,11 @@ void UVestigeHudWidget::NativeOnInitialized()
 	{
 		ExhaustedText->SetText(LOCTEXT("Exhausted", "Exhausted"));
 	}
-	// Read once: NativeConstruct runs again whenever the Slate widget is rebuilt, by when stacking may have moved the slots.
+	// Read once: NativeConstruct runs again whenever the Slate widget is rebuilt, by when the layout may have moved the slots.
+	if (const UCanvasPanelSlot* NameSlot = TuneNameSize ? Cast<UCanvasPanelSlot>(TuneNameSize->Slot) : nullptr)
+	{
+		AuthoredTuneNameY = NameSlot->GetPosition().Y;
+	}
 	if (!StatusCardSize)
 	{
 		return;
@@ -89,6 +100,7 @@ void UVestigeHudWidget::NativeConstruct()
 	StatusCardSlot = Cast<UCanvasPanelSlot>(StatusCardSize->Slot);
 	TargetCardSlot = Cast<UCanvasPanelSlot>(TargetCardSize->Slot);
 	HotbarSlot = Cast<UCanvasPanelSlot>(HotbarSize->Slot);
+	TuneNameSlot = TuneNameSize ? Cast<UCanvasPanelSlot>(TuneNameSize->Slot) : nullptr;
 	if (Compass)
 	{
 		// The Blueprint sets the frame's size; the compass places its window and labels inside it.
@@ -126,6 +138,7 @@ void UVestigeHudWidget::NativeDestruct()
 	StatusCardSlot.Reset();
 	TargetCardSlot.Reset();
 	HotbarSlot.Reset();
+	TuneNameSlot.Reset();
 	CompassFrameWidth = 0.f;
 	Super::NativeDestruct();
 }
@@ -184,14 +197,40 @@ void UVestigeHudWidget::UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits)
 		Position.Y = AuthoredCardY - Raise;
 		CardSlot->SetPosition(Position);
 	}
+	UpdateTuneNamePlace(ViewportSizeInLayoutUnits.X);
+}
+
+void UVestigeHudWidget::UpdateTuneNamePlace(float ViewportWidthInLayoutUnits)
+{
+	UCanvasPanelSlot* NameSlot = TuneNameSlot.Get();
+	if (!NameSlot)
+	{
+		return;
+	}
+	FVector2D Position = NameSlot->GetPosition();
+	const float WidthNeeded = TuneNameSize->GetWidthOverride() + FMath::Abs(Position.X);
+	const bool bFitsBesideCompass = (ViewportWidthInLayoutUnits - CompassFrameWidth) / 2.f >= WidthNeeded;
+	bTuneNameUnderCompass = !bFitsBesideCompass;
+	Position.Y = bFitsBesideCompass ? AuthoredTuneNameY : GetCompassBottom() + VestigeHudLayout::TuneNameGap;
+	NameSlot->SetPosition(Position);
+}
+
+float UVestigeHudWidget::GetCompassBottom() const
+{
+	const UCanvasPanelSlot* CompassSlot = Compass ? Cast<UCanvasPanelSlot>(Compass->Slot) : nullptr;
+	return CompassSlot ? CompassSlot->GetPosition().Y + CompassSlot->GetSize().Y : 0.f;
 }
 
 FBox2D UVestigeHudWidget::GetPromptArea(const FVector2D& ViewportSizeInLayoutUnits) const
 {
 	const UCanvasPanelSlot* StatusSlot = StatusCardSlot.Get();
 	const double SideMargin = StatusSlot ? FMath::Abs(StatusSlot->GetPosition().X) : 0.0;
-	const UCanvasPanelSlot* CompassSlot = Compass ? Cast<UCanvasPanelSlot>(Compass->Slot) : nullptr;
-	const double Top = CompassSlot ? CompassSlot->GetPosition().Y + CompassSlot->GetSize().Y : 0.0;
+	double Top = GetCompassBottom();
+	const UCanvasPanelSlot* NameSlot = TuneNameSlot.Get();
+	if (bTuneNameUnderCompass && NameSlot && TuneName && TuneName->GetVisibility() != ESlateVisibility::Collapsed)
+	{
+		Top = NameSlot->GetPosition().Y + TuneNameSize->GetDesiredSize().Y;
+	}
 
 	// The cards and the tray stand on the screen's lower edge and grow upward, so their heights now say how far up they reach.
 	double Bottom = ViewportSizeInLayoutUnits.Y;
@@ -339,6 +378,10 @@ void UVestigeHudWidget::ApplyScreenVisibility()
 	const ESlateVisibility CardVisibility = bTalking ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible;
 	StatusCardSize->SetVisibility(CardVisibility);
 	TargetCardSize->SetVisibility(CardVisibility);
+	if (TuneName)
+	{
+		TuneName->SetScreenOpen(bHidden);
+	}
 }
 
 void UVestigeHudWidget::SetTargetCard(const FVestigeTargetCardView& View)

@@ -216,6 +216,8 @@ One `AVestigeFarmMusic` in `L_Farm` plays a short piece at four moments of the d
 
 When a piece starts, the actor tells `UVestigeTuneSubsystem`, which announces it (`OnTuneStarted`) and remembers which names the player has seen since the game was started. It belongs to the game instance, so that memory outlives the map. The music never knows whether a name was shown.
 
+The HUD's [tune name](06-UserInterface.md#the-tunes-name) listens and shows it.
+
 ## Title music
 
 `UVestigeTitleMusicComponent`, on `AVestigeTitleHUD`, plays one looping theme in `SCL_Music` from the title's start until it closes, through Settings and the confirmation. It fades in once and has no volume of its own: the buses are set before it begins, so a saved mute is silent from the first frame. The wave's *Virtualization Mode* is *Play When Silent*, or raising Music from 0 could restart it. The wave is PCM: the project's codec dropped the first few milliseconds of every pass, a fault at each loop (recorded 2026-12-24).

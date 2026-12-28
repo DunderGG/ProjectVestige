@@ -24,6 +24,7 @@ class UVestigeHotbarWidget;
 class UVestigeCompassWidget;
 class UVestigeFocusPromptWidget;
 class UVestigeTargetCardWidget;
+class UVestigeTuneNameWidget;
 class UVestigeHudMessageWidget;
 class UVestigeZoneData;
 class UVestigeSettingsLocal;
@@ -39,7 +40,8 @@ struct FVestigeTargetCardView;
  * own (UVestigeMoneyWidget, WBP_Money) that finds its wallet itself, so this one holds none of it. The target card is a widget
  * of its own too (UVestigeTargetCardWidget, WBP_TargetCard), and so is the key prompt that stands at the target
  * (UVestigeFocusPromptWidget, WBP_FocusPrompt): this one forwards the card's view and the prompt's words, and says which part of the
- * screen is free for the prompt (GetPromptArea).
+ * screen is free for the prompt (GetPromptArea). The tune's name (UVestigeTuneNameWidget, WBP_TuneName) finds its own data: this one
+ * only tells it when a talk or a screen is open, and keeps it clear of the compass.
  * WBP_Hud places the cards and hotbar in SizeBoxes on point anchors. The cards sit level with the hotbar and grow upward
  * as text wraps. This widget stacks the cards above the hotbar when
  * the viewport is too narrow to put them beside it, reading every size and margin from those authored widgets.
@@ -77,7 +79,8 @@ public:
 
 	/**
 	 * The part of the screen the prompt may cover, in layout units from the top left corner of a viewport of this size: between the
-	 * cards' side margins, from under the compass to above the hotbar and the cards, whichever reaches highest now.
+	 * cards' side margins, from under the compass to above the hotbar and the cards, whichever reaches highest now. While a tune's name
+	 * shows under the compass, the area starts below the name instead.
 	 */
 	FBox2D GetPromptArea(const FVector2D& ViewportSizeInLayoutUnits) const;
 
@@ -182,6 +185,10 @@ private:
 	void OnUIScaleChanged(int32 Percent);
 	void RefreshCardLayout();
 	void UpdateCardLayout(FVector2D ViewportSizeInLayoutUnits);
+	/** Puts the tune's name in the corner beside the compass, or under the compass when the corner is too narrow for it. */
+	void UpdateTuneNamePlace(float ViewportWidthInLayoutUnits);
+	/** How far down the compass reaches, in layout units, or 0 without one. */
+	float GetCompassBottom() const;
 
 	/** The canvas slots of the card and hotbar size boxes, found once. Only the cards' vertical position changes. */
 	TWeakObjectPtr<UCanvasPanelSlot> StatusCardSlot;
@@ -189,11 +196,19 @@ private:
 	TWeakObjectPtr<UCanvasPanelSlot> HotbarSlot;
 	/** The authored vertical position of the cards, read once at initialisation: what stacking raises from. */
 	float AuthoredCardY = 0.f;
+	/** The canvas slot of the tune name's size box, and its authored vertical position, read as the cards' is. */
+	TWeakObjectPtr<UCanvasPanelSlot> TuneNameSlot;
+	float AuthoredTuneNameY = 0.f;
+	/** Whether the tune's name has its place under the compass, where the prompt must keep clear of it while it shows. */
+	bool bTuneNameUnderCompass = false;
 	TWeakObjectPtr<UVestigeSettingsLocal> ScaleSettings;
 	float CompassFrameWidth = 0.f;
 	FDelegateHandle ViewportResizedHandle;
 
-	/** Collapses the hotbar while a talk runs or a screen is open, and both cards during a talk only. */
+	/**
+	 * Collapses the hotbar while a talk runs or a screen is open, and both cards during a talk only. Tells the tune's name, which skips
+	 * itself meanwhile.
+	 */
 	void ApplyScreenVisibility();
 
 	/** Whether a talk runs, which hides the hotbar and both cards. */
@@ -279,6 +294,13 @@ private:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVestigeCompassWidget> Compass;
+
+	/** The tune name's size box, in the canvas on a point anchor at the top right (SetUpHudTuneName.py), and the name (WBP_TuneName) in it. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<USizeBox> TuneNameSize;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UVestigeTuneNameWidget> TuneName;
 
 	/** Where the message boxes go, one under the other. */
 	UPROPERTY(meta = (BindWidget))
