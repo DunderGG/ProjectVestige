@@ -23,7 +23,10 @@ Walking past the print costs nothing. It stays there. Someone coming back in fro
 
 The photograph shows an ordinary day before the war. Leave the people unnamed. It cannot tell us who survived. Keep [O-05](../Dialogue/Phase-01-Opening.md#o-05---first-family-trace) for a separate find during restoration, when the mark on the table brings back Hob’s memory. No character assumes the player inspected the frame. Leave the roots undisturbed and any swing repair undecided.
 
-> **Open canon check before Concept E blockout (L-59).** This storyboard draws the swing tree from pear-tree references and keeps its roots undisturbed, but does not yet settle whether it **is** the parents' burial pear tree from [Lore.md section 9](../Lore.md#what-happened-to-the-family) (*"at the edge of the garden"*) or a separate front-yard tree. **Assumed provisional until @DunderGG decides:** keep them as two separate trees (the swing tree stays a warm front-yard landmark with no unmarked grave underfoot on Day 1, and the burial pear tree waits quietly at the far edge of the garden for `F-02`). Alternative: unify them as one old pear tree at the garden edge, giving the opening walk retrospective weight after `F-02`. Do not lock Concept E hero-tree placement until confirmed.
+> **Canon decision & guardrails for Concept E blockout (L-59, decided by @DunderGG 2026-12-28).** This swing tree **is** the parents' burial pear tree from [Lore.md section 9](../Lore.md#what-happened-to-the-family). When building and dressing the tree later, preserve all three rules:
+> 1. **Keep the resting spot off the chore path.** Place it and the buried cedar box on the quiet, off-path garden side of the roots — never across the daily footpath between the porch, well and starter plot.
+> 2. **Fit `F-02`'s line to a tree you walk past every day.** `F-02` now invites the player to sit by the roots rather than saying *"The path is clear enough now."*
+> 3. **Keep Day 1 unmarked.** No headstone, wreath, flowers-in-a-row or obvious grave mound before `F-02`, so the opening stays warm and curious. If swing repair is added later, the off-path resting spot lets re-hanging the swing read warmly (*"Make a home that belongs to you"*).
 
 ## Approved views
 
