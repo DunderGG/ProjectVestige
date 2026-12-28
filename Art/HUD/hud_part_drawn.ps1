@@ -1,6 +1,6 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Part of make_hud_layers.ps1: drawn pieces with no AI source (Hob vignette, compass ticks, soil mound, thin rule).
+# Part of make_hud_layers.ps1: drawn pieces with no AI source (Hob vignette, compass ticks, soil mound, thin rule, music note).
 param([Parameter(Mandatory)][string]$Out)
 Add-Type -AssemblyName System.Drawing
 Add-Type -Path (Join-Path $PSScriptRoot "HudShading.cs") -ReferencedAssemblies System.Drawing
@@ -84,3 +84,46 @@ $b=[Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Rectangle]::new(0,0,256
 $cb=[Drawing.Drawing2D.ColorBlend]::new(4); $cb.Colors=@((C "7A6040" 0),(C "7A6040" 220),(C "7A6040" 220),(C "7A6040" 0)); $cb.Positions=@(0,0.12,0.88,1)
 $b.InterpolationColors=$cb; $script:g.FillRectangle($b,0,1,256,2); $b.Dispose()
 $script:g.Dispose(); $script:bmp.Save("$Out/T_HUD_Rule.png"); $script:bmp.Dispose()
+
+# ================= Music note 40 x 40, drawn at 20 x 20 beside a tune's name: two beamed eighth notes, cream on its own soft dark rim and shadow, =================
+# since it stands on bare sky without a box. Drawn at 8x and scaled down; 2 texels are one layout unit.
+$S=8; $SIZE=40
+function New-Layer { $b=[Drawing.Bitmap]::new($SIZE*$S,$SIZE*$S,[Drawing.Imaging.PixelFormat]::Format32bppPArgb); $gr=[Drawing.Graphics]::FromImage($b); $gr.SmoothingMode='AntiAlias'; $gr.ScaleTransform($S,$S); return @($b,$gr) }
+function New-NotePath {
+	$p=[Drawing.Drawing2D.GraphicsPath]::new([Drawing.Drawing2D.FillMode]::Winding)
+	foreach($head in @(@(10.0,29.5),@(27.0,26.5))){
+		$e=[Drawing.Drawing2D.GraphicsPath]::new(); $e.AddEllipse(-5.4,-4.0,10.8,8.0)
+		$m=[Drawing.Drawing2D.Matrix]::new(); $m.Translate($head[0],$head[1]); $m.Rotate(-22); $e.Transform($m); $p.AddPath($e,$false); $e.Dispose(); $m.Dispose()
+	}
+	# Stems and the slanted beam, all wound the same way as the heads so the overlaps stay filled.
+	$p.AddPolygon([Drawing.PointF[]]@([Drawing.PointF]::new(12.0,9.0),[Drawing.PointF]::new(15.2,8.4),[Drawing.PointF]::new(15.2,29.0),[Drawing.PointF]::new(12.0,29.0)))
+	$p.AddPolygon([Drawing.PointF[]]@([Drawing.PointF]::new(29.0,6.0),[Drawing.PointF]::new(32.2,5.4),[Drawing.PointF]::new(32.2,26.0),[Drawing.PointF]::new(29.0,26.0)))
+	$p.AddPolygon([Drawing.PointF[]]@([Drawing.PointF]::new(12.0,8.0),[Drawing.PointF]::new(32.2,4.0),[Drawing.PointF]::new(32.2,10.4),[Drawing.PointF]::new(12.0,14.4)))
+	return $p
+}
+# The silhouette grown by $grow texels, drawn opaque on its own layer and laid down once at $alpha, so overlapping parts don't darken.
+function Add-Rim($target,$path,[single]$grow,[single]$alpha,[single]$dx,[single]$dy){
+	$layer,$lg=New-Layer
+	$lg.TranslateTransform($dx,$dy)
+	$ink=C "1E130A"; $pen=[Drawing.Pen]::new($ink,2*$grow); $pen.LineJoin='Round'; $brush=[Drawing.SolidBrush]::new($ink)
+	$lg.DrawPath($pen,$path); $lg.FillPath($brush,$path)
+	$matrix=[Drawing.Imaging.ColorMatrix]::new(); $matrix.Matrix33=$alpha
+	$attributes=[Drawing.Imaging.ImageAttributes]::new(); $attributes.SetColorMatrix($matrix)
+	$target.DrawImage($layer,[Drawing.Rectangle]::new(0,0,$SIZE,$SIZE),0,0,$layer.Width,$layer.Height,[Drawing.GraphicsUnit]::Pixel,$attributes)
+	$attributes.Dispose(); $pen.Dispose(); $brush.Dispose(); $lg.Dispose(); $layer.Dispose()
+}
+$big,$bg=New-Layer
+$note=New-NotePath
+# Shadow 1 unit right and 1.5 down, in two soft steps; then the rim, a faint outer step and a firm inner one.
+Add-Rim $bg $note 3.2 0.16 2 3
+Add-Rim $bg $note 1.6 0.26 2 3
+Add-Rim $bg $note 3.4 0.30 0 0
+Add-Rim $bg $note 2.2 0.72 0 0
+$cream=[Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.PointF]::new(0,4),[Drawing.PointF]::new(0,34),(C "FFF2D6"),(C "F4D6A4"))
+$bg.FillPath($cream,$note); $cream.Dispose()
+$small=[Drawing.Bitmap]::new($SIZE,$SIZE,[Drawing.Imaging.PixelFormat]::Format32bppPArgb)
+$sg=[Drawing.Graphics]::FromImage($small); $sg.InterpolationMode='HighQualityBicubic'; $sg.PixelOffsetMode='HighQuality'
+$wrap=[Drawing.Imaging.ImageAttributes]::new(); $wrap.SetWrapMode([Drawing.Drawing2D.WrapMode]::TileFlipXY)
+$sg.DrawImage($big,[Drawing.Rectangle]::new(0,0,$SIZE,$SIZE),0,0,$big.Width,$big.Height,[Drawing.GraphicsUnit]::Pixel,$wrap)
+$small.Save("$Out/T_HUD_MusicNote.png",[Drawing.Imaging.ImageFormat]::Png)
+$wrap.Dispose(); $sg.Dispose(); $small.Dispose(); $note.Dispose(); $bg.Dispose(); $big.Dispose()
