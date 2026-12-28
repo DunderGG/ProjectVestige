@@ -20,17 +20,57 @@ A place or a moment that needs something else, such as a storm or a danger, is a
 
 ## When music plays
 
-Music is an event, and the wind, birds and owls carry the rest of the day. On the farm, one short piece plays in the morning and ends by itself. Nothing loops during chores: from 06:00 to 22:00 takes about 11 minutes, so a one-minute loop would play some ten times every day. The title screen is the exception, since the player may leave it open and silence there feels broken.
+Music is an event, and the wind, birds and owls carry the time between. On the farm, a short piece plays at four moments of the day and ends by itself. Nothing loops during chores: from 06:00 to 22:00 takes about 11 minutes, so a one-minute loop would play some ten times every day. The title screen is the exception, since the player may leave it open and silence there feels broken.
+
+| Moment | Starts | Picks from |
+| --- | --- | --- |
+| **Morning** | Four seconds after the day opens, as today | The three morning tunes, in five recordings |
+| **Late morning** | About 10:30 | The two daytime tunes, in four recordings |
+| **Afternoon** | About 15:00 | The other daytime tune |
+| **Evening** | About 19:30, so it plays through sunset at 20:00 | The two evening tunes, in four recordings |
+
+Every new tune has two recordings, A and B: the same notes played by different instruments. @DunderGG liked all of them on 2026-12-28 and asked to keep them all and let the game pick at random. It does, within limits, because plain chance would play the same tune two evenings in a row half the time:
+
+- **A moment only picks from its own set.** The evening tunes are slower and calmer than the morning's, and they would sound wrong at sunrise.
+- **Never the same tune twice in a row.** A and B count as one tune. A morning or an evening never repeats the tune of the day before, and the late morning and the afternoon of one day never share a tune.
+- **Otherwise it is random,** which tune and then which recording. With only two evening tunes, that means they alternate and the recording is the surprise. The same goes for the afternoon, which gets the tune the late morning left.
+
+In a season of 28 days, a daytime recording then plays about 14 times, an evening one about 7, and a morning one about 5 (the first tune has a single recording, so about 9). With two tunes for two moments, both daytime tunes play every day, so that set wears thin first.
+
+Three rules cover the timing:
+
+- **Two minutes or so between pieces.** Each piece is 38 to 53 seconds, so music fills about 30% of the time from 06:00 to 22:00. From morning to evening the longest wait is about two and a half minutes.
+- **Never on the dot.** A start moves up to 15 game minutes (10 seconds) either way, or the music turns into a clock.
+- **The night has none.** After the evening piece, the owls and the wind have the farm to themselves, so staying up late feels different from the day.
+
+One cue a day was too little: @DunderGG's play-test on 2026-12-27 found "too long where there is no music playing" and "what feels like long periods with no sounds at all". The old plan left more than ten minutes without music. More pieces answer that better than a longer one or a loop, because each is heard less often. The four moments, the times and the limits on the random choice are the main session's decision, for @DunderGG to overrule, and they are untested until the pieces play in the game.
+
+## Names
+
+Every tune has a name, and the game shows it when the tune starts, as @DunderGG suggested on 2026-12-28. The names are the writer's, proposed that day, and wait for @DunderGG's yes. Both recordings of a tune share its name.
+
+| Tune | Name | Why |
+| --- | --- | --- |
+| Title theme | The Gate Left Open | Its phrase ends open. The title screen doesn't show it |
+| Morning 1 | A Pocket of Seeds | A small hope you can carry |
+| Morning 2 | Washing on the Line | Bright and airy, and somebody lives here |
+| Morning 3 | Fog Between the Rows | Mist, with gaps like the melody's |
+| Day 1 | Ask the Scarecrow | Curious |
+| Day 2 | Shade Under the Cart | A low, cool rest in the heat |
+| Evening 1 | Closing the Gate | It closes the phrase the title leaves open |
+| Evening 2 | Lamps, One by One | It steps down as the lights come on |
+
+**On screen:** one line of text with a small note beside it in the top right corner, which the HUD leaves free. It has no box, or it would look like the game's messages, which ask to be read. It often stands against bright sky, so the text needs a soft shadow or outline. It fades in about two seconds after the tune starts, stays about four seconds and fades out. It shows only the first time a tune plays after the game is started, so at most seven times in a sitting: four a day would be 112 in a season, and a cozy detail would turn into a notification. If the HUD is hidden at that moment, the name is skipped and may show the next time. The game doesn't save which names were shown.
 
 ## Instruments
 
 | Instrument | Role |
 | --- | --- |
 | Piano | The main voice. It carries the title's melody and the morning's accompaniment |
-| Harp | The morning's melody, and short rising answers in the title |
-| Strings (cellos, violas, violins, double bass) | Long, soft chords underneath. They come in late or start thin, so a piece has somewhere to grow |
-| Clarinet | Long notes that answer the piano. One wind instrument is enough |
-| Vibraphone | Doubles a melody very softly in the middle of a piece, for a little shine |
+| Harp | The melody of the first morning tune and of several later recordings, answers, and the broken chords under some pieces |
+| Strings (cellos, violas, violins, double bass) | Long, soft chords underneath. They come in late or start thin, so a piece has somewhere to grow. The cellos lead once, in a recording of the second daytime tune |
+| Clarinet | Long notes that answer the piano. It leads once, in a recording of the first daytime tune. One wind instrument is enough |
+| Vibraphone | Doubles a melody softly, for a little shine. It leads once, in a recording of the third morning tune, and answers in one of the first daytime tune |
 
 Three to five of these in a piece is plenty. Both source libraries hold more instruments, and a place could get one of its own, but the piano or the harp stays in every piece so the score sounds like one game.
 
@@ -47,6 +87,19 @@ Three to five of these in a piece is plenty. Both source libraries hold more ins
 | **Made by** | Claude | Melody and accompaniment by Codex, arrangement for recorded instruments by Claude |
 | **Chosen** | @DunderGG, 2026-12-24, third of three versions | @DunderGG, 2026-12-24, second of two versions |
 
+The farm's six later tunes, by Claude, are played on the same recorded notes. Each script writes both recordings, `S_Music_Farm<Moment><Number>_A` and `_B`:
+
+| Tune | Key and tempo | Length | A | B | Shape |
+| --- | --- | --- | --- | --- | --- |
+| [Morning 2](../../Art/Audio/make_farm_morning_2_music.py) | F major, 76 | 43 seconds | Piano over harp, strings | Harp and vibraphone over piano, strings, clarinet | The brightest. It climbs to its top note in the seventh bar |
+| [Morning 3](../../Art/Audio/make_farm_morning_3_music.py) | A major, 66 | 41 seconds | Piano, strings, clarinet | Vibraphone and harp, late strings | The slowest morning, with wide leaps and long gaps |
+| [Day 1](../../Art/Audio/make_farm_day_1_music.py) | C major, 72 | 51 seconds | Piano over harp, strings, clarinet | Clarinet over piano, late strings, vibraphone | Curious and swaying, with a raised fourth near the start |
+| [Day 2](../../Art/Audio/make_farm_day_2_music.py) | E flat major, 63 | 51 seconds | Harp doubled by piano, strings, clarinet | Cellos over piano, harp | Low and unhurried, for the heat of the day |
+| [Evening 1](../../Art/Audio/make_farm_evening_1_music.py) | D major, 60 | 53 seconds | Piano alone | Piano, strings, double bass, clarinet | Quotes the signature phrase, and at the end closes it |
+| [Evening 2](../../Art/Audio/make_farm_evening_2_music.py) | B flat major, 62 | 51 seconds | Harp and vibraphone over piano | Piano, strings, harp | A phrase repeated a third lower, stepping down like the light |
+
+The morning and evening tunes are at -23 LUFS and the daytime ones at -24, a little further under the work.
+
 **The signature phrase** is the first four notes of the title theme: A, D, B, F sharp (up a fourth, down a minor third, down a fourth). A later piece for an important place or moment should quote it, in its own key and rhythm, so the score holds together. The morning cue doesn't: it is older than the title theme, and its melody was already approved.
 
 ## What the first two pieces taught
@@ -60,21 +113,26 @@ Three to five of these in a piece is plenty. Both source libraries hold more ins
 **Useful habits from the work:**
 
 - **Sketch the tune first, dress it later.** Both tunes began as quick sketches and survived the change of instruments, so a sketch is cheap and little of it is wasted.
-- **Put the current version in the comparison,** and let one version change only one thing. Otherwise a choice doesn't tell us why it won.
+- **Put the current version in the comparison,** and let one version change only one thing. Otherwise a choice doesn't tell us why it won. The six pieces of 2026-12-27 break this on purpose: their two versions share the tune but change the players and how full it is. @DunderGG kept both of each, so we don't know which he likes better, or why.
 - **Write for players, not for a grid.** Notes land up to 16 ms early or late, strings start 0.6 to 0.9 s before their chord so it is already half swelled on the beat, and the piano rings on as if its pedal were down. Nobody has compared the pieces without these, so treat them as good defaults and not as proven.
 - **Deliver exactly what was chosen.** The final script is a rewrite of the preview's, so subtract one WAV from the other: what is left should be near silence (about -68 dB for these two).
+
+**From writing the next six (2026-12-27):**
+
+- **Name the first notes before going on.** A sketch for a morning cue opened on the third, fifth and second notes of its key, which is how a very well-known lullaby from a game begins. Our own approved morning cue happens to open on the same three, and then goes elsewhere. Writing the opening down as steps of the scale, and asking which famous tune starts that way, takes a minute and finds this before anyone listens.
 
 **Not known yet:** how the pieces sound in the game, over the birds and menu sounds, and whether they hold up after many mornings or loops. [PlayTest.md](../PlayTest.md) has a listening check for each piece, and the answers belong here. No check covers a whole season of mornings. The recordings also can't improve a weak tune, so composing is now the part to watch.
 
 ## Next pieces
 
-1. **More morning cues.** A season has 28 mornings, and the same 38 seconds on each of them will wear thin before anything else does. Two more cues in the same style would do. The game plays only one today, so choosing between them needs a design first ([roadmap](../Roadmap.md#6-before-a-public-release)).
-2. **The town, the seasons and other places** get music when they are built. Their mood is decided then, with the place in front of us.
+1. **The rest of the farm's day.** The twelve recordings are ready to import, but the game plays one piece a day and fades it out at dusk. Filling the four moments [above](#when-music-plays) and showing the [names](#names) needs a design first ([roadmap](../Roadmap.md#6-before-a-public-release)): a set of recordings for each moment, a moment that starts at a set hour, the limits on the random choice, and an evening piece that dusk doesn't stop. If the choice follows from the day's number, nothing has to be saved and reloading a day plays the same music.
+2. **A third daytime tune,** if the play-test finds the daytime set repeats too much.
+3. **The town, the seasons and other places** get music when they are built. Their mood is decided then, with the place in front of us.
 
 ## Making a new piece
 
 1. Write down its purpose first: where it plays, how often the player will hear it, how it should feel, and whether it ends or loops.
-2. Write the score as `Art/Audio/make_<piece>_music.py`, with one of the two existing scripts as the example. The [audio guide](../Systems/14-Audio.md#making-music) has the technical rules.
+2. Write the score as `Art/Audio/make_<piece>_music.py`, with an existing script as the example. A short piece for the farm uses `farm_cue.py`, as `make_farm_day_1_music.py` does, so its script holds only the notes and who plays them. The [audio guide](../Systems/14-Audio.md#making-music) has the technical rules.
 3. Make two or three versions that differ in something a listener notices, such as the lead instrument or how busy it is, and check their levels. [What the first two pieces taught](#what-the-first-two-pieces-taught) says what to compare.
 4. @DunderGG chooses by ear. Agents can't hear, so no measurement replaces this step.
 5. Put the chosen WAV in `Art/Export/` with its row in [LicensingRecords.md](../LicensingRecords.md). Add the piece to the table above and to the [sound list](../Systems/14-AudioSounds.md).
