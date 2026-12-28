@@ -113,7 +113,7 @@ Work in short rounds. A small test texture takes seconds and shows the shapes. A
 
 Nothing here shows how to make a person. Plates, bolts and chipped paint hide hard edges and stiff parts, while a human face, hair, skin and bending clothes hide nothing, and players notice small faults in a face at once. Scripts are good at machines and poor at faces.
 
-So don't start on a human character by adapting `make_hob.py`. Try one head first and judge it, before planning the rest. The farmer is the natural first case, since the player sees them all the time ([Roadmap.md, "The farmer"](../Roadmap.md#the-farmer), [character creation](CharacterCreationDesign.md)). Whatever is chosen has to stand beside Hob and look like the same game.
+So don't start on a human character by adapting `make_hob.py` or building from Python primitives: build humans as proper `.blend` sources (hand-modelled or adapted from a verified CC0 realistic/semi-realistic human base mesh), and use `Art/Blender/vestige_art/`'s skeletal helpers only to validate weights, budgets, UVs and export. Try one head first and judge it, before planning the rest. The farmer is the natural first case, since the player sees them all the time ([Roadmap.md, "The farmer"](../Roadmap.md#the-farmer), [character creation](CharacterCreationDesign.md)). Whatever is chosen has to stand beside Hob and look like the same game.
 
 ## 8. What the game showed
 
