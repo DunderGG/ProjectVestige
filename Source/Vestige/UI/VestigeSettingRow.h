@@ -45,6 +45,9 @@ public:
 	/** The text the value shows. */
 	FText GetValueText() const;
 
+	/** The colour behind the row with the focus or without it, for a control beside the rows that isn't one to match. */
+	FLinearColor GetHighlightColor(bool bFocused) const { return bFocused ? FocusedColor : UnfocusedColor; }
+
 #if WITH_DEV_AUTOMATION_TESTS
 	/** For tests only. Whether each arrow is enabled: the decrease arrow isn't at the first option, the increase arrow isn't at the last. */
 	bool IsDecreaseArrowEnabledForTests() const;

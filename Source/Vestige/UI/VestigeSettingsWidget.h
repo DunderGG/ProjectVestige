@@ -13,6 +13,7 @@
 
 class UCommonInputSubsystem;
 class UAnalogSlider;
+class UBorder;
 class UInputAction;
 class UTextBlock;
 class UVerticalBox;
@@ -156,6 +157,10 @@ protected:
 	/** Takes every click no row or button took, such as one beside the panel, and keeps the focus where it is. */
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
+	/** Lights the UI scale while the new path holds its slider, which draws no focus look of its own. */
+	virtual void NativeOnFocusChanging(
+		const FWeakWidgetPath& PreviousFocusPath, const FWidgetPath& NewWidgetPath, const FFocusEvent& InFocusEvent) override;
+
 private:
 	UVestigeSettingsLocal* FindSettings() const;
 
@@ -168,6 +173,10 @@ private:
 	/** Sets every row up from the settings. */
 	void RefreshRows();
 	void RefreshUIScale();
+
+	/** Colours the border behind the UI scale as a row with the focus or without it, and the slider's handle to stand out on it. */
+	void ShowUIScaleFocus(bool bFocused);
+
 	UFUNCTION()
 	void HandleUIScaleChanged(float Value);
 	void ResetUIScale();
@@ -218,6 +227,10 @@ private:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> UIScaleText;
 
+	/** Behind the scale's label and slider, coloured as the rows are. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UBorder> UIScaleHighlight;
+
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVestigeSettingButton> ResetUIScaleButton;
 
@@ -253,6 +266,10 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true", ClampMin = 0))
 	float RowSpacing = 4.f;
 
+	/** The UI scale slider's handle while the slider has the focus: dark, as the asset's amber one is lost on the amber highlight. */
+	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
+	FLinearColor FocusedHandleColor = FLinearColor(0.03f, 0.02f, 0.01f, 1.f);
+
 	/** Closes the screen (IA_Settings), bound in NativeOnInitialized. Its keys are in the screen's mapping context, IMC_Settings. */
 	UPROPERTY(EditDefaultsOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<const UInputAction> CloseAction;
@@ -271,6 +288,9 @@ private:
 
 	/** The resolutions the resolution row steps through, in its order. */
 	TArray<FIntPoint> ShownResolutions;
+
+	/** The handle's colour in the asset, shown while the slider doesn't have the focus. */
+	FLinearColor UnfocusedHandleColor = FLinearColor::White;
 
 	TWeakObjectPtr<UVestigeSettingsLocal> ActiveSettings;
 	FVestigeScreenClockHold HeldClock;

@@ -5,6 +5,9 @@
 
 Run with UnrealEditor-Cmd -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash.
+
+The scale's label and slider sit on one border, UIScaleHighlight, which the screen colours as a row while the slider has the
+focus. Safe to run again: it saves the asset only when a part is missing or differs.
 """
 
 import os
@@ -19,6 +22,10 @@ from EditorScripts import Shared
 SETTINGS = "/Game/Vestige/UI/WBP_Settings"
 BUTTON = "/Game/Vestige/UI/WBP_SettingButton"
 SCALE_STEP = 1.0 / 9.0
+
+# With the label's and slider's own (8, 4), these give the block a row's inner padding (14, 6) and the gap between two rows.
+HIGHLIGHT_PADDING = (6, 2, 6, 2)
+HIGHLIGHT_GAP = (0, 2, 0, 2)
 
 
 def log(message):
@@ -49,6 +56,56 @@ def style_panel(tree):
     return True
 
 
+def make(blueprint, cls, name, panel):
+    widget = unreal.VestigeWidgetAuthoringLibrary.add_named_widget(blueprint, cls, name, panel)
+    if not widget:
+        fail("Could not register " + name)
+    return widget
+
+
+def restore_slot(slot, values):
+    slot.set_padding(values[0])
+    slot.set_size(values[1])
+    slot.set_horizontal_alignment(values[2])
+    slot.set_vertical_alignment(values[3])
+
+
+def slot_values(widget):
+    slot = widget.slot
+    return (slot.get_editor_property("padding"), slot.get_editor_property("size"),
+            slot.get_editor_property("horizontal_alignment"), slot.get_editor_property("vertical_alignment"))
+
+
+def add_highlight(blueprint, tree):
+    """Moves the scale's label and slider onto a border of their own. False when they are on it already."""
+    if unreal.find_object(tree, "UIScaleHighlight"):
+        return False
+    label = unreal.find_object(tree, "UIScaleText")
+    slider = unreal.find_object(tree, "UIScaleSlider")
+    parent = slider.get_parent()
+    if not label or not isinstance(parent, unreal.VerticalBox) or label.get_parent() != parent:
+        fail("Expected the UI scale label and slider in one vertical box.")
+    children = list(parent.get_all_children())
+    moved = [(child, slot_values(child)) for child in (label, slider)]
+    following = [(child, slot_values(child)) for child in children[children.index(slider) + 1:]]
+
+    # Registering a widget compiles the blueprint, so both are made before any bound widget leaves the tree.
+    highlight = make(blueprint, unreal.Border, "UIScaleHighlight", parent)
+    block = make(blueprint, unreal.VerticalBox, "UIScaleBlock", highlight)
+    highlight.set_brush_color(unreal.LinearColor(1, 1, 1, 0))  # as a row's; the screen sets the colour
+    block.slot.set_padding(unreal.Margin(*HIGHLIGHT_PADDING))  # the slot sets the border's own padding too
+    highlight.slot.set_padding(unreal.Margin(*HIGHLIGHT_GAP))
+
+    # The new border is last. Putting the widgets that were below the slider back moves them after it.
+    for child, _ in moved + following:
+        parent.remove_child(child)
+    for child, values in moved:
+        restore_slot(block.add_child_to_vertical_box(child), values)
+    for child, values in following:
+        restore_slot(parent.add_child_to_vertical_box(child), values)
+    return True
+
+
 def configure():
     blueprint = unreal.load_asset(SETTINGS)
     tree = unreal.load_object(None, SETTINGS + ".WBP_Settings:WidgetTree")
@@ -63,7 +120,8 @@ def configure():
         step_changed = abs(existing_slider.get_editor_property("step_size") - SCALE_STEP) > 0.0001
         if step_changed:
             existing_slider.set_step_size(SCALE_STEP)
-        if panel_changed or step_changed:
+        highlight_added = add_highlight(blueprint, tree)
+        if panel_changed or step_changed or highlight_added:
             compile_and_save(blueprint)
         log("UI scale controls already exist.")
         return
@@ -74,30 +132,13 @@ def configure():
     if not isinstance(parent, unreal.VerticalBox) or not button_class:
         fail("Expected a vertical settings panel and the setting button class.")
 
-    def make(cls, name, panel):
-        widget = unreal.VestigeWidgetAuthoringLibrary.add_named_widget(blueprint, cls, name, panel)
-        if not widget:
-            fail("Could not register " + name)
-        return widget
-
-    def restore_slot(slot, values):
-        slot.set_padding(values[0])
-        slot.set_size(values[1])
-        slot.set_horizontal_alignment(values[2])
-        slot.set_vertical_alignment(values[3])
-
-    def slot_values(widget):
-        slot = widget.slot
-        return (slot.get_editor_property("padding"), slot.get_editor_property("size"),
-                slot.get_editor_property("horizontal_alignment"), slot.get_editor_property("vertical_alignment"))
-
     # Register the new panel before moving existing bindings through the tree.
-    frame = make(unreal.SizeBox, "SettingsScrollFrame", parent)
+    frame = make(blueprint, unreal.SizeBox, "SettingsScrollFrame", parent)
     frame.set_height_override(500)
-    scroll = make(unreal.ScrollBox, "SettingsScroll", frame)
+    scroll = make(blueprint, unreal.ScrollBox, "SettingsScroll", frame)
     scroll.set_editor_property("scroll_when_focus_changes", unreal.ScrollWhenFocusChanges.INSTANT_SCROLL)
     scroll.set_editor_property("navigation_destination", unreal.DescendantScrollDestination.INTO_VIEW)
-    content = make(unreal.VerticalBox, "SettingsScrollContent", scroll)
+    content = make(blueprint, unreal.VerticalBox, "SettingsScrollContent", scroll)
 
     # Replace the original row-list slot in place and preserve the surrounding slots.
     children = list(parent.get_all_children())
@@ -113,20 +154,21 @@ def configure():
         restore_slot(parent.add_child_to_vertical_box(child), values)
     content.add_child_to_vertical_box(rows)
 
-    label = make(unreal.TextBlock, "UIScaleText", content)
+    label = make(blueprint, unreal.TextBlock, "UIScaleText", content)
     label.set_text(unreal.Text("UI scale: 100%"))
     font = label.get_editor_property("font")
     font.set_editor_property("size", 18)
     label.set_font(font)
     label.set_color_and_opacity(unreal.SlateColor(unreal.LinearColor(1, 1, 1, 1)))
-    slider = make(unreal.AnalogSlider, "UIScaleSlider", content)
+    slider = make(blueprint, unreal.AnalogSlider, "UIScaleSlider", content)
     slider.set_editor_property("is_focusable", True)
     slider.set_editor_property("mouse_uses_step", True)
     slider.set_step_size(SCALE_STEP)
     slider.set_slider_handle_color(unreal.LinearColor(0.85, 0.6, 0.15, 1.0))
-    reset = make(button_class, "ResetUIScaleButton", content)
+    reset = make(blueprint, button_class, "ResetUIScaleButton", content)
     for widget in (label, slider, reset):
         widget.slot.set_padding(unreal.Margin(8, 4, 8, 4))
+    add_highlight(blueprint, tree)
 
     compile_and_save(blueprint)
     log("UI scale controls and focus scrolling installed.")

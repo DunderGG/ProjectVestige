@@ -7,6 +7,7 @@
 #include "AnalogSlider.h"
 #include "CommonInputSubsystem.h"
 #include "CommonInputTypeEnum.h"
+#include "Components/Border.h"
 #include "Components/TextBlock.h"
 #include "Components/Widget.h"
 #include "Components/VerticalBox.h"
@@ -18,6 +19,7 @@
 #include "Input/CommonUIInputTypes.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
+#include "Layout/WidgetPath.h"
 #include "UI/VestigeLayoutWidget.h"
 #include "UI/VestigeScreenFocus.h"
 #include "UI/VestigeSettingButton.h"
@@ -136,6 +138,7 @@ void UVestigeSettingsWidget::NativeOnInitialized()
 	if (UIScaleSlider && UIScaleText && ResetUIScaleButton)
 	{
 		UIScaleSlider->SetStepSize(1.f / ((VestigeUIScale::MaxPercent - VestigeUIScale::MinPercent) / VestigeUIScale::StepPercent));
+		UnfocusedHandleColor = UIScaleSlider->GetSliderHandleColor();
 		UIScaleSlider->OnValueChanged.AddDynamic(this, &UVestigeSettingsWidget::HandleUIScaleChanged);
 		ResetUIScaleButton->SetLabel(LOCTEXT("ResetUIScale", "Reset UI scale"));
 		ResetUIScaleButton->OnClicked().AddUObject(this, &UVestigeSettingsWidget::ResetUIScale);
@@ -215,6 +218,7 @@ void UVestigeSettingsWidget::NativeOnActivated()
 	}
 
 	BuildRows();
+	ShowUIScaleFocus(false);
 	ReadPendingDisplay();
 	RefreshRows();
 	HeldClock.Hold(*this, VestigeSettings::ClockHold);
@@ -274,6 +278,16 @@ UWidget* UVestigeSettingsWidget::NativeGetDesiredFocusTarget() const
 FReply UVestigeSettingsWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
 	return VestigeUI::KeepScreenFocus(*this, InMouseEvent);
+}
+
+void UVestigeSettingsWidget::NativeOnFocusChanging(
+	const FWeakWidgetPath& PreviousFocusPath, const FWidgetPath& NewWidgetPath, const FFocusEvent& InFocusEvent)
+{
+	Super::NativeOnFocusChanging(PreviousFocusPath, NewWidgetPath, InFocusEvent);
+
+	// Slate tells every widget on the old path and the new one, so the screen hears each move onto the slider and off it.
+	const TSharedPtr<SWidget> Slider = UIScaleSlider ? UIScaleSlider->GetCachedWidget() : nullptr;
+	ShowUIScaleFocus(Slider && NewWidgetPath.ContainsWidget(Slider.Get()));
 }
 
 void UVestigeSettingsWidget::BuildRows()
@@ -353,6 +367,16 @@ void UVestigeSettingsWidget::RefreshUIScale()
 	TGuardValue<bool> Guard(bRefreshingUIScale, true);
 	UIScaleSlider->SetValue(float(Percent - VestigeUIScale::MinPercent) / (VestigeUIScale::MaxPercent - VestigeUIScale::MinPercent));
 	UIScaleText->SetText(FText::FormatNamed(LOCTEXT("UIScale", "UI scale: {Scale}"), TEXT("Scale"), FText::AsPercent(Percent / 100.f)));
+}
+
+void UVestigeSettingsWidget::ShowUIScaleFocus(bool bFocused)
+{
+	const UVestigeSettingRow* RowLook = RowClass ? RowClass.GetDefaultObject() : nullptr;
+	if (UIScaleHighlight && UIScaleSlider && RowLook)
+	{
+		UIScaleHighlight->SetBrushColor(RowLook->GetHighlightColor(bFocused));
+		UIScaleSlider->SetSliderHandleColor(bFocused ? FocusedHandleColor : UnfocusedHandleColor);
+	}
 }
 
 void UVestigeSettingsWidget::HandleUIScaleChanged(float Value)

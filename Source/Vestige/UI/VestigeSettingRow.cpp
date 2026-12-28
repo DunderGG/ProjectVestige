@@ -108,7 +108,7 @@ bool UVestigeSettingRow::IsIncreaseArrowEnabledForTests() const
 
 void UVestigeSettingRow::ShowFocusLook(bool bFocused)
 {
-	Highlight->SetBrushColor(bFocused ? FocusedColor : UnfocusedColor);
+	Highlight->SetBrushColor(GetHighlightColor(bFocused));
 }
 
 FNavigationReply UVestigeSettingRow::NativeOnNavigation(

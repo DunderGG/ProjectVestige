@@ -6,6 +6,7 @@
 #include "AnalogSlider.h"
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "CommonActivatableWidget.h"
+#include "Components/Border.h"
 #include "Components/ScrollBox.h"
 #include "Components/SizeBox.h"
 #include "Core/VestigeSettingsLocal.h"
@@ -310,12 +311,39 @@ namespace VestigeSettingsInputTests
 		FSlateApplication::Get().ProcessMouseButtonUpEvent(Up);
 	}
 
+	/** The colour of the border named Name in Parent, or none when Parent has no such border. */
+	TOptional<FLinearColor> FindBorderColor(const UUserWidget* Parent, const TCHAR* Name)
+	{
+		const UBorder* Border = Parent ? Cast<UBorder>(Parent->GetWidgetFromName(Name)) : nullptr;
+		return Border ? Border->GetBrushColor() : TOptional<FLinearColor>();
+	}
+
+	/** The colour behind a row. */
+	TOptional<FLinearColor> FindRowColor(EVestigeSettingRowId Id)
+	{
+		const UVestigeSettingsWidget* Settings = FindSettings();
+		return FindBorderColor(Settings ? Settings->GetRowForTests(Id) : nullptr, TEXT("Highlight"));
+	}
+
+	/** The colour behind the UI scale's label and slider. */
+	TOptional<FLinearColor> FindScaleColor()
+	{
+		return FindBorderColor(FindSettings(), TEXT("UIScaleHighlight"));
+	}
+
 	/** Keys sent to the settings in the running game. Runs only in an off-screen game (Tools/Verify-Vestige.ps1 -Game). */
 	TEST_CLASS_WITH_FLAGS(SettingsInput, "Vestige", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 	{
 		int32 FramesWaited = 0;
 		UVestigeTestSettingsLocal* TestSettings = nullptr;
 		TSharedPtr<FScopedLargeScale> LargeScale;
+
+		/** How a row looks with the focus and without it, noted by ExpectTheRowAboveTheScaleLit. */
+		TOptional<FLinearColor> LitRowColor;
+		TOptional<FLinearColor> UnlitRowColor;
+
+		/** The slider's handle in WBP_Settings, noted by OpenAboveTheScale before the slider first has the focus. */
+		FLinearColor UnlitHandleColor;
 
 		/** Opens the screen, swaps in test settings, steps the window mode to Windowed with the D-pad and waits for Apply to be enabled. */
 		void OpenWithAPendingDisplay()
@@ -894,6 +922,132 @@ namespace VestigeSettingsInputTests
 						LargeScale.Reset();
 						FindSettings()->DeactivateWidget();
 					});
+		}
+
+		/** Opens the settings with the focus on Reduced motion, the row above the scale, and the scale in view. */
+		void OpenAboveTheScale()
+		{
+			StartFromAClosedGame();
+			OpenWithTheRequest();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					TestSettings = MakeTestSettings();
+					FindSettings()->UseSettingsForTests(TestSettings);
+					UnlitHandleColor = FindSettings()->GetUIScaleSliderForTests()->GetSliderHandleColor();
+					SendKey(EKeys::LeftShift);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					FocusWidget(FindSettings()->GetUIScaleSliderForTests());
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					FocusRow(EVestigeSettingRowId::ReducedMotion);
+				});
+			WaitFrames();
+		}
+
+		/** Expects the focus on the slider and the scale lit as a focused row is, with the row above unlit. */
+		void ExpectTheScaleLit()
+		{
+			WaitForFocusOn(TEXT("the focus is on the scale slider"),
+				[]() -> const UWidget*
+				{
+					return FindSettings()->GetUIScaleSliderForTests();
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindScaleColor().IsSet()));
+					ASSERT_THAT(IsTrue(FindScaleColor() == LitRowColor));
+					ASSERT_THAT(IsTrue(FindRowColor(EVestigeSettingRowId::ReducedMotion) == UnlitRowColor));
+
+					// The handle has the highlight's own hue, so it darkens to stand out on it.
+					const FLinearColor Handle = FindSettings()->GetUIScaleSliderForTests()->GetSliderHandleColor();
+					ASSERT_THAT(IsTrue(Handle.GetLuminance() < UnlitHandleColor.GetLuminance()));
+				});
+		}
+
+		/** Expects the focus on Reduced motion and the scale unlit as the other rows are. Notes both looks for ExpectTheScaleLit. */
+		void ExpectTheRowAboveTheScaleLit()
+		{
+			WaitForFocusOn(TEXT("the focus is on Reduced motion"),
+				[]() -> const UWidget*
+				{
+					return FindSettings()->GetRowForTests(EVestigeSettingRowId::ReducedMotion);
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					LitRowColor = FindRowColor(EVestigeSettingRowId::ReducedMotion);
+					UnlitRowColor = FindRowColor(EVestigeSettingRowId::VSync);
+					ASSERT_THAT(IsTrue(LitRowColor.IsSet() && UnlitRowColor.IsSet() && LitRowColor != UnlitRowColor));
+					ASSERT_THAT(IsTrue(FindScaleColor().IsSet()));
+					ASSERT_THAT(IsTrue(FindScaleColor() == UnlitRowColor));
+					ASSERT_THAT(IsTrue(FindSettings()->GetUIScaleSliderForTests()->GetSliderHandleColor() == UnlitHandleColor));
+				});
+		}
+
+		TEST_METHOD(TheKeysLightTheScaleWhileTheSliderHasTheFocus)
+		{
+			OpenAboveTheScale();
+			ExpectTheRowAboveTheScaleLit();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::Down);
+				});
+			ExpectTheScaleLit();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::Down);
+				});
+			WaitForFocusOn(TEXT("the focus is on Reset"),
+				[]() -> const UWidget*
+				{
+					return FindSettings()->GetResetUIScaleButtonForTests();
+				});
+			WaitFrames();
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					ASSERT_THAT(IsTrue(FindScaleColor() == UnlitRowColor));
+					SendKey(EKeys::Up);
+				});
+			ExpectTheScaleLit();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					SendKey(EKeys::Up);
+				});
+			ExpectTheRowAboveTheScaleLit();
+		}
+
+		TEST_METHOD(AClickLightsTheScaleWhileTheSliderHasTheFocus)
+		{
+			OpenAboveTheScale();
+			ExpectTheRowAboveTheScaleLit();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					ClickWidget(FindSettings()->GetUIScaleSliderForTests(), 0.75f);
+				});
+			ExpectTheScaleLit();
+			TestCommandBuilder.Then(
+				[]()
+				{
+					// On the row's label, clear of its arrows.
+					ClickWidget(FindSettings()->GetRowForTests(EVestigeSettingRowId::ReducedMotion), 0.1f);
+				});
+			ExpectTheRowAboveTheScaleLit();
 		}
 
 		TEST_METHOD(UIScaleRespondsToThePadAndResetKeepsFocus)
