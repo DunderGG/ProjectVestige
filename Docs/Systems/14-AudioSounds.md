@@ -47,4 +47,5 @@ When a sound goes in, the commit that imports it sets its row to done and names 
 | Doors and props | Doors and props with an audible action, as the farmhouse and town are built | Only sounds tied to an action, never decorative props | Later | |
 | Crop ripening | A crop ripens near the player | Only if heard from nearby and not noisy | Later | |
 | Weather, wildlife, robots, building | Weather impacts, wildlife, more robots and characters, placing and dismantling, once those systems exist | To plan with each system | Later | |
-| Remaining score | Across the game | As [MusicDesign.md](../Design/MusicDesign.md) sets out | Later | First Farm morning cue is in the slice. More morning cues come next |
+| `S_Music_FarmMorning2`, `3`, `S_Music_FarmDay1`, `2`, `S_Music_FarmEvening1`, `2`, each `_A` and `_B` | Four moments of the day in `L_Farm`: when it opens, about 10:30, about 15:00 and about 19:30 | As [MusicDesign.md](../Design/MusicDesign.md#when-music-plays) sets out | Later | Twelve WAVs in `Art/Export/`, all approved by @DunderGG on 2026-12-28. The music actor needs a design to pick and play them, then the import |
+| Remaining score | Across the game | As [MusicDesign.md](../Design/MusicDesign.md) sets out | Later | The town, the seasons and other places, when they are built |

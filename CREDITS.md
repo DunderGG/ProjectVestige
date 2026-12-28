@@ -57,7 +57,7 @@ All under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so cred
 
 ### Musical instruments
 
-The recorded notes in the title theme and the farm's morning music come from two libraries by Versilian Studios, both [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
+The recorded notes in the title theme and the farm's music come from two libraries by Versilian Studios, both [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
 
 - [Versilian Community Sample Library](https://github.com/sgossner/VCSL): grand piano, harp and vibraphone.
 - [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE): cellos, violas, violins, double bass and clarinet.

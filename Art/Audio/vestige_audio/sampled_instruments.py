@@ -39,6 +39,8 @@ MAX_PITCH_SHIFT = 3
 # A note of strength 1 has this RMS over its loudness window (seconds from its start).
 NOTE_RMS = 0.1
 HELD_LOUDNESS_WINDOW = (1.0, 3.0)
+# A held note with less than this inside the window is measured as if it were played longer.
+SHORTEST_HELD_MEASURE_SECONDS = 0.5
 RINGING_LOUDNESS_WINDOW = (0.02, 0.8)
 # A recording starts where it first passes this share of its peak, less a short lead.
 ONSET_SHARE = 0.04
@@ -122,16 +124,19 @@ def play(instrument, pitch, seconds, strength, rng, attack=0.0, release=0.35):
 	step = 2 ** (cents / 1200) * rate / RATE
 	frames = int((seconds + release) * RATE)
 	held = instrument in HELD_INSTRUMENTS
+	start, end = (round(edge * RATE) for edge in (HELD_LOUDNESS_WINDOW if held else RINGING_LOUDNESS_WINDOW))
+	played = frames
 	if held:
-		samples = _hold(samples, rate, int(frames * step) + 2)
-	position = np.arange(frames) * step
+		if frames < start + SHORTEST_HELD_MEASURE_SECONDS * RATE:
+			played = end
+		samples = _hold(samples, rate, int(played * step) + 2)
+	position = np.arange(played) * step
 	position = position[position < len(samples) - 1]
 	index = position.astype(int)
 	share = (position - index)[:, None].astype(np.float32)
 	note = samples[index] * (1 - share) + samples[index + 1] * share
 
-	start, end = (round(edge * RATE) for edge in (HELD_LOUDNESS_WINDOW if held else RINGING_LOUDNESS_WINDOW))
-	note = note * (strength * NOTE_RMS / np.sqrt(np.mean(note[start:end] ** 2)))
+	note = note[:frames] * (strength * NOTE_RMS / np.sqrt(np.mean(note[start:end] ** 2)))
 	fade_in = min(int(attack * RATE), len(note))
 	if fade_in:
 		note[:fade_in] *= np.sin(np.linspace(0, np.pi / 2, fade_in))[:, None] ** 2
