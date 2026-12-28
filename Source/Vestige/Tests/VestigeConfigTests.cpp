@@ -4,6 +4,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "CQTest.h"
+#include "Engine/UserInterfaceSettings.h"
 #include "GameFramework/InputSettings.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
@@ -26,6 +27,12 @@ namespace VestigeConfigTests
 
 			ASSERT_THAT(IsTrue(ConsoleKeys.Contains(EKeys::Tilde)));
 			ASSERT_THAT(IsTrue(ConsoleKeys.Contains(EKeys::Section)));
+		}
+
+		TEST_METHOD(TheEngineDrawsNoFocusBorder)
+		{
+			// The menus show the focus with looks of their own. By default the engine adds its dashed border after an arrow key.
+			ASSERT_THAT(IsTrue(GetDefault<UUserInterfaceSettings>()->RenderFocusRule == ERenderFocusRule::Never));
 		}
 	};
 }
