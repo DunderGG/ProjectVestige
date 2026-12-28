@@ -33,6 +33,12 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 3. **When he says he is done,** the agent reads the new notes and turns each one into a fix, a tick or a new check in this file, an item in [Roadmap.md](Roadmap.md), or an answer to his question.
 4. **Afterwards,** the agent moves the session to "Handled notes" with a table that says where each note went, and leaves his own words under it unchanged.
 
+### Shorter pauses between the breezes, 2026-12-27
+
+**For the milestone 2 play-test.** The wind on the farm now pauses 1 to 3 seconds by day (was 5 to 10) and 3 to 6 at night (was 12 to 20) (`Leave shorter pauses between the farm's breezes`). The lengths are automated (`Vestige.FarmAmbience.*`).
+
+- [ ] **A living quiet** (why a person: hearing): work on the farm for a few minutes after the morning music, then again late at night (type `SkipToTime 2300` in the console). Are the long stretches without any sound gone, and does the wind start to tire you or repeat itself?
+
 ### The farmhouse from its building kit, 2026-12-27
 
 **For the milestone 2 play-test.** The box house is now a real one, in the same spot: peeling white boards, a teal tin roof with a rusty patch, and an open roof inside (`Build the farmhouse from its kit`). That the walls are closed, the doorway is 1.5 m wide, the bed stands inside with room to turn and nothing else on the farm moved is automated (`Vestige.Level.*` and the script tests).

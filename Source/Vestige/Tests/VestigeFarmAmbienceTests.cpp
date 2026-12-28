@@ -130,7 +130,7 @@ namespace VestigeFarmAmbienceTests
 			ASSERT_THAT(IsTrue(FAccess::WindSounds(Ambience).Contains(FirstBreeze)));
 			ASSERT_THAT(IsNear(0.56f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 			const float WindGap = Timers.GetTimerRate(FAccess::WindTimer(Ambience)) - FirstBreeze->GetDuration();
-			ASSERT_THAT(IsTrue(WindGap >= 12.f - UE_KINDA_SMALL_NUMBER && WindGap <= 20.f + UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsTrue(WindGap >= 3.f - UE_KINDA_SMALL_NUMBER && WindGap <= 6.f + UE_KINDA_SMALL_NUMBER));
 		}
 
 		TEST_METHOD(RestoringAtNightStartsSpacedOwlCallsWithoutImmediateRepeats)
@@ -211,7 +211,7 @@ namespace VestigeFarmAmbienceTests
 			ASSERT_THAT(IsNear(1.f, FAccess::WindAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 			ASSERT_THAT(IsNear(1.f, FAccess::BirdAudio(Ambience).VolumeMultiplier, UE_KINDA_SMALL_NUMBER));
 			const float WindGap = Timers.GetTimerRate(FAccess::WindTimer(Ambience)) - DayBreeze->GetDuration();
-			ASSERT_THAT(IsTrue(WindGap >= 5.f - UE_KINDA_SMALL_NUMBER && WindGap <= 10.f + UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsTrue(WindGap >= 1.f - UE_KINDA_SMALL_NUMBER && WindGap <= 3.f + UE_KINDA_SMALL_NUMBER));
 		}
 
 		TEST_METHOD(LeavingTheFarmClearsBothSchedulesAndClockBindings)
@@ -252,7 +252,7 @@ namespace VestigeFarmAmbienceTests
 			ASSERT_THAT(IsTrue(FAccess::BirdSounds(Ambience).Contains(FirstBird)));
 			const float WindGap = Timers.GetTimerRate(FAccess::WindTimer(Ambience)) - FirstWind->GetDuration();
 			const float BirdGap = Timers.GetTimerRate(FAccess::BirdTimer(Ambience)) - FirstBird->GetDuration();
-			ASSERT_THAT(IsTrue(WindGap >= 5.f - UE_KINDA_SMALL_NUMBER && WindGap <= 10.f + UE_KINDA_SMALL_NUMBER));
+			ASSERT_THAT(IsTrue(WindGap >= 1.f - UE_KINDA_SMALL_NUMBER && WindGap <= 3.f + UE_KINDA_SMALL_NUMBER));
 			ASSERT_THAT(IsTrue(BirdGap >= 8.f - UE_KINDA_SMALL_NUMBER && BirdGap <= 17.f + UE_KINDA_SMALL_NUMBER));
 
 			TickTimers(FMath::Max(WindGap + FirstWind->GetDuration(), BirdGap + FirstBird->GetDuration()) + 0.1f);

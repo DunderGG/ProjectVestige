@@ -26,8 +26,8 @@ namespace VestigeFarmAmbience
 		float MaxGap;
 	};
 
-	constexpr FTiming DayWindTiming{1.5f, 4.f, 5.f, 10.f};
-	constexpr FTiming NightWindTiming{DayWindTiming.MinFirstDelay, DayWindTiming.MaxFirstDelay, 12.f, 20.f};
+	constexpr FTiming DayWindTiming{1.5f, 4.f, 1.f, 3.f};
+	constexpr FTiming NightWindTiming{DayWindTiming.MinFirstDelay, DayWindTiming.MaxFirstDelay, 3.f, 6.f};
 	constexpr FTiming RobinTiming{4.f, 9.f, 8.f, 17.f};
 	constexpr FTiming OwlTiming{8.f, 14.f, 24.f, 40.f};
 
