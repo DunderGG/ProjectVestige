@@ -195,7 +195,7 @@ WBP_Layout
         [right column]
           [Logo image] or TitleText fallback
           [normal choices]
-            ContinueButton
+            ContinueButton (with the saved day as its second line)
             NewGameButton
             [SettingsButton]
             QuitButton

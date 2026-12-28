@@ -9,6 +9,7 @@
 #include "VestigeTitleButton.generated.h"
 
 class UImage;
+class UTextBlock;
 
 /** The states a title button looks different in. */
 enum class EVestigeTitleButtonLook : uint8
@@ -25,7 +26,7 @@ struct FVestigeTitleButtonStyle
 {
 	GENERATED_BODY()
 
-	/** The enamel behind the label. */
+	/** The enamel behind the texts. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style")
 	FSlateBrush Face;
 
@@ -33,12 +34,13 @@ struct FVestigeTitleButtonStyle
 	UPROPERTY(EditDefaultsOnly, Category = "Style")
 	FSlateBrush Lamp;
 
+	/** The colour of the label and of the detail under it. */
 	UPROPERTY(EditDefaultsOnly, Category = "Style")
 	FLinearColor LabelColor = FLinearColor::White;
 };
 
 /**
- * One choice of the title screen: a settings button whose face, lamp and label change together with its state (Systems.md,
+ * One choice of the title screen: a settings button whose face, lamp and texts change together with its state (Systems.md,
  * section 6). The face is the inherited Highlight. Hovering alone changes nothing, so a resting pointer never makes a second
  * button look chosen.
  */
@@ -53,6 +55,9 @@ public:
 
 	const FVestigeTitleButtonStyle& GetLookStyle(EVestigeTitleButtonLook Look) const;
 
+	/** Shows Detail as a smaller line under the label. Empty hides the line, and the label stands alone in the middle. */
+	void SetDetail(const FText& Detail);
+
 protected:
 	virtual void ShowFocusLook(bool bFocused) override;
 	virtual void NativeOnPressed() override;
@@ -66,6 +71,10 @@ private:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> Lamp;
+
+	/** The line under the label, collapsed until SetDetail gives it a text. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> DetailText;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Style", meta = (AllowPrivateAccess = "true"))
 	FVestigeTitleButtonStyle AvailableLook;

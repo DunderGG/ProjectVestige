@@ -8,13 +8,16 @@ texture brush the ends are a share of the texture's own pixel size, so they woul
 material brush they are a share of the brush's image size (FSlateMaterialResource), so the face is a material that only
 draws its texture, and the large texture still gives sharp ends on a 4K screen.
 
-The lamp sits on its own, 14% across, so it lights without moving the label. The button's C++ class picks the face, lamp
-and label colour of the four looks; this script only fills them in.
+The lamp sits on its own, 14% across, so it lights without moving the label. Under the label is a smaller line, the detail,
+which stays collapsed until the game gives it a text (the saved day on Continue), so the label alone stands in the middle.
+The button's C++ class picks the face, lamp and text colour of the four looks; this script only fills them in.
 
 Run after SetUpTitleArt.py, with VestigeEditor built, and before SetUpTitle.py. Rerunnable. Headless, with the editor
 closed:
 UnrealEditor-Cmd.exe <Vestige.uproject> -run=pythonscript -script=<absolute path to this file>
 -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash.
+The run ends with exit code 1 even when it works, because the menus that use the button don't compile while it is rebuilt.
+"Built WBP_TitleButton" in the log is the sign of success.
 """
 
 import os
@@ -46,14 +49,20 @@ LAMP_ACROSS = 0.14
 LABEL_PADDING = 86
 # Capitals about 34 px high at 1080p.
 LABEL_FONT_SIZE = 36
+# Capitals about 17 px high at 1080p and 12.6 at 1280x800.
+DETAIL_FONT_SIZE = 18
+# The label's line is taller than its capitals, so the detail moves up into it. The room below lifts both lines, so the
+# detail's descenders stay clear of the rim.
+DETAIL_RISE = 10
+DETAIL_ROOM_BELOW = 6
 
 # sRGB hex, from the mockup (Docs/Design/TitleScreenDesign.md, "First style study").
 CREAM = "F1CF9C"
 DARK = "142E13"
 WHITE = "FFFFFF"
 
-# The four looks: the face, how much it is darkened, the lamp, and the label's colour and opacity. Slate draws a disabled
-# widget at 45% opacity. The face keeps its own, or the scenery shows through it, and is darkened instead; the label and
+# The four looks: the face, how much it is darkened, the lamp, and the texts' colour and opacity. Slate draws a disabled
+# widget at 45% opacity. The face keeps its own, or the scenery shows through it, and is darkened instead; the texts and
 # lamp get Slate's fade.
 LOOKS = {
     "available": ("MI_Title_ButtonGreen", 1.0, "T_Title_LampOff", CREAM, 1.0),
@@ -173,13 +182,22 @@ def make_tree():
     face.set_horizontal_alignment(unreal.HorizontalAlignment.H_ALIGN_FILL)
     face.set_vertical_alignment(unreal.VerticalAlignment.V_ALIGN_CENTER)
 
-    label = make(unreal.TextBlock, "LabelText", face)
-    font = label.get_editor_property("font")
-    font.set_editor_property("size", LABEL_FONT_SIZE)
-    font.set_editor_property("typeface_font_name", "Bold")
-    label.set_editor_property("font", font)
-    label.set_editor_property("justification", unreal.TextJustify.CENTER)
-    label.set_color_and_opacity(unreal.SlateColor(color(CREAM)))
+    texts = make(unreal.VerticalBox, "Texts", face)
+
+    def text(name, size):
+        widget = make(unreal.TextBlock, name, texts)
+        font = widget.get_editor_property("font")
+        font.set_editor_property("size", size)
+        font.set_editor_property("typeface_font_name", "Bold")
+        widget.set_editor_property("font", font)
+        widget.set_editor_property("justification", unreal.TextJustify.CENTER)
+        widget.set_color_and_opacity(unreal.SlateColor(color(CREAM)))
+        return widget
+
+    text("LabelText", LABEL_FONT_SIZE)
+    detail = text("DetailText", DETAIL_FONT_SIZE)
+    detail.slot.set_padding(unreal.Margin(0, -DETAIL_RISE, 0, DETAIL_ROOM_BELOW))
+    detail.set_visibility(unreal.SlateVisibility.COLLAPSED)
 
     lamp_layer = make(unreal.CanvasPanel, "LampLayer", layers)
     lamp_layer.set_visibility(unreal.SlateVisibility.HIT_TEST_INVISIBLE)

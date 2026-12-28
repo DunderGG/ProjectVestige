@@ -7,21 +7,20 @@
 #include "Save/VestigeSaveSubsystem.h"
 #include "Sound/SoundBase.h"
 #include "UI/VestigeSettingButton.h"
+#include "UI/VestigeTitleButton.h"
 
 #define LOCTEXT_NAMESPACE "VestigeTitleWidget"
 
 namespace VestigeTitleStatus
 {
-	FText DescribeSave(EVestigeLoadOutcome Outcome, const FText& SavedMorning)
+	FText DescribeSave(EVestigeLoadOutcome Outcome)
 	{
 		switch (Outcome)
 		{
 		case EVestigeLoadOutcome::NewGame:
-			// The disabled Continue button already says it.
-			return FText::GetEmpty();
 		case EVestigeLoadOutcome::Load:
-			return SavedMorning.IsEmpty() ? FText::GetEmpty()
-										  : FText::FormatNamed(LOCTEXT("SavedMorning", "Continue from {Date}"), TEXT("Date"), SavedMorning);
+			// The Continue button already says it: disabled, or with the date it opens.
+			return FText::GetEmpty();
 		case EVestigeLoadOutcome::RefuseUnreadable:
 			return LOCTEXT("Unreadable", "This farm could not be loaded.");
 		case EVestigeLoadOutcome::RefuseNewer:
@@ -80,7 +79,8 @@ void UVestigeTitleWidget::ShowChoices(EVestigeLoadOutcome Outcome, const FText& 
 	FocusedChoice = bCanContinue ? EVestigeTitleFocus::Continue : EVestigeTitleFocus::NewGame;
 	bConfirming = false;
 	SetIgnoringPresses(false);
-	SaveMessage = Error.IsEmpty() ? VestigeTitleStatus::DescribeSave(Outcome, SavedMorning) : Error;
+	ContinueButton->SetDetail(bCanContinue ? SavedMorning : FText::GetEmpty());
+	SaveMessage = Error.IsEmpty() ? VestigeTitleStatus::DescribeSave(Outcome) : Error;
 	UpdateChoices();
 	if (!Error.IsEmpty())
 	{

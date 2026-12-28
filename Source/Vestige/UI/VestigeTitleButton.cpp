@@ -36,6 +36,15 @@ const FVestigeTitleButtonStyle& UVestigeTitleButton::GetLookStyle(EVestigeTitleB
 	return AvailableLook;
 }
 
+void UVestigeTitleButton::SetDetail(const FText& Detail)
+{
+	if (DetailText)
+	{
+		DetailText->SetText(Detail);
+		DetailText->SetVisibility(Detail.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	}
+}
+
 void UVestigeTitleButton::ShowFocusLook(bool bFocused)
 {
 	bShowsFocus = bFocused;
@@ -72,4 +81,8 @@ void UVestigeTitleButton::RefreshLook()
 	Highlight->SetBrush(Look.Face);
 	Lamp->SetBrush(Look.Lamp);
 	LabelText->SetColorAndOpacity(FSlateColor(Look.LabelColor));
+	if (DetailText)
+	{
+		DetailText->SetColorAndOpacity(FSlateColor(Look.LabelColor));
+	}
 }

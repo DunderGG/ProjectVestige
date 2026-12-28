@@ -79,6 +79,13 @@ namespace VestigeTitleTests
 	constexpr const TCHAR* Second = UVestigeSaveGame::SlotNames[1];
 	const FTimespan Timeout = FTimespan::FromSeconds(15);
 
+	/** The second line a title button shows, or empty when it shows none. */
+	FString ShownDetail(const UVestigeTitleButton& Choice)
+	{
+		const UTextBlock* Line = Cast<UTextBlock>(Choice.GetWidgetFromName(TEXT("DetailText")));
+		return Line && Line->GetVisibility() != ESlateVisibility::Collapsed ? Line->GetText().ToString() : FString();
+	}
+
 	/** The title's assets, and its real menu made on its own with what it asked its HUD for. */
 	TEST_CLASS(Title, "Vestige")
 	{
@@ -138,6 +145,55 @@ namespace VestigeTitleTests
 			return Line ? Line->GetText().ToString() : FString(TEXT("<no status line>"));
 		}
 
+		/** The second line of a choice, or empty when it shows none. */
+		FString Detail(const TCHAR* Name) const
+		{
+			const UVestigeTitleButton* Choice = Cast<UVestigeTitleButton>(Menu->GetWidgetFromName(Name));
+			return Choice ? ShownDetail(*Choice) : FString(TEXT("<no title button>"));
+		}
+
+		TEST_METHOD(ContinueShowsTheSavedMorning)
+		{
+			MakeMenu();
+			const FText Morning = FText::FromString(TEXT("Summer, Day 3"));
+
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, Morning);
+			ASSERT_THAT(AreEqual(Detail(TEXT("ContinueButton")), Morning.ToString()));
+			for (const TCHAR* Name :
+				{TEXT("NewGameButton"), TEXT("SettingsButton"), TEXT("QuitButton"), TEXT("CancelButton"), TEXT("ReplaceButton")})
+			{
+				ASSERT_THAT(IsTrue(Detail(Name).IsEmpty(), Name));
+			}
+
+			// A failed start keeps the farm, and so its date.
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, Morning, FText::FromString(TEXT("It failed.")));
+			ASSERT_THAT(AreEqual(Detail(TEXT("ContinueButton")), Morning.ToString()));
+
+			// No date without a farm to continue, or when the save doesn't say it.
+			Menu->ShowChoices(EVestigeLoadOutcome::RefuseNewer, Morning);
+			ASSERT_THAT(IsTrue(Detail(TEXT("ContinueButton")).IsEmpty()));
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, FText::GetEmpty());
+			ASSERT_THAT(IsTrue(Detail(TEXT("ContinueButton")).IsEmpty()));
+		}
+
+		TEST_METHOD(TheSavedMorningKeepsTheButtonsSize)
+		{
+			MakeMenu();
+			const UWidget* Row = Menu->GetWidgetFromName(TEXT("ContinueButtonSize"));
+			ASSERT_THAT(IsNotNull(Row));
+			const TSharedRef<SWidget> Shown = Menu->TakeWidget();
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, FText::GetEmpty());
+			Shown->SlatePrepass(1.f);
+			const FVector2D Plain = Row->GetDesiredSize();
+			ASSERT_THAT(IsTrue(Plain.Y > 0.));
+
+			// The longest season name and a day of two digits.
+			Menu->ShowChoices(EVestigeLoadOutcome::Load, FText::FromString(TEXT("Summer, Day 28")));
+			ASSERT_THAT(IsFalse(Detail(TEXT("ContinueButton")).IsEmpty()));
+			Shown->SlatePrepass(1.f);
+			ASSERT_THAT(IsTrue(Row->GetDesiredSize() == Plain));
+		}
+
 		TEST_METHOD(TheStatusLineShowsTheMostImportantMessage)
 		{
 			MakeMenu();
@@ -148,15 +204,14 @@ namespace VestigeTitleTests
 			// A new game says nothing: the greyed Continue button already does.
 			ASSERT_THAT(AreEqual(Status(), FString()));
 			Menu->ShowChoices(EVestigeLoadOutcome::Load, Morning);
-			ASSERT_THAT(AreEqual(Status(), FString(TEXT("Continue from Summer, Day 3"))));
-			Menu->ShowChoices(EVestigeLoadOutcome::Load, FText::GetEmpty());
+			// The Continue button shows the date.
 			ASSERT_THAT(AreEqual(Status(), FString()));
 			Menu->ShowChoices(EVestigeLoadOutcome::RefuseUnreadable, FText::GetEmpty());
 			ASSERT_THAT(AreEqual(Status(), FString(TEXT("This farm could not be loaded."))));
 			Menu->ShowChoices(EVestigeLoadOutcome::RefuseNewer, FText::GetEmpty());
 			ASSERT_THAT(AreEqual(Status(), FString(TEXT("This farm needs a newer version of the game."))));
 
-			// A failed start is above the refusal and the date, the replacement warning above that, loading above all.
+			// A failed start is above the refusal, the replacement warning above that, loading above all.
 			Menu->ShowChoices(EVestigeLoadOutcome::RefuseNewer, FText::GetEmpty(), Failure);
 			ASSERT_THAT(AreEqual(Status(), Failure.ToString()));
 			Menu->ShowChoices(EVestigeLoadOutcome::Load, Morning, Failure);
@@ -1304,7 +1359,8 @@ namespace VestigeTitleTests
 			TestCommandBuilder.Then(
 				[Shown]()
 				{
-					*Shown = StatusLine();
+					const UVestigeTitleButton* Continue = Cast<UVestigeTitleButton>(Button(TEXT("ContinueButton")));
+					*Shown = Continue ? ShownDetail(*Continue) : FString();
 					SendKey(EKeys::Enter);
 				});
 			WaitForFarm(Day);
@@ -1314,7 +1370,7 @@ namespace VestigeTitleTests
 					const UVestigeClockSubsystem* Clock = UVestigeClockSubsystem::Get(FindGameWorld());
 					const FVestigeDate Date = Clock->GetCalendar().GetDate(Clock->GetCurrentDay());
 					const FText Farm = AVestigeHUD::FormatDate(Date, Clock->GetCalendar().GetSeasonName(Date));
-					ASSERT_THAT(AreEqual(*Shown, TEXT("Continue from ") + Farm.ToString()));
+					ASSERT_THAT(AreEqual(*Shown, Farm.ToString()));
 				});
 		}
 

@@ -10,6 +10,7 @@
 class USoundBase;
 class UTextBlock;
 class UVestigeSettingButton;
+class UVestigeTitleButton;
 enum class EVestigeLoadOutcome : uint8;
 enum class EVestigeTitleChoice : uint8;
 
@@ -23,8 +24,8 @@ class UVestigeTitleWidget : public UVestigeMenuWidget
 
 public:
 	/**
-	 * Set the available choices before activation or after rejected travel. SavedMorning is the date Continue opens, empty when it
-	 * isn't known.
+	 * Set the available choices before activation or after rejected travel. SavedMorning is the date Continue opens, which its
+	 * button shows, empty when it isn't known.
 	 */
 	void ShowChoices(EVestigeLoadOutcome Outcome, const FText& SavedMorning, const FText& Error = FText::GetEmpty());
 
@@ -74,7 +75,7 @@ private:
 	TObjectPtr<UTextBlock> MessageText;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UVestigeSettingButton> ContinueButton;
+	TObjectPtr<UVestigeTitleButton> ContinueButton;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVestigeSettingButton> NewGameButton;

@@ -46,15 +46,17 @@ namespace VestigeTitleButtonTests
 			return Class ? CreateWidget<UVestigeTitleButton>(Controller, Class) : nullptr;
 		}
 
-		/** Whether the face, lamp and label all show the look. */
+		/** Whether the face, lamp and both texts all show the look. */
 		static bool Shows(const UVestigeTitleButton& Button, EVestigeTitleButtonLook Look)
 		{
 			const FVestigeTitleButtonStyle& Style = Button.GetLookStyle(Look);
 			const UBorder* Face = Cast<UBorder>(Button.GetWidgetFromName(TEXT("Highlight")));
 			const UImage* Lamp = Cast<UImage>(Button.GetWidgetFromName(TEXT("Lamp")));
 			const UTextBlock* Label = Cast<UTextBlock>(Button.GetWidgetFromName(TEXT("LabelText")));
-			return Face && Lamp && Label && Face->Background == Style.Face && Lamp->GetBrush() == Style.Lamp
-				&& Label->GetColorAndOpacity() == FSlateColor(Style.LabelColor);
+			const UTextBlock* Detail = Cast<UTextBlock>(Button.GetWidgetFromName(TEXT("DetailText")));
+			return Face && Lamp && Label && Detail && Face->Background == Style.Face && Lamp->GetBrush() == Style.Lamp
+				&& Label->GetColorAndOpacity() == FSlateColor(Style.LabelColor)
+				&& Detail->GetColorAndOpacity() == FSlateColor(Style.LabelColor);
 		}
 
 		TEST_METHOD(TheLookFollowsTheState)
