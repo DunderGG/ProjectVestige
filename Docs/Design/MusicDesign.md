@@ -47,18 +47,18 @@ One cue a day was too little: @DunderGG's play-test on 2026-12-27 found "too lon
 
 ## Names
 
-Every tune has a name, and the game shows it when the tune starts, as @DunderGG suggested on 2026-12-28. The names are the writer's, and @DunderGG chose them the same day, except those of Morning 3 and Evening 2, which wait for his yes. He prefers homely things and signs of a person to weather and light. Both recordings of a tune share its name.
+Every tune has a name, and the game shows it when the tune starts, as @DunderGG suggested on 2026-12-28. The names are the writer's, and @DunderGG chose them the same day. He asked for homely things that show a family once lived here and no longer does: a cozy home, and the melancholy that it is gone. Not every name carries the loss, or the cozy would go. Avoid more names shaped like "Hat on the Fencepost", since three is enough. Both recordings of a tune share its name.
 
 | Tune | Name | Why |
 | --- | --- | --- |
 | Title theme | The Gate Left Open | Its phrase ends open. The title screen doesn't show it |
 | Morning 1 | A Pocket of Seeds | A small hope you can carry |
 | Morning 2 | Warm Bread, Open Window | The brightest, a sunny kitchen |
-| Morning 3 | Tea Before Talking | The long gaps are the not talking |
+| Morning 3 | The Quiet Cup | Slow and spare. Nobody drinks from it now |
 | Day 1 | Hat on the Fencepost | Work in the sun, lightly swaying |
 | Day 2 | Done by Hand | Unhurried work |
 | Evening 1 | Boots by the Door | It closes the phrase the title leaves open: someone came home |
-| Evening 2 | Two Bowls Drying | The phrase comes twice, and so did supper |
+| Evening 2 | Apron on Its Hook | The day's work set down, and never picked up again |
 
 **On screen:** one line of text with a small note beside it in the top right corner, which the HUD leaves free. It has no box, or it would look like the game's messages, which ask to be read. It often stands against bright sky, so the text needs a soft shadow or outline. It fades in about two seconds after the tune starts, stays about four seconds and fades out. It shows only the first time a tune plays after the game is started, so at most seven times in a sitting: four a day would be 112 in a season, and a cozy detail would turn into a notification. If the HUD is hidden at that moment, the name is skipped and may show the next time. The game doesn't save which names were shown.
 
@@ -119,7 +119,7 @@ The morning and evening tunes are at -23 LUFS and the daytime ones at -24, a lit
 
 **From writing the next six (2026-12-27):**
 
-- **Name the first notes before going on.** A sketch for a morning cue opened on the third, fifth and second notes of its key, which is how a very well-known lullaby from a game begins. Our own approved morning cue happens to open on the same three, and then goes elsewhere. Writing the opening down as steps of the scale, and asking which famous tune starts that way, takes a minute and finds this before anyone listens.
+- **Name the first notes before going on.** A sketch for a morning cue opened on the third, fifth and second notes of its key, which is how a very well-known lullaby from a game begins. Our own approved morning cue happens to open on the same three, and then goes elsewhere. @DunderGG compared the two on 2026-12-28 and hears no likeness, so the cue stays. Writing the opening down as steps of the scale, and asking which famous tune starts that way, takes a minute and finds this before anyone listens.
 
 **Not known yet:** how the pieces sound in the game, over the birds and menu sounds, and whether they hold up after many mornings or loops. [PlayTest.md](../PlayTest.md) has a listening check for each piece, and the answers belong here. No check covers a whole season of mornings. The recordings also can't improve a weak tune, so composing is now the part to watch.
 
