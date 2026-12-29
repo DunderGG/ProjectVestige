@@ -4,7 +4,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 
 **Status:** the Landscape was built 2026-12-11 for the screenshot art pass ([Roadmap.md, 4.6](../Roadmap.md#46-interface-and-input), "The ground as a Landscape"); its material was updated 2026-12-12 with Brown Mud PBR detail and a Gravel Floor surface blended by `PathDirt`. The game-design exception is recorded in [GameDesign.md, section 12](../GameDesign.md#12-presentation). The source maps and license are recorded in [CREDITS.md](../../CREDITS.md) and [LicensingRecords.md](../LicensingRecords.md). Every engine call named below was checked in the UE 5.8 source.
 
-The height and paint rules below document the current slice. For the [approved property](../Levels/HomeFarm/Layout.json), keep work areas level, slope the northwest woodland gently toward the valley and raise the rocky ground behind the barn. Migrate the masks and tests together.
+The [120 × 80 m property](../Levels/HomeFarm/Layout.json) is playable in `L_Farm`. The placement validator and Landscape builder share that plan.
 
 **References:**
 
@@ -28,19 +28,14 @@ The height and paint rules below document the current slice. For the [approved p
 ### The Landscape's layout
 
 - **Size: Epic's recommended 505 by 505 vertices,** 1 m quads (scale 100), 63 quads per section, 2 by 2 sections per component, 4 by 4 components: 16 components, 504 m a side. It covers the full farm with about 200 m to spare on every side, where the backdrop's first ring starts ([its plan](../Levels/HomeFarm/Backdrop.md)). The smaller row of the table (253 by 253) would put the edge about 75 m out, inside the backdrop's near land. A Landscape's cost is in its pixels and components on screen, and 16 components is few.
-- **Placed so the field's corner is a vertex:** the corner at the full farm's centre less 252 m (world (-24020, -24340) cm in `L_Farm`), its Z the grid's (-0.5 cm), so height 32768 is the farm's ground exactly. The Z scale stays 100: heights step by 0.78 cm over plus or minus 256 m.
-- **Current slice only, flat over the old reservation** (X -40 to 60, Y -32 to 48 from the grid's corner, [the coordinate sheet](../Levels/HomeFarm/README.md#slice-coordinates-relative-to-the-grid)) and 4 m beyond it, every vertex at exactly 32768: opening a stage never needs the ground re-sculpted, the layout tests stay plain geometry and the walking times stay true. Edges of the core are kit meshes on the flat ground (the fence and ridge), not relief.
+- **Grid alignment.** The northwest Landscape corner is (−23220, −26240, −0.5) cm in world space. The starter field starts at vertex (234, 263). The property has at least 188 m of terrain beyond each edge.
+- **Heights.** The field and cottage have level pads. Woodland falls gently northwest. The ground rises behind the barn. The perimeter and the playable paths follow the authored terrain.
 - **Gentle rolls beyond,** two octaves of smooth value noise with a fixed seed (about 2.5 m over 120 m and 0.8 m over 40 m), faded in from 4 m to 40 m past the full farm and back out over the last 16 m, so **the Landscape's border is at ground level** (height 32768) all round, where the backdrop's ring meets it under its own low rise. No slope between neighbouring vertices is steeper than 15 degrees; the script refuses a plan that breaks it.
 
 ### Paint layers
 
 - **Four weight-blended layers,** in this order: `Dust` (the base), `DeadGrass`, `PathDirt`, `Rubble`. Layer infos `LI_Dust`, `LI_DeadGrass`, `LI_PathDirt`, `LI_Rubble` in `/Game/Vestige/Environment/Ground/`. Four layers fit one weightmap texture per component; a fifth costs a second texture sample everywhere it is used, and needs a reason.
-- **The weights come from zones on the coordinate sheet,** each vertex's four weights summing to 255:
-  - everywhere, a mix of dust and dead grass by a low noise of about 9 m, with dead grass at about a third inside the core (a kept yard, patchy) and at most about four fifths outside it (overgrown land waiting to be reclaimed, [the home farm plan](../Levels/HomeFarm/README.md#how-the-farm-grows));
-  - rubble in patches outside the core only, from a second noise of about 23 m;
-  - path dirt on the planned routes (door to field, field to yard, each 2 m wide), on a pad before the service props, and at half strength along the reserved farm road, an old track towards the town;
-  - **no dead grass** on the field and its apron, the farmhouse's footprint, the routes, the yard's pad and the spring's pool: its weight goes to dust there.
-- **Weights are per vertex, one per metre,** and grass follows them between vertices, so a no-grass zone is zero at every vertex within 1 m outside it as well; otherwise tufts grow up to a metre into the field or the house.
+- **Paint masks.** Each vertex has 255 total weight. Sample the winding lane and field paths from [Layout.json](../Levels/HomeFarm/Layout.json), blending the edges and reducing grass on footpaths. Keep dead grass off working plots, the cottage, greenhouse, barn and spring pad. Suppress it at the pear roots. Scatter rubble away from the central lane with a denser band behind the barn.
 - **Layers aren't content.** They are level art, like a placed mesh: no data asset, no content ID, nothing saved. A mod changes the ground by changing the map. Layer infos hold no physical material yet; footsteps by surface would add one per layer.
 
 ### The material
@@ -105,5 +100,5 @@ The height and paint rules below document the current slice. For the [approved p
 
 - `Vestige.Level` (the saved map): the farm stands on one Landscape the script owns and no blockout floor; its layout (corner, scale, 16 components of 2 by 2 sections of 63 quads); Nanite on and up to date; it blocks the pawn and the camera; its material blends the four layers, is opaque without WPO and has its usage flags saved; it outputs `LGT_DeadGrass` from `DeadGrass`, and every component's stored grass types are exactly that; the grass type meets the content limits (densities and their per-quality fields, end cull, no shadows, density scaling, Nanite opaque meshes without WPO, their materials' usage flags saved).
 - `Vestige.Rendering`: grass maps are generated at runtime.
-- `Vestige.Ground` (an off-screen game on `L_Farm`): the old reservation is flat underfoot; the land beyond rolls gently and meets the border at ground level; at High foliage quality, set by the test, dead grass grows (from the dead grass meshes only; grass instances keep no CPU copy, so the test can't read where they stand). Where grass must not grow is checked in `Vestige.Level` on the weights stored in the map: the `DeadGrass` weight is zero on the field and its apron, in the farmhouse, on the door route, the yard's pad and the spring's pool, and just outside each, and above zero in open land.
+- `Vestige.Ground` checks the playable surface, woodland descent, rising ground, outer land and grass in an off-screen game. The saved paint layer checks belong to `Vestige.Level`.
 - Python: the script's planning with the stand-in `unreal` module (`EditorScripts/Tests/test_build_farm_landscape.py`); the library in the real editor (`EditorScripts/Tests/editor_landscape_library.py`).

@@ -96,7 +96,7 @@ namespace VestigeSmokeTests
 	/** How long a night in the bed gets: the new day, the morning messages and the save. */
 	const FTimespan SleepTimeout = FTimespan::FromSeconds(30.0);
 
-	/** How long the farmer gets to walk to the far side of the farm: 35 m at 5 m/s is 7 s. */
+	/** How long the farmer gets to walk to the far side of the farm: 80 m at 5 m/s is 16 s. */
 	const FTimespan WalkTimeout = FTimespan::FromSeconds(25.0);
 
 	/** How long the farmer keeps pushing against the edge, to show it holds. */
@@ -1555,9 +1555,9 @@ namespace VestigeSmokeTests
 
 					const FVector2D At = Flat(Farmer->GetActorLocation());
 					ASSERT_THAT(IsTrue(FVector2D::Distance(At, Flat(Start->GetActorLocation())) <= StartSlack));
-					// East is +X and south is +Y: past the farmhouse's east wall and past its south wall.
+					// Outside the southeast-facing cottage. Its world bounds include empty corners beside the rotated walls.
 					ASSERT_THAT(IsTrue(At.X > House.Max.X));
-					ASSERT_THAT(IsTrue(At.Y > House.Max.Y));
+					ASSERT_THAT(IsTrue(At.Y > House.GetCenter().Y));
 					ASSERT_THAT(IsTrue(FVector2D::Distance(At, Flat(Hob->GetActorLocation())) <= HobViewDistance));
 					// The bed is in the room the door leads to.
 					ASSERT_THAT(IsTrue(House.IsInside(Flat(Bed->GetActorLocation()))));
@@ -1568,6 +1568,18 @@ namespace VestigeSmokeTests
 		TEST_METHOD(TheFarmerCannotWalkOffTheFarm)
 		{
 			StartANewGame();
+			// The spawn longitude now runs through the greenhouse. Walk the clear strip between the shops and the pear.
+			TestCommandBuilder.Then(
+				[this]()
+				{
+					AVestigePlayerCharacter* Farmer = FindFarmer();
+					ASSERT_THAT(IsNotNull(Farmer));
+					const FBox2D Area = FindWalkableArea();
+					ASSERT_THAT(IsTrue(Area.bIsValid));
+					FVector At = Farmer->GetActorLocation();
+					At.X = Area.Min.X + 5400.0;
+					ASSERT_THAT(IsTrue(Farmer->TeleportTo(At, FRotator::ZeroRotator)));
+				});
 			WalkIntoTheEdge(FVector(0.0, 1.0, 0.0),
 				[](const FBox2D& Area, const FVector& At)
 				{

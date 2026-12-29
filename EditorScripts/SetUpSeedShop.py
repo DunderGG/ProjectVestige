@@ -20,7 +20,7 @@ Needs the two cabinet meshes: run ImportProp.py for SM_ShopDispenser_SureSprout 
    their entries to DA_InputConfig_Player.
 4. BP_ShopDispenser_Seeds and BP_ShopDispenser_Machines (/Game/Vestige/Blueprints, parent AFarmShopDispenser): makes a missing
    one and sets its ShopId and its brand's mesh.
-5. L_Farm: ends with exactly one of each at X 1880, Y 900 and 1000, Z 0, yaw 180. Removes every other dispenser, places a
+5. L_Farm: ends with exactly one of each according to Layout.json. Removes every other dispenser, places a
    missing one and puts back one that was moved.
 
 It changes and saves those assets and the map, and nothing else. Run it again at any time: it only writes what differs.
@@ -33,7 +33,7 @@ import sys
 import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the project folder, for the EditorScripts package
-from EditorScripts import Shared  # noqa: E402
+from EditorScripts import BuildHomeFarmBlockout, Shared  # noqa: E402
 
 SHOP_FOLDER = "/Game/Vestige/Shops"
 # Each shop: asset name, ContentId, display name and offers. The prices are the game designer's (Docs/GameDesign.md, section 6 and
@@ -75,12 +75,11 @@ BLUEPRINT_FOLDER = "/Game/Vestige/Blueprints"
 MESH_FOLDER = "/Game/Vestige/Meshes/"
 # Each dispenser: its Blueprint, the shop it sells, its cabinet's mesh and its place in L_Farm.
 DISPENSERS = [
-    ("BP_ShopDispenser_Seeds", SEED_SHOP_ID, "SM_ShopDispenser_SureSprout", unreal.Vector(1880.0, 900.0, 0.0)),
-    ("BP_ShopDispenser_Machines", MACHINE_SHOP_ID, "SM_ShopDispenser_Hearthwell", unreal.Vector(1880.0, 1000.0, 0.0)),
+    ("BP_ShopDispenser_Seeds", SEED_SHOP_ID, "SM_ShopDispenser_SureSprout", "seeds"),
+    ("BP_ShopDispenser_Machines", MACHINE_SHOP_ID, "SM_ShopDispenser_Hearthwell", "machines"),
 ]
 
 MAP_PATH = "/Game/Maps/L_Farm"
-YAW = 180.0
 # How far a placed cabinet may be from its place, in cm and degrees, before it is put back.
 PLACE_TOLERANCE = 0.1
 
@@ -314,9 +313,9 @@ def set_up_blueprints():
     return blueprints
 
 
-def is_in_place(actor, location):
+def is_in_place(actor, location, yaw):
     offset = actor.get_actor_location() - location
-    turn = (actor.get_actor_rotation().yaw - YAW + 180.0) % 360.0 - 180.0
+    turn = (actor.get_actor_rotation().yaw - yaw + 180.0) % 360.0 - 180.0
     return offset.length() <= PLACE_TOLERANCE and abs(turn) <= PLACE_TOLERANCE
 
 
@@ -325,9 +324,9 @@ def place_dispensers(blueprints):
         fail("Can't load " + MAP_PATH)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     placed = [actor for actor in actors.get_all_level_actors() if isinstance(actor, unreal.FarmShopDispenser)]
-    rotation = unreal.Rotator(0.0, 0.0, YAW)
     changed = False
-    for name, _, _, location in DISPENSERS:
+    for name, _, _, key in DISPENSERS:
+        location, rotation = BuildHomeFarmBlockout.setup_transform(key)
         dispenser_class = blueprints[name].generated_class()
         kept = next((actor for actor in placed if actor.get_class() == dispenser_class), None)
         if kept is None:
@@ -339,7 +338,7 @@ def place_dispensers(blueprints):
             changed = True
         else:
             placed.remove(kept)
-            if not is_in_place(kept, location):
+            if not is_in_place(kept, location, rotation.yaw):
                 log("moved {0} from {1} back to {2}".format(name, kept.get_actor_location(), location))
                 kept.modify()
                 kept.set_actor_location_and_rotation(location, rotation, False, False)

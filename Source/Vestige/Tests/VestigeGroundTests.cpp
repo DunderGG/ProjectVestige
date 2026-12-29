@@ -34,10 +34,10 @@ namespace VestigeGroundTests
 	constexpr double EdgeInset = 1.0; // The outermost ring is sampled this far inside the heightfield, where a trace can still hit it.
 
 	// The full farm from the grid's location, as the blockout's sheet has it (Docs/Levels/HomeFarm/README.md).
-	constexpr double FullFarmMinX = -4000.0;
-	constexpr double FullFarmMaxX = 6000.0;
-	constexpr double FullFarmMinY = -3200.0;
-	constexpr double FullFarmMaxY = 4800.0;
+	constexpr double FullFarmMinX = -3800.0;
+	constexpr double FullFarmMaxX = 8200.0;
+	constexpr double FullFarmMinY = -5100.0;
+	constexpr double FullFarmMaxY = 2900.0;
 
 	/** The Landscape is 504 m on a side. */
 	constexpr double LandscapeSide = 50400.0;
@@ -156,8 +156,8 @@ namespace VestigeGroundTests
 				SetupTimeout);
 		}
 
-		/** A walk anywhere over the full farm is on level ground: the Landscape is as flat as the floor it replaced. */
-		TEST_METHOD(TheFullFarmIsFlatUnderfoot)
+		/** Keep the starter plots, porch, well and pear level while the northwest falls and the northeast rises. */
+		TEST_METHOD(TheFarmHasLevelWorkPadsBetweenTheWoodlandAndTheRockyRise)
 		{
 			WaitForTheGround();
 			TestCommandBuilder.Then(
@@ -167,18 +167,36 @@ namespace VestigeGroundTests
 					ASSERT_THAT(IsTrue(Facts.Load()));
 					const FVector Origin = Facts.Grid->GetActorLocation();
 					int32 Probed = 0;
+					double LowestWoodland = 0.0;
+					double HighestRocks = 0.0;
 					for (double X = Origin.X + FullFarmMinX; X <= Origin.X + FullFarmMaxX; X += SampleStepFullFarm)
 					{
 						for (double Y = Origin.Y + FullFarmMinY; Y <= Origin.Y + FullFarmMaxY; Y += SampleStepFullFarm)
 						{
 							const TOptional<double> Height = Facts.HeightAt(X, Y);
 							ASSERT_THAT(IsTrue(Height.IsSet(), *FString::Printf(TEXT("no ground at %.0f, %.0f"), X, Y)));
-							ASSERT_THAT(IsTrue(FMath::Abs(Height.GetValue() - Origin.Z) <= HeightTolerance,
-								*FString::Printf(TEXT("ground %.2f at %.0f, %.0f, floor %.2f"), Height.GetValue(), X, Y, Origin.Z)));
+							const double East = (X - Origin.X - FullFarmMinX) / 100.0;
+							const double South = (Y - Origin.Y - FullFarmMinY) / 100.0;
+							const double RelativeHeight = Height.GetValue() - Origin.Z;
+							if (East <= 28.0 && South < 40.0)
+							{
+								LowestWoodland = FMath::Min(LowestWoodland, RelativeHeight);
+							}
+							else if (East >= 54.0 && South < 48.0)
+							{
+								HighestRocks = FMath::Max(HighestRocks, RelativeHeight);
+							}
+							else
+							{
+								ASSERT_THAT(IsTrue(FMath::Abs(RelativeHeight) <= HeightTolerance,
+									*FString::Printf(TEXT("ground %.2f at %.0f, %.0f, floor %.2f"), Height.GetValue(), X, Y, Origin.Z)));
+							}
 							++Probed;
 						}
 					}
-					ASSERT_THAT(IsTrue(Probed > 2000));
+					ASSERT_THAT(AreEqual(Probed, 61 * 41));
+					ASSERT_THAT(IsTrue(LowestWoodland <= -300.0));
+					ASSERT_THAT(IsTrue(HighestRocks >= 200.0));
 				});
 		}
 

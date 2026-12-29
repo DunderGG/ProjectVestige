@@ -33,6 +33,14 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 3. **When he says he is done,** the agent reads the new notes and turns each one into a fix, a tick or a new check in this file, an item in [Roadmap.md](Roadmap.md), or an answer to his question.
 4. **Afterwards,** the agent moves the session to "Handled notes" with a table that says where each note went, and leaves his own words under it unchanged.
 
+### Home Farm routes, 2026-12-29
+
+For the milestone 2 play-test, commit “Promote the approved Home Farm blockout”.
+
+- [ ] From the door, does the path past the well make the first field easy to find, and does the walk to the spring feel worthwhile when clean water runs out?
+- [ ] Walk the harvest route to the gate. Judge the pace and whether the bin is easy to spot.
+- [ ] Circle the pear and turn the camera near the roots. Check whether stepping onto a root or a camera adjustment feels distracting.
+
 ### Shorter pauses between the breezes, 2026-12-27
 
 **For the milestone 2 play-test.** The wind on the farm now pauses 1 to 3 seconds by day (was 5 to 10) and 3 to 6 at night (was 12 to 20) (`Leave shorter pauses between the farm's breezes`). The lengths are automated (`Vestige.FarmAmbience.*`).
@@ -124,7 +132,7 @@ For the milestone 2 play-test. Commits "Refine HUD illustrations" and "Improve H
 
 ### The farm's ground is a Landscape, 2026-12-11
 
-For the milestone 2 play-test. Commits "Add the farm's Landscape in place of the blockout floor", "Scatter dead grass over the Landscape" and "Improve landscape ground material detail". The grey blockout floor is replaced by a Landscape (a heightfield with four paint layers: dust, dead grass, path dirt, rubble), flat over the whole full farm and rolling gently out to 200 m. The flatness, the heights, the collision, the layer names and the Nanite build, the dead grass's settings and budget, the grass types stored in the map and the grass growing at High are automated (`Vestige.Level.*`, `Vestige.Rendering.*` and `Vestige.Ground.*`). Dead grass (two small tuft meshes, thinning out to 40 m) grows on the dead-grass layer, never on the field, the yard or around the farmhouse.
+For the milestone 2 play-test. Commits "Add the farm's Landscape in place of the blockout floor", "Scatter dead grass over the Landscape" and "Improve landscape ground material detail". The grey blockout floor is replaced by a Landscape (a heightfield with four paint layers: dust, dead grass, path dirt, rubble), level at the starter field and falling gently toward the northwest woodland. The flatness, the heights, the collision, the layer names and the Nanite build, the dead grass's settings and budget, the grass types stored in the map and the grass growing at High are automated (`Vestige.Level.*`, `Vestige.Rendering.*` and `Vestige.Ground.*`). Dead grass (two small tuft meshes, thinning out to 40 m) grows on the dead-grass layer, with the starter field and cottage kept clear.
 
 - [ ] **The ground's look** (why a person: first look at the finished ground, a judgment of colour and style): in Play in Editor at High, then Low, look around the farm at `SkipToTime 1200` and at `SkipToTime 1800`. Dust, paths and rubble should read as a worn wasteland around a kept yard; the field should stand out from its surroundings; grain and flecks should read up close but stay subtle from the player camera; and the colour variation should show no visible tiling or repeated pattern, near or far.
 - [ ] **The land beyond the farm** (why a person: whether it reads as natural land, a look judgment): walk to the farm's edge and look out past the boundary. The gentle rolls should look natural, and the flat farm should read as land waiting to be reclaimed rather than a table top.
@@ -178,7 +186,7 @@ Run it before pushing and at the end of each milestone, and after any editor cho
 
 **The manual part, about five minutes** in `L_Farm`, in Play in Editor at High, only for what a test can't judge. Back up `Saved/SaveGames/` first; the console commands are in [Before you test](#1-before-you-test).
 
-1. **Starting and the HUD:** a new game (`NewGame`) shows the farmhouse, Hob and the field in view; the farm has a low visible edge all round, the ground is worn dust, paths and rubble on gently rolling land rather than a grey slab, and the farmhouse door leads straight into the room with the bed. The hotbar sits at the bottom centre with icons and counts, the selected slot raised with a yellow frame, the can's water as a bar and the item's name above the row, and the HUD reads well at a glance.
+1. **Starting and the HUD:** a new game (`NewGame`) starts outside the cottage facing the pear tree with Hob nearby and the field path to the right; the farm has a low visible edge all round, the ground is worn dust, paths and rubble on gently rolling land rather than a grey slab, and the farmhouse door leads straight into the room with the bed. The hotbar sits at the bottom centre with icons and counts, the selected slot raised with a yellow frame, the can's water as a bar and the item's name above the row, and the HUD reads well at a glance.
 2. **Farming feel:** till, plant and water a few tiles. Each tool's swing looks right, the farm changes when the tool meets the soil, the legs keep walking, and the soil darkens visibly with each watering. A ripe crop (`SkipDay` a few times) has a soft warm rim that pulses, fainter at night. Harvest's leaves and, at night, watering's drops are still easy to see (the faintest bursts at the 2026-12-10 play-test).
 3. **Day and night:** `SkipToTime 1900` and let the clock run (about one hour every 40 seconds). The sunset is warm, the night is properly dark with faint moonlight and stars, the farmhouse room is dark except for its warm light, and nothing lights the yard through the walls.
 4. **Highlight:** walk along the field edge and turn. The frame is easy to see by day and at night, and with a sprinkler selected the ghost and the coverage outline are easy to tell apart from the mark on an occupied tile. Facing Hob, the bed or a dispenser puts a steady yellow line round it, with the key prompt at it.

@@ -20,7 +20,7 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
    Body, with SM_Hob, no collision (the capsule is what the player bumps into) and M_HobEyes on the slot MI_Prop_HobEyes,
    set on every run.
 3. L_Farm: places one BP_Hob if the map has none, and saves the map. The spot, beside the farmhouse door and facing the Player
-   Start, is BuildHomeFarmBlockout.py's: that script owns it, and moves a Hob who is already there.
+   Start, is BuildHomeFarmBlockout.py's: that script reads Layout.json.
 
 It changes those assets, and the map only when it places Hob, and nothing else. Every line it prints starts with "SetUpHobBody:".
 """

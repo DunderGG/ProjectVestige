@@ -25,7 +25,7 @@ Art/Blender/house_kit_plan.py, and the pieces from its LAYOUT.
 4. Checks all of it and prints each mesh's facts (triangles, bounds, collision shapes, slots), to compare with what
    Art/Blender/make_house_kit.py printed.
 
-It saves only after every check passed, and places nothing in a level (BuildHomeFarmBlockout.py does).
+It saves only after every check passed, and places nothing in a level.
 Every line it prints starts with "ImportHouseKit:", or with "ImportProp:" when one of that script's functions prints it.
 """
 

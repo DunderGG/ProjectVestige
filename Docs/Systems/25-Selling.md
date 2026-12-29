@@ -23,7 +23,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 | --- | --- | --- |
 | `UVestigeWalletComponent` | **New.** Component on the player state, `Inventory/` | The player's money: the amount, the starting purse, adding and spending ([section 26](26-Shops.md)), its event and its save part `Base.Wallet` |
 | `UFarmShippingSubsystem` | **New.** Game-instance subsystem, `Farming/` | What is in the bin until the night (the shipment): putting the stack in hand into it, selling it at each item's sell price on the night, paying the wallet and returning the total, and its save part `Base.Shipping` |
-| `AFarmShippingBin` | **New.** Actor (`BP_ShippingBin`, placed in `L_Farm`'s service yard), `Farming/` | Being the bin: offering "Ship" and shipping the stack in hand through the subsystem, telling the player how it went |
+| `AFarmShippingBin` | **New.** Actor (`BP_ShippingBin`, placed beside the south gate), `Farming/` | Being the bin: offering "Ship" and shipping the stack in hand through the subsystem, telling the player how it went |
 | `UVestigeItemData` | Existing, `Content/` | `SellPrice`, now read, and `CanBeSold()` (a sell price above 0) |
 | `AVestigePlayerState` | Existing, `Player/` | Holds the wallet, as it holds the inventory |
 | `AVestigeGameMode` | Existing, `Game/` | The order of the night's steps: the sale, then the day message with what the bin paid in it, then the next day |
@@ -71,14 +71,14 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 - **Sized for `SM_ShippingBin`'s hull,** `UCX_SM_ShippingBin_00`, one solid box of 90 by 90 by 90 cm with its pivot on the floor at its centre (`Art/Blender/make_shipping_bin.py`). The box's half extents are 55, 55, 50 cm, at 50 cm up. The farmer's capsule (42 cm) keeps his centre at least 87 cm from the bin's centre against a face and 105.6 cm along a diagonal against a corner (63.6 + 42); the box reaches 55 cm on the axes (32 cm short of him) and 77.8 cm at its corners (27.8 cm short), so the facing ray never starts inside it ([section 7](07-Interaction.md), facing). The bin can be used facing any side, anywhere along it, but not at a corner: the aim has four directions, so the ray passes beside the hopper, and a box wide enough to catch it would contain the farmer's centre, which section 7 forbids (kept as it is; the play test asks whether it feels wrong). A change to the hull re-checks these numbers.
 - **The option.** `GetInteractionOptions(Interactor)` adds one option, `{Text "Ship", Action "Ship"}` (`ShipAction`, a static `FName`), with no location (the facing ray picks the bin, as it picks the bed and the well), whenever the interactor has an inventory (`UVestigeInventoryComponent::FindForPawn`). It is offered whatever is in hand, so F with a tool, seeds or an empty hand tells the player why ([GameDesign.md, section 9](../GameDesign.md#economy)). The text is a `LOCTEXT` built once, in the constructor; the prompt never changes; only the target card shows what the shipment pays.
 - **Shipping** (`Interact` with the `Ship` action; any other action does nothing): find the inventory and its selected hotbar slot, then `UFarmShippingSubsystem::ShipFromSlot`. A result with a count reports `Vestige.Feedback.Shipping.Shipped` with `Item` (the item's display name) and `Count`; no count reports `Vestige.Feedback.Shipping.NothingToShip`. Instant and free: no stamina, no clock time. The interact ability ends at once, as for the well, and it doesn't repeat while F is held, so one press ships one stack.
-- **Placement.** `BP_ShippingBin` (`Content/Vestige/Blueprints`, parent `AFarmShippingBin`, `BinMesh` set to `SM_ShippingBin` at scale 1 and location 0) stands in `L_Farm`'s service yard beside the well ([home farm plan](../Levels/HomeFarm/README.md): water and selling together, outside the field's apron): X 1880, Y 600, Z 0, yaw 180, so its gear plate (the mesh's +X) faces the field. That is 2.4 m from the well's centre: 1.5 m between the well's ring and the bin, room for the farmer (84 cm) to pass, and the two interaction boxes 1.3 m apart, so each is chosen by facing. The blockout may move both, keeping them together.
+- **Placement.** `BP_ShippingBin` stands beside the southern gate facing west toward the lane. The [layout](../Levels/HomeFarm/Layout.json) defines the transform.
 
 **Editor steps** (for whoever does them, after the C++ is built and the editor reopened; `SM_ShippingBin` must be imported first, by the artist, in `Content/Vestige/Meshes` as `Art/README.md` says). An editor script, `EditorScripts/SetUpShippingBin.py`, written like `SetUpWell.py` (idempotent, logs each fact, run headless with the editor closed, [section 23](23-EditorScripting.md)), does 1 to 4; 5 is by hand:
 
 1. **Prices:** sets `SellPrice` on `DA_Item_Turnip` (25), `DA_Item_Potato` (18), `DA_Item_Cabbage` (110), and 0 on the three seed items, `DA_Item_Hoe` and `DA_Item_WateringCan`, and saves each it changed.
 2. **Feedback rows** in `DA_FeedbackResponses`: the three tags below with their texts, plus " {Paid}" at the end of the six day rows' texts. The script skips a day row whose text already has `{Paid}`. Run `SetUpAudio.py` afterward to assign the sound to `Shipping.Shipped`.
 3. **`BP_ShippingBin`:** makes it if missing (parent `AFarmShippingBin`) and sets `BinMesh` to `SM_ShippingBin`; fails if the mesh isn't there.
-4. **`L_Farm`:** places one `BP_ShippingBin` at X 1880, Y 600, Z 0, yaw 180 if the map has none, and saves the map.
+4. In `L_Farm`, place one `BP_ShippingBin` at the planned bin position if missing.
 5. **The money line** is `WBP_Money` in `WBP_Hud`'s status panel, made and placed by the payout count's editor step ([section 6](06-UserInterface.md), the money line); `Vestige.MoneyLine.TheHudHasTheMoneyLine` guards it.
 
 **Feedback** ([section 15](15-EffectsAndFeedback.md), three new native tags, each a row in `DA_FeedbackResponses`):
@@ -130,7 +130,7 @@ The six day rows (`Day.Slept`, `Day.StayedUp`, and their `.NewSeason` and `.Last
 
 **Manual checks** (for `Docs/PlayTest.md`, by the test author with the commit):
 
-- The bin's look and place: it reads as the bin beside the well from the field, its gear plate faces the field, and the farmer walks between it and the well without catching.
+- From the gate approach, the shipping bin should stand out beside the lane and feel convenient at the end of the harvest walk.
 - From every side of the bin, facing it shows "F Ship" and facing away doesn't; next to the well, facing each picks the right one.
 - A night with a sale: the day message with "The bin paid N." at its end reads as one sentence and fits its box, and the morning's lines (day, withering on a season's first day, waking, saved) are readable in the time they show.
 - The coins line under the stamina reads well at 1920 by 1080 and doesn't crowd the status panel.

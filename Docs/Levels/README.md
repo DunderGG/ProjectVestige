@@ -5,7 +5,7 @@ This folder holds level blockout plans and editor notes. These documents describ
 ## Home farm
 
 - [Home Farm, 120 × 80 m](./HomeFarm/HomeFarmConcept.svg) is the generated overview of the [layout data](./HomeFarm/Layout.json).
-- [Level guide](./HomeFarm/README.md) covers coordinates, regeneration, migration and the current playable slice.
+- [Level guide](./HomeFarm/README.md) covers coordinates, regeneration and the playable blockout.
 - [The land beyond the farm](./HomeFarm/Backdrop.md): the plan for what the player sees past the farm's edge. Not built yet.
 
 ## Shared level-authoring tools

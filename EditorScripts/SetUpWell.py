@@ -12,14 +12,14 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
 1. DA_Item_WateringCan: adds a Farm Water Container Fragment with Capacity 8, if it has none (it fails if the can stacks).
 2. DA_FeedbackResponses: adds the five Vestige.Feedback.Water.* rows. A row that is already there is left as it is.
 3. BP_Well (/Game/Vestige/Blueprints, parent AFarmWell): makes it if missing and sets WellMesh to SM_Well.
-4. L_Farm: places one BP_Well at X 1880, Y 360, Z 0, yaw 0 if the map has none, and saves the map.
+4. L_Farm: places one BP_Well according to Layout.json if the map has none, and saves the map.
 
 It changes and saves those four assets and the map, and nothing else (not SM_Well or the MI_Prop_ instances). Run it again
 at any time: it only writes what differs. Every line it prints starts with "SetUpWell:".
 """
 
 import unreal
-from EditorScripts import Shared
+from EditorScripts import BuildHomeFarmBlockout, Shared
 
 ITEM_PATH = "/Game/Vestige/Items/DA_Item_WateringCan"
 CAN_CAPACITY = 8
@@ -28,8 +28,7 @@ BLUEPRINT_FOLDER = "/Game/Vestige/Blueprints"
 BLUEPRINT_NAME = "BP_Well"
 MESH_PATH = "/Game/Vestige/Meshes/SM_Well"
 MAP_PATH = "/Game/Maps/L_Farm"
-WELL_LOCATION = unreal.Vector(1880.0, 360.0, 0.0)
-WELL_ROTATION = unreal.Rotator(0.0, 0.0, 0.0)
+WELL_LOCATION, WELL_ROTATION = BuildHomeFarmBlockout.setup_transform("well")
 
 TEXT_NAMESPACE = "VestigeFeedback"
 # The texts are the game designer's (Docs/GameDesign.md, section 6, Water); keep them in step.

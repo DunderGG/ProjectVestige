@@ -12,8 +12,7 @@ from pathlib import Path
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "BuildFarmLandscape.py"
 ORIGIN = (180.0, 60.0, -0.5)  # The grid's location in L_Farm.
-WELL = (1880.0, 360.0)
-PROPS = [(1880.0, 360.0), (1880.0, 600.0), (1880.0, 900.0), (1880.0, 1000.0), (1880.0, 1100.0), (1880.0, 1200.0), (1880.0, 1300.0)]
+WELL = (280.0, -740.0)
 
 
 class FakeProxy:
@@ -39,7 +38,7 @@ class BuildFarmLandscapeTests(unittest.TestCase):
         cls.build = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.build)
         cls.facts = cls.build.Layout.Facts(ORIGIN, 100.0, 8, 8, 0.0, WELL)
-        cls.plan = cls.build.plan_landscape(cls.facts, PROPS)
+        cls.plan = cls.build.plan_landscape(cls.facts)
         cls.size = cls.build.VERTICES
         cls.grid = cls.build.grid_vertex(ORIGIN, cls.plan.corner)
 
@@ -50,19 +49,13 @@ class BuildFarmLandscapeTests(unittest.TestCase):
         else:
             sys.modules["unreal"] = cls.original
 
-    # Helpers: vertices in metres from the grid.
-    def vertices(self):
-        for j in range(self.size):
-            for i in range(self.size):
-                yield i, j, i - self.grid[0], j - self.grid[1]
-
     def weight(self, layer, i, j):
         return self.plan.weights[layer][j * self.size + i]
 
     # Layout.
-    def test_the_corner_puts_the_grids_location_on_a_vertex_and_the_farm_in_the_middle(self):
-        self.assertEqual(self.plan.corner, (-24020.0, -24340.0, -0.5))
-        self.assertEqual(self.grid, (242, 244))
+    def test_the_corner_puts_the_grids_location_on_a_vertex_in_the_saved_landscape(self):
+        self.assertEqual(self.plan.corner, (-23220.0, -26240.0, -0.5))
+        self.assertEqual(self.grid, (234, 263))
         self.assertEqual(len(self.plan.heights), 505 * 505)
 
     def test_a_grid_between_vertices_stops_the_build(self):
@@ -70,14 +63,11 @@ class BuildFarmLandscapeTests(unittest.TestCase):
             self.build.grid_vertex((180.5, 60.0, 0.0), self.plan.corner)
 
     # Heights.
-    def test_the_full_farm_and_its_margin_are_flat_at_ground_level(self):
-        farm = self.build.full_farm()
-        count = 0
-        for i, j, x, y in self.vertices():
-            if self.build.distance_outside(farm, x, y) <= self.build.FLAT_MARGIN_M:
-                count += 1
-                self.assertEqual(self.plan.heights[j * self.size + i], self.build.LEVEL_HEIGHT, (x, y))
-        self.assertGreater(count, 101 * 81)
+    def test_woodland_falls_and_the_barn_rises_above_the_starter(self):
+        self.assertLess(self.build.grade_m(8, 6), -2)
+        self.assertAlmostEqual(self.build.grade_m(83, 20), 1.8)
+        for x, y in ((36, 33), (39, 43), (38, 51), (46, 59), (109, 57)):
+            self.assertEqual(self.build.grade_m(x, y), 0)
 
     def test_the_border_is_at_ground_level_all_round(self):
         last = self.size - 1
@@ -103,58 +93,19 @@ class BuildFarmLandscapeTests(unittest.TestCase):
         for index in range(self.size * self.size):
             self.assertEqual(sum(self.plan.weights[name][index] for name in names), 255, index)
 
-    def test_there_is_no_dead_grass_within_a_metre_of_any_no_grass_zone(self):
-        _, _, no_grass = self.build.zones(self.facts, [((x - ORIGIN[0]) / 100.0, (y - ORIGIN[1]) / 100.0) for x, y in PROPS])
-        self.assertEqual(len(no_grass), 6)
-        for zone in no_grass:
-            grown = self.build.grow(zone, 1.0)
-            checked = 0
-            for i, j, x, y in self.vertices():
-                if self.build.distance_outside(grown, x, y) == 0.0:
-                    checked += 1
-                    self.assertEqual(self.weight("DeadGrass", i, j), 0, (zone, x, y))
-            self.assertGreater(checked, 0)
+    def test_bare_aprons_and_the_new_well_path(self):
+        i, j = self.grid
+        for x, y in ((36, 33), (38, 51), (46, 59), (109, 57)):
+            for layer in ("DeadGrass", "Rubble"):
+                self.assertEqual(self.weight(layer, i+x-38, j+y-51), 0)
+        # The well sits on a blended dirt spur, outside the bare pads.
+        self.assertGreater(self.weight("PathDirt", i + 1, j - 8), 200)
+        self.assertEqual(self.weight("PathDirt", i + 7, j - 15), 0)
 
-    def test_dead_grass_grows_in_the_core_and_more_outside_it(self):
-        core = self.build.rect(self.build.Layout.WALKABLE_X, self.build.Layout.WALKABLE_Y)
-        inside = outside = inside_count = outside_count = 0
-        for i, j, x, y in self.vertices():
-            if self.build.distance_outside(core, x, y) == 0.0:
-                inside += self.weight("DeadGrass", i, j)
-                inside_count += 1
-            elif self.build.distance_outside(core, x, y) > self.build.CORE_BLEND_M:
-                outside += self.weight("DeadGrass", i, j)
-                outside_count += 1
-        self.assertGreater(inside, 0)
-        self.assertGreater(outside / outside_count, 2.0 * inside / inside_count)
-
-    def test_rubble_stays_outside_the_core(self):
-        core = self.build.rect(self.build.Layout.WALKABLE_X, self.build.Layout.WALKABLE_Y)
-        outside = 0
-        for i, j, x, y in self.vertices():
-            if self.build.distance_outside(core, x, y) == 0.0:
-                self.assertEqual(self.weight("Rubble", i, j), 0, (x, y))
-            else:
-                outside += self.weight("Rubble", i, j)
-        self.assertGreater(outside, 0)
-
-    def test_the_routes_and_the_yard_pad_are_path_dirt_and_the_farm_road_half(self):
-        grid_i, grid_j = self.grid
-        layout = self.build.Layout
-        for x in (-6, -4, -2):  # The door route, along Y 4.
-            self.assertEqual(self.weight("PathDirt", grid_i + x, grid_j + 4), 255, x)
-        for x in (10, 13, 16):  # The field-to-yard route, along the well's Y (3).
-            self.assertEqual(self.weight("PathDirt", grid_i + x, grid_j + 3), 255, x)
-        self.assertEqual(self.weight("PathDirt", grid_i + 16, grid_j + 8), 255)  # The pad before the dispensers.
-        self.assertAlmostEqual(self.weight("PathDirt", grid_i + 40, grid_j + 8), 127, delta=1)  # The farm road.
-        self.assertEqual(self.weight("PathDirt", grid_i - 20, grid_j + 30), 0)  # Open ground.
-        self.assertEqual(layout.FARM_ROAD_Y, (6.0, 10.0))
-
-    def test_the_field_is_dust_only(self):
-        grid_i, grid_j = self.grid
-        for x in range(0, 9):
-            for y in range(0, 9):
-                self.assertEqual(self.weight("Dust", grid_i + x, grid_j + y), 255, (x, y))
+    def test_approved_map_is_a_no_op_on_first_rerun(self):
+        material = self.build.MATERIAL_PATH + "." + self.build.MATERIAL_NAME
+        grass = [("DeadGrass", self.build.GROUND_FOLDER + "/LGT_DeadGrass.LGT_DeadGrass")]
+        self.assertEqual(self.build.plan_hash(self.plan, material, grass), "ac7f809d26b1")
 
     def test_quantising_keeps_a_sum_of_255_and_a_zero_a_zero(self):
         for fractions in ([0.25, 0.25, 0.25, 0.25], [1.0, 0.0, 0.0, 0.0], [0.333333, 0.0, 0.333333, 0.333334],
@@ -164,7 +115,7 @@ class BuildFarmLandscapeTests(unittest.TestCase):
             self.assertTrue(all(value == 0 for value, fraction in zip(result, fractions) if fraction == 0.0), fractions)
 
     def test_the_same_inputs_give_the_same_plan(self):
-        again = self.build.plan_landscape(self.facts, PROPS)
+        again = self.build.plan_landscape(self.facts)
         self.assertEqual(again, self.plan)
 
     # The hash and ownership.
@@ -230,10 +181,6 @@ class BuildFarmLandscapeTests(unittest.TestCase):
         self.assertTrue(build.needs_rebuild(None, tag))
         self.assertTrue(build.needs_rebuild(other, tag))
         self.assertFalse(build.needs_rebuild(same, tag))
-
-    def test_a_map_without_service_props_stops_the_build(self):
-        with self.assertRaises(self.build.BuildError):
-            self.build.plan_landscape(self.facts, [])
 
 
 if __name__ == "__main__":

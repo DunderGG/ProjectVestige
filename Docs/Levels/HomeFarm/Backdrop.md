@@ -2,7 +2,7 @@
 
 **Status:** the plan for what the player sees past the home farm's edge in `/Game/Maps/L_Farm`, in every direction. Written on 2026-12-05. Not built yet: the build is a roadmap item for after the slice ([Roadmap.md, section 6](../../Roadmap.md#look-and-interface-polish)). It adds no gameplay, no code and no system; it is level content made by the artist and placed by a script.
 
-**Where it starts:** past the full farm, the [120 × 80 m property](Layout.json) measured from its northwest corner ([coordinate convention](README.md#coordinate-sheet)). Everything inside that, the Landscape, the boundary's fence and ridge at each stage, and the ground dressing, is the home farm plan's. The planned Landscape is about 504 m a side, centred on the farm, so its edge is about 250 m out. This plan starts at that edge and never puts anything inside the full farm; the boundary encloses the core in the slice and the full farm in the full game, with the clearing stages inside it, so no stage of the farm's growth moves the backdrop. If the architect shrinks the Landscape (the fallback is about 252 m a side), ring 1 starts at its new edge and nothing else changes.
+**Where it starts.** The [120 × 80 m property](Layout.json) is inside a 504 m Landscape. The fence and ridge mark the playable perimeter from the start. The backdrop starts at the Landscape edge. Match its [actual corners](../../Systems/30-Landscape.md) when joining the first ring.
 
 **Where things are** comes from the rough region sketch, `Docs/Spoilers/Region.md` (the writer's, 2026-12-05). Its last table is spoiler-free and is the brief here:
 
@@ -37,7 +37,7 @@ Compare the [overgrown](../../../Images/ConceptArt/HomeFarm/StandingWild-Codex.p
 
 - **For:** the region sketch puts the high ground in the north for reasons of its own, a far range is the cheapest way to give a big sky depth, and it is the strongest landmark for finding your bearings.
 - **Not all round:** a ring of mountains reads as a bowl, the edge of a level, and hides sunrise and sunset. Mountains in the east or west would put the sun's disk behind rock at the hours the clock calls sunrise and sunset.
-- **Northern range.** The southern noon sun lights its faces. Frame the range through the northwest valley gap. The [approved start](Layout.json) faces southeast toward the pear tree. Only the smaller slice starts facing north.
+- **Northern range.** The southern noon sun lights its faces. Frame the range through the northwest valley gap. The [approved start](Layout.json) faces southeast toward the pear tree.
 
 ## The layers
 

@@ -8,7 +8,7 @@ Use the [level plan](../Levels/HomeFarm/README.md), [farm pass](../Roadmap.md#46
 
 Use the [120 × 80 m plan](../Levels/HomeFarm/HomeFarmConcept.svg) for every placement and camera study. [Layout.json](../Levels/HomeFarm/Layout.json) supplies its measurements. The [woodland and orchard pair](../../Images/ConceptArt/HomeFarm/README.md) selected on 2026-12-25 guides the valley opening and restoration.
 
-Keep the old tree and winding lane recognisable across stages. Compare the same season and light. The bare crown, uneven first leaves and full blossom explore how recovery could read at a distance. Tree health rules and exact timing remain open. Preserve the well left of the lane when leaving the house in concept views, the shipping bin by the south gate, and the barn against the higher northeast ground. Show temporary dispensers only in slice captures or a removable overlay.
+Keep the old tree and winding lane recognisable across stages. Compare the same season and light. The bare crown, uneven first leaves and full blossom explore how recovery could read at a distance. Tree health rules and exact timing remain open. Preserve the well on the right-hand field path when leaving the house in concept views, the shipping bin by the south gate, and the barn against the higher northeast ground. Show temporary dispensers only in slice captures or a removable overlay.
 
 ### Cinderium on the inherited farm
 
@@ -31,6 +31,10 @@ Frame a matched pair from the west side of the cottage looking northwest. Keep t
 ### Paint the selected view
 
 Capture L_Farm without the HUD from the normal third-person camera looking from the plot towards the house. Keep the farmer for scale. Pair the original with one matched 16:9 daylight concept PNG at 1920×1080 target size. Overlay the views and annotate layout changes separately from dressing. Check for foliage hiding usable soil. Give the modeller a short list of changes in order of visual impact. The approved view informs [the house](Farmhouse.md).
+
+### ART-022 placement in the playable map
+
+@DunderGG approved the r5 blockout with a 35% larger pear and the original human-sized swing. Codex coordinated the Blender geometry and independent art review. Use the [tracked source and handoff](../Levels/HomeFarm/README.md#the-art-pass-after-it) for this temporary mesh. The swing is fixed. Keep the porch, gate and barn entrances legible when adding foliage.
 
 ## ART-006 · Boundary
 

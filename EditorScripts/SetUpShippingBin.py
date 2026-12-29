@@ -16,7 +16,7 @@ From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe o
    as it is, so this runs once).
 3. BP_ShippingBin (/Game/Vestige/Blueprints, parent AFarmShippingBin): makes it if missing and sets BinMesh to SM_ShippingBin.
    Fails if the mesh isn't there.
-4. L_Farm: places one BP_ShippingBin at X 1880, Y 600, Z 0, yaw 180 if the map has none, and saves the map.
+4. L_Farm: places one BP_ShippingBin according to Layout.json if the map has none, and saves the map.
 
 It changes and saves those assets and the map, and nothing else. Run it again at any time: it only writes what differs.
 Every line it prints starts with "SetUpShippingBin:". The WBP_Hud MoneyText is a hand step (the design's step 5).
@@ -25,7 +25,7 @@ Every line it prints starts with "SetUpShippingBin:". The WBP_Hud MoneyText is a
 import re
 
 import unreal
-from EditorScripts import Shared
+from EditorScripts import BuildHomeFarmBlockout, Shared
 
 ITEM_FOLDER = "/Game/Vestige/Items/"
 # The sell prices: the game designer's (Docs/GameDesign.md, section 6 and section 9, Economy). 0 means the bin won't take it.
@@ -62,8 +62,7 @@ BLUEPRINT_FOLDER = "/Game/Vestige/Blueprints"
 BLUEPRINT_NAME = "BP_ShippingBin"
 MESH_PATH = "/Game/Vestige/Meshes/SM_ShippingBin"
 MAP_PATH = "/Game/Maps/L_Farm"
-BIN_LOCATION = unreal.Vector(1880.0, 600.0, 0.0)
-BIN_ROTATION = unreal.Rotator(0.0, 0.0, 180.0)
+BIN_LOCATION, BIN_ROTATION = BuildHomeFarmBlockout.setup_transform("bin")
 
 
 def log(message):

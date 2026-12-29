@@ -209,7 +209,7 @@ def landmarks(sheet, data):
     sheet.put("</g>")
     sheet.dot(x,y,1.1,"#613f29")
     sheet.label(x,y-8.6,"Old pear tree",1.8)
-    for key,title,dx,dy in (("well","Well",2,-.6),("spring","Dirty spring",-5,-3.1)):
+    for key,title,dx,dy in (("well","Well",-6.4,.55),("spring","Dirty spring",-5,-3.1)):
         x,y = marks[key]
         sheet.dot(x,y,2.1 if key=="spring" else 1.07,PAPER)
         sheet.dot(x,y,1.85 if key=="spring" else .85,WATER)
@@ -222,7 +222,7 @@ def landmarks(sheet, data):
     x,y = marks["gate"]
     sheet.path(f"M{x-2.5} {y-.2}h5",INK,.55)
     sheet.label(x,y-1.7,"Gate",1.54)
-    for key,title,dx,dy in (("start","Start",2,1.5),("hob","Hob",-6,1)):
+    for key,title,dx,dy in (("start","Start",2,1.5),("hob","Hob",1.5,1.6)):
         x,y = marks[key]
         sheet.dot(x,y,.75,INK)
         sheet.dot(x,y,.32,"#ffda88")

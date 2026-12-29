@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-Vestige-Unreal-Exception
 
 r"""Build the farm's ground in L_Farm as a Landscape (Docs/Systems/30-Landscape.md), headless, with the editor closed and
-VestigeEditor built. Run it before BuildHomeFarmBlockout.py, which places no floor and stops when there is no Landscape.
+VestigeEditor built. The saved farm placements must match Layout.json.
 
 From the project folder in Command Prompt (cmd.exe), with UnrealEditor-Cmd.exe on PATH:
 
@@ -20,14 +20,13 @@ What it does, in this order:
    map holds a Landscape this script doesn't own (one tagged HomeFarm.Landscape), or more than one it owns.
 2. Makes the four layer infos (Dust, DeadGrass, PathDirt, Rubble) in /Game/Vestige/Environment/Ground/ through
    UVestigeLandscapeLibrary.
-3. Plans the ground in plain Python: 505 by 505 vertices a metre apart, flat at the grid's Z over the whole full farm and
-   4 m beyond, gentle rolls past that fading to the grid's Z at the border, and the paint-layer weights from the coordinate
-   sheet. Refuses a plan with a slope over MAX_SLOPE_DEGREES.
+3. Plans the ground in property metres. Grades the northwest woodland and quarry, paints the paths
+   from Layout.json and checks the slope against MAX_SLOPE_DEGREES.
 4. Hashes everything that decides the Landscape. When the map's Landscape carries HomeFarm.LandscapeInput.<same hash> it
    changes nothing. Otherwise it destroys the owned Landscape, makes a new one through the library, turns Nanite on, tags
    and labels it, and saves the layer infos and the map.
 
-The script is the source of truth for the ground: change a constant and rerun, never sculpt or paint it in the editor.
+Use Layout.json for placements and paths. Never sculpt or paint the generated Landscape by hand.
 Every line it prints starts with "BuildFarmLandscape:". The planning is plain Python, tested in
 EditorScripts/Tests/test_build_farm_landscape.py with a stand-in unreal module.
 """
@@ -84,20 +83,10 @@ SEED = 20261211
 LAYER_DUST, LAYER_DEAD_GRASS, LAYER_PATH_DIRT, LAYER_RUBBLE = "Dust", "DeadGrass", "PathDirt", "Rubble"
 LAYER_NAMES = (LAYER_DUST, LAYER_DEAD_GRASS, LAYER_PATH_DIRT, LAYER_RUBBLE)
 WEIGHT_TOTAL = 255
-GRASS_CORE = 0.44  # the most dead grass inside the core (a kept yard, patchy)
-GRASS_WILD = 0.8  # and outside it (overgrown land)
-GRASS_NOISE_WAVELENGTH_M = 9.0
-GRASS_NOISE_EDGE = (0.35, 0.65)
-RUBBLE_NOISE_WAVELENGTH_M = 23.0
-RUBBLE_NOISE_EDGE = (0.72, 0.85)
-CORE_BLEND_M = 10.0  # how far past the core the wild values are reached
-PATH_FEATHER_M = 0.75
-FARM_ROAD_STRENGTH = 0.5
-NO_GRASS_MARGIN_M = 1.0  # no dead grass this far outside a no-grass zone, since grass follows the weights between vertices
-FARMHOUSE_MARGIN_M = 0.5
-YARD_PAD_FRONT_M = 1.5  # the service props face west, towards the field
-YARD_PAD_BACK_M = 0.5
-YARD_PAD_SIDE_M = 0.75
+# Keep the original survey registration so the noise and Nanite data stay aligned.
+GRID_VERTEX = (234, 263)
+GRASS_SEED = 220
+GRASS_WAVELENGTH_M = 7
 
 Rect = namedtuple("Rect", "x0 x1 y0 y1")
 Plan = namedtuple("Plan", "corner heights weights")  # corner in world cm; heights a list of ints; weights {layer: bytes}
@@ -121,10 +110,6 @@ def fail(message):
 
 def rect(x_range, y_range):
     return Rect(x_range[0], x_range[1], y_range[0], y_range[1])
-
-
-def grow(zone, margin):
-    return Rect(zone.x0 - margin, zone.x1 + margin, zone.y0 - margin, zone.y1 + margin)
 
 
 def distance_outside(zone, x, y):
@@ -168,11 +153,8 @@ def lattice_noise(seed, wavelength_m, size):
 
 
 def corner_cm(origin):
-    """The Landscape's corner in world cm: the full farm's centre less half the Landscape, at the grid's Z."""
-    half = (VERTICES - 1) / 2.0
-    centre_x = (Layout.FULL_FARM_X[0] + Layout.FULL_FARM_X[1]) / 2.0
-    centre_y = (Layout.FULL_FARM_Y[0] + Layout.FULL_FARM_Y[1]) / 2.0
-    return Layout.to_world(origin, centre_x - half, centre_y - half)
+    """World cm. The grid is a fixed vertex of the approved Landscape."""
+    return Layout.to_world(origin, -GRID_VERTEX[0], -GRID_VERTEX[1])
 
 
 def grid_vertex(origin, corner):
@@ -190,8 +172,18 @@ def full_farm():
     return rect(Layout.FULL_FARM_X, Layout.FULL_FARM_Y)
 
 
+def grade_m(x, y):
+    """Continuous relief in property metres. Keep the starter plot and cottage flat."""
+    woodland = -3.5 * smoothstep(0, 25, 28 - x) * smoothstep(0, 40, 40 - y)
+    quarry = 1.8 * smoothstep(0, 16, 44 - y) * smoothstep(54, 75, x)
+    quarry += 0.8 * smoothstep(0, 14, 13 - y) * smoothstep(66, 86, x)
+    ridge = 1.1 * smoothstep(0, 18, x - 100) * smoothstep(0, 26, 47 - y)
+    fade = smoothstep(-64, -12, x) * smoothstep(-85, -20, y) * (1 - smoothstep(122, 210, x))
+    return (woodland + quarry + ridge) * fade
+
+
 def heights_plan(axis_x, axis_y):
-    """The heights as ints: flat over the full farm and its margin, rolls beyond, ground level at the border."""
+    """The heights as ints: graded within the farm, rolls beyond, ground level at the border."""
     size = len(axis_x)
     large = lattice_noise(SEED, ROLL_LARGE[0], size)
     small = lattice_noise(SEED + 1, ROLL_SMALL[0], size)
@@ -205,7 +197,8 @@ def heights_plan(axis_x, axis_y):
             taper = smoothstep(0.0, BORDER_TAPER_M, border)
             rolls_m = ROLL_LARGE[1] * (2.0 * large[j * size + i] - 1.0) + ROLL_SMALL[1] * (2.0 * small[j * size + i] - 1.0)
             offset = rolls_m * 100.0 * ramp * taper * HEIGHT_UNITS_PER_CM
-            heights.append(LEVEL_HEIGHT + int(round(offset)))
+            relief = grade_m(axis_x[i], axis_y[j]) * 100 * HEIGHT_UNITS_PER_CM
+            heights.append(LEVEL_HEIGHT + round(offset) + round(relief))
     return heights
 
 
@@ -225,26 +218,6 @@ def steepest_slope_degrees(heights, size):
     return steepest
 
 
-def yard_pad(props_m):
-    """The pad before the service props (their fronts face west) and the strip between them, from their positions in m."""
-    return Rect(min(x for x, _ in props_m) - YARD_PAD_FRONT_M, max(x for x, _ in props_m) + YARD_PAD_BACK_M,
-                min(y for _, y in props_m) - YARD_PAD_SIDE_M, max(y for _, y in props_m) + YARD_PAD_SIDE_M)
-
-
-def zones(facts, props_m):
-    """The rectangles the weights follow, in metres from the grid: (full-strength paths, half-strength paths, no-grass zones)."""
-    half_route = Layout.ROUTE_WIDTH_M / 2.0
-    door_y = Layout.DOOR_Y_CENTER_M
-    well_y = (facts.well[1] - facts.origin[1]) / 100.0
-    door_route = rect(Layout.DOOR_ROUTE_X, (door_y - half_route, door_y + half_route))
-    yard_route = rect(Layout.YARD_ROUTE_X, (well_y - half_route, well_y + half_route))
-    pad = yard_pad(props_m)
-    farmhouse = grow(rect(Layout.FARMHOUSE_X, Layout.FARMHOUSE_Y), FARMHOUSE_MARGIN_M)
-    no_grass = [rect(Layout.APRON_X, Layout.APRON_Y), farmhouse, door_route, yard_route, pad,
-                rect(Layout.SPRING_POOL_X, Layout.SPRING_POOL_Y)]
-    return [door_route, yard_route, pad], [rect(Layout.FARM_ROAD_X, Layout.FARM_ROAD_Y)], no_grass
-
-
 def quantise(fractions):
     """Four fractions adding to 1 as ints adding to exactly 255, by largest remainder; a zero stays zero."""
     scaled = [fraction * WEIGHT_TOTAL for fraction in fractions]
@@ -256,55 +229,81 @@ def quantise(fractions):
     return whole
 
 
-def weights_plan(axis_x, axis_y, facts, props_m):
-    """The four layers' weights as bytes, one per vertex, each vertex adding up to 255."""
-    size = len(axis_x)
-    grass_noise = lattice_noise(SEED + 2, GRASS_NOISE_WAVELENGTH_M, size)
-    rubble_noise = lattice_noise(SEED + 3, RUBBLE_NOISE_WAVELENGTH_M, size)
-    full_paths, half_paths, no_grass = zones(facts, props_m)
-    no_grass = [grow(zone, NO_GRASS_MARGIN_M) for zone in no_grass]
-    core = rect(Layout.WALKABLE_X, Layout.WALKABLE_Y)
-    planes = {name: bytearray(size * size) for name in LAYER_NAMES}
-    for j in range(size):
-        y = axis_y[j]
-        for i in range(size):
-            x = axis_x[i]
-            path = max([1.0 - smoothstep(0.0, PATH_FEATHER_M, distance_outside(zone, x, y)) for zone in full_paths]
-                       + [FARM_ROAD_STRENGTH * (1.0 - smoothstep(0.0, PATH_FEATHER_M, distance_outside(zone, x, y)))
-                          for zone in half_paths])
-            outside = smoothstep(0.0, CORE_BLEND_M, distance_outside(core, x, y))
-            noise_index = j * size + i
-            rubble = outside * smoothstep(*RUBBLE_NOISE_EDGE, rubble_noise[noise_index])
-            grass_cap = GRASS_CORE + (GRASS_WILD - GRASS_CORE) * outside
-            grass = grass_cap * smoothstep(*GRASS_NOISE_EDGE, grass_noise[noise_index])
-            if any(distance_outside(zone, x, y) == 0.0 for zone in no_grass):
-                grass = 0.0
-            open_ground = 1.0 - path
-            rubble_part = open_ground * rubble
-            grass_part = open_ground * grass * (1.0 - rubble)
-            dust_part = 1.0 - path - rubble_part - grass_part
-            dust, dead_grass, dirt, stones = quantise([dust_part, grass_part, path, rubble_part])
-            planes[LAYER_DUST][noise_index] = dust
-            planes[LAYER_DEAD_GRASS][noise_index] = dead_grass
-            planes[LAYER_PATH_DIRT][noise_index] = dirt
-            planes[LAYER_RUBBLE][noise_index] = stones
+def path_samples(paths):
+    """The lane already contains sampled curves. Fill longer straight segments every half metre."""
+    for path in paths:
+        radius = path["width"] / 2
+        points = path["points"]
+        for a, b in zip(points, points[1:]):
+            length = math.dist(a, b)
+            count = 1 if length <= 1 else math.ceil(length * 2)
+            for i in range(count):
+                t = i / count
+                yield a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, radius, path["strength"]
+        yield *points[-1], radius, path["strength"]
+
+
+def path_weights(paths):
+    weights = {}
+    for px, py, radius, strength in path_samples(paths):
+        reach = math.ceil(radius + 0.72)
+        for x in range(round(px) - reach, round(px) + reach + 1):
+            for y in range(round(py) - reach, round(py) + reach + 1):
+                coverage = 1 - smoothstep(radius - 0.42, radius + 0.72, math.hypot(x - px, y - py))
+                weights[x, y] = max(weights.get((x, y), 0), strength * coverage)
+    return weights
+
+
+def cleared_ground():
+    """Bare aprons around the rotated cottage, other buildings, plots and spring."""
+    for key, margin_x, margin_y in (("cottage", 7, 7), ("greenhouse", 5, 4), ("barn", 8, 7)):
+        x, y = Layout.SHEET["buildings"][key]["center"]
+        yield Rect(x - margin_x, x + margin_x, y - margin_y, y + margin_y)
+    for key in ("starter", "extension", "east"):
+        x, y, width, depth = Layout.SHEET["fields"][key]
+        yield Rect(x - 2, x + width + 2, y - 2, y + depth + (1 if key == "extension" else 2))
+    x, y = Layout.SHEET["landmarks"]["spring"]
+    yield Rect(x - 3, x + 3, y - 2, y + 3)
+
+
+def weights_plan(axis_x, axis_y):
+    paths = path_weights(Layout.SHEET["paths"])
+    clear = {(x, y) for pad in cleared_ground()
+             for x in range(math.ceil(pad.x0), math.floor(pad.x1) + 1)
+             for y in range(math.ceil(pad.y0), math.floor(pad.y1) + 1)}
+    pear_x, pear_y = Layout.SHEET["landmarks"]["pear"]
+    noise = lattice_noise(GRASS_SEED, GRASS_WAVELENGTH_M, VERTICES)
+    planes = {key: bytearray(VERTICES * VERTICES) for key in LAYER_NAMES}
+    for j, y in enumerate(axis_y):
+        for i, x in enumerate(axis_x):
+            index = j * VERTICES + i
+            path = paths.get((x, y), 0)
+            grass = 0.82 * smoothstep(0.23, 0.72, noise[index])
+            rubble = 0.75 * smoothstep(0.56, 0.9, noise[index]) * smoothstep(20, 50, math.hypot(x - 56, y - 45))
+            if (x, y) in clear:
+                grass = rubble = 0
+            if 88 <= x <= 104 and 5 <= y <= 12:  # Loose stone on the quarry shelf.
+                rubble = 0.74
+            if math.hypot(x - pear_x, y - pear_y) < 3.5:
+                grass *= 0.1
+            rest = 1 - path
+            fine = rest * (1 - rubble)
+            values = quantise([fine * (1 - grass), fine * grass, path, rest * rubble])
+            for name, value in zip(LAYER_NAMES, values):
+                planes[name][index] = value
     return {name: bytes(plane) for name, plane in planes.items()}
 
 
-def plan_landscape(facts, props_world):
-    """The corner, heights and weights. props_world are the service props' (x, y) in world cm."""
+def plan_landscape(facts):
     corner = corner_cm(facts.origin)
     grid_i, grid_j = grid_vertex(facts.origin, corner)
-    axis_x = [index - grid_i for index in range(VERTICES)]  # metres from the grid
-    axis_y = [index - grid_j for index in range(VERTICES)]
-    props_m = [((x - facts.origin[0]) / 100.0, (y - facts.origin[1]) / 100.0) for x, y in props_world]
-    if not props_m:
-        fail("the map has no service props (well, shipping bin, dispensers) to put the yard's pad before")
+    axis_x = [index - grid_i + Layout.STARTER_X for index in range(VERTICES)]
+    axis_y = [index - grid_j + Layout.STARTER_Y for index in range(VERTICES)]
     heights = heights_plan(axis_x, axis_y)
     slope = steepest_slope_degrees(heights, VERTICES)
     if slope > MAX_SLOPE_DEGREES:
         fail("the planned ground has a slope of {0:.1f} degrees; the limit is {1}".format(slope, MAX_SLOPE_DEGREES))
-    return Plan(corner, heights, weights_plan(axis_x, axis_y, facts, props_m))
+    return Plan(corner, heights, weights_plan(axis_x, axis_y))
 
 
 def plan_hash(plan, material_path, grass_outputs):
@@ -333,16 +332,6 @@ def plan_hash(plan, material_path, grass_outputs):
 
 def tag_names(actor):
     return [str(tag) for tag in actor.get_editor_property("tags")]
-
-
-def service_props(actors):
-    """The well, the shipping bin and the seed dispensers' world (x, y) in cm."""
-    found = []
-    for actor in actors:
-        if isinstance(actor, (unreal.FarmWell, unreal.FarmShippingBin, unreal.FarmShopDispenser)):
-            location = actor.get_actor_location()
-            found.append((location.x, location.y))
-    return found
 
 
 def grass_outputs(material):
@@ -431,13 +420,12 @@ def build():
         fail("Can't load " + MAP_PATH)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     all_actors = list(actors.get_all_level_actors())
-    facts = Layout.read_facts(all_actors)
-    Layout.check_facts(facts)
+    facts = Layout.validate(all_actors)
     existing = owned_landscape(all_actors)
     material = unreal.EditorAssetLibrary.load_asset(MATERIAL_PATH)
     if material is None:
         fail("Can't load {0}; run SetUpGroundMaterial.py first".format(MATERIAL_PATH))
-    plan = plan_landscape(facts, service_props(all_actors))
+    plan = plan_landscape(facts)
     outputs = grass_outputs(material)
     log("grass outputs: {0}".format(outputs))
     digest = plan_hash(plan, material.get_path_name(), outputs)
