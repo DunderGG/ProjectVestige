@@ -50,6 +50,20 @@ Walk the [planned route](../../Levels/HomeFarm/README.md#from-the-gate-to-the-va
 
 Check that the well, farmer and Hob leave the fork and gap clear. Can someone who saw the print recognise the tree without a hint? Can someone who missed it see a clear way to the starter plot? If the gap only reads at the bend, record that before moving landmarks or changing the camera.
 
+### Live blockout observations, 2026-12-29
+
+The 120 × 80 m map at `53507ce` was walked off-screen on Spring, Day 1 with the normal 90° view, 4 m spring arm and character collision. The slice spawns outdoors. For the doorway check the player walked inside and then back out. The look heading was held at 35° from the doorway until past the well. Only the test player changed the look.
+
+| View | What reads in play |
+| --- | --- |
+| Threshold and first steps | The camera stays inside at the threshold. The doorway crops the crown and leaves the well out of frame. With the look near level, the fork reads through the doorway about 2.5 m into the walk. The frame clears the jambs by about 4.2 m and the starter plot enters the right edge. The farmer and top compass can still overlap the tree. |
+| Past the well | At about 11 m along the walk, the well stays large in the foreground because the camera trails behind the player. The tree and starter plot share the view. A near-level look clears Hob from the fork, but the well and the foreshortened limb keep the space underneath from reading like the study. |
+| Approach to the bend | At about 23 m along the route, with a voluntary look toward the tree, the gap under the low limbs reads separately from the roots. At about 30 m the bend spreads out, the gate drops out of frame and the roots, turning lane and barn read together. From this side the strongest limb projects left across the barn side of the frame. The painting's long rightward branch and empty foreground are stronger compositions than the current gameplay angle. The bend waypoints cleared the roots and stones on foot. |
+
+At the actual Day 1 spawn the plot is a sliver on the right. One player-directed look south puts the plot ahead, and it remains in view for the full walk to the first row. The route from the door also shows the plot before the player turns toward it. Looking back in from the southern gate gives the closest live silhouette to the photograph. Recognition after seeing the photograph is a future play-test because the photograph and the indoor story start are outside this slice.
+
+The larger pear, the well and the camera settings are approved. Preserve their placement while shaping the terrain. Use these observations to judge future porch details, the compass overlap and the final pear silhouette before reconsidering the route.
+
 ### Sources
 
 The porch uses the [inherited farm](../../../Images/ConceptArt/HomeFarm/Inheritance-Codex.png), the bare tree from the private ART-022 study `OldTree-r2b-Codex.png` *(currently an untracked local file under `Saved/AgentWork/old-tree-studies/`; archive a tracked copy before citing it as a production reference)* and the [title farmer](../../../Images/ConceptArt/TitleScreen-Concept-Codex.png). The bend uses the porch and tree sheet. The intermediate view uses both outdoor paintings. The tree sheet drew on private photo references from [Mesnil-Mauger](https://www.arbredelannee.com/arbres/le-poirier-de-mesnil-mauger) and [Croatia](https://www.24sata.hr/news/rekorderka-imamo-stablo-kruske-starije-od-400-godina-487201/galerija-452305). Those photos are excluded from the game and must not be reused as production textures or shapes. Review reference rights before production use.

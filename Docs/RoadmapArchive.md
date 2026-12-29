@@ -591,6 +591,10 @@ Carry out these steps in order, except that writing and art preparation can over
 - [x] Decide what to do with `Content/Maps/L_TestMapEmpty.umap` (added for manual `SurveyLevel.py` testing, unreferenced in code, scripts or docs): keep it as an explicit test map excluded from packaged builds, or remove it once the open `SurveyLevel.py` validation item above is closed (found in codebase review, 2026-12-05)
    - Done 2026-12-25: removed. The survey can be validated on a new empty level
 
+### Building and crafting
+
+- [x] Verify the sightlines from the farmhouse doorway, past the well and at the bend in the [full farm](Levels/HomeFarm/README.md#full-property-master-plan) 3D blockout before final landscaping. Walk with the normal player camera and collision. Record where the view opens and compare three screenshots against the [approved studies and checks](Spoilers/Art/OpeningReveal.md#blockout-check) (spoilers). Confirm the starter plot remains easy to find without a forced camera turn. [Live observations, 2026-12-29](Spoilers/Art/OpeningReveal.md#live-blockout-observations-2026-12-29) (spoilers).
+
 ### Story
 
 - [x] Add a writer agent (`vestige-writer`, first named `vestige-lore-keeper`) for the documents in `Docs/Spoilers/`: it writes the lore, world building, story, characters, dialogue, item and crop texts, found texts and names, keeps them consistent with each other and with `Docs/GameDesign.md`, and turns [LoreAudit.md](Spoilers/LoreAudit.md) findings into fixes. Writing stays out of the code flow (it skips the steps in "How work is done"), but text that reaches the game is written and marked Ready by this agent before the implementer enters it. It also keeps spoilers out of everything that must stay spoiler-free (the other docs, code comments and commit messages, as [Spoilers/README.md](Spoilers/README.md) says). Asked by @DunderGG 2026-11-12 and widened on 2026-11-14 to all the writing; done 2026-11-14, with its limits in the [decision log](DecisionLog.md)
