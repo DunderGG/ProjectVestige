@@ -78,6 +78,14 @@ ROLL_LARGE = (120.0, 2.5)  # wavelength m, amplitude m
 ROLL_SMALL = (40.0, 0.8)
 MAX_SLOPE_DEGREES = 15.0
 SEED = 20261211
+# Lower the middle of the approved valley view without grading the cottage or fence.
+VALLEY_DEPTH_M = 0.30
+VALLEY_HALF_LENGTH_M = 13.0
+VALLEY_HALF_WIDTH_M = 4.0
+VALLEY_START, VALLEY_END = Layout.SHEET["valley"]
+VALLEY_CENTER = tuple((start + end) / 2 for start, end in zip(VALLEY_START, VALLEY_END))
+VALLEY_LENGTH_M = math.dist(VALLEY_START, VALLEY_END)
+VALLEY_DIRECTION = tuple((end - start) / VALLEY_LENGTH_M for start, end in zip(VALLEY_START, VALLEY_END))
 
 # The paint layers, in the order of the material's layer blend. The first is the base that takes the rest.
 LAYER_DUST, LAYER_DEAD_GRASS, LAYER_PATH_DIRT, LAYER_RUBBLE = "Dust", "DeadGrass", "PathDirt", "Rubble"
@@ -87,6 +95,13 @@ WEIGHT_TOTAL = 255
 GRID_VERTEX = (234, 263)
 GRASS_SEED = 220
 GRASS_WAVELENGTH_M = 7
+PATH_EDGE_VARIATION = 0.6
+# An uneven shelf of loose stone behind the barn, in property metres.
+QUARRY_SHELF_CENTER = (95.0, 9.0)
+QUARRY_SHELF_RADII_M = (16.0, 10.0)
+QUARRY_SHELF_RUBBLE = 0.74
+GATE_WORN_RADIUS_M = 7.0
+GATE_GRASS_REDUCTION = 0.65
 
 Rect = namedtuple("Rect", "x0 x1 y0 y1")
 Plan = namedtuple("Plan", "corner heights weights")  # corner in world cm; heights a list of ints; weights {layer: bytes}
@@ -172,9 +187,21 @@ def full_farm():
     return rect(Layout.FULL_FARM_X, Layout.FULL_FARM_Y)
 
 
+def valley_relief_m(x, y):
+    """The middle of the northwest sightline, feathered into the woodland slope."""
+    dx, dy = x - VALLEY_CENTER[0], y - VALLEY_CENTER[1]
+    if abs(dx) >= VALLEY_HALF_LENGTH_M or abs(dy) >= VALLEY_HALF_LENGTH_M:
+        return 0.0
+    along_x, along_y = VALLEY_DIRECTION
+    along = (dx * along_x + dy * along_y) / VALLEY_HALF_LENGTH_M
+    across = (dx * along_y - dy * along_x) / VALLEY_HALF_WIDTH_M
+    return -VALLEY_DEPTH_M * (1 - smoothstep(0, 1, math.hypot(along, across)))
+
+
 def grade_m(x, y):
     """Continuous relief in property metres. Keep the starter plot and cottage flat."""
     woodland = -3.5 * smoothstep(0, 25, 28 - x) * smoothstep(0, 40, 40 - y)
+    woodland += valley_relief_m(x, y)
     quarry = 1.8 * smoothstep(0, 16, 44 - y) * smoothstep(54, 75, x)
     quarry += 0.8 * smoothstep(0, 14, 13 - y) * smoothstep(66, 86, x)
     ridge = 1.1 * smoothstep(0, 18, x - 100) * smoothstep(0, 26, 47 - y)
@@ -243,13 +270,21 @@ def path_samples(paths):
         yield *points[-1], radius, path["strength"]
 
 
-def path_weights(paths):
+def path_weights(paths, noise, corner):
+    """Vary the feather while keeping each path's core strength and full extent."""
     weights = {}
+    left, top = corner
+    right, bottom = left + VERTICES, top + VERTICES
     for px, py, radius, strength in path_samples(paths):
         reach = math.ceil(radius + 0.72)
-        for x in range(round(px) - reach, round(px) + reach + 1):
-            for y in range(round(py) - reach, round(py) + reach + 1):
+        x0, y0 = round(px) - reach, round(py) - reach
+        x1, y1 = round(px) + reach + 1, round(py) + reach + 1
+        for x in range(max(left, x0), min(right, x1)):
+            for y in range(max(top, y0), min(bottom, y1)):
                 coverage = 1 - smoothstep(radius - 0.42, radius + 0.72, math.hypot(x - px, y - py))
+                index = (y - top) * VERTICES + x - left
+                variation = PATH_EDGE_VARIATION * (2 * noise[index] - 1)
+                coverage += variation * coverage * (1 - coverage)
                 weights[x, y] = max(weights.get((x, y), 0), strength * coverage)
     return weights
 
@@ -266,26 +301,37 @@ def cleared_ground():
     yield Rect(x - 3, x + 3, y - 2, y + 3)
 
 
+def quarry_shelf_rubble(x, y, noise):
+    """Feather the loose stone into the surrounding slope, using the existing ground variation."""
+    dx = (x - QUARRY_SHELF_CENTER[0]) / QUARRY_SHELF_RADII_M[0]
+    dy = (y - QUARRY_SHELF_CENTER[1]) / QUARRY_SHELF_RADII_M[1]
+    coverage = 1 - smoothstep(0.35, 1.0, math.hypot(dx, dy))
+    return QUARRY_SHELF_RUBBLE * coverage * (0.65 + 0.35 * noise)
+
+
 def weights_plan(axis_x, axis_y):
-    paths = path_weights(Layout.SHEET["paths"])
+    noise = lattice_noise(GRASS_SEED, GRASS_WAVELENGTH_M, VERTICES)
+    paths = path_weights(Layout.SHEET["paths"], noise, (axis_x[0], axis_y[0]))
     clear = {(x, y) for pad in cleared_ground()
              for x in range(math.ceil(pad.x0), math.floor(pad.x1) + 1)
              for y in range(math.ceil(pad.y0), math.floor(pad.y1) + 1)}
     pear_x, pear_y = Layout.SHEET["landmarks"]["pear"]
-    noise = lattice_noise(GRASS_SEED, GRASS_WAVELENGTH_M, VERTICES)
+    gate = Layout.SHEET["landmarks"]["gate"]
     planes = {key: bytearray(VERTICES * VERTICES) for key in LAYER_NAMES}
     for j, y in enumerate(axis_y):
         for i, x in enumerate(axis_x):
             index = j * VERTICES + i
             path = paths.get((x, y), 0)
-            grass = 0.82 * smoothstep(0.23, 0.72, noise[index])
-            rubble = 0.75 * smoothstep(0.56, 0.9, noise[index]) * smoothstep(20, 50, math.hypot(x - 56, y - 45))
+            variation = noise[index]
+            grass = 0.82 * smoothstep(0.23, 0.72, variation)
+            rubble = 0.75 * smoothstep(0.56, 0.9, variation) * smoothstep(20, 50, math.hypot(x - 56, y - 45))
+            rubble = max(rubble, quarry_shelf_rubble(x, y, variation))
             if (x, y) in clear:
                 grass = rubble = 0
-            if 88 <= x <= 104 and 5 <= y <= 12:  # Loose stone on the quarry shelf.
-                rubble = 0.74
             if math.hypot(x - pear_x, y - pear_y) < 3.5:
                 grass *= 0.1
+            worn = 1 - smoothstep(0, GATE_WORN_RADIUS_M, math.dist((x, y), gate))
+            grass *= 1 - GATE_GRASS_REDUCTION * worn
             rest = 1 - path
             fine = rest * (1 - rubble)
             values = quantise([fine * (1 - grass), fine * grass, path, rest * rubble])

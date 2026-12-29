@@ -41,6 +41,13 @@ For the milestone 2 play-test, commit “Promote the approved Home Farm blockout
 - [ ] Walk the harvest route to the gate. Judge the pace and whether the bin is easy to spot.
 - [ ] Circle the pear and turn the camera near the roots. Check whether stepping onto a root or a camera adjustment feels distracting.
 
+### Home Farm ground, 2026-12-29
+
+For the milestone 2 play-test, commit “Refine Home Farm terrain and path transitions”.
+
+- [ ] Walk northwest from the west side of the cottage. Does the shallow descent lead your eye through the woodland, and does the ground feel gentle enough for a future orchard?
+- [ ] Walk from the cottage to the barn and then toward the gate. Judge whether the worn path shoulders and the rocky ground behind the barn read clearly at walking distance.
+
 ### Shorter pauses between the breezes, 2026-12-27
 
 **For the milestone 2 play-test.** The wind on the farm now pauses 1 to 3 seconds by day (was 5 to 10) and 3 to 6 at night (was 12 to 20) (`Leave shorter pauses between the farm's breezes`). The lengths are automated (`Vestige.FarmAmbience.*`).

@@ -4,6 +4,7 @@
 """Pure-Python tests for the farm Landscape's planning (EditorScripts/BuildFarmLandscape.py), with a stand-in unreal module."""
 
 import importlib.util
+import math
 import sys
 import types
 import unittest
@@ -49,8 +50,14 @@ class BuildFarmLandscapeTests(unittest.TestCase):
         else:
             sys.modules["unreal"] = cls.original
 
-    def weight(self, layer, i, j):
-        return self.plan.weights[layer][j * self.size + i]
+    def farm_index(self, x, y):
+        i, j = self.grid
+        layout = self.build.Layout
+        return (j + y - layout.STARTER_Y) * self.size + i + x - layout.STARTER_X
+
+    def farm_height(self, x, y):
+        height_units = self.plan.heights[self.farm_index(x, y)] - self.build.LEVEL_HEIGHT
+        return height_units / (100 * self.build.HEIGHT_UNITS_PER_CM)
 
     # Layout.
     def test_the_corner_puts_the_grids_location_on_a_vertex_in_the_saved_landscape(self):
@@ -63,11 +70,46 @@ class BuildFarmLandscapeTests(unittest.TestCase):
             self.build.grid_vertex((180.5, 60.0, 0.0), self.plan.corner)
 
     # Heights.
-    def test_woodland_falls_and_the_barn_rises_above_the_starter(self):
-        self.assertLess(self.build.grade_m(8, 6), -2)
-        self.assertAlmostEqual(self.build.grade_m(83, 20), 1.8)
-        for x, y in ((36, 33), (39, 43), (38, 51), (46, 59), (109, 57)):
-            self.assertEqual(self.build.grade_m(x, y), 0)
+    def test_the_valley_view_descends_and_the_rocky_land_rises_behind_the_barn(self):
+        layout = self.build.Layout.SHEET
+        (west_x, west_y), (valley_x, valley_y) = layout["valley"]
+        downhill = [
+            self.farm_height(round(west_x + fraction * (valley_x - west_x)),
+                             round(west_y + fraction * (valley_y - west_y)))
+            for fraction in (0, 0.25, 0.5, 0.75, 1)
+        ]
+        self.assertEqual(downhill, sorted(downhill, reverse=True))
+        self.assertGreater(downhill[0] - downhill[-1], 2)
+
+        barn_x, barn_y = layout["buildings"]["barn"]["center"]
+        rock_heights = [self.farm_height(round(x), round(y)) for x, y, _ in layout["rocks"]]
+        self.assertGreater(max(rock_heights), self.farm_height(barn_x, barn_y))
+
+    def test_working_footprints_and_the_gate_approach_keep_their_elevations(self):
+        layout = self.build.Layout.SHEET
+        for key, building in layout["buildings"].items():
+            x, y = building["center"]
+            width, depth = building["size"]
+            if key == "cottage":
+                # Enclose the rotated footprint so all four corners stay on the flat pad.
+                width = depth = math.hypot(width, depth)
+            expected_height = 1.8 if key == "barn" else 0
+            for row in range(math.ceil(y - depth / 2), math.floor(y + depth / 2) + 1):
+                for column in range(math.ceil(x - width / 2), math.floor(x + width / 2) + 1):
+                    self.assertAlmostEqual(self.farm_height(column, row), expected_height, places=2,
+                                           msg=(key, column, row))
+
+        for x, y, width, depth in layout["fields"].values():
+            for row in range(y, y + depth + 1):
+                for column in range(x, x + width + 1):
+                    self.assertEqual(self.farm_height(column, row), 0, (column, row))
+
+        for landmark in ("well", "spring", "pear"):
+            self.assertEqual(self.farm_height(*layout["landmarks"][landmark]), 0, landmark)
+        gate_x, gate_y = layout["landmarks"]["gate"]
+        for x in range(gate_x - 2, gate_x + 3):
+            for y in range(gate_y - 2, gate_y + 3):
+                self.assertEqual(self.farm_height(x, y), 0, (x, y))
 
     def test_the_border_is_at_ground_level_all_round(self):
         last = self.size - 1
@@ -94,18 +136,48 @@ class BuildFarmLandscapeTests(unittest.TestCase):
             self.assertEqual(sum(self.plan.weights[name][index] for name in names), 255, index)
 
     def test_bare_aprons_and_the_new_well_path(self):
-        i, j = self.grid
         for x, y in ((36, 33), (38, 51), (46, 59), (109, 57)):
             for layer in ("DeadGrass", "Rubble"):
-                self.assertEqual(self.weight(layer, i+x-38, j+y-51), 0)
+                self.assertEqual(self.plan.weights[layer][self.farm_index(x, y)], 0)
         # The well sits on a blended dirt spur, outside the bare pads.
-        self.assertGreater(self.weight("PathDirt", i + 1, j - 8), 200)
-        self.assertEqual(self.weight("PathDirt", i + 7, j - 15), 0)
+        path_dirt = self.plan.weights["PathDirt"]
+        self.assertGreater(path_dirt[self.farm_index(39, 43)], 200)
+        self.assertEqual(path_dirt[self.farm_index(45, 36)], 0)
+
+    def test_the_path_cores_follow_the_layout_and_blend_into_the_gate_shoulder(self):
+        layout = self.build.Layout.SHEET
+        path_dirt = self.plan.weights["PathDirt"]
+        for path in layout["paths"]:
+            for x, y in path["points"]:
+                if int(x) == x and int(y) == y:
+                    self.assertGreaterEqual(path_dirt[self.farm_index(int(x), int(y))],
+                                            int(255 * path["strength"]), (x, y))
+
+        x, y = layout["landmarks"]["gate"]
+        core, shoulder, verge = [path_dirt[self.farm_index(x + offset, y)] for offset in (0, 2, 3)]
+        self.assertGreater(core, shoulder)
+        self.assertGreater(shoulder, verge)
+        self.assertEqual(verge, 0)
+
+    def test_a_path_crossing_the_landscape_edge_keeps_only_its_in_bounds_paint(self):
+        size = self.size
+        inside = (size - 2, size - 2)
+        path = {"points": [inside, (size + 2, size + 2)], "width": 2, "strength": 1}
+        paint = self.build.path_weights([path], (0.5,) * (size * size), (0, 0))
+        self.assertEqual(paint[inside], path["strength"])
+        self.assertTrue(all(0 <= x < size and 0 <= y < size for x, y in paint))
+
+    def test_rocky_shelf_paint_feathers_out_along_the_north_slope(self):
+        rubble = self.plan.weights["Rubble"]
+        # A metre-spaced transect crosses the northern lip of the quarry.
+        transect = [rubble[self.farm_index(95, y)] for y in range(1, 13)]
+        self.assertGreater(max(transect) - min(transect), 64)
+        self.assertLess(max(abs(a - b) for a, b in zip(transect, transect[1:])), 128, transect)
 
     def test_approved_map_is_a_no_op_on_first_rerun(self):
         material = self.build.MATERIAL_PATH + "." + self.build.MATERIAL_NAME
         grass = [("DeadGrass", self.build.GROUND_FOLDER + "/LGT_DeadGrass.LGT_DeadGrass")]
-        self.assertEqual(self.build.plan_hash(self.plan, material, grass), "ac7f809d26b1")
+        self.assertEqual(self.build.plan_hash(self.plan, material, grass), "caadc3fb0199")
 
     def test_quantising_keeps_a_sum_of_255_and_a_zero_a_zero(self):
         for fractions in ([0.25, 0.25, 0.25, 0.25], [1.0, 0.0, 0.0, 0.0], [0.333333, 0.0, 0.333333, 0.333334],
