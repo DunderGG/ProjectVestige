@@ -1,6 +1,6 @@
 # Claude Code workflow smoke report
 
-Filled copy of `Docs/Reviews/AgentWorkflowSmoke-ClaudeCode.md`, using the prompt in `Docs/Reviews/AgentWorkflowAudit.md`, "Cross-vendor smoke prompt and expected result". `Unverified` means that this host exposed no evidence for it.
+Filled copy of the revision 1 Claude Code report card, using the revision 1 prompt then in `Docs/Reviews/AgentWorkflowAudit.md`. Both have since been replaced by revision 2 of the [smoke kit](Prompt.md); [ExpectedResult.md](ExpectedResult.md#changes-from-revision-1) lists what changed. `Unverified` means that this host exposed no evidence for it.
 
 ## Host and run
 
