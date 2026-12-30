@@ -273,6 +273,12 @@ Not in it: weather, energy, land health, combat, survival needs and romance. The
 
 - [ ] A player character more appealing than the Unreal template's mannequin, in the game's style (@DunderGG, 2026-11-25): a concept with the game designer (`ART-011`, [Docs/Art/Farmer.md](Art/Farmer.md)), then a proper modular `.blend` character (body, one hairstyle, one work outfit; no throwaway mannequin-restyle stopgap) rigged to `SK_Mannequin` first so locomotion and tool animations work immediately, with a later pre-release swap to our own identical-proportion `SK_Sleeper` skeleton and animations
    - With our own animations, the farm action montages crouch with the hips and thighs instead of an upper-body bow, so the hand reaches the soil; and the watering pour, now about 0.56 m ahead at the tile's near edge, spawns at the can's rose socket once the can mesh has one, or the reach goes about 10 degrees further (art review of the montages, 2026-12-09)
+- [ ] Prove the way we make people ([HumanCharacterDesign.md](Design/HumanCharacterDesign.md)) in Unreal, once @DunderGG has approved the farmer's look, and correct the guide with what it shows:
+   - The farmer in `L_Farm` by day and by night, with the frame time, and the hair measured on its own
+   - A blink and an open mouth from GNM's ready shapes, on the finished head
+   - AnyHair on a simple ponytail shape: its strands beside ours, and its strips as the hair for low settings and handhelds
+   - [Farmer.md](Art/Farmer.md) still sends agents to the rejected MPFB head: point its pipeline and next step to the guide
+   - The final scripts moved to `Art/Blender/`, after @DunderGG's yes to the GNM and Rocketbox licences
 - [ ] Character creation between New game and the first morning: the player's name and look (skin, hairstyle, hair and eye colour, outfit with tints, presets), as content mods can extend and saved with the game. Proposal in [CharacterCreationDesign.md](Design/CharacterCreationDesign.md), revised 2026-12-07 and updated 2026-12-28 (obsolete `make_sleeper.py` removed); it needs the character above, the title screen ([4.7](#47-starting-and-testing-the-slice)) and the full design flow before any code
 
 ### Seasons and weather

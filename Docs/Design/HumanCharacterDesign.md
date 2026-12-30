@@ -1,0 +1,232 @@
+# Human character design
+
+How to make a person for the game: the head, the hair, the body and the clothes, and which outside tools can help. It is written from the work on the farmer (28 to 30 December 2026), done by several agents with different tools, and it includes what failed. Robots have their own guide, [CharacterModelDesign.md](CharacterModelDesign.md), and its rules about the game camera, the light and showing work early hold here too.
+
+**What it can't tell you yet.** The farmer isn't finished, and @DunderGG hasn't approved a finished look. The route recommended below has been seen only in Blender. So every claim here carries one of these marks:
+
+| Mark | Meaning |
+|---|---|
+| **Proven** | Done here, and the result was looked at or measured in Unreal |
+| **Blender only** | Done here and looked at, but never run in Unreal |
+| **Failed** | Tried here and given up, with the reason |
+| **Untested** | Read about or worked out, not tried here |
+
+The scripts and test pictures are not in this repository. They are in `Saved/AgentWork/farmer-character/` on the maintainer's laptop, which Git ignores, and in the project's shared files. [Section 10](#10-what-is-still-open) says what has to happen before they can move here.
+
+## 1. The short version
+
+1. **Humans are rare in this game**, by design ([GameDesign.md, section 8](../GameDesign.md#humans)). Make the farmer well, then each person as a special case. Don't build a factory for crowds.
+2. **Start from pictures that agree with each other**: front, three-quarter and side, same person, same light ([section 3](#3-the-pictures-to-start-from)).
+3. **Fit a head to those pictures with Google's GNM and use that head itself**, with small corrections by hand. Don't convert it to a MetaHuman if it has to look like the picture ([section 4](#4-the-head)).
+4. **Make the hair as real strands** in Blender. Hair strips made by script looked like plastic ([section 5](#5-the-hair)).
+5. **Take a ready-made body with a skeleton**, reshape it to measurements taken from the sheet, and make the clothes as a separate layer ([section 6](#6-body-clothes-and-pose)).
+6. **Show @DunderGG the head after one round**, beside the concept picture, in fair light. Two early detours came from showing it late and from judging it in bad light.
+
+## 2. Three routes, and which to take
+
+| Route | What happened | Mark | Use it for |
+|---|---|---|---|
+| **GNM head, ready-made body, own hair** | Closest to the picture so far. Built and posed, on the game's own skeleton | Blender only | **Anyone who has to look like a concept picture.** First choice |
+| **MetaHuman** | Worked from start to finish, four versions of the farmer. Good skin and eyes, but she never looked like the concept | Proven | A person with no picture to match, or a stand-in for a devlog picture. Not in the public repository, see below |
+| **A finished ready-made character** | A freely licensed one was running quickly and cheaply. Her own face was thin and nobody we knew, and hair made for another head left gaps | Proven | The body only |
+| **MakeHuman (MPFB) in Blender** | Clean mesh, approved by an agent's art review, rejected by @DunderGG at first sight: a dated face and plastic hair | Failed | Nothing on its own |
+
+**Why not simply MetaHumans, the obvious tool?** Two reasons, both found the hard way:
+
+- **Likeness.** The MetaHuman's head shape ended about 1 mm from the fitted head on average, and it still didn't look like her. Epic's skin, brows, eyes and hair carry as much of the likeness as the shape does, and those can only be picked from Epic's own range or replaced one by one.
+- **Licence.** On Unreal 5.8 a MetaHuman can't go into this public repository (our reading of Epic's licence, not confirmed by Epic). The 5.9 licence looks looser. Ask Epic before the first commit.
+
+Cost is **not** a reason yet. On the laptop with integrated graphics, at 1080p in `L_Farm`, the middle frame time was 11.2 ms with nobody, 11.5 ms with a first ready-made character (19,840 triangles, hair as strips) and 14.7 ms with the finest MetaHuman (42,400 hair strands). The farmer recommended here is much heavier than that first one: about 49,000 triangles before any hair (30 December), where the [plan](CharacterCreationDesign.md#3-art) is at most 40,000 with it, and about 51,000 strands. It has never been measured, and may cost about as much as the MetaHuman.
+
+For the farmer, looks count for more than frame time (@DunderGG, 2026-12-30). That holds only for the farmer.
+
+## 3. The pictures to start from
+
+The face can't be better than its pictures. The farmer's first sheet showed one jaw in the large portrait and another in the standing view, and time went into matching a person who didn't exist.
+
+Ask for one sheet with:
+
+- the head from the **front, three-quarter and side**, at the same scale and height, and clearly the same person
+- **even, soft light** from the front and a plain background. Shadows in the picture end up painted on the skin
+- a neutral face, mouth closed, eyes open, looking straight ahead in the front view
+- hair **off the face**, with the hairline and the ear visible, and no drawn marks or scars that aren't meant to stay
+- the whole body standing straight, front, side and back
+- the feet and hands clearly drawn
+
+Check it before any 3D work: lay the views on top of each other at the same height, and see that eyes, nose, mouth and chin are on the same lines. Redraw a view that doesn't fit. That is far cheaper than any later step.
+
+## 4. The head
+
+### Fitting it with GNM (Blender only)
+
+[GNM](https://github.com/google/GNM) is Google's free mathematical model of the human head (Apache 2.0). Its Head Prediction part turns pictures into a 3D head: 17,821 points with skin, eyes, teeth and tongue, described by 253 numbers for the person and 383 for the expression. It runs on an ordinary computer without a graphics card.
+
+- **Get it from Google's repository.** The package called `gnm` on PyPI is something else entirely (a statistics tool), so `pip install gnm` installs the wrong thing.
+- **Fit all three pictures together**, as one person with one expression. We did it with our own script (`refine2.py`) on top of GNM. GNM also has a setting for several pictures of one person (`same_person_preset`), which is worth trying first *(untested)*. Compared with fitting the front alone, the eyes, nose, mouth and jaw came closer to the picture from the side (from 1.6 to 0.6 mm off on average) and in the three-quarter view (from 1.0 to 0.6). The front stayed at 0.5. That is measured in the flat pictures. It can't check places that no picture shows, and a small number doesn't mean that it looks like the person.
+- **Put each picture on a large empty canvas** (we used 3,400 pixels for a head 518 pixels tall). GNM guesses the camera from the picture's size. On a tight crop it assumes a camera very close to the face and bends the head to match.
+- **Paint the skin from the three pictures**, each where it sees the face most directly, and mirror a side that no picture shows. The skin then contains the concept picture itself, which has licensing steps of its own ([section 10](#10-what-is-still-open)).
+- **Correct by hand what looks wrong afterwards.** The farmer's lips came out thin and were made fuller. Keep such changes small, and check them from the side too.
+- **The skull under the hair is a guess.** Hair needs it, so check the crown from the side against the sheet.
+
+### Blinking, talking and smiling (first test, not in Blender or Unreal)
+
+The farmer's head has no face shapes yet, so it can't blink or talk. Sculpting them isn't needed. Google ships a second model file, `gnm_openxr_head.npz`, on exactly the same mesh, with 68 ready shapes: eyes closed, jaw down, lip corners up and so on.
+
+We added them to the farmer's fitted head on 2026-12-30 and looked at plain shaded pictures. The eyes close (a spot of about 2 mm² showed through one lid), the mouth opens and the corners lift into a smile, both tested at half strength. This was the bare fitted head, without lashes, the fuller lips or the join at the neck. For the finished character:
+
+- **Keep each point's original number** through cutting and joining the head, or the shapes can't find their points again. Let each shape's movement fade to nothing before it reaches the neck, so the seam stays still.
+- **Move the eyelashes with the lid.** Ours are separate strips that GNM knows nothing about, so they would stay open over closed eyes. Copy the movement of the nearest lid points to them.
+- **Keep the mouth lining, teeth and tongue**, or an open mouth is a hole. The current farmer lacks them.
+- **Take only the shapes the game uses.** A blink, a few mouth shapes and a smile are enough at our camera distance.
+
+The names are not the 52 that Apple's face tracking uses. That matters only if we want to drive faces with a phone, and then a translation is needed.
+
+### What a MetaHuman needs, if you make one (proven, Unreal 5.8)
+
+The steps: make the head as above, give it to Epic's own fitting (`conform_to_target_meshes`), set the body measurements, let Epic's online service make the skeleton and skin, assemble, then replace brows and hair. The fitting itself takes a few minutes. A whole rebuild takes about ten minutes.
+
+| Trap | What to do |
+|---|---|
+| Half of it fails when run without a window | Use the full editor with `-RenderOffScreen` and `-ExecCmds="py <script>"`. The commandlet can't bake the textures |
+| Nothing happens, or it hangs, inside an agent's sandbox | It needs the graphics card, the network and a signed-in Epic account |
+| The script starts twice | Epic's calls let the editor tick while they run. Set a "busy" flag first |
+| It stops on a harmless Control Rig warning | Python raises it as an error. Catch it, then check that the Blueprint exists, and save |
+| Medium quality looks poor however much you tune it | It leaves out the three finest of a MetaHuman's eight detail levels. The face has 4,065 points, the hair is flat strips and there are no real lashes. Judge looks at the high quality |
+| Textures are huge | Cap them. The body colour alone was 85 MB at 8192, and is about 5 MB at 2048 |
+| A colour setting does nothing | Names are exact (`hairMelanin`, not `Melanin`), and a wrong one fails silently. Eye colour can also be baked: switch off `Use Baked Material` |
+| Brows glow white at night | `hairDye` strength must be 0 |
+| Blending Epic's ready faces to get the likeness | Gives a pleasant stranger. Nothing in it measures the picture. Fit the head |
+| Freckles or red marks look like a rash | Compare several of Epic's skins side by side. No freckles beat bad ones |
+
+## 5. The hair
+
+Hair took more attempts than the face, and a poor hairline ruins a good head.
+
+| Tried | Result | Mark |
+|---|---|---|
+| Epic's own hairstyles | No high ponytail among them, and the low one looked terrible | Failed |
+| Strips with a hair picture on them, laid out by script | Looks like plastic. Kept only as a backup | Failed |
+| Strands from about 780 guide hairs, copied into tufts | Bald patches, and a hairline like a doll's | Failed |
+| Strands with about 25,000 roots of their own on the scalp, 42,400 strands in all | Import and position are right in Unreal. The look isn't yet: one flat yellow, with a hard edge at the temple | Proven for the import |
+| The next version of those, about 51,000 strands, pulled closer to the sheet | The best hair so far. The tail is still stiff | Blender only |
+
+### Making strands that look like hair (Blender only)
+
+These are the corrections that helped, or that a review asked for. No hairstyle has passed all of them yet.
+
+1. **Measure the hairline** on the sheet, from the crease of the ear and not from its outer rim. That mistake alone left a 3 cm shaved band.
+2. **Make the edge soft and uneven**, with the short hairs at the temple swept back. A straight edge looks like a wig.
+3. **Paint the scalp in the hair's colour** under the strands, darker at the roots. Then a gap reads as shadow and not as skin.
+4. **Give it volume.** Strands lift from almost nothing at the hairline to about 10 mm on top. Flat looks painted on, and evenly thick looks like a helmet.
+5. **Sort the strands into locks**, large ones with smaller ones inside, and a few loose strands. One agent's ponytail had seven large locks, ours has many more small ones, and both beat no locks at all. Strands that each go their own way look like a broom.
+6. **For a ponytail**, pulled hair takes the shortest way over the skull to the tie. A rounder path left a mound at the crown. Model the band as a real one with thickness, so the join doesn't look like a lump.
+7. **Vary the colour** between strands. One even yellow was among the last faults left on the MetaHuman. The variation has to be written into the exported file, see below.
+
+### Getting it from Blender to Unreal (proven, except where marked)
+
+- Use Blender's hair curves, of the type **Poly**. With the smooth *Catmull-Rom* type, Blender's exporter wrote a file that Unreal refused.
+- Blender's *Frizz* node: switch off *Cumulative Offset*, or the hair explodes into spikes.
+- Export as Alembic with hair on, as curves and at scale 100. Thickness doesn't follow that scale: multiply it by 100 too, or set the width in Unreal (about 0.012 cm).
+- **Write the values Unreal needs onto the strands before exporting.** The most important is `groom_root_uv`, the place on the head where the strand starts, which the material uses to vary the colour. Our own two hair files lack it, which is the likely reason for the flat yellow *(untested)*. Colours seen in Blender don't come along by themselves.
+- Switch on the `AlembicHairImporter` plugin and set `task.factory = unreal.HairStrandsFactory()`. Otherwise Unreal imports the file as an ordinary mesh and fails.
+- In the import's conversion settings, set the rotation to (90, 0, 0) and the scale to (1, -1, 1). Then **compare the size and position with Blender's**. Ours agreed within 0.06 cm.
+- Set the interpolation quality to low while testing. High took about 20 minutes.
+- **Bind it to the head.** Binding ties each strand to a spot on the skin, so the hair follows the head. Pick the part of the face mesh that is **skin**. Once the teeth were picked by mistake, and the hair tilted by about 10 degrees.
+- If the hair was made on an older version of the head, give that older head to the binding as its **source**. A new fit had moved our head by 2 cm.
+- Use a strand material. The parents made for strips don't work.
+
+**Still missing: a cheap version.** Low settings and a handheld may not draw strands at all, and a head without hair isn't acceptable there. Every hairstyle needs strips for those, made from the strands. That is the best use for an outside tool ([section 9](#9-outside-help)), since our own strips failed. The strands' cost on their own is also unknown. One rough test had a MetaHuman with strands running faster than one with strips, which can't be the whole truth.
+
+## 6. Body, clothes and pose
+
+The method is Blender only. The first ready-made body did run in Unreal on the mannequin's bones, before it was reshaped.
+
+- **Measure the sheet's outline and build to the numbers**: chest, waist, hip, shoe height and foot arch, from the front and the side. Judging by eye gave flat shoes.
+- **Then look at the form between the numbers.** The farmer's chest matched the sheet's width and depth and was still a cone. Following the whole outline of the sheet's side view fixed it.
+- **Join head and body into one surface**, with shared points at the neck, and smooth how the bones pull there. Two meshes that only touch show a line, however good the colours are.
+- **Skin it to the mannequin's bones**, so the idle, the walk and the tool swings play without conversion. At most four bones per point is the plan ([character creation](CharacterCreationDesign.md#3-art)). The current farmer uses up to eight.
+- **Clothes are their own layer**, with the skin under them hidden or removed.
+- **Look at the pose, too.** The template's idle leans 5.5 degrees forward with one foot 31 cm ahead, which looked like a bad back. An upright idle on the same bones fixed it. Check the walk and the tool swings starting from it.
+- Unreal reads only the **first** vertex colour layer of an FBX, and normal maps in **DirectX** form.
+
+## 7. Judging it fairly
+
+Much of the "wrong face" in the early rounds was bad light. Set this up once and never change it between versions:
+
+- an empty, unsaved map with a dark grey backdrop, one large soft light from the front and real shadows
+- **fixed exposure**, or the picture changes with the hair colour
+- camera 150 cm away with a 20 degree lens, at eye height, on the finest version
+- front, three-quarter and side, as on the sheet, then once more **from the game camera**
+- throw away the first pictures, and wait 15 to 25 seconds. Skin, shaders and hair load late, and a single early frame of hair is speckled
+
+Put the result **beside the concept at the same head size**. Change one thing at a time. Measure colours in both pictures instead of guessing. Then look close up at the hairline, temples, crown, neck and feet, because agents missed faults there again and again.
+
+From the game camera the head is only about 64 pixels tall on a 1080p screen (an estimate). There the hair's shape, its colour and the outline are nearly everything, and the face hardly shows. Stop polishing the face when only the close-up gets better.
+
+## 8. Working in order
+
+1. **Sheet**, checked as in section 3.
+2. **Head only**, bald, fitted and painted. Beside the sheet, in fair light. **Show @DunderGG.** An agent's approval isn't enough here: the first head passed its art review and was rejected at a glance.
+3. **Hair on that head**, close up at the temples and the crown. Show again.
+4. **Body and clothes**, to measurements.
+5. **Into Unreal** early and rough: the import, the skeleton, the walk, the game's light by day and by night, and the frame time. A MetaHuman brings its own materials and simpler versions for distance. **This route brings none**, so it also needs a skin material that lets light in a little (subsurface scattering), an eye material and those simpler versions *(all untested)*. GNM's plain texture layout puts skin, eyes, teeth and tongue on top of each other. Use its layout with separate tiles, or move them apart.
+6. **Face shapes**, the cheap hair and the simpler versions for distance.
+7. **Art review** and licensing records, then the import for real.
+
+What cost the most time was the way of working:
+
+- **One agent runs Unreal at a time.** Two at once crashed the first fitting.
+- **Don't carry prompts between agents by hand.** Each one started from half the story and repeated settled mistakes. Keep one brief and one folder.
+- **Every version is a new copy.** Never overwrite the one being compared with.
+- **Every script writes a small result file**, with the step it reached and the error. Unreal's window program returns before the work is finished, so wait for the process itself and read that file.
+- **Set the number of rounds beforehand.** If two rounds don't get closer, change the route and not the settings.
+
+## 9. Outside help
+
+Checked on 2026-12-30. The linked pages were read. Rows without a link were seen only in articles or search results, so check them first. We have run only GNM. Licences change, so read them again before use, and anything that enters the repository needs a yes from @DunderGG and its rows in the [licensing records](../LicensingRecords.md). Paid tools and services are left out, by @DunderGG's decision.
+
+### Try these, in this order
+
+| Tool | Licence | What it would solve | First test |
+|---|---|---|---|
+| 1. **GNM's face shapes** ([Google](https://huggingface.co/google/gnm-v4)) | Apache 2.0 | Blinking and talking without sculpting | Put a blink and an open mouth on the finished farmer, in Unreal |
+| 2. **[AnyHair](https://github.com/baitouwuya/any-hair)** | Apache 2.0 | Turns a simple modelled hair shape into strands for Unreal, and into strips with their textures (beta). Blender 5.3 add-on, also run by command. Another project reports using its strands on a MetaHuman | Model a plain ponytail shape. Compare its strands with ours, then try its strips as the cheap version |
+| 3. **[GNM Body](https://github.com/google/GNM/blob/main/gnm/shape/README_BODY.md)**, a preview | Apache 2.0 | Head, body and hands as one surface of 37,105 points with the same face, so no seam at the neck. It has its own 64 joints, so our animations need converting | Fit the farmer's head on it, and compare the neck and shoulders with the current body |
+| 4. **GNM's [OpenXR Mapper](https://github.com/google/GNM/blob/main/gnm/prediction/README.md)** | Apache 2.0 | Turns a video of a face into the same 68 shapes, so a phone clip could drive a talk scene | Only once the shapes work, and a scene needs acting |
+| 5. **[Anny](https://github.com/naver/anny)** | Apache 2.0, with CC0 data | A body from a few settings: age, height, weight and build. It is built on MakeHuman, whose face we rejected, so for bodies only. **Trap:** it can download parts that are for non-commercial use only. Stay with its default `anny` shape and never use the `smplx` ones or its `[smpl]` install option | One older person's body with a GNM head. Only when the story needs one |
+
+### If a MetaHuman is wanted again
+
+| Tool | Licence | Notes |
+|---|---|---|
+| **[MetaHuman Maker](https://github.com/TREE-Ind/MetahumanMaker)** | MIT for its own code | Blender 5.2 and Unreal 5.8, made to be used by agents too. Fits a photo with up to four views, repairs skin, moves hair across. An early preview: its own page says that likeness and hair need more work after the fit, and that eyelids are experimental. The optional AI skin models have separate terms, so leave them out |
+| **[photo-to-playable-metahuman](https://github.com/c2h5oh0802/photo-to-playable-metahuman)** | MIT | Scripts from a head model to a MetaHuman walking in a test level, in about 13 minutes. Made for Blender 4.3, and we use 5.3. Our own fitting script follows its method. Its author tested two heads. The guide makes the head on a website, but a bald GNM head should do instead *(untested)* |
+| **MetaHuman in Unreal 5.9** | Epic's | Reported in one article to let scripts drive its face animation tools. Read Epic's notes when the project moves to 5.9 |
+
+### Not now
+
+| Tool | Why |
+|---|---|
+| **[Hunyuan3D](https://huggingface.co/tencent/Hunyuan3D-2/blob/main/LICENSE)** (pictures to 3D) | Its licence doesn't cover the EU, the United Kingdom or South Korea. **Don't use it**: the game is meant to be worked on and sold there too |
+| **[TRELLIS.2](https://github.com/microsoft/TRELLIS.2)** (pictures to 3D) | MIT, but it needs a graphics card with 24 GB of memory. It also makes one solid lump, not a face that can move |
+| **Epic's hair card generator** | Comes with Unreal and is marked experimental. Try it only if AnyHair's strips fail |
+| **Sisir** (free hair tool) | Closed source, and [articles](https://www.cgchannel.com/2026/07/sisir-is-a-promising-new-free-standalone-hair-grooming-tool/) contradict each other about commercial use |
+
+### People
+
+Our reviews' weak point is judgement, not tools: agents approved a head that @DunderGG rejected at a glance. Character artists on public forums give free critiques, and one honest answer on the hairline can save a week. When the farmer's next version stands in Unreal, post the concept and the model side by side and ask one precise question. Read the forum's rules on AI-made pictures first, and say how it was made. Posting is @DunderGG's to do.
+
+## 10. What is still open
+
+- **Whether the recommended route works in Unreal.** Nothing here proves it until the farmer walks through `L_Farm` by day and by night.
+- **Licences, before anything made this way enters the repository:**
+  - GNM (Apache 2.0) and the ready-made body, Microsoft's [Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT), need @DunderGG's yes. [CONTRIBUTING.md](../../CONTRIBUTING.md) accepts those licences for code and doesn't name them for art.
+  - The skin is painted from an AI-made concept sheet. [LICENSING.md](../../LICENSING.md) allows such pictures in the game's art, but the sheet's row says "concept and modelling reference only" and has to change, and the text shown in stores about AI-made art has to include characters.
+  - GNM needs its own record as a tool, and its licence notices kept with the files.
+- **The farmer's brief.** [Farmer.md](../Art/Farmer.md) still describes the MPFB route. It is being edited by others, and needs a pointer to this guide as soon as they are done.
+- **The scripts.** Once that is settled and the farmer is approved, the final ones move to `Art/Blender/`, cleaned up, with their sources noted. Until then this guide describes them and doesn't link to them.
+- **Hair on low settings and on a handheld**, see section 5.
+- **What strands cost** on their own in `L_Farm`.
+- **A man's face, an older face and darker skin.** Everything here comes from one young woman. Painting the skin from pictures also has to work with the skin colours of [character creation](CharacterCreationDesign.md).
+
+Add a dated line for each answer, and correct the sections above when one proves them wrong.

@@ -4,7 +4,7 @@ How the game's characters should look as 3D models, and how to make one. It is w
 
 **What it can't tell you yet.** One finished model is one example. Most of this has been seen only in Blender, on a model without a skeleton. The rules marked *(untested)* are recommendations that Hob didn't prove. What the game itself shows goes into [section 8](#8-what-the-game-showed), and it wins over anything here.
 
-This guide covers robots with hard armour. Humans need a different method, see [section 7](#7-humans).
+This guide covers robots with hard armour. Humans need a different method, see [HumanCharacterDesign.md](HumanCharacterDesign.md).
 
 Related: the art direction is in [GameDesign.md, section 12](../GameDesign.md#12-presentation), the commands and import steps in [Art/README.md](../../Art/README.md), robots in the game in [Systems, section 10](../Systems/10-Robots.md). The characters themselves are in [Spoilers/](../Spoilers/README.md).
 
@@ -111,9 +111,9 @@ Work in short rounds. A small test texture takes seconds and shows the shapes. A
 
 ## 7. Humans
 
-Nothing here shows how to make a person. Plates, bolts and chipped paint hide hard edges and stiff parts, while a human face, hair, skin and bending clothes hide nothing, and players notice small faults in a face at once. Scripts are good at machines and poor at faces.
+People need another method, and have their own guide: [HumanCharacterDesign.md](HumanCharacterDesign.md). Plates, bolts and chipped paint hide hard edges and stiff parts, while a human face, hair, skin and bending clothes hide nothing, and players notice small faults in a face at once. So don't start a human by adapting `make_hob.py` or by building from Python primitives. The helpers for skeleton meshes in `Art/Blender/vestige_art/` still serve to check weights, budgets, UVs and the export.
 
-So don't start on a human character by adapting `make_hob.py` or building from Python primitives: build humans as proper `.blend` sources (hand-modelled or adapted from a verified CC0 realistic/semi-realistic human base mesh), and use `Art/Blender/vestige_art/`'s skeletal helpers only to validate weights, budgets, UVs and export. Try one head first and judge it, before planning the rest. The farmer is the natural first case, since the player sees them all the time ([Roadmap.md, "The farmer"](../Roadmap.md#the-farmer), [character creation](CharacterCreationDesign.md)). Whatever is chosen has to stand beside Hob and look like the same game.
+Whatever is made has to stand beside Hob and look like the same game.
 
 ## 8. What the game showed
 
