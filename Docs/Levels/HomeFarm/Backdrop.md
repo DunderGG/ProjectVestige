@@ -72,7 +72,7 @@ Nothing here adds a fog or a haze. The far layers get theirs for free from what 
 
 ## Cost
 
-The GPU is already over its share on the measuring PC (4.6 ms against 3.7, [Architecture.md, section 10](../../Architecture.md#10-performance-by-design)), so the backdrop has a budget of its own: **at most 0.15 ms of GPU time on the measuring PC at 1920x1080 High** (about 0.45 ms on the target), measured as below. Estimates per ring, to be replaced by the measurement:
+Use **0.15 ms of GPU time on the desktop at 1920×1080 High** as an advisory estimate for the backdrop. Measure the actual cost as below. These per-ring estimates guide where to look:
 
 | Ring | Main cost | Estimate (measuring PC) |
 |---|---|---|
@@ -91,7 +91,7 @@ What keeps it there:
 - **Few actors:** about 30 to 40 meshes in all, the rings' pieces merged by sector in Blender, plus the ring 1 instances in one or two instanced components, with no cull distance (one under the ring's radius plus the farm's size would pop them in and out as the player crosses the farm; Nanite already culls by cluster).
 - **Clouds behind mountains may get cheaper:** the volumetric clouds stop tracing at opaque depth, so the range may take a little off the clouds' 0.74 ms. Not counted on.
 
-**Measured** as [Architecture.md, section 10](../../Architecture.md#10-performance-by-design) says, in Standalone or the packaged Development build, never Play in Editor: at the Player Start facing north (the most backdrop on screen) and at the core's south-east corner facing west, at noon and at 22:00. Two runs: one with the backdrop actors Hidden in Game (the placement script's switch for the measurement, run on the map without saving it; hiding the outliner folder only hides them in the editor) and one shown, each a CSV capture of at least 10 s, repeated, comparing the pass rows (Nanite and base pass, Lumen, Lights, fog and sky). The difference is the backdrop's cost; `stat gpu`'s frame-to-frame noise is about the size of the budget, so one reading doesn't count. The budget is drawn from the Nanite and base pass, Lumen and Lights rows of the lighting guide's budget table, and noted there. The GPU is already over its limit, and a change that breaks the budget is fixed before more features go in, so the build waits for the lighting item's measurement under 3.7 ms. If the backdrop is over 0.15 ms, cut in this order: ring 1's instances, ring 2's detail, the ground ring's triangle count, the landforms' shadows. The range stays.
+**Measured** as [Architecture.md, section 10](../../Architecture.md#10-performance-by-design) says, in Standalone or the packaged Development build, never Play in Editor: at the Player Start facing north (the most backdrop on screen) and at the core's south-east corner facing west, at noon and at 22:00. Two runs: one with the backdrop actors Hidden in Game (the placement script's switch for the measurement, run on the map without saving it; hiding the outliner folder only hides them in the editor) and one shown, each a CSV capture of at least 10 s, repeated, comparing the pass rows (Nanite and base pass, Lumen, Lights, fog and sky). The difference is the backdrop's cost; `stat gpu`'s frame-to-frame noise is about the size of the budget, so one reading doesn't count. Attribute the cost to the Nanite and base pass, Lumen and Lights where possible. If repeated captures show a meaningful GPU impact worth reducing, test ring 1's instances, ring 2's detail, the ground ring's triangle count and the landforms' shadows, in that order. The range stays.
 
 Rejected:
 

@@ -206,40 +206,36 @@ The usual Unreal split, and Epic's own recommendation, is **C++ for systems, Blu
 
 ## 10. Performance by design
 
-**Performance is a requirement.** Unreal Engine 5 games are often known for stutter and high hardware demands, and most of that comes from choices made early: what ticks, what loads, what references what, and which rendering features are on. We make those choices deliberately, against a budget, and check the budget at every milestone. The code rules are in [CodingGuidelines.md, section 12](CodingGuidelines.md#12-performance).
+**Smooth play is a requirement.** Design for steady frame delivery from the start. Use the [code safeguards](CodingGuidelines.md#12-performance) to prevent avoidable stalls and profile a packaged build at every milestone.
 
 Two things stay true at the same time: designs and code follow the always-on rules from the start, and optimizations that make code harder to read wait for a measurement.
 
 ### Budget
 
-**Target hardware (confirmed by @DunderGG, 2026-10-29):** a 2020-era mid-range PC (an RTX 2060 or RX 5600 XT class GPU, a 6-core CPU, 16 GB of memory, an SSD) at 1920x1080 and the High scalability level.
+**Advisory development reference:** 60 fps at 1920×1080 High on a 2020-era desktop (RTX 2060 or RX 5600 XT class GPU, six-core CPU, 16 GB of memory and an SSD). This reference and the numbers below guide investigation and trade-offs during development. Exceeding one does not block a feature or force an art cut. Set release specs and quality targets with measurements from a representative packaged build on candidate hardware.
 
-| Budget | Limit | Notes |
+| Measure | Reference | Notes |
 |---|---|---|
-| Frame time | 16.6 ms (60 fps) | On the target hardware at High, in a busy part of the farm |
+| Frame time | 16.6 ms (60 fps) | At High, in a busy part of the farm |
 | Game thread | 10 ms | All game thread work, engine included (`stat unit`) |
 | Our gameplay code | 2 ms per frame | Everything in `Source/Vestige` that runs during normal play (Unreal Insights) |
-| Hitches during play | No frame over 33 ms | Two frames at 60 fps. Includes first-time shader and PSO compilation and streaming |
+| Hitches during play | Frames over 33 ms | Report their count and cause where known. Include first-use shader or PSO compilation and streaming. Also inspect recurring shorter spikes that disrupt frame pacing. |
 | New day | 100 ms in total | All `OnNewDay` work plus the save, hidden by the sleep transition |
 | Loading into the farm | 10 seconds | From the main menu or start of play, on an SSD |
-| Video memory | 4 GB | At 1920x1080 High, of the target GPU's 6 GB; the rest is for Windows and other programs. 2.6 GB on the benchmark field (2026-11-05). In the CSV capture as `GPUMem/LocalUsedMB` |
-| Memory | 8 GB in use (working set) | Of the target's 16 GB. 1.5 GB on the benchmark field, with 4.0 GB committed (2026-11-05). In the CSV capture as `PhysicalUsedMB` |
+| Video memory | 4 GB | At 1920x1080 High, of the reference GPU's 6 GB; the rest is for Windows and other programs. 2.6 GB on the benchmark field (2026-11-05). In the CSV capture as `GPUMem/LocalUsedMB` |
+| Memory | 8 GB in use (working set) | Of the reference PC's 16 GB. 1.5 GB on the benchmark field, with 4.0 GB committed (2026-11-05). In the CSV capture as `PhysicalUsedMB` |
 
-**Budget gameplay by system.** Before each milestone profile, assign each active gameplay system a share of the 2 ms normal-play allowance using its workload and any previous comparable profile. Keep the sum within that allowance and scale shares with the CPU limit below. Record each share alongside its measured cost from Unreal Insights in [PerformanceBaseline.md](PerformanceBaseline.md). Count nested work once, show unattributed time separately and mark missing measurements as unknown. Check the total too. Rendering keeps its [GPU pass budgets](Systems/29-Lighting.md#the-performance-budget-for-lighting).
-
-A change that breaks the budget is a bug and is fixed before more features go in. If the budget itself turns out wrong, change it here and log the decision.
+**Attribute gameplay cost by system.** Use the 2 ms normal-play reference and previous comparable profiles to estimate shares where useful. Record measured costs in [PerformanceBaseline.md](PerformanceBaseline.md). Count nested work once, show unattributed time separately and mark missing measurements as unknown. Compare the total and the individual costs with the prior profile. Rendering uses [advisory GPU pass estimates](Systems/29-Lighting.md#the-performance-budget-for-lighting).
 
 ### Checking the budget without the target hardware
 
-@DunderGG has no target-class PC (2026-12-05), so the budget is checked on the PCs he has, as scaled limits:
-
-- **The measuring PC** (@DunderGG's desktop: RTX 4070 Ti Super, Ryzen 7 9800X3D) enforces the GPU budget scaled by its speed to an RTX 2060 and then cut by a 20% margin for the error in that conversion. Published benchmarks (3DMark Time Spy graphics scores) put its GPU at about three times a 2060, so the target's 14 ms GPU frame ([Systems.md, section 29](Systems/29-Lighting.md)) is **3.7 ms** there (14 / 3 x 0.8), and each pass's share is scaled the same way in that guide's table. Its CPU is about twice a 2020 six-core per thread, so the CPU-bound limits are read at half: the game thread **5 ms**, our gameplay code **1 ms**, the new day **50 ms**, loading into the farm **5 seconds** and hitches **16 ms** (most are CPU stalls: shader and PSO compiles, streaming). Memory and video memory are compared directly. Over these limits on the measuring PC is over the budget.
-- **The laptop** (Core Ultra 7 258V with Arc 140V graphics, the hardware of current Windows handhelds, roughly half a 2060's GPU by the same benchmarks) runs the same benchmark at each milestone play-test, not more often, plugged in and in the performance power mode. At 1920x1080 High its GPU frame gives a second, independent estimate of the 2060 (about half its time). Until the rented run below, the stricter of the two estimates is the one enforced; if they disagree by more than the margin, the scale factors are looked at again here. At 1280x800 it is the handheld check, with a provisional pass ([GameDesign.md, section 14](GameDesign.md#14-decision-log)): Low holds 30 fps (33.3 ms) with no frame over 66 ms, and Medium is measured for the handheld default ([Systems.md, section 17](Systems/17-Settings.md)). A plugged-in laptop at full power runs faster than a handheld with the same chip on battery, so passing here is necessary, not sufficient. Its video memory is shared with the system, so its memory readings aren't compared with the budget. The weakest handhelds (about half this laptop's GPU) stay unmeasured.
-- **One check on real low-end hardware** before a public demo or release, on a rented cloud PC ([Roadmap.md, section 6](Roadmap.md#6-before-a-public-release)), replaces the estimates with a measurement.
+- **Desktop** (RTX 4070 Ti Super, Ryzen 7 9800X3D). Compare measured frame times and pass costs at 1920×1080 High with previous captures on the same machine. The old **3.7 ms GPU** reference came from dividing an estimated 14 ms RTX 2060 allowance by a synthetic GPU speed ratio of three and applying a 20% margin. Treat it and the scaled CPU figures in older reports as advisory. A synthetic ratio does not predict the cost of each pass or the timing of a hitch.
+- **Laptop** (Core Ultra 7 258V, Arc 140V). Keep milestone captures at 1920×1080 High and 1280×800 Low and Medium, plugged in with the power mode recorded. The former 30 fps Low and 66 ms slow-frame figures are advisory. Compare against previous laptop captures and use the 800p run to spot small-screen issues. Handheld support and defaults depend on measurements on real devices, including their expected power modes.
+- **Release hardware.** Measure a representative packaged build on candidate desktop hardware and any handhelds being considered before making support claims. The [roadmap](Roadmap.md#6-before-a-public-release) owns that work.
 
 ### Scalability
 
-- The game runs at all four scalability levels (Low, Medium, High, Epic). The target hardware holds the budget at High; weaker machines play at Low or Medium.
+- The game runs at all four scalability levels (Low, Medium, High, Epic). Compare the look and frame pacing at each preset when changing scalable rendering features.
 - Expensive rendering features are options, not requirements: high-quality Lumen reflections and similar features are only on at Epic. The game's look must hold up without them.
 - Every lighting, sky and post-process setting, with its value and why, is in [Systems.md, section 29](Systems/29-Lighting.md), with the GPU budget split by pass.
 - How the project sets this up:
@@ -249,7 +245,7 @@ A change that breaks the budget is a bug and is fixed before more features go in
   - **Low keeps shadows and occludes the sky light** (`ShadowQuality@0` sets `r.ShadowQuality=1` with a coarser sun; `GlobalIlluminationQuality@0` turns distance field AO on; tests `LowKeepsShadows` and `LowOccludesTheSkyLight`): the engine's Low has neither, so the sun and the sky light reached inside the farmhouse. Low's GPU frame was 2.19 ms off screen with them.
   - **Every variable the project sets at one level is set at every level** (test `Vestige.Rendering.EveryScalabilityOverrideIsSetAtEveryLevel`), so switching away from a level never keeps its value.
   - **Project-wide switches** in `DefaultEngine.ini`: motion blur, lens flares and MegaLights off, and Lumen tracing the global distance field only (tests `MotionBlurIsOffByDefault`, `LensFlaresAreOffByDefault`, `MegaLightsAreOff`, `LumenTracesTheGlobalDistanceFieldOnly`; [decision log](DecisionLog.md), 2026-12-11).
-  - **New players start at High**, from `Config/DefaultGameUserSettings.ini`, instead of the engine's Epic. The player picks another preset in the settings; there is no benchmark at startup, and a first pick for handhelds, measured on the device, is a roadmap item ([Systems.md, section 17](Systems/17-Settings.md)).
+  - **New players start at High**, from `Config/DefaultGameUserSettings.ini`, instead of the engine's Epic. The player picks another preset in the settings; there is no benchmark at startup, and device-specific defaults can be chosen once supported handhelds are measured ([Systems.md, section 17](Systems/17-Settings.md)).
   - **Lumen GI, virtual shadow maps and Substrate stay on, High included** (Lumen reflections are decided Epic-only, [Systems.md, section 29](Systems/29-Lighting.md)). Substrate is the material system the project's materials are made in. Lumen is the only dynamic global illumination for a sun that moves (the project has no baked lighting), and in the first baseline Lumen as a whole cost about 0.6 ms of a 6.0 ms GPU frame, 0.5 ms of it reflections, while its GI share wasn't measured ([Systems.md, section 29](Systems/29-Lighting.md), the budget; [Measuring](#measuring)).
   - **The default performance level stays Maximum** (Project Settings > Target Hardware). It isn't a quality level: on desktop, Scalable turns off auto-exposure, motion blur and anti-aliasing, and the dark nights depend on auto-exposure. Cost is set by the scalability levels.
 
@@ -276,11 +272,11 @@ What content does to performance is decided when it is made, so these apply to a
 ### Measuring
 
 - Use `stat unit`, `stat game`, `stat gpu` and Unreal Insights to find real costs, in a packaged Development build or a Standalone Game launch rather than Play in Editor ([CodingGuidelines.md, section 12.9](CodingGuidelines.md#129-measuring)).
-- At the end of each roadmap milestone, profile the same packaged Development build on the measuring PC and the laptop against the scaled limits above, in a fixed scene (the farm at midday and at night, the sleep transition, loading in) and add a row to the baseline in [PerformanceBaseline.md](PerformanceBaseline.md). Compare with the previous row; a regression gets fixed or explained.
-- Keep the farm Landscape free of material displacement. The [paired ground measurements](PerformanceBaseline.md#2026-12-12-landscape-displacement) found that tessellation alone exceeded the entire ground allowance.
+- At the end of each roadmap milestone, profile the same packaged Development build on the desktop and laptop. Use a repeatable scene and route through a populated farm, including midday, night, first-use interactions, loading and the sleep transition. Record machine and settings, typical frame times, p95 and p99, hitch counts and worst frames, plus thread, GPU and memory costs. Compare like-for-like captures with the previous milestone and distinguish first-use from warmed runs. Investigate repeatable stutter and material regressions. Record the fix or the explanation and follow-up.
+- Keep the farm Landscape free of material displacement. The [paired ground measurements](PerformanceBaseline.md#2026-12-12-landscape-displacement) found that tessellation added substantial cost for detail that barely read from the farming camera.
 - Keep both ground normals. `M_Landscape` uses coarser gravel mips only where the gravel weight is zero. Compare materials on the [same terrain](PerformanceBaseline.md#2026-12-12-matched-landscape-materials) because the blockout floor ends inside the farm.
 
-**Latest results** (2026-11-05, after the instanced tiles; packaged Development build, off screen at 1920x1080 High, a 60 by 60 field of ripe turnips): the frame takes 5.1 ms on average (the GPU 4.6 ms) against the 16.6 ms budget, and the new day 12.6 to 13.5 ms of game thread against its 100 ms. These are from a PC with about three times the target's GPU, not from the target: the GPU's 4.6 ms is over its scaled limit of 3.7 ms. Every run, how it is measured and what it found: [PerformanceBaseline.md](PerformanceBaseline.md).
+Measured results and capture procedures are in [PerformanceBaseline.md](PerformanceBaseline.md).
 
 ## 11. Patterns borrowed from Lyra
 

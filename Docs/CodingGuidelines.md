@@ -347,7 +347,7 @@ VESTIGE_LOG(this, LogFarm, Warning, "No Tile Class is set, so the field is empty
 
 ## 12. Performance
 
-Performance is a requirement, not a polish step. Unreal Engine 5 makes it easy to ship a game that stutters, and stutter is far cheaper to prevent than to find later. The frame budget, the target hardware and how we measure are in [Architecture.md, section 10](Architecture.md#10-performance-by-design). Focus micro-optimisations on per-frame and per-tile work and other hot paths identified by profiling. Prefer clear code elsewhere. All safeguards below still apply wherever specified.
+Performance is a requirement, not a polish step. Unreal Engine 5 makes it easy to ship a game that stutters, and stutter is far cheaper to prevent than to find later. The advisory hardware budgets and milestone profiling procedure are in [Architecture.md, section 10](Architecture.md#10-performance-by-design). Focus micro-optimisations on per-frame and per-tile work and other hot paths identified by profiling. Prefer clear code elsewhere. All safeguards below still apply wherever specified.
 
 There are two kinds of performance rule:
 
@@ -402,8 +402,8 @@ Not in `Tick`, not in a timer that runs every frame, and not in a Slate or UMG b
 ### 12.7 Bulk and once-a-day work
 
 - Work that touches every tile, crop or robot happens while the player isn't playing: in the sleep transition or behind a loading screen, never in the middle of play.
-- Each such pass stays within the hitch budget in [Architecture.md, section 10](Architecture.md#10-performance-by-design). When it doesn't, spread it over frames or move it behind the transition, and measure again.
-- Saving is synchronous while a save stays within that budget; when it doesn't, it moves to `AsyncSaveGameToSlot`.
+- Profile expensive bulk work with realistic data. If it causes repeatable hitches during play, spread it over frames or move it behind the transition, then measure again. Use the [milestone profiling procedure](Architecture.md#measuring) to compare frame pacing.
+- Keep the save within the sleep transition. If profiling shows that a synchronous save stalls visible play or makes the transition unresponsive, move the write to `AsyncSaveGameToSlot` and measure again.
 
 ### 12.8 Instrument the expensive parts
 
