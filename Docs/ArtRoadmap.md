@@ -15,7 +15,7 @@ The [farm art pass](Roadmap.md#46-interface-and-input) needs a house, a dirty wa
 | ART-003 | [Farmhouse interior](Art/Farmhouse.md) | High | Planned |
 | ART-004 | [Modular elevations](Art/Farmhouse.md) | High | Planned |
 | ART-005 | [Dirty spring · approved sheet and Blender handoff](Art/FarmEquipment.md#blender-handoff) | High | Ready for implementation |
-| ART-006 | [Farm boundary](Art/HomeFarm.md) | Medium | Planned |
+| ART-006 | [Farm boundary](Art/HomeFarm.md#art-006--boundary) | Medium | South-gate r2 integrated, remaining boundary planned |
 
 ## Optional studies for the current game
 

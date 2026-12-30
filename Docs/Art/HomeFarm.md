@@ -41,3 +41,11 @@ Capture L_Farm without the HUD from the normal third-person camera looking from 
 After ART-001, show a broken fence and low ridge from the field, then isolate one repeatable section with end views. Mark joins and variations. Check three repeats for obvious seams and gaps that look walkable. Leave collision to the level implementation.
 
 Use the [handoff record](README.md#brief-and-handoff-template) for each revision.
+
+### ART-006 r2 · South-gate fence
+
+@DunderGG approved the independently reviewed r2 comparison for `/Game/Maps/L_Farm` on 2026-12-30. This first section uses the gate adapter, three bays at 3.833 m pitch and a terminal post east of the south gate. The bays keep a continuous upper rail through the shallow split. The gate adapter keeps the wider fracture and meets the existing stone pier. The terminal takes the incoming rails and the retained stand-in rail.
+
+The ART-006 artist authored the meshes and texture derivatives. The [Blender generator](../../Art/Blender/make_farm_fence.py) and [timber preparation script](../../Art/Blender/prepare_fence_timber.py) reproduce the FBXs and three 1K maps under `Art/Export/`. The meshes import under `/Game/Vestige/Meshes` and share `/Game/Vestige/Materials/MI_Farm_WeatheredTimber`. See the [licensing records](../LicensingRecords.md) for the timber source.
+
+The five new pieces are visual dressing. The nine old post and rail stand-ins at this section are hidden in play. The existing ridge, gate and perimeter collision still own the boundary. The rest of the fence is still in the [farm art pass](../Roadmap.md#46-interface-and-input).

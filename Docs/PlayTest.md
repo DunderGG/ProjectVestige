@@ -33,6 +33,12 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 3. **When he says he is done,** the agent reads the new notes and turns each one into a fix, a tick or a new check in this file, an item in [Roadmap.md](Roadmap.md), or an answer to his question.
 4. **Afterwards,** the agent moves the session to "Handled notes" with a table that says where each note went, and leaves his own words under it unchanged.
 
+### South-gate fence, 2026-12-30
+
+For the milestone 2 play-test, commit “Dress the Home Farm south gate fence”.
+
+- [ ] Walk the lane to the south gate by day and at dusk. Judge whether the three repeating bays read as one fence, the fractures look like weathered timber, and the gate opening still reads clearly from the lane.
+
 ### Home Farm routes, 2026-12-29
 
 For the milestone 2 play-test, commit “Promote the approved Home Farm blockout”.
