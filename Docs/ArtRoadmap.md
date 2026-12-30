@@ -15,7 +15,6 @@ The [farm art pass](Roadmap.md#46-interface-and-input) needs a house, a dirty wa
 | ART-003 | [Farmhouse interior](Art/Farmhouse.md) | High | Planned |
 | ART-004 | [Modular elevations](Art/Farmhouse.md) | High | Planned |
 | ART-005 | [Dirty spring · approved sheet and Blender handoff](Art/FarmEquipment.md#blender-handoff) | High | Ready for implementation |
-| ART-006 | [Farm boundary](Art/HomeFarm.md#art-006--boundary) | Medium | South-gate r2 integrated, remaining boundary planned |
 
 ## Optional studies for the current game
 
@@ -68,7 +67,7 @@ Checked 2026-12-30. Recheck the target checkout before replacing anything.
 | Playable farm | [Home Farm plan](Levels/HomeFarm/README.md), blockout `53507ce`, sightlines `0a5e3b2`, terrain and path transitions `56e3f34`. The 120 × 80 m site sits inside a 504 m Landscape. | Finish surfaces and replace stand-ins in place. |
 | Ground and grass | [Landscape guide](Systems/30-Landscape.md). Brown Mud and Gravel Floor detail, painted paths, scattered dead tufts and stalks are live. | Surface depth, grass quality, untilled tile appearance and local dressing. |
 | Cottage and equipment | §4.6 records the twelve-piece textured cottage kit imported and placed. [ART-005](Art/FarmEquipment.md#blender-handoff) has an approved dimensioned study and a Blender source generator. | Cottage repetition and night checks. The playable spring still uses temporary shapes. |
-| Tree and boundary | The bare ART-022 r5 pear with static swing is placed. The perimeter already blocks travel. | Final tree art and collision, fence finish and low ridge. |
+| Tree and boundary | The bare ART-022 r5 pear with static swing is placed. The perimeter blocks travel, and [ART-006 r3](Art/HomeFarm.md#art-006-r3--the-whole-perimeter) dresses it with a fence and a low wall. | Final tree art and collision. |
 | Northwest valley | A local Unreal trial of revision 4 passed visual and reload review. Nine meshes, 88,069 triangles, one vertex-colour material. | Only the northwest view was tried. Production placement, wider coverage and cost checks remain open. |
 
 ### Start one task
@@ -111,12 +110,6 @@ Check adjacent interior panels and the exterior gable from the field. Keep IDs, 
 Follow the [production dimensions](Art/FarmEquipment.md#production-handoff) and [Blender handoff](Art/FarmEquipment.md#blender-handoff). Use the checked-in [SM_DirtySpring.fbx](../Art/Export/SM_DirtySpring.fbx). To regenerate it, run the [generator](../Art/Blender/make_dirty_spring.py) in Blender as the handoff describes. Import linear vertex colours with Replace. The mesh has no UVs. Keep granite and moss on `MI_Spring_Granite`, the translucent pool on `MI_Spring_Pool` and the cascade and ripples on `MI_Spring_Flow`. For the combined translucent mesh, disable Nanite and provide LODs.
 
 Replace only the temporary shapes in `BP_DirtyWaterSource`. Keep the 4 × 1.5 m shore approach clear. Walk both ends, fill the can and inspect the inlet, underwater drain and glow from straight and oblique views by day and night. Keep the well separate.
-
-#### Boundary — one fence section
-
-Use ART-001 and [ART-006](Art/HomeFarm.md#art-006--boundary) for silhouette and joins. Follow §4.6 for the shared tinted 1K weathered timber material.
-
-Check three repeats, broken ends and the low ridge from the field before instancing the run. Align ends with the southern gate. No apparent walkable holes, blocked lane or change to the playable boundary.
 
 ### Wider property and backdrop
 

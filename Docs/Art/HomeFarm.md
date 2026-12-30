@@ -44,8 +44,18 @@ Use the [handoff record](README.md#brief-and-handoff-template) for each revision
 
 ### ART-006 r2 · South-gate fence
 
-@DunderGG approved the independently reviewed r2 comparison for `/Game/Maps/L_Farm` on 2026-12-30. This first section uses the gate adapter, three bays at 3.833 m pitch and a terminal post east of the south gate. The bays keep a continuous upper rail through the shallow split. The gate adapter keeps the wider fracture and meets the existing stone pier. The terminal takes the incoming rails and the retained stand-in rail.
+@DunderGG approved the independently reviewed r2 comparison for `/Game/Maps/L_Farm` on 2026-12-30. This first section uses the gate adapter, three bays at 3.833 m pitch and a terminal post east of the south gate. The bays keep a continuous upper rail through the shallow split. The gate adapter keeps the wider fracture and meets the existing stone pier. The terminal takes the incoming rails, and r3's rails start there.
 
 The ART-006 artist authored the meshes and texture derivatives. The [Blender generator](../../Art/Blender/make_farm_fence.py) and [timber preparation script](../../Art/Blender/prepare_fence_timber.py) reproduce the FBXs and three 1K maps under `Art/Export/`. The meshes import under `/Game/Vestige/Meshes` and share `/Game/Vestige/Materials/MI_Farm_WeatheredTimber`. See the [licensing records](../LicensingRecords.md) for the timber source.
 
-The five new pieces are visual dressing. The nine old post and rail stand-ins at this section are hidden in play. The existing ridge, gate and perimeter collision still own the boundary. The rest of the fence is still in the [farm art pass](../Roadmap.md#46-interface-and-input).
+The five new pieces are visual dressing. The hidden `HomeFarm.Boundary` boxes own the boundary. [r3](#art-006-r3--the-whole-perimeter) carries the fence round the rest of the farm and replaces the stand-ins and the ridge.
+
+### ART-006 r3 · The whole perimeter
+
+The rest of the fence, 2026-12-30, built from r2's timber. The five r2 actors are unchanged. Posts and rails are separate meshes here: the north, west and east sides climb slopes of up to 12 degrees, where posts must stay upright while the rails follow the ground. `SM_Farm_FenceBay_Terminal` is the post. `SM_Farm_FenceRails` is the r2 bay without its post, and `_Split` and `_Fallen` are its two broken forms. Thirteen of the 96 new bays are broken, never two together and none within three bays of the gate, whose own bay on the west side copies r2's open split. The lower rail is whole in every bay, so none looks like a way out.
+
+A low dry-stone wall replaces the plain ridge all the way round, r2's section included, as in the [inherited farm painting](../../Images/ConceptArt/HomeFarm/InheritedFarm-Codex.png): `SM_Farm_FieldstoneWall_A` and `_B`, on `MI_Farm_Fieldstone`. The sources are [make_farm_fence.py](../../Art/Blender/make_farm_fence.py), [make_fieldstone_wall.py](../../Art/Blender/make_fieldstone_wall.py) and [prepare_fieldstone.py](../../Art/Blender/prepare_fieldstone.py).
+
+[SetUpFarmFence.py](../../EditorScripts/SetUpFarmFence.py) places it from [Layout.json](../Levels/HomeFarm/Layout.json) as instances, one actor per run, and takes the heights from the Landscape. After a change to the terrain, run it again. After a change to the property's size, move r2's five pieces by hand first: the script leaves them where they are. The fence has no collision: the hidden `HomeFarm.Boundary` boxes still stop the farmer. The gate and its piers belong to ART-024 and the pasture's fence to ART-023.
+
+Verified 2026-12-30: the art and code reviewers approved the result in the game, by day and at dusk. The saved map kept all 291 instances, a second run changed nothing, and the farmer stops where they did before at 15 places round the edge. @DunderGG's look at r3 is still a [pending check](../PlayTest.md#2-pending-checks).
