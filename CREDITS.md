@@ -31,14 +31,14 @@ From [Poly Haven](https://polyhaven.com/license), CC0 1.0:
 
 ### Building textures
 
-From [Poly Haven](https://polyhaven.com/license), CC0 1.0, used on the farmhouse:
+From [Poly Haven](https://polyhaven.com/license), CC0 1.0, used on the farmhouse and its surroundings:
 
 - [Weathered Plank Siding](https://polyhaven.com/a/weathered_plank_siding) by Dimitrios Savva: the outside walls, trim and shutters.
 - [Wood Peeling Paint Weathered](https://polyhaven.com/a/wood_peeling_paint_weathered), photographed by Dimitrios Savva and processed by Rob Tuytel: the peeling paint on them.
 - [Worn Corrugated Iron](https://polyhaven.com/a/worn_corrugated_iron), photographed by Dimitrios Savva and processed by Jenelle van Heerden: the roof.
 - [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) by Dimitrios Savva: the inside walls.
 - [Old Linoleum Flooring 01](https://polyhaven.com/a/old_linoleum_flooring_01) by Charlotte Baglioni: the floor.
-- [Weathered Planks](https://polyhaven.com/a/weathered_planks), photographed by Dimitrios Savva and processed by Dario Barresi: the bare timber.
+- [Weathered Planks](https://polyhaven.com/a/weathered_planks), photographed by Dimitrios Savva and processed by Dario Barresi: the bare timber on the farmhouse and the weathered fence by the south gate.
 
 ### Sound recordings
 
