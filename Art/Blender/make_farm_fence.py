@@ -1,31 +1,42 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""ART-006. Mortised two-rail boundary bay and its rail-only stone-pier termination.
+"""ART-006. Mortised two-rail boundary bay, its rail-only stone-pier termination and the rails alone.
 
 X follows the run; the floor pivot is the leading post center, and the next post is at PITCH.
-The existing map owns collision. This mesh supplies only the visible timber, with deeply set
-rail ends, a continuous lower rail, and a riven upper rail. Only the gate bay has an open split.
+The existing map owns collision. These meshes supply only the visible timber, with deeply set
+rail ends and a continuous lower rail. In the three approved meshes only the gate bay has an open
+split.
+
+The farm's whole boundary is placed from separate posts and rails, so that posts stand upright on a
+slope while the rails follow it: SM_Farm_FenceBay_Terminal is the post, and SM_Farm_FenceRails (the
+approved bay without its post), _Split (an open gap in the upper rail) and _Fallen (the upper rail out
+of the far post, resting on the fieldstone wall of make_fieldstone_wall.py) go between two posts.
+
+    python Art/Blender/make_farm_fence.py [-- --approved] [-- --preview] [-- --context]
+
+The three approved FBX files are written only when missing or with --approved: the exporter stamps the
+time into them, so a rerun would change their bytes without changing the mesh.
 """
 
 from pathlib import Path
 import sys
 from types import SimpleNamespace
 
+import bpy  # First: with Blender as a Python module, bmesh and mathutils exist only after it.
 import bmesh
-import bpy
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 REPO = next(parent for parent in HERE.parents if (parent / "Vestige.uproject").is_file())
 EXPORT = REPO / "Art" / "Export"
-PREVIEWS = REPO / "Saved" / "AgentWork" / "homefarm-fence-buildings" / "fence-previews"
+PREVIEWS = REPO / "Saved" / "AgentWork" / "fence-perimeter" / "previews"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(REPO / "Art" / "Blender"))
 
 from house_kit_plan import SURFACES, tint  # noqa: E402
 from vestige_art import geometry, materials, preview, validate  # noqa: E402
-from vestige_art.export import export_fbx, save_blend  # noqa: E402
+from vestige_art.export import export_fbx  # noqa: E402
 from vestige_art.run import reset_scene  # noqa: E402
 
 
@@ -37,6 +48,12 @@ X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
 BOTTOM = -0.10
 UPPER = 0.88
 LOWER = 0.63
+RAIL_HEIGHT = (LOWER + UPPER) / 2   # a placement tilts the rails about this height (make_fieldstone_wall.py)
+POST_START = 0.055      # where a rail starts inside its leading post
+PIER_START = 0.26       # where the gate bay's rails start, at the stone pier's face
+# The fallen upper rail: (length along the bay, sideways, drop below UPPER). It leaves the leading post's
+# mortise, swings out past the lower rail and comes to rest with its far end on the wall top.
+FALLEN_END = 3.58       # short of the far post; make_fieldstone_wall.py keeps a flat cap stone under it
 
 
 class TimberMesh:
@@ -137,7 +154,12 @@ def build_bay(gate=False, terminal=False):
     if terminal:
         return finish(f"{NAME}_Terminal", wood)
 
-    start = 0.26 if gate else 0.055
+    add_rails(wood, PIER_START if gate else POST_START, "split" if gate else "notched")
+    return finish(f"{NAME}_Gate" if gate else NAME, wood)
+
+
+def add_rails(wood, start, upper):
+    """Both rails from `start`. `upper` is "notched" (whole), "split" (open gap) or "fallen"."""
     upper_end = PITCH - 0.045
     lower_end = PITCH - 0.027
 
@@ -152,14 +174,14 @@ def build_bay(gate=False, terminal=False):
                    (1.02, 0.024, -0.021, 0.051, 0.069, 0.014))
     upper_finish = ((3.11, -0.018, -0.018, 0.054, 0.067, 0.016),
                     (upper_end, -0.013, -0.069, 0.051, 0.075, 0.010))
-    if gate:
+    if upper == "split":
         wood.beam((0, 0, UPPER), X, Y, upper_start + (
             (2.31, 0.013, -0.108, 0.042, 0.058, 0.010),
         ), 0.36, split=(-1, (0.08, 0.02, 0.15, 0.054, -0.08, 0.019, -0.035, -0.082)))
         wood.beam((0, 0, UPPER), X, Y, (
             (2.65, -0.024, -0.060, 0.048, 0.054, 0.012),
         ) + upper_finish, 0.89, split=(0, (0.020, -0.040, 0.050, 0.013, -0.092, -0.031, 0.045, 0.067)))
-    else:
+    elif upper == "notched":
         # A 34 mm notch across the worn edge. The underside runs through it and 106 mm of
         # timber remains at the narrowest ring, so the damage cannot read as a gap at play distance.
         wood.beam((0, 0, UPPER), X, Y, upper_start + (
@@ -167,7 +189,26 @@ def build_bay(gate=False, terminal=False):
             (2.11, 0.008, -0.101, 0.046, 0.053, 0.012),
             (2.17, 0.006, -0.084, 0.047, 0.070, 0.012),
         ) + upper_finish, 0.36)
-    return finish(f"{NAME}_Gate" if gate else NAME, wood)
+    elif upper == "fallen":
+        wood.beam((0, 0, UPPER), X, Y, (
+            (start, 0.012, 0.0, 0.056, 0.072, 0.010),
+            (0.45, 0.050, -0.040, 0.052, 0.070, 0.012),
+            (1.20, 0.150, -0.125, 0.050, 0.067, 0.014),
+            (2.35, 0.168, -0.255, 0.053, 0.066, 0.016),
+            (FALLEN_END, 0.152, -0.405, 0.051, 0.068, 0.012),
+        ), 0.36, split=(-1, (0.035, -0.012, 0.047, 0.006, -0.040, 0.018, -0.022, 0.028)))
+    else:
+        raise ValueError(f"Unknown upper rail: {upper}")
+
+
+RAILS = {f"{NAME.replace('Bay', 'Rails')}{suffix}": upper
+         for suffix, upper in (("", "notched"), ("_Split", "split"), ("_Fallen", "fallen"))}
+
+
+def build_rails(name):
+    wood = TimberMesh()
+    add_rails(wood, POST_START, RAILS[name])
+    return finish(name, wood)
 
 
 def finish(name, wood):
@@ -224,6 +265,17 @@ def check(asset, gate, terminal):
     validate.validate_asset(asset, "kit", collision=False, bounds=bounds, bounds_tol=0.005)
 
 
+RAIL_BOUNDS = {
+    "SM_Farm_FenceRails": ((POST_START, -0.072, 0.518), (3.807, 0.078, 0.954)),
+    "SM_Farm_FenceRails_Split": ((POST_START, -0.072, 0.518), (3.807, 0.078, 0.954)),
+    "SM_Farm_FenceRails_Fallen": ((POST_START, -0.065, 0.407), (3.807, 0.221, 0.952)),
+}
+
+
+def check_rails(asset):
+    validate.validate_asset(asset, "kit", collision=False, bounds=RAIL_BOUNDS[asset.main.name], bounds_tol=0.005)
+
+
 def render_repeats(asset):
     scene, camera = preview._setup_scene()
     preview._make_ground(0.0)
@@ -273,22 +325,25 @@ def render_gate():
 
 def main():
     arguments = set(sys.argv[sys.argv.index("--") + 1:]) if "--" in sys.argv else set()
-    allowed = {"--preview", "--context"}
+    allowed = {"--approved", "--preview", "--context"}
     if arguments - allowed:
         raise ValueError(f"Unknown arguments: {arguments - allowed}")
     for gate, terminal in ((True, False), (False, True), (False, False)):
         reset_scene()
         asset = build_bay(gate, terminal)
         check(asset, gate, terminal)
+        approved = EXPORT / f"{asset.main.name}.fbx"
+        if "--context" not in arguments and ("--approved" in arguments or not approved.is_file()):
+            export_fbx(asset, str(EXPORT))
+    for name in RAILS:
+        reset_scene()
+        asset = build_rails(name)
+        check_rails(asset)
         if "--context" not in arguments:
             export_fbx(asset, str(EXPORT))
-    if "--preview" in arguments:
-        PREVIEWS.mkdir(parents=True, exist_ok=True)
-        bpy.context.preferences.filepaths.save_version = 0
-        bpy.ops.file.pack_all()
-        save_blend(str(PREVIEWS / "FarmFence.blend"))
-        preview.render_previews(asset, str(PREVIEWS))
-    if arguments & allowed:
+        if "--preview" in arguments:
+            preview.render_previews(asset, str(PREVIEWS))
+    if "--context" in arguments:
         render_context()
 
 
