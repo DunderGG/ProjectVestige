@@ -72,6 +72,28 @@ class SharedTests(unittest.TestCase):
 		self.assertFalse(changed)
 		context.map_key.assert_not_called()
 
+	def run_and_quit(self, work):
+		with mock.patch.object(self.shared, "EDITOR_START_SECONDS", 0.0):
+			self.shared.run_and_quit(work, "Test")
+		tick = self.fake_unreal.register_slate_post_tick_callback.call_args[0][0]
+		tick(0.0)
+		tick(0.0)
+		return self.fake_unreal.SystemLibrary.quit_editor
+
+	def test_an_off_screen_script_runs_once_and_closes_the_editor(self):
+		work = mock.MagicMock()
+		self.run_and_quit(work).assert_called_once()
+		work.assert_called_once()
+
+	def test_an_off_screen_script_closes_the_editor_after_an_error(self):
+		self.run_and_quit(mock.MagicMock(side_effect=RuntimeError("broken"))).assert_called_once()
+		self.assertIn("broken", self.fake_unreal.log_error.call_args[0][0])
+
+	def test_an_off_screen_script_waits_for_the_asset_registry(self):
+		registry = self.fake_unreal.AssetRegistryHelpers.get_asset_registry.return_value
+		self.run_and_quit(lambda: registry.wait_for_completion.assert_called_once())
+		self.fake_unreal.log_error.assert_not_called()
+
 	def check_compile(self, errors, instructions):
 		material = mock.MagicMock()
 		material.get_name.return_value = "M_Test"

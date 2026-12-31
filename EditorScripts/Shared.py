@@ -4,8 +4,12 @@
 """Small helpers shared by Unreal Editor Python scripts."""
 
 import os
+import time
+import traceback
 
 import unreal
+
+EDITOR_START_SECONDS = 4.0  # an off-screen editor runs a script before it has finished starting
 
 
 def load(path, fail=None):
@@ -65,6 +69,28 @@ def log(prefix, message):
 def fail(prefix, message):
 	unreal.log_error(prefix + ": " + message)
 	raise RuntimeError(message)
+
+
+def run_and_quit(work, prefix):
+	"""For a script run with -ExecCmds in an off-screen editor: calls work once the editor has started, then closes the editor.
+
+	It closes the editor after an error too, so nothing keeps running. The log says which of the two it was."""
+	ready_at = time.time() + EDITOR_START_SECONDS
+	state = {"has_run": False}
+
+	def tick(_delta):
+		if state["has_run"] or time.time() < ready_at:
+			return
+		state["has_run"] = True  # the work can make Slate tick again
+		try:
+			unreal.AssetRegistryHelpers.get_asset_registry().wait_for_completion()
+			work()
+		except Exception:
+			unreal.log_error(prefix + ": FAILED: " + traceback.format_exc())
+		finally:
+			unreal.SystemLibrary.quit_editor()
+
+	unreal.register_slate_post_tick_callback(tick)
 
 
 def set_properties_if_different(asset, settings):
@@ -223,6 +249,7 @@ __all__ = (
 	"make_key",
 	"make_tag",
 	"map_input_keys",
+	"run_and_quit",
 	"save",
 	"set_properties_if_different",
 	"set_property_if_different",

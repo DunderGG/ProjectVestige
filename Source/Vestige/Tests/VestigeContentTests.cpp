@@ -5,6 +5,7 @@
 
 #include "AbilitySystem/VestigeGameplayTags.h"
 #include "Animation/AnimMontage.h"
+#include "AssetRegistry/AssetRegistryModule.h"
 #include "Components/ActorTestSpawner.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -486,6 +487,55 @@ namespace VestigeContentTests
 			Free.AddOfferForTests(FreeOffer);
 			FDataValidationContext Context;
 			ASSERT_THAT(IsTrue(Free.IsDataValid(Context) == EDataValidationResult::Invalid));
+		}
+
+		/**
+		 * /Game/MetaHumans is Epic's content on one PC and isn't in the repository, so whatever needs it, directly or through
+		 * another of our packages, would be broken in a clone. Hard and soft references both count.
+		 */
+		TEST_METHOD(NothingNeedsTheMetaHumanFolder)
+		{
+			IAssetRegistry& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
+			Registry.WaitForCompletion();
+			TArray<FAssetData> Assets;
+			Registry.GetAssetsByPath(TEXT("/Game/Vestige"), Assets, true);
+			Registry.GetAssetsByPath(TEXT("/Game/Maps"), Assets, true);
+			ASSERT_THAT(IsFalse(Assets.IsEmpty()));
+
+			TArray<FName> ToCheck;
+			TSet<FName> Seen;
+			for (const FAssetData& Asset : Assets)
+			{
+				bool bAlreadySeen = false;
+				Seen.Add(Asset.PackageName, &bAlreadySeen);
+				if (!bAlreadySeen)
+				{
+					ToCheck.Add(Asset.PackageName);
+				}
+			}
+
+			// The list grows while it is walked: every /Game package our own lead to is followed once.
+			for (int32 Index = 0; Index < ToCheck.Num(); ++Index)
+			{
+				const FName Package = ToCheck[Index];
+				TArray<FName> Dependencies;
+				Registry.GetDependencies(Package, Dependencies, UE::AssetRegistry::EDependencyCategory::Package);
+				for (const FName Dependency : Dependencies)
+				{
+					const FString Path = Dependency.ToString();
+					if (Path.StartsWith(TEXT("/Game/MetaHumans/")))
+					{
+						AddError(FString::Printf(TEXT("%s depends on %s."), *Package.ToString(), *Path));
+						continue;
+					}
+					bool bAlreadySeen = false;
+					Seen.Add(Dependency, &bAlreadySeen);
+					if (!bAlreadySeen && Path.StartsWith(TEXT("/Game/")))
+					{
+						ToCheck.Add(Dependency);
+					}
+				}
+			}
 		}
 
 		TEST_METHOD(EveryBaseCharacterHasADescription)
