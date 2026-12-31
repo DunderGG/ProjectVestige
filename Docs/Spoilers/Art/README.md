@@ -1,5 +1,7 @@
 # Story-sensitive art
 
+New looks for four characters, and what each member of the cast may share with the others: [CharacterLooks.md](CharacterLooks.md).
+
 ## Home farm photograph
 
 **Approved visual reference · 2026-12-26 · [Family photograph r2](HomeFarmPhotoR2-Codex.png)**

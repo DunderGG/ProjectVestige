@@ -31,6 +31,8 @@ The heights of Hob, the sleeper and the Greeter come from their documents. The o
 - **Hob, Gage and Cleo look like one family.** Their outlines differ, but all three have the same chipped cream plates, dark round joints, belt pouches and hanging cloth. Their makers should set them apart: olive and black for Gage's Ironside, polished steel for Cleo's Civitas ([character model design, section 2](../../Design/CharacterModelDesign.md#2-telling-the-characters-apart)). Redraw both sheets before anyone models them.
 - **Alice and Reed are drawn in another style**, with dark outlines like a comic. They also share a pose, a similar jacket and a shoulder bag. Bring their sheets in line with the sleeper's before modelling them.
 
+The new looks that keep them apart, with a prompt for each picture, are in [CharacterLooks.md](../Art/CharacterLooks.md).
+
 ## Adding a character
 
 Add the character's sheet to the list in [`make_character_lineup.py`](../../../Tools/make_character_lineup.py), run the script as its header says, and add a row to the table above. The picture is put together from the concept sheets, so don't paint or edit it by hand. The masks in `LineUp/` tell the script which pixels of a sheet belong to the figure.
