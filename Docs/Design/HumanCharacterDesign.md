@@ -2,7 +2,9 @@
 
 How to make a person for the game: the head, the hair, the body and the clothes, and which outside tools can help. It is written from the work on the farmer (28 to 31 December 2026), done by several agents with different tools, and it includes what failed. Robots have their own guide, [CharacterModelDesign.md](CharacterModelDesign.md), and its rules about the game camera, the light and showing work early hold here too.
 
-**What it can't tell you yet.** The farmer isn't finished, and @DunderGG hasn't approved a finished look. The route recommended below runs in Unreal, but only in a trial copy and by day. So every claim here carries one of these marks:
+**To make a person, follow [HumanCharacterSteps.md](HumanCharacterSteps.md)**, step by step. This page is the reason behind each step, the hair in detail, and what failed.
+
+**What it can't tell you yet.** The farmer isn't finished. @DunderGG called her alright for now on 31 December 2026, and performance, looks, physics and animation come later. The route recommended below runs in Unreal, but only in a trial copy and by day. So every claim here carries one of these marks:
 
 | Mark | Meaning |
 |---|---|
@@ -11,7 +13,7 @@ How to make a person for the game: the head, the hair, the body and the clothes,
 | **Failed** | Tried here and given up, with the reason |
 | **Untested** | Read about or worked out, not tried here |
 
-The scripts and test pictures are not in this repository. They are in `Saved/AgentWork/farmer-character/` on the maintainer's laptop, which Git ignores, and in the project's shared files. The Blender scripts for the hair are in `ready-farmer-round3d/hair-scripts/` in that folder ([section 5](#still-open)). [Section 10](#10-what-is-still-open) says what has to happen before they can move here.
+The scripts and test pictures are not in this repository. They are on the maintainer's laptop, in `Saved/AgentWork/`, which Git ignores: the head and body in `human-character-guide/build-scripts/`, the hair in `farmer-character/ready-farmer-round3d/hair-scripts/` ([section 5](#still-open)), and the Unreal scripts beside it. [Section 10](#10-what-is-still-open) says what has to happen before they can move here.
 
 ## 1. The short version
 
@@ -57,15 +59,18 @@ Check it before any 3D work: lay the views on top of each other at the same heig
 
 ## 4. The head
 
-### Fitting it with GNM (Blender only)
+### Fitting it with GNM (proven, by day)
 
 [GNM](https://github.com/google/GNM) is Google's free mathematical model of the human head (Apache 2.0). Its Head Prediction part turns pictures into a 3D head: 17,821 points with skin, eyes, teeth and tongue, described by 253 numbers for the person and 383 for the expression. It runs on an ordinary computer without a graphics card.
 
 - **Get it from Google's repository.** The package called `gnm` on PyPI is something else entirely (a statistics tool), so `pip install gnm` installs the wrong thing.
-- **Fit all three pictures together**, as one person with one expression. We did it with our own script (`refine2.py`) on top of GNM. GNM also has a setting for several pictures of one person (`same_person_preset`), which is worth trying first *(untested)*. Compared with fitting the front alone, the eyes, nose, mouth and jaw came closer to the picture from the side (from 1.6 to 0.6 mm off on average) and in the three-quarter view (from 1.0 to 0.6). The front stayed at 0.5. That is measured in the flat pictures. It can't check places that no picture shows, and a small number doesn't mean that it looks like the person.
+- **Fit all three pictures together**, as one person, with GNM's own setting for that (`same_person_preset`). It takes about five minutes. On the farmer's sheet the face came within 0.8 mm on average of the one that she has, and it worked for a man's sheet on the first try (2026-12-31, looked at in Blender only). Her own head was made earlier with a script of ours, which can't be run again because its inputs were never saved. Fitting all views instead of the front alone brought the eyes, nose, mouth and jaw closer to the picture from the side (from 1.6 to 0.6 mm off on average) and in the three-quarter view (from 1.0 to 0.6). The front stayed at 0.5. That is measured in the flat pictures. It can't check places that no picture shows, and a small number doesn't mean that it looks like the person.
 - **Put each picture on a large empty canvas** (we used 3,400 pixels for a head 518 pixels tall). GNM guesses the camera from the picture's size. On a tight crop it assumes a camera very close to the face and bends the head to match.
 - **Paint the skin from the three pictures**, each where it sees the face most directly, and mirror a side that no picture shows. The skin then contains the concept picture itself, which has licensing steps of its own ([section 10](#10-what-is-still-open)).
 - **Correct by hand what looks wrong afterwards.** The farmer's lips came out thin and were made fuller. Keep such changes small, and check them from the side too.
+- **Paint the picture's own shade out of the skin.** Shade under the nose, at the eye corners and between the lips looked right in Blender. In the game it became dark lines that never moved. The freckles in the picture were smudges too, and were replaced by new ones, sized in millimetres.
+- **Darken deep folds on purpose**: inside the ears, the nostrils and beside the nose. The game's light can't see into them, so they glow. Compute it from how open each point is, and don't paint it by eye.
+- **Lashes cast no shadow.** Theirs drew streaks on the cheek.
 - **The skull under the hair is a guess.** Hair needs it, so check the crown from the side against the sheet.
 
 ### Blinking, talking and smiling (first test, not in Blender or Unreal)
@@ -208,13 +213,13 @@ Still pictures of a few turns don't show stretching. Before anyone plays with ne
 
 ### Still open
 
-- **The Blender scripts rebuild the farmer's hair, but not yet another person's.** They are in `Saved/AgentWork/farmer-character/ready-farmer-round3d/hair-scripts/`; its `README.md` has the run order. On 31 December they gave the same strands as the farmer's hair file. `step2.py` stands in for the body's script `make3.py`, which needs files that aren't on the laptop: it scales the strands by 1.05, turns them -8.566° about Z and moves them (-0.02526, -0.14035, -0.03927) m. `hair4.py` reads the hairline, the tail's middle line and the tie from the farmer's earlier hair (`old.npz`), and the script that made that file is missing. The next person needs their own, and their own placement on the head.
+- **The Blender scripts rebuild the farmer's hair, but not yet another person's.** They are in `Saved/AgentWork/farmer-character/ready-farmer-round3d/hair-scripts/`; its `README.md` has the run order. On 31 December they gave the same strands as the farmer's hair file. `step2.py` stands in for the body's script `make3.py`, which needs files that aren't on the laptop: it scales the strands by 1.05, turns them -8.566° about Z and moves them (-0.02526, -0.14035, -0.03927) m. `hair4.py` reads the hairline, the tail's middle line and the tie from the farmer's earlier hair (`old.npz`), which came from older scripts (`hair-before/` in `human-character-guide/build-scripts/`). The next person needs their own, and their own placement on the head.
 - **A cheap version.** Low settings and a handheld may not draw strands at all, and a head without hair isn't acceptable there. Every hairstyle needs strips for those, made from the strands. That is the best use for an outside tool ([section 9](#9-outside-help)), since our own strips failed.
 - The farmer's tail goes frizzy for a moment when she straightens up from sowing, and it is a little stiff.
 - Dark slits on the crown, and a grainy shadow from the tail on her neck and shoulder.
 - Nobody has judged the hair at night.
 
-The hair file, the Blender and Unreal scripts and the measurements are on @DunderGG's laptop, in `Saved/AgentWork/farmer-character/ready-farmer-round3d/` (start with `REPORT.md`), which Git ignores. They move to `Art/Blender/` once the farmer is approved ([section 10](#10-what-is-still-open)).
+The hair file, the Blender and Unreal scripts and the measurements are on @DunderGG's laptop, in `Saved/AgentWork/farmer-character/ready-farmer-round3d/` (start with `REPORT.md`), which Git ignores. They move to `Art/Blender/` once the licence records are in ([section 10](#10-what-is-still-open)).
 
 ## 6. Body, clothes and pose
 
@@ -226,8 +231,11 @@ The reshaped body runs in Unreal on the mannequin's bones (proven, 31 December).
 - **Look at the side view without hair, too.** The ponytail hid a curve: her upper back stood about 2.5 cm further back than the small of her back.
 - **Join head and body into one surface**, with shared points at the neck, and smooth how the bones pull there. Two meshes that only touch show a line, however good the colours are.
 - **Skin it to the mannequin's bones**, so the idle, the walk and the tool swings play without conversion. At most four bones per point is the plan ([character creation](CharacterCreationDesign.md#3-art)). The current farmer uses up to eight.
-- **Clothes are their own layer**, with the skin under them hidden or removed. At a sleeve or neckline the trim and the skin beside it must follow the bones in exactly the same way, or gaps and small waves show along the edge as soon as she moves.
+- **Make the ready-made mesh finer, then round it.** Its corners show on arms, legs and back. Split the long edges and smooth, but let cloth move only in or out, or its ribs bend.
+- **Look for marks of what the original wore.** The farmer's wrist kept a watch mark, and her shoulders kept strap marks.
+- **Clothes are their own layer**, with the skin under them pulled in, hidden or removed. Their open edges go on inward until they are just under the skin, or light shows through at the armpit. At a sleeve or neckline the trim and the skin beside it must follow the bones in exactly the same way, or gaps and small waves show along the edge as soon as she moves.
 - **Look at the pose, too.** The template's idle leans 5.5 degrees forward with one foot 31 cm ahead, which looked like a bad back. An upright idle on the same bones fixed it. Check the walk and the tool swings starting from it.
+- **Fill the unused parts of every picture** with the nearest used colour. From afar Unreal blends neighbours, and skin colour showed on the seams of the shorts.
 - Unreal reads only the **first** vertex colour layer of an FBX, and normal maps in **DirectX** form.
 
 ## 7. Judging it fairly
@@ -246,11 +254,13 @@ From the game camera the head is only about 64 pixels tall on a 1080p screen (an
 
 ## 8. Working in order
 
+[HumanCharacterSteps.md](HumanCharacterSteps.md) has each step in full, with the check that ends it. In short:
+
 1. **Sheet**, checked as in section 3.
 2. **Head only**, bald, fitted and painted. Beside the sheet, in fair light. **Show @DunderGG.** An agent's approval isn't enough here: the first head passed its art review and was rejected at a glance.
 3. **Hair on that head**, close up at the temples and the crown. Show again.
 4. **Body and clothes**, to measurements.
-5. **Into Unreal** early and rough: the import, the skeleton, the walk, the game's light by day and by night, and the frame time. A MetaHuman brings its own materials and simpler versions for distance. **This route brings none**, so it also needs a skin material that lets light in a little (subsurface scattering), an eye material and those simpler versions *(all untested)*. GNM's plain texture layout puts skin, eyes, teeth and tongue on top of each other. Use its layout with separate tiles, or move them apart.
+5. **Into Unreal** early and rough: the import, the skeleton, the walk, the game's light by day and by night, and the frame time. A MetaHuman brings its own materials and simpler versions for distance. **This route brings none.** The farmer has plain ones of her own, which hold up by day. Still missing are skin that lets a little light in (subsurface scattering), eyes with depth and those simpler versions *(untested)*. GNM's plain texture layout puts skin, eyes, teeth and tongue on top of each other. Use its layout with separate tiles, or move them apart.
 6. **Face shapes**, the cheap hair and the simpler versions for distance.
 7. **Art review** and licensing records, then the import for real.
 
@@ -301,12 +311,13 @@ Our reviews' weak point is judgement, not tools: agents approved a head that @Du
 
 - **The recommended route at night.** By day the farmer walks and works in `L_Farm` in a trial copy (31 December 2026). Nobody has judged her at night, and her body still has too many triangles and no simpler versions for distance.
 - **Licences, before anything made this way enters the repository:**
-  - GNM (Apache 2.0) and the ready-made body, Microsoft's [Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT), need @DunderGG's yes. [CONTRIBUTING.md](../../CONTRIBUTING.md) accepts those licences for code and doesn't name them for art.
-  - The skin is painted from an AI-made concept sheet. [LICENSING.md](../../LICENSING.md) allows such pictures in the game's art, but the sheet's row says "concept and modelling reference only" and has to change, and the text shown in stores about AI-made art has to include characters.
+  - @DunderGG said yes on 31 December 2026 to the farmer's head from GNM (Apache 2.0) and her body from Microsoft's [Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT) in the public repository. It is an exception for her: [CONTRIBUTING.md](../../CONTRIBUTING.md) accepts those licences for code and doesn't name them for art, so another person or source needs a yes of its own. Still to do: the credits, the licence texts beside the files, the rows in the [licensing records](../LicensingRecords.md), the line in [LICENSING.md](../../LICENSING.md) that says everything from others is CC0, and "Art sources" in [GameDesign.md](../GameDesign.md), section 12.
+  - The skin is painted from an AI-made concept sheet. [LICENSING.md](../../LICENSING.md) allows such pictures in the game's art, but the rows of `SleeperF` and `SleeperM` say "concept and modelling reference only" and have to change, and the text shown in stores about AI-made art has to include characters.
   - GNM needs its own record as a tool, and its licence notices kept with the files.
 - **The farmer's brief.** [Farmer.md](../Art/Farmer.md) still describes the MPFB route. It is being edited by others, and needs a pointer to this guide as soon as they are done.
-- **The scripts.** Once that is settled and the farmer is approved, the final ones move to `Art/Blender/`, cleaned up, with their sources noted. Until then this guide describes them and doesn't link to them.
+- **The steps as a whole.** Nobody has made a second person with [HumanCharacterSteps.md](HumanCharacterSteps.md) from start to finish.
+- **The scripts.** Once those records are in, the final ones move to `Art/Blender/`, cleaned up, with their sources noted. Until then this guide describes them and doesn't link to them.
 - **Hair on low settings and on a handheld**, and a looser swing, see section 5.
-- **A man's face, an older face and darker skin.** Everything here comes from one young woman. Painting the skin from pictures also has to work with the skin colours of [character creation](CharacterCreationDesign.md).
+- **An older face and darker skin, and anyone's body but one.** Everything here comes from one young woman, apart from the shape of one man's head (31 December), who has no body or hair. Painting the skin from pictures also has to work with the skin colours of [character creation](CharacterCreationDesign.md).
 
 Add a dated line for each answer, and correct the sections above when one proves them wrong.

@@ -111,7 +111,7 @@ Work in short rounds. A small test texture takes seconds and shows the shapes. A
 
 ## 7. Humans
 
-People need another method, and have their own guide: [HumanCharacterDesign.md](HumanCharacterDesign.md). Plates, bolts and chipped paint hide hard edges and stiff parts, while a human face, hair, skin and bending clothes hide nothing, and players notice small faults in a face at once. So don't start a human by adapting `make_hob.py` or by building from Python primitives. The helpers for skeleton meshes in `Art/Blender/vestige_art/` still serve to check weights, budgets, UVs and the export.
+People need another method, and have their own guide, [HumanCharacterDesign.md](HumanCharacterDesign.md), with [the steps to follow](HumanCharacterSteps.md). Plates, bolts and chipped paint hide hard edges and stiff parts, while a human face, hair, skin and bending clothes hide nothing, and players notice small faults in a face at once. So don't start a human by adapting `make_hob.py` or by building from Python primitives. The helpers for skeleton meshes in `Art/Blender/vestige_art/` still serve to check weights, budgets, UVs and the export.
 
 Whatever is made has to stand beside Hob and look like the same game.
 
