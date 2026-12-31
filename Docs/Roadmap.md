@@ -520,4 +520,4 @@ Collected from the other documents. Each one is settled in its own document and 
 - **Common features of the genre:** fourteen of them, each with a recommended in, later or out. ([RoadmapSuggestions.md, item 18](RoadmapSuggestions.md#18-decide-in-or-out-on-common-genre-features))
 - **Skills:** small bonuses only, a few real choices, or a full skill tree. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Names:** the game, the world, the town, the coin, the caretaker, the robot makers. ([Lore.md](Spoilers/Lore.md#14-open-questions))
-- **Story:** the sibling's survival path, role and whether the story ever says who struck first. ([Lore.md](Spoilers/Lore.md#14-open-questions))
+- **Story:** the sibling's [proposed sheet](Spoilers/Characters/Sibling.md), which waits for @DunderGG's yes or changes, and whether the story ever says who struck first. After a yes, its places go into the region sketch and its looks into the character creator's plan. ([Lore.md](Spoilers/Lore.md#14-open-questions))

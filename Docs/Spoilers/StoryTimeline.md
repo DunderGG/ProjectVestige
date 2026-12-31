@@ -295,7 +295,7 @@ The message explains the parents' informed choice to keep the sleeper's shelter 
 
 ### The sibling remains a separate question
 
-The sibling is definite in the sleeper's story and confirmed as **the elderly shelter survivor** (LoreAudit L-40 Option A, 2026-12-27): away as a child when the war began, they survived underground, are now old, tough, and wary of robots, and are strictly separate from Alice, Reed, the nomad and Morrow. Their name, pronouns and exact meeting point remain open.
+The sibling is definite in the sleeper's story and confirmed as **the elderly shelter survivor** (LoreAudit L-40 Option A, 2026-12-27): away as a child when the war began, they survived underground, are now old, tough, and wary of robots, and are strictly separate from Alice, Reed, the nomad and Morrow. Their name, pronouns and exact meeting point remain open; the [character sheet](Characters/Sibling.md) holds the current proposal.
 
 If the sibling is encountered, they are a person with their own history, boundaries and response to the sleeper. Kinship does not grant automatic trust, access to their memories or authority over their choices. Their story must fit the cast rules in [Lore.md section 10](Lore.md#humans) and should not turn the nomad's private contact circuit into a convenient directory.
 
@@ -345,7 +345,7 @@ Space clues across the story and let evidence accumulate from independent source
 - Exact quest, friendship and hub prerequisites for the middle reveal and optional investigations.
 - The identity, history, wishes and future of the living exhibit and other harmed people.
 - Which researchers or institutional leaders are identified, what they knew, and what accountability the affected people want.
-- The sibling's name, pronouns, underground history, and whether or when the sleeper meets them (confirmed as the elderly shelter survivor, 2026-12-27).
+- The sibling's name, pronouns, underground history, and whether or when the sleeper meets them (confirmed as the elderly shelter survivor, 2026-12-27; proposals in the [character sheet](Characters/Sibling.md#11-open-decisions)).
 - How much the player can learn from optional investigations without making them necessary to understand the main story.
 - Which character arcs are implemented in the first playable story slice, and how the broader town-restoration arc interleaves with them.
 

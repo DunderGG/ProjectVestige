@@ -20,10 +20,11 @@ The heights of Hob, the sleeper and the Greeter come from their documents. The o
 | **[The Administrator](Administrator.md)** | Civitas town manager | None | Document only | Yes |
 | **[Alice](Alice.md)** | Human from before the war, from a second pod | [Alice](../../../Images/ConceptArt/Alice-GMN.jpg) | Concept picture | Later |
 | **[Reed](Reed.md)** | Human living quietly among robots | [Reed](../../../Images/ConceptArt/Reed-GMN.jpg) | Concept picture | Later |
+| **[The sibling](Sibling.md)** | The sleeper's younger sibling, now old | None | Document only, a proposal | Later |
 | **[Morrow](AuthorityIntermediary.md)** | Human recruiter for the Continuance Authority | None | Document only | Later |
 | **[The Greeter](Greeter.md)** | Hearthwell show model | [Dressed](../../../Images/ConceptArt/Characters/Greeter-Codex.png), [body only](../../../Images/ConceptArt/Characters/Greeter-Codex-Base.png) | Concept picture | Later |
 
-"First release" follows the provisional [first-release story cut](../StoryTimeline.md#proposed-first-release-story-cut-l-57). Characters without a document of their own, such as the living exhibit, the sibling and the mail carrier, are in [Lore.md, section 10](../Lore.md#10-characters).
+"First release" follows the provisional [first-release story cut](../StoryTimeline.md#proposed-first-release-story-cut-l-57). Characters without a document of their own, such as the living exhibit and the mail carrier, are in [Lore.md, section 10](../Lore.md#10-characters).
 
 ## What the line-up shows
 

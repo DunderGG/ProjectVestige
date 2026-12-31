@@ -154,7 +154,7 @@ The nomad then decides whether the approved terms work for the route:
 
 ### A shelter survivor *(merged into the sibling)*
 
-**Note:** Decided 2026-12-27 (LoreAudit L-40 Option A): the elderly shelter survivor **is** the sleeper's sibling. Use [F-03](Phase-06-Family.md#f-03---the-sibling-remains-their-own-person) for the reunion; keep the boundary tone below as reference for how wary they are of robots and uninvited visitors.
+**Note:** Decided 2026-12-27 (LoreAudit L-40 Option A): the elderly shelter survivor **is** the sleeper's sibling. Use [F-03](Phase-06-Family.md#f-03---the-sibling-remains-their-own-person) for the reunion; keep the boundary tone below as reference for how wary they are of robots and uninvited visitors. The [character sheet](../Characters/Sibling.md) holds the current proposal.
 
 **Knowledge:** This person speaks only for their own experience. Their name, pronouns and exact underground history remain open.
 

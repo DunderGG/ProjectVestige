@@ -94,7 +94,7 @@
 
 ## F-03 - The sibling remains their own person
 
-**Placement:** Optional first meeting, when the family thread reaches the elderly sibling (formerly the separate "shelter survivor" concept). A child away from the farm when the war began, they survived underground and are now old, tough, and wary of robots. Their name, pronouns and exact location remain open.
+**Placement:** Optional first meeting, when the family thread reaches the elderly sibling (formerly the separate "shelter survivor" concept). A child away from the farm when the war began, they survived underground and are now old, tough, and wary of robots. Their name, pronouns and exact location remain open; the [character sheet](../Characters/Sibling.md) holds the current proposal.
 **Knowledge:** Kinship does not grant automatic trust, access to memories or authority over the sibling's choices.
 
 **SIBLING:** You look younger than I remember. Funny. I'm the one who got old.
