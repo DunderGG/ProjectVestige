@@ -59,3 +59,33 @@ A low dry-stone wall replaces the plain ridge all the way round, r2's section in
 [SetUpFarmFence.py](../../EditorScripts/SetUpFarmFence.py) places it from [Layout.json](../Levels/HomeFarm/Layout.json) as instances, one actor per run, and takes the heights from the Landscape. After a change to the terrain, run it again. After a change to the property's size, move r2's five pieces by hand first: the script leaves them where they are. The fence has no collision: the hidden `HomeFarm.Boundary` boxes still stop the farmer. The gate and its piers belong to ART-024 and the pasture's fence to ART-023.
 
 Verified 2026-12-30: the art and code reviewers approved the result in the game, by day and at dusk. The saved map kept all 291 instances, a second run changed nothing, and the farmer stops where they did before at 15 places round the edge. @DunderGG's look at r3 is still a [pending check](../PlayTest.md#2-pending-checks).
+
+## Full property studies
+
+Work from the [overhead plan](../Levels/HomeFarm/HomeFarmConcept.svg) and [restoration gallery](../../Images/ConceptArt/HomeFarm/README.md). Start each study with a landscape PNG at the scale of its intended view. Keep the camera and season fixed across changes. Mark proposed dimensions separately from measured ones. These pictures explore the future property without changing the slice.
+
+## ART-022 · Old tree and swing
+
+Keep the trunk fork, exposed roots and long right limb recognisable from the gate at all three stages. Show the bare crown, uneven first leaves and full blossom side by side. Include an adult for scale and a detail of the plank, rope wraps and branch. Check the swing arc against the right root in Blender before committing to dimensions.
+
+The 2026-12-26 study started under ART-001. Continue from the independently reviewed r2b sheet in the old tree thread. The r5 placement is approved for the blockout. Clear reference rights before final production. Keep the [photograph study](../Spoilers/Art/README.md#home-farm-photograph) in the spoiler area.
+
+## ART-023 · Barn and workshop
+
+Compare the damaged roof, repairs in progress and working barn from the bend at the old tree. Show which rafters survive across all three. Add a cutaway with a loft, sliding doors, workbench, machine storage and a clear route to the pasture. Use a farmer and a machine for scale. Check that the open doors leave a usable loading area and that the roof is recognisable from the gate.
+
+## ART-024 · Southern entrance
+
+Show arrival from the town road and departure from the tree. Place the shipping bin and mailbox together beside the gate, clear of the swinging leaves and the walking line. Test whether the two props can be told apart at dusk. Show how the road could bend east beyond the gate. Coordinate the fence ends with [ART-006](#art-006--boundary). Keep level travel and interaction changes separate.
+
+## ART-025 · Woodland and orchard
+
+Use the [standing views](../Levels/HomeFarm/README.md#from-the-gate-to-the-valley) as the endpoints. Draw the missing intermediate stage with surviving fruit trees, cleared brush and woodland retained at the edges. Pair it with a side view down the gentle northwest slope. Show how the valley stays visible between mature crowns and mark the greenhouse clearance for ART-026.
+
+## ART-026 · Greenhouse
+
+Once ART-025 establishes the clear view from the cottage, compare two roof heights from that spot. Show the chosen frame with broken panes, partial repairs and finished glazing. Include a door and bench section at farmer scale. Check the aisle and make sure reflected light leaves the entrance readable.
+
+## ART-027 · Quarry reclamation
+
+Once ART-023 shows the route behind the barn, follow it to the northeast rockfall. Draw the buried site, partial clearance and exposed shelf from one viewpoint. Separate the permanent cliff from loose rock and salvage. Sketch access to the optional 16 × 12 m plot, including a way around any steps. Keep the old winch as a landmark. Flag where the proposed planting area would need soil or water.

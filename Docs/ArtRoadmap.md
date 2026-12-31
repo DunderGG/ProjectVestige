@@ -16,6 +16,19 @@ The [farm art pass](Roadmap.md#46-interface-and-input) needs a house, a dirty wa
 | ART-004 | [Modular elevations](Art/Farmhouse.md) | High | Planned |
 | ART-005 | [Dirty spring · approved sheet and Blender handoff](Art/FarmEquipment.md#blender-handoff) | High | Ready for implementation |
 
+## Home farm expansion
+
+These studies support the [120 × 80 m plan](Levels/HomeFarm/README.md#full-property-master-plan). They can proceed alongside the slice without adding milestone requirements. Use the [selected paintings](../Images/ConceptArt/HomeFarm/README.md) for continuity. The Cinderium colour comparison stays with ART-001.
+
+| ID | Brief | Priority | Status |
+|---|---|---|---|
+| ART-022 | [Old tree and swing](Art/HomeFarm.md#art-022--old-tree-and-swing) | High | Blockout approved, final art pending |
+| ART-023 | [Barn and workshop](Art/HomeFarm.md#art-023--barn-and-workshop) | High | Ready |
+| ART-024 | [Southern entrance, shipping bin and mailbox](Art/HomeFarm.md#art-024--southern-entrance) | Medium | Ready |
+| ART-025 | [Woodland and orchard](Art/HomeFarm.md#art-025--woodland-and-orchard) | Medium | Ready |
+| ART-026 | [Greenhouse](Art/HomeFarm.md#art-026--greenhouse) | Medium | Planned |
+| ART-027 | [Quarry reclamation](Art/HomeFarm.md#art-027--quarry-reclamation) | Medium | Planned |
+
 ## Optional studies for the current game
 
 These can wait until the [slice play-test](Roadmap.md#47-starting-and-testing-the-slice). Existing screens stay in use.
