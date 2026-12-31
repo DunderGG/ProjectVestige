@@ -1,8 +1,8 @@
 # Human character design
 
-How to make a person for the game: the head, the hair, the body and the clothes, and which outside tools can help. It is written from the work on the farmer (28 to 30 December 2026), done by several agents with different tools, and it includes what failed. Robots have their own guide, [CharacterModelDesign.md](CharacterModelDesign.md), and its rules about the game camera, the light and showing work early hold here too.
+How to make a person for the game: the head, the hair, the body and the clothes, and which outside tools can help. It is written from the work on the farmer (28 to 31 December 2026), done by several agents with different tools, and it includes what failed. Robots have their own guide, [CharacterModelDesign.md](CharacterModelDesign.md), and its rules about the game camera, the light and showing work early hold here too.
 
-**What it can't tell you yet.** The farmer isn't finished, and @DunderGG hasn't approved a finished look. The route recommended below has been seen only in Blender. So every claim here carries one of these marks:
+**What it can't tell you yet.** The farmer isn't finished, and @DunderGG hasn't approved a finished look. The route recommended below runs in Unreal, but only in a trial copy and by day. So every claim here carries one of these marks:
 
 | Mark | Meaning |
 |---|---|
@@ -11,7 +11,7 @@ How to make a person for the game: the head, the hair, the body and the clothes,
 | **Failed** | Tried here and given up, with the reason |
 | **Untested** | Read about or worked out, not tried here |
 
-The scripts and test pictures are not in this repository. They are in `Saved/AgentWork/farmer-character/` on the maintainer's laptop, which Git ignores, and in the project's shared files. [Section 10](#10-what-is-still-open) says what has to happen before they can move here.
+The scripts and test pictures are not in this repository. They are in `Saved/AgentWork/farmer-character/` on the maintainer's laptop, which Git ignores, and in the project's shared files, except the Blender script for the hair ([section 5](#still-open)). [Section 10](#10-what-is-still-open) says what has to happen before they can move here.
 
 ## 1. The short version
 
@@ -26,7 +26,7 @@ The scripts and test pictures are not in this repository. They are in `Saved/Age
 
 | Route | What happened | Mark | Use it for |
 |---|---|---|---|
-| **GNM head, ready-made body, own hair** | Closest to the picture so far. Built and posed, on the game's own skeleton | Blender only | **Anyone who has to look like a concept picture.** First choice |
+| **GNM head, ready-made body, own hair** | Closest to the picture so far. On the game's own skeleton she walks, runs and uses every tool in a trial copy of the game (31 December) | Proven, only by day | **Anyone who has to look like a concept picture.** First choice |
 | **MetaHuman** | Worked from start to finish, four versions of the farmer. Good skin and eyes, but she never looked like the concept | Proven | A person with no picture to match, or a stand-in for a devlog picture. Not in the public repository, see below |
 | **A finished ready-made character** | A freely licensed one was running quickly and cheaply. Her own face was thin and nobody we knew, and hair made for another head left gaps | Proven | The body only |
 | **MakeHuman (MPFB) in Blender** | Clean mesh, approved by an agent's art review, rejected by @DunderGG at first sight: a dated face and plastic hair | Failed | Nothing on its own |
@@ -36,7 +36,7 @@ The scripts and test pictures are not in this repository. They are in `Saved/Age
 - **Likeness.** The MetaHuman's head shape ended about 1 mm from the fitted head on average, and it still didn't look like her. Epic's skin, brows, eyes and hair carry as much of the likeness as the shape does, and those can only be picked from Epic's own range or replaced one by one.
 - **Licence.** On Unreal 5.8 a MetaHuman can't go into this public repository (our reading of Epic's licence, not confirmed by Epic). The 5.9 licence looks looser. Ask Epic before the first commit.
 
-Cost is **not** a reason yet. On the laptop with integrated graphics, at 1080p in `L_Farm`, the middle frame time was 11.2 ms with nobody, 11.5 ms with a first ready-made character (19,840 triangles, hair as strips) and 14.7 ms with the finest MetaHuman (42,400 hair strands). The farmer recommended here is much heavier than that first one: about 49,000 triangles before any hair (30 December), where the [plan](CharacterCreationDesign.md#3-art) is at most 40,000 with it, and about 51,000 strands. It has never been measured, and may cost about as much as the MetaHuman.
+Cost is **not** a reason yet. On the laptop with integrated graphics, at 1080p in `L_Farm`, the middle frame time was 11.2 ms with nobody, 11.5 ms with a first ready-made character (19,840 triangles, hair as strips) and 14.7 ms with the finest MetaHuman (42,400 hair strands). The farmer recommended here is much heavier than that first one: about 85,000 triangles without the hair (31 December), where the [plan](CharacterCreationDesign.md#3-art) is at most 40,000 with it, and about 53,400 strands. She costs about 5 ms more per frame than the mannequin, about 3.5 ms of it hair ([section 5](#making-it-cheaper-proven-compared-in-still-pictures)).
 
 For the farmer, looks count for more than frame time (@DunderGG, 2026-12-30). That holds only for the farmer.
 
@@ -100,52 +100,133 @@ The steps: make the head as above, give it to Epic's own fitting (`conform_to_ta
 
 ## 5. The hair
 
-Hair took more attempts than the face, and a poor hairline ruins a good head.
+Hair took more attempts than the face, and a poor hairline ruins a good head. The farmer's hair (31 December 2026) is the version to start the next person from. It runs in a trial copy of the game and isn't in the repository yet. @DunderGG has played with it: it no longer stretches, but the swing is a little stiff.
 
 | Tried | Result | Mark |
 |---|---|---|
 | Epic's own hairstyles | No high ponytail among them, and the low one looked terrible | Failed |
 | Strips with a hair picture on them, laid out by script | Looks like plastic. Kept only as a backup | Failed |
 | Strands from about 780 guide hairs, copied into tufts | Bald patches, and a hairline like a doll's | Failed |
-| Strands with about 25,000 roots of their own on the scalp, 42,400 strands in all | Import and position are right in Unreal. The look isn't yet: one flat yellow, with a hard edge at the temple | Proven for the import |
-| The next version of those, about 51,000 strands, pulled closer to the sheet | The best hair so far. The tail is still stiff | Blender only |
+| Strands with about 25,000 roots of their own on the scalp, 42,400 strands in all | Import and position right, but one flat yellow, with a hard edge at the temple | Proven for the import |
+| **About 53,400 strands in two groups, head and ponytail, sorted into locks, with 19 smooth guide strands for the swing** | Closest to the sheet. Tried in `L_Farm` by day, standing and moving | Proven. **Start here** |
 
-### Making strands that look like hair (Blender only)
+### In short: the recipe
 
-These are the corrections that helped, or that a review asked for. No hairstyle has passed all of them yet.
+1. Make the strands in Blender, sorted into locks, with the head and the ponytail as two groups.
+2. Add about 20 smooth guide strands to the ponytail, without waves. Only these are simulated.
+3. Write the lock's shade, the group and the guide mark onto the strands, and export as Alembic.
+4. Import, set the width, make the material, bind to the head's skin.
+5. Turn on automatic detail by screen size, and the even sky light for hair.
+6. Turn on the swing with the settings below.
+7. Run the [tests](#testing-hair-that-moves) before showing it, the small circle first.
+
+### Making strands that look like hair (proven, except where marked)
 
 1. **Measure the hairline** on the sheet, from the crease of the ear and not from its outer rim. That mistake alone left a 3 cm shaved band.
 2. **Make the edge soft and uneven**, with the short hairs at the temple swept back. A straight edge looks like a wig.
 3. **Paint the scalp in the hair's colour** under the strands, darker at the roots. Then a gap reads as shadow and not as skin.
 4. **Give it volume.** Strands lift from almost nothing at the hairline to about 10 mm on top. Flat looks painted on, and evenly thick looks like a helmet.
-5. **Sort the strands into locks**, large ones with smaller ones inside, and a few loose strands. One agent's ponytail had seven large locks, ours has many more small ones, and both beat no locks at all. Strands that each go their own way look like a broom.
+5. **Sort the strands into locks, each with its own wave.** The farmer's ponytail has 34 large locks, each with nine smaller ones of 60 strands. Each lock has its own wave: most are 11 to 18 cm long, measured along the strand, and swing 1 to 2 cm to each side, and about 260 single hairs lie loose round them. One wave shared by all strands catches the light in stripes, and strands that each go their own way look like a broom.
 6. **For a ponytail**, pulled hair takes the shortest way over the skull to the tie. A rounder path left a mound at the crown. Model the band as a real one with thickness, so the join doesn't look like a lump.
-7. **Vary the colour** between strands. One even yellow was among the last faults left on the MetaHuman. The variation has to be written into the exported file, see below.
+7. **Vary the strands' length** (here most reach between 55 % and 95 % as far as the longest), so the tail ends in a soft point. Lengths that all stop at one limit look cut with a knife.
+8. **Let the tail hang clear of the back** at rest. Its middle line is one curve, and its length comes from the sheet.
 
-### Getting it from Blender to Unreal (proven, except where marked)
+### Getting it from Blender to Unreal (proven)
 
 - Use Blender's hair curves, of the type **Poly**. With the smooth *Catmull-Rom* type, Blender's exporter wrote a file that Unreal refused.
 - Blender's *Frizz* node: switch off *Cumulative Offset*, or the hair explodes into spikes.
-- Export as Alembic with hair on, as curves and at scale 100. Thickness doesn't follow that scale: multiply it by 100 too, or set the width in Unreal (about 0.012 cm).
-- **Write the values Unreal needs onto the strands before exporting.** The most important is `groom_root_uv`, the place on the head where the strand starts, which the material uses to vary the colour. Our own two hair files lack it, which is the likely reason for the flat yellow *(untested)*. Colours seen in Blender don't come along by themselves.
+- **Write three values onto every strand before exporting**, as attributes on the curve. Colours seen in Blender don't come along by themselves.
+
+| Attribute | Type | Holds |
+|---|---|---|
+| `groom_root_uv` | two decimals | First: how light or dark this strand's lock is, 0.5 being neutral. Second: a random number. This cured the flat yellow |
+| `groom_group_id` | whole number | 0 for the hair on the head, 1 for the ponytail and its guides, so that only the ponytail is simulated |
+| `groom_guide` | whole number | 1 for a guide strand, which is never drawn, otherwise 0 |
+
+- Export as Alembic with hair on, as curves and at scale 100. The thickness doesn't follow that scale and comes in 100 times too thin: set the width in Unreal instead, here 0.012 cm for the thickest strand.
 - Switch on the `AlembicHairImporter` plugin and set `task.factory = unreal.HairStrandsFactory()`. Otherwise Unreal imports the file as an ordinary mesh and fails.
 - In the import's conversion settings, set the rotation to (90, 0, 0) and the scale to (1, -1, 1). Then **compare the size and position with Blender's**. Ours agreed within 0.06 cm.
+- **Check which group is the ponytail after every import.** Unreal doesn't always list the groups in the same order, and `GroupID` can read 0 for both. Go by the name, `Group_1`, or by the number of strands (18,620 in the farmer's tail).
 - Set the interpolation quality to low while testing. High took about 20 minutes.
 - **Bind it to the head.** Binding ties each strand to a spot on the skin, so the hair follows the head. Pick the part of the face mesh that is **skin**. Once the teeth were picked by mistake, and the hair tilted by about 10 degrees.
+- **Make the binding again whenever the body or the hair is imported again.**
+- In the editor the farmer's hair is drawn about 10 cm too high. In the running game it sits right, so judge its place there.
 - If the hair was made on an older version of the head, give that older head to the binding as its **source**. A new fit had moved our head by 2 cm.
-- Use a strand material. The parents made for strips don't work.
 
-**Still missing: a cheap version.** Low settings and a handheld may not draw strands at all, and a head without hair isn't acceptable there. Every hairstyle needs strips for those, made from the strands. That is the best use for an outside tool ([section 9](#9-outside-help)), since our own strips failed. The strands' cost on their own is also unknown. One rough test had a MetaHuman with strands running faster than one with strips, which can't be the whole truth.
+### Colour and light (proven, only by day)
+
+- Use a material with Unreal's **Hair** shading, marked for hair strands. The parents made for strips don't work.
+- The import makes no material slot. Add one to the groom **with an empty name** and put the material there: both groups look for that slot.
+- Mix **three colours**, dark, middle and light, from the lock's shade (`groom_root_uv`), a little chance per strand, and the way from root to tip, so roots are darker. The farmer's warm blonde is dark (0.150, 0.084, 0.040), middle (0.600, 0.350, 0.155), light (0.980, 0.640, 0.330).
+- **Choose the colours in Unreal, in the farm, in sun and in shade.** Blender's colours came out copper red there, and two sets that looked blonde on paper turned ash green.
+- Roughness 0.88, specular 0.08, backlit 0.30 and scatter 0. Python can't name the backlit input, so the script goes through *Make Material Attributes*, where it is called ClearCoat and scatter is Metallic. At specular 0.35 the sky's reflection turned the crown silver.
+- **Orange and grey patches** come from indirect light: orange is sun bounced off the ground, grey is the sky. `r.HairStrands.SkyLighting.IntegrationType=1` removes both. Only the trial's start file sets it. The real game needs that line in its config, which is a change for the whole project and @DunderGG's to approve.
+
+### Making it cheaper (proven, compared in still pictures)
+
+The hair, not the body, is what a person costs. The farmer's body costs about 1 to 2 ms more than the mannequin, her hair about 3.5 ms. That is from the laptop, plugged in, at 1080p in `L_Farm`, in a timing test that ran at half the game's normal speed, so only the differences count.
+
+- Set the groom's detail mode to **Auto** with a bias of **-0.1**. Unreal then draws fewer and thicker strands the smaller she is on screen, instead of jumping between fixed levels. It more than halved the hair's cost, measured on battery, and still pictures from the game camera showed no difference. It hasn't been watched while the camera zooms.
+- Never compare times taken on battery with times taken plugged in. The same scene took from about 1.2 to 3.5 times as long on battery, so there is no factor to convert with.
+
+### Making it swing (proven, still a little stiff)
+
+The first swing looked fine in still pictures and failed as soon as @DunderGG played: in a tight circle the ponytail grew to between 1.5 and 4 times its length. There were three likely causes. They were changed together, so nobody knows which mattered most:
+
+- **Nothing kept the strands at their length.** *Project stretch* is off unless it is switched on.
+- **The hair felt all of her turning**, as an outward pull.
+- **Unreal had chosen its own strands to simulate, waves and all.** Pulling those waves straight would make the tail longer *(not measured)*. With smooth guides the waves stay, because each drawn strand keeps its own offset from the guides.
+
+| Setting | Value | Where |
+|---|---|---|
+| Simulation on | ponytail group only | groom, physics |
+| Guides | `IMPORTED`, 19 of them, all reaching as far down as the longest strand | groom, interpolation |
+| Solve stretch, project stretch | both on, stiffness 10, damping 0 | groom, stretch constraint |
+| Steps and iterations | 5 and 10 | groom, solver |
+| Gravity preloading | 1.0 | groom, solver |
+| Bend stiffness and damping | 0.4 and 0.02 | groom, bend constraint |
+| Air drag | 0.5 | groom, external forces |
+| Points per strand | 16 | groom, strands |
+| Collision radius | 1.0 | groom, collision constraint |
+| What it collides with | `PA_Mannequin`, set as the physics asset | groom component |
+| Local simulation | on, **relative to the bone `head`** | groom component |
+| Linear and angular velocity scale | 0.3 each | groom component |
+
+- Relative to the root bone instead of the head, the tail fanned out each time she straightened up from sowing.
+- With so few guides, the swing's cost was too small to measure.
+- **To loosen it**, change one thing at a time and run the tests after each: first the two velocity scales, in steps to about 0.5, then a slightly lower bend stiffness. Leave project stretch on. *(Untested with this setup.)* With the first swing, a bend of 0.05 was frizzy, and at 0.1 the tail splayed and went into her back when she bent down, so go down from 0.4 in small steps.
+- Two of Unreal 5.8's traps: it stops with an assertion if a groom without simulation data is duplicated, so import the file again instead. It stops too if the simulation is switched on before the guides are built. So set `hair_groups_physics` and `hair_groups_interpolation` with `PropertyAccessChangeNotifyMode.NEVER`, then change a value in `hair_groups_lod` in the normal way, which builds the guides (`ue_farmer_swing.py`).
+
+### Testing hair that moves
+
+Still pictures of a few turns don't show stretching. Before anyone plays with new hair:
+
+1. **Run a tight circle for 20 seconds**, in both directions, with the real controls. Measure the ponytail at 0, 5, 10 and 20 seconds and after stopping. The farmer's stays within 3 %. More than 5 % longer is a fault.
+2. Sudden stops, sharp turns, a jump, and **every tool**, above all those where she bends down.
+3. Measure instead of judging by eye: paint coloured rings across the tail with a test material, and find them from two cameras that follow her.
+4. Compare **moving** pictures too, or say plainly that nobody has watched it move.
+
+### Still open
+
+- **The Blender script that builds the strands isn't in the repository and wasn't found on the laptop** (31 December). Only its result is there, `Groom_Farmer_Hair_guides.abc`. Save the script beside it before anyone changes the hair or starts the next person from it.
+- **A cheap version.** Low settings and a handheld may not draw strands at all, and a head without hair isn't acceptable there. Every hairstyle needs strips for those, made from the strands. That is the best use for an outside tool ([section 9](#9-outside-help)), since our own strips failed.
+- The farmer's tail goes frizzy for a moment when she straightens up from sowing, and it is a little stiff.
+- Dark slits on the crown, and a grainy shadow from the tail on her neck and shoulder.
+- Nobody has judged the hair at night.
+
+The hair file, the Unreal scripts and the measurements are on @DunderGG's laptop, in `Saved/AgentWork/farmer-character/ready-farmer-round3d/` (start with `REPORT.md`), which Git ignores. They move to `Art/Blender/` once the farmer is approved ([section 10](#10-what-is-still-open)).
 
 ## 6. Body, clothes and pose
 
-The method is Blender only. The first ready-made body did run in Unreal on the mannequin's bones, before it was reshaped.
+The reshaped body runs in Unreal on the mannequin's bones (proven, 31 December).
 
 - **Measure the sheet's outline and build to the numbers**: chest, waist, hip, shoe height and foot arch, from the front and the side. Judging by eye gave flat shoes.
 - **Then look at the form between the numbers.** The farmer's chest matched the sheet's width and depth and was still a cone. Following the whole outline of the sheet's side view fixed it.
+- **Lay her over the sheet at exactly the same scale** before saying that something matches or doesn't. One comparison drew her torso up to 11 % too large, and a chest within about 1 cm of the right height was reported as 3 cm too low.
+- **Look at the side view without hair, too.** The ponytail hid a curve: her upper back stood about 2.5 cm further back than the small of her back.
 - **Join head and body into one surface**, with shared points at the neck, and smooth how the bones pull there. Two meshes that only touch show a line, however good the colours are.
 - **Skin it to the mannequin's bones**, so the idle, the walk and the tool swings play without conversion. At most four bones per point is the plan ([character creation](CharacterCreationDesign.md#3-art)). The current farmer uses up to eight.
-- **Clothes are their own layer**, with the skin under them hidden or removed.
+- **Clothes are their own layer**, with the skin under them hidden or removed. At a sleeve or neckline the trim and the skin beside it must follow the bones in exactly the same way, or gaps and small waves show along the edge as soon as she moves.
 - **Look at the pose, too.** The template's idle leans 5.5 degrees forward with one foot 31 cm ahead, which looked like a bad back. An upright idle on the same bones fixed it. Check the walk and the tool swings starting from it.
 - Unreal reads only the **first** vertex colour layer of an FBX, and normal maps in **DirectX** form.
 
@@ -218,15 +299,14 @@ Our reviews' weak point is judgement, not tools: agents approved a head that @Du
 
 ## 10. What is still open
 
-- **Whether the recommended route works in Unreal.** Nothing here proves it until the farmer walks through `L_Farm` by day and by night.
+- **The recommended route at night.** By day the farmer walks and works in `L_Farm` in a trial copy (31 December 2026). Nobody has judged her at night, and her body still has too many triangles and no simpler versions for distance.
 - **Licences, before anything made this way enters the repository:**
   - GNM (Apache 2.0) and the ready-made body, Microsoft's [Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT), need @DunderGG's yes. [CONTRIBUTING.md](../../CONTRIBUTING.md) accepts those licences for code and doesn't name them for art.
   - The skin is painted from an AI-made concept sheet. [LICENSING.md](../../LICENSING.md) allows such pictures in the game's art, but the sheet's row says "concept and modelling reference only" and has to change, and the text shown in stores about AI-made art has to include characters.
   - GNM needs its own record as a tool, and its licence notices kept with the files.
 - **The farmer's brief.** [Farmer.md](../Art/Farmer.md) still describes the MPFB route. It is being edited by others, and needs a pointer to this guide as soon as they are done.
 - **The scripts.** Once that is settled and the farmer is approved, the final ones move to `Art/Blender/`, cleaned up, with their sources noted. Until then this guide describes them and doesn't link to them.
-- **Hair on low settings and on a handheld**, see section 5.
-- **What strands cost** on their own in `L_Farm`.
+- **Hair on low settings and on a handheld**, and a looser swing, see section 5.
 - **A man's face, an older face and darker skin.** Everything here comes from one young woman. Painting the skin from pictures also has to work with the skin colours of [character creation](CharacterCreationDesign.md).
 
 Add a dated line for each answer, and correct the sections above when one proves them wrong.
