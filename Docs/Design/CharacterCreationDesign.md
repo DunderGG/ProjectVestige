@@ -112,7 +112,7 @@ Human characters are modelled in Blender as proper `.blend` sources — primary 
 - **Triangle budgets:** starting targets for a grounded semi-realistic modular hero character are roughly **25,000–40,000 triangles total** (about 10,000–14,000 for head/body, 6,000–12,000 for layered hair cards, and 8,000–14,000 for detailed workwear, with LODs for any NPCs later). The art reviewer checks actual meshes and texture memory against the handheld measurement.
 - **Names:** `SK_Sleeper` for our skeleton (once swapped in), `SKM_Sleeper_Body_F` / `SKM_Sleeper_Body_M`, `SKM_Sleeper_Hair_<Name>`, `SKM_Sleeper_Outfit_<Name>_F` / `_M` (`SKM_Sleeper_Outfit_CryoBase_F`, `SKM_Sleeper_Outfit_FarmOveralls_F`, …), exported to `Art/Export/Characters/`.
 
-An unreviewed procedural-capsule draft (`Art/Blender/make_sleeper.py`, committed 2026-12-05) was removed on 2026-12-28. The skeletal validation (`validate_skeletal_asset`) and FBX export (`export_skeletal_fbx`) helpers in `Art/Blender/vestige_art/` stay for checking and exporting `.blend` character parts (to be updated to `SKM_Sleeper_*` naming, updated triangle budgets, and without dynamic hair bones when the real character starts).
+An unreviewed procedural-capsule draft (`Art/Blender/make_sleeper.py`, committed 2026-12-05) was removed on 2026-12-28. The skeletal validation (`validate_skeletal_asset`) and FBX export (`export_skeletal_fbx`) helpers in `Art/Blender/vestige_art/` stay for checking and exporting `.blend` character parts. The checks follow the `SKM_Sleeper_*` names and the triangle budgets of this section, and expect no hair bones.
 
 ## 4. Order of work
 

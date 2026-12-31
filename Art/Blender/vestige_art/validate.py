@@ -355,27 +355,31 @@ def _print_report(report, limit):
         print("[validate]   OK")
 
 
-# Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
-# SPDX-License-Identifier: GPL-3.0-or-later
-
 SKELETAL_BUDGETS = {
-    "body": 8000,
-    "hair": 3000,
-    "outfit": 6000,
+    "body": 14000,
+    "hair": 12000,
+    "outfit": 14000,
 }
 
+# Core SK_Mannequin deform hierarchy (Art/Blender/data/mannequin_rest_pose.json),
+# without dynamic hair bones (CharacterCreationDesign.md §1.2, §3).
 REQUIRED_BONES = {
-    "root", "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head",
+    "root", "pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05",
+    "neck_01", "neck_02", "head",
     "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
     "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
     "thigh_l", "calf_l", "foot_l", "ball_l",
     "thigh_r", "calf_r", "foot_r", "ball_r",
-    "hair_back_01", "hair_front_01",
 }
 
-# Add validate_skeletal_asset() 
-# so check_vestige_art.py and make_sleeper.py block bad rigs before export
-def validate_skeletal_asset(armature_obj, mesh_obj, part_kind, require_uv=True):
+# Modular body-section hiding contract (CharacterCreationDesign.md §3):
+# each base body exports 5 distinct skin sections so Unreal's ShowMaterialSection
+# can hide covered sections cleanly without FBX merging slots, plus eyes.
+REQUIRED_BODY_SKIN_SECTIONS = ("HeadNeck", "Torso", "Arms", "Hands", "LegsFeet")
+REQUIRED_BODY_MATERIALS = {f"M_Sleeper_Skin_{section}" for section in REQUIRED_BODY_SKIN_SECTIONS} | {"M_Sleeper_Eyes"}
+
+
+def validate_skeletal_asset(armature_obj, mesh_obj, part_kind, require_uv=True, require_body_sections=True):
     """Validates a modular Sleeper skeletal mesh against Project Vestige rules."""
     if part_kind not in SKELETAL_BUDGETS:
         raise ValueError(f"part_kind must be one of {sorted(SKELETAL_BUDGETS)}")
@@ -384,14 +388,25 @@ def validate_skeletal_asset(armature_obj, mesh_obj, part_kind, require_uv=True):
     scene = bpy.context.scene
     bpy.context.view_layer.update()
 
-    if not re.fullmatch(r"SK_Sleeper(_[A-Za-z0-9]+)*", name):
-        problems.append(f"{name}: must follow CodingGuidelines.md 14.2 (SK_Sleeper_...)")
+    if not re.fullmatch(r"SKM_Sleeper_[A-Za-z0-9]+(_[A-Za-z0-9]+)*", name):
+        problems.append(f"{name}: must follow CodingGuidelines.md 14.2 / CharacterCreationDesign.md §3 (SKM_Sleeper_<Part>)")
     if armature_obj.name != "Armature":
         problems.append(f"armature must be named 'Armature' (got {armature_obj.name!r}) to avoid extra UE root bone")
+    arm_tf = _identity_problem(armature_obj, armature_obj.name)
+    if arm_tf:
+        problems.append(arm_tf)
+    if mesh_obj.parent not in (None, armature_obj):
+        problems.append(f"{name} has unexpected parent ({mesh_obj.parent.name}); parent only to 'Armature' or leave unparented")
+    mesh_delta = mesh_obj.matrix_world - Matrix.Identity(4)
+    if max(abs(c) for row in mesh_delta for c in row) > EPS_TRANSFORM:
+        problems.append(f"{name} has a location, rotation or scale; apply transforms so matrix_world is identity")
+    if not any(m.type == "ARMATURE" and m.object == armature_obj for m in mesh_obj.modifiers):
+        problems.append(f"{name}: missing ARMATURE modifier targeting {armature_obj.name!r}")
     if scene.unit_settings.system != "METRIC" or abs(scene.unit_settings.scale_length - 1.0) > 1e-9:
         problems.append("scene units must be METRIC with scale_length = 1.0")
 
-    missing_bones = REQUIRED_BONES - {b.name for b in armature_obj.data.bones}
+    bone_names = {b.name for b in armature_obj.data.bones}
+    missing_bones = REQUIRED_BONES - bone_names
     if missing_bones:
         problems.append(f"missing required skeleton bones: {sorted(missing_bones)}")
 
@@ -402,13 +417,15 @@ def validate_skeletal_asset(armature_obj, mesh_obj, part_kind, require_uv=True):
         problems.append(f"{name}: {tris} tris exceeds {part_kind} budget of {limit}")
 
     if require_uv and len(mesh.uv_layers) == 0:
-        problems.append(f"{name}: missing UV map (required for cloth RGB mask / eye atlas)")
+        problems.append(f"{name}: missing UV map (required for cloth RGB mask / skin / eye / hair textures)")
 
-    # Verify max 4 bone influences per vertex and non-zero skinning
+    # Verify max 4 bone influences per vertex and non-zero skinning (counting only deform bones in Armature,
+    # ignoring non-bone helper vertex groups such as MPFB 'body' / 'JointCubes').
+    bone_vg_indices = {vg.index for vg in mesh_obj.vertex_groups if vg.name in bone_names}
     unweighted = 0
     over_limit = 0
     for v in mesh.vertices:
-        active_groups = [g for g in v.groups if g.weight > 1e-5]
+        active_groups = [g for g in v.groups if g.group in bone_vg_indices and g.weight > 1e-5]
         if len(active_groups) == 0:
             unweighted += 1
         elif len(active_groups) > 4:
@@ -418,13 +435,28 @@ def validate_skeletal_asset(armature_obj, mesh_obj, part_kind, require_uv=True):
     if over_limit:
         problems.append(f"{name}: {over_limit} vertices exceed 4 bone influences")
 
-    # Verify M_Sleeper_* material slot naming
+    # Verify M_Sleeper_* material slot naming, usage, and 5-section body contract
+    per_slot = {}
+    for poly in mesh.polygons:
+        per_slot[poly.material_index] = per_slot.get(poly.material_index, 0) + len(poly.vertices) - 2
+
     if not mesh_obj.material_slots:
         problems.append(f"{name}: has no material slots")
+    slot_names = set()
     for idx, slot in enumerate(mesh_obj.material_slots):
         if slot.material is None or not re.fullmatch(r"M_Sleeper_[A-Za-z0-9_]+", slot.material.name):
             mat_name = slot.material.name if slot.material else None
             problems.append(f"{name} slot {idx}: expected M_Sleeper_<Name>, got {mat_name!r}")
+        else:
+            slot_names.add(slot.material.name)
+        if per_slot.get(idx, 0) == 0:
+            mat_name = slot.material.name if slot.material else None
+            problems.append(f"{name} slot {idx} ({mat_name}): has no faces (unused material slot)")
+
+    if part_kind == "body" and require_body_sections:
+        missing_sections = REQUIRED_BODY_MATERIALS - slot_names
+        if missing_sections:
+            problems.append(f"{name}: missing required 5-section body materials: {sorted(missing_sections)}")
 
     if problems:
         raise ValidationError(f"{name} failed {len(problems)} skeletal check(s):\n  - " + "\n  - ".join(problems))

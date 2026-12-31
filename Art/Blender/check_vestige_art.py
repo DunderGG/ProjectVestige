@@ -11,7 +11,7 @@ Run it from the project folder with plain Python 3 (no Blender add-ons, no packa
     python Art/Blender/check_vestige_art.py bad_defect_inside_out    only the named cases (and "palette")
 
 It prints PASS or FAIL for each case and "N of M passed", and exits with status 1 if any failed.
-Blender: $BLENDER if set, else "blender" on the PATH, else C:\\Program Files\\Blender Foundation\\Blender 5.0.
+Blender: $BLENDER if set, else "blender" on the PATH, else Blender 5.3 / 5.0 in Program Files.
 
 Two modes in one file:
   python check_vestige_art.py [case ...]     the driver: runs each case in its own headless Blender and
@@ -36,7 +36,20 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True  # the driver imports vestige_art.palette: leave no __pycache__ in the repository
 ART = HERE  # the folder with vestige_art/
-BLENDER = os.environ.get("BLENDER") or shutil.which("blender") or r"C:\Program Files\Blender Foundation\Blender 5.0\blender.exe"
+def _find_blender():
+    if os.environ.get("BLENDER"):
+        return os.environ["BLENDER"]
+    found = shutil.which("blender")
+    if found:
+        return found
+    for ver in ("5.3", "5.0"):
+        candidate = rf"C:\Program Files\Blender Foundation\Blender {ver}\blender.exe"
+        if os.path.isfile(candidate):
+            return candidate
+    return r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
+
+
+BLENDER = _find_blender()
 
 try:
     import bpy  # noqa: F401
@@ -53,11 +66,13 @@ if IN_BLENDER:
 
     sys.dont_write_bytecode = True
     sys.path.insert(0, ART)
+    from vestige_art import export as art_export  # noqa: E402
     from vestige_art import geometry as geo  # noqa: E402
     from vestige_art import materials  # noqa: E402
     from vestige_art.plates import Part, Skin, circle, facet, join  # noqa: E402
     from vestige_art.run import run  # noqa: E402
     from vestige_art.surfaces import SURFACES, Surfaces, bake  # noqa: E402
+    from vestige_art.validate import REQUIRED_BONES, REQUIRED_BODY_SKIN_SECTIONS, ValidationError, validate_skeletal_asset  # noqa: E402
 
     def good(name="SM_Test", slot_keys=("PaintTeal",), collision=True, mutate=None, collision_top=0.5):
         """A 0.6 x 0.6 x 0.4 chamfered box with a collision box. mutate(bm, slots) may add or break things first."""
@@ -262,9 +277,109 @@ if IN_BLENDER:
         geo.add_collision_box(asset, (-0.25, 0.0, 0.0), (0.0, 2.0, 0.02))
         return asset
 
+    def skeletal_case(case):
+        """Builds a minimal skeletal asset to test validate_skeletal_asset() and export_skeletal_fbx()."""
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        scene = bpy.context.scene
+        scene.unit_settings.system = "METRIC"
+        scene.unit_settings.scale_length = 1.0
+
+        arm_data = bpy.data.armatures.new("Armature")
+        arm_obj = bpy.data.objects.new("Armature", arm_data)
+        scene.collection.objects.link(arm_obj)
+        bpy.context.view_layer.objects.active = arm_obj
+        bpy.ops.object.mode_set(mode="EDIT")
+        bones_to_add = set(REQUIRED_BONES)
+        if case == "bad_skeletal_missing_bone":
+            bones_to_add.discard("spine_05")
+            bones_to_add.discard("neck_02")
+        for idx, bname in enumerate(sorted(bones_to_add)):
+            eb = arm_data.edit_bones.new(bname)
+            eb.head = (0.0, 0.0, idx * 0.05)
+            eb.tail = (0.0, 0.0, idx * 0.05 + 0.04)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+        part_kind = ("hair" if case in ("ok_skeletal_hair", "bad_skeletal_over_budget")
+                     else "outfit" if case == "ok_skeletal_outfit" else "body")
+        if case == "bad_skeletal_name":
+            mesh_name = "SKM_Sleeper"
+        elif part_kind == "hair":
+            mesh_name = "SKM_Sleeper_Hair_Ponytail"
+        elif part_kind == "outfit":
+            mesh_name = "SKM_Sleeper_Outfit_CryoBase_F"
+        else:
+            mesh_name = "SKM_Sleeper_Body_F"
+
+        if part_kind == "hair":
+            mat_names = ["M_Sleeper_Hair"]
+        elif part_kind == "outfit":
+            mat_names = ["M_Sleeper_Cloth"]
+        else:
+            mat_names = [f"M_Sleeper_Skin_{s}" for s in REQUIRED_BODY_SKIN_SECTIONS] + ["M_Sleeper_Eyes"]
+        if case == "bad_skeletal_missing_body_section":
+            mat_names.remove("M_Sleeper_Skin_Torso")
+        if case == "bad_skeletal_unused_slot":
+            mat_names.append("M_Sleeper_Unused")
+
+        bm = bmesh.new()
+        n_tris = 12002 if case == "bad_skeletal_over_budget" else (len(mat_names) - 1 if case == "bad_skeletal_unused_slot" else len(mat_names))
+        for i in range(n_tris):
+            x = (i % 120) * 0.01
+            y = (i // 120) * 0.01
+            v0 = bm.verts.new((x, y, 0.0))
+            v1 = bm.verts.new((x + 0.008, y, 0.0))
+            v2 = bm.verts.new((x, y + 0.008, 0.0))
+            f = bm.faces.new((v0, v1, v2))
+            f.material_index = i % (len(mat_names) - 1 if case == "bad_skeletal_unused_slot" else len(mat_names))
+        uv_layer = bm.loops.layers.uv.new("UVMap")
+        for f in bm.faces:
+            for loop in f.loops:
+                loop[uv_layer].uv = (0.5, 0.5)
+        mesh_data = bpy.data.meshes.new(mesh_name)
+        bm.to_mesh(mesh_data)
+        bm.free()
+
+        mesh_obj = bpy.data.objects.new(mesh_name, mesh_data)
+        scene.collection.objects.link(mesh_obj)
+        for mname in mat_names:
+            mesh_data.materials.append(bpy.data.materials.new(mname))
+
+        mesh_obj.parent = arm_obj
+        if case != "bad_skeletal_no_armature_mod":
+            mod = mesh_obj.modifiers.new("Armature", "ARMATURE")
+            mod.object = arm_obj
+
+        v_indices = [v.index for v in mesh_data.vertices]
+        if case == "bad_skeletal_over_4_weights":
+            for bname in ("pelvis", "spine_01", "spine_02", "spine_03", "spine_04"):
+                vg = mesh_obj.vertex_groups.new(name=bname)
+                vg.add(v_indices, 0.2, "REPLACE")
+        elif case == "bad_skeletal_unweighted":
+            # Non-bone MPFB helper vertex group alone must NOT satisfy bone skinning!
+            vg = mesh_obj.vertex_groups.new(name="HelperGeometry")
+            vg.add(v_indices, 1.0, "REPLACE")
+        else:
+            vg = mesh_obj.vertex_groups.new(name="head" if part_kind == "hair" else "pelvis")
+            vg.add(v_indices, 1.0, "REPLACE")
+            if case == "ok_skeletal_outfit":
+                # Extra non-bone helper groups must NOT trip the 4-bone cap!
+                for hname in ("HelperA", "HelperB", "HelperC", "HelperD"):
+                    hvg = mesh_obj.vertex_groups.new(name=hname)
+                    hvg.add(v_indices, 1.0, "REPLACE")
+
+        export_dir = sys.argv[sys.argv.index("--export-dir") + 1]
+        try:
+            validate_skeletal_asset(arm_obj, mesh_obj, part_kind)
+            art_export.export_skeletal_fbx(arm_obj, mesh_obj, export_dir)
+        except ValidationError as exc:
+            print(f"[validate] {exc}", file=sys.stderr)
+            sys.exit(1)
+
     KIT_BOUNDS = ((-0.25, 0.0, 0.0), (0.0, 2.0, 0.02))
     CASE = os.environ["VESTIGE_CASE"]
-    if CASE == "ok_helpers":
+    if CASE in ("ok_skeletal_body", "ok_skeletal_hair", "ok_skeletal_outfit") or CASE.startswith("bad_skeletal_"):
+        skeletal_case(CASE)
+    elif CASE == "ok_helpers":
         run("SM_Test", ok_helpers, "prop")
     elif CASE == "ok_plain":
         run("SM_Test", good, "prop", size=(0.6, 0.6, 0.4), size_tol=0.005)
@@ -354,12 +469,34 @@ CASES.update({f"bad_tool_{d}": (1, False, []) for d in TOOL_DEFECTS})
 CASES.update({f"bad_defect_{d}": (1, False, []) for d in DEFECTS})
 CASES.update({f"bad_args_{a}": (1, False, []) for a in ARGUMENT_CASES})
 CASES.update({
+    "ok_skeletal_body": (0, True, []),
+    "ok_skeletal_hair": (0, True, []),
+    "ok_skeletal_outfit": (0, True, []),
+    "bad_skeletal_name": (1, False, []),
+    "bad_skeletal_missing_bone": (1, False, []),
+    "bad_skeletal_missing_body_section": (1, False, []),
+    "bad_skeletal_over_4_weights": (1, False, []),
+    "bad_skeletal_over_budget": (1, False, []),
+    "bad_skeletal_unused_slot": (1, False, []),
+    "bad_skeletal_unweighted": (1, False, []),
+    "bad_skeletal_no_armature_mod": (1, False, []),
     "cli_typo": (2, False, ["--exportdir", "x"]),
     "cli_check_only_with_export": (2, False, ["--check-only"]),
     "cli_preview_inside_repo": (2, False, ["--preview-dir", PREVIEW_TRAP]),
 })
 # What the output of a case must contain, so it can't pass by failing for another reason.
 MESSAGES = {
+    "ok_skeletal_body": "SKM_Sleeper_Body_F (body)",
+    "ok_skeletal_hair": "SKM_Sleeper_Hair_Ponytail (hair)",
+    "ok_skeletal_outfit": "SKM_Sleeper_Outfit_CryoBase_F (outfit)",
+    "bad_skeletal_name": "SKM_Sleeper_<Part>",
+    "bad_skeletal_missing_bone": "missing required skeleton bones",
+    "bad_skeletal_missing_body_section": "missing required 5-section body materials",
+    "bad_skeletal_over_4_weights": "exceed 4 bone influences",
+    "bad_skeletal_over_budget": "exceeds hair budget of 12000",
+    "bad_skeletal_unused_slot": "unused material slot",
+    "bad_skeletal_unweighted": "zero bone weights",
+    "bad_skeletal_no_armature_mod": "missing ARMATURE modifier",
     "ok_tool": "SOCKET_Grip (0.000, 0.000, 0.000)",
     "bad_kind": "kind must be one of",
     "bad_tool_no_grip": "needs a SOCKET_Grip",
