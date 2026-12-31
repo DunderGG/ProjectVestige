@@ -15,3 +15,9 @@ Once the shell is settled, show the entrance looking towards the bed and the rev
 After exterior and interior review, deliver aligned front and side elevations, rear openings and a parts sheet on a 50 cm grid. Separate wall, doorway, window, corner, floor and roof. Mark measured dimensions separately from estimates. Reconstruct one corner and a doorway from the sheet before handing off to Blender. Use the roadmap's scan sources for surfaces.
 
 Use the [handoff record](README.md#brief-and-handoff-template) for each revision.
+
+### ART-004 r2 · South-window plaster
+
+@DunderGG approved the matched gameplay comparison on 2026-12-31 and asked Codex to apply it to `/Game/Maps/L_Farm`. Five south-window panels use `MI_House_InsideQuiet` as a component material override. It keeps the kit's tint and packed ARM map, softens the scan's colour contrast and halves its normal detail. The plaster on the kit meshes remains their shared default.
+
+The branching crack to the right of the window is a separate `DecalActor` on `HomeFarm.Wall.South.2`, labelled `ART-004 South-window plaster crack`. Its material uses the approved mask at 0.43 strength and projects 8 cm deep. Hide or remove that actor in the editor to remove the local crack. Matched noon captures from the live map confirmed it reads from the 90° gameplay camera at 9.81 m and disappears when switched off.

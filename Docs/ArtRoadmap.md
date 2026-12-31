@@ -114,6 +114,8 @@ Check for floating edges, buried paths, false steps and visual clutter around in
 
 #### Cottage wear — one wall comparison
 
+The [approved r2 first section](Art/Farmhouse.md#art-004-r2--south-window-plaster) applies quieter plaster to five south-window panels and a separate crack beside the window on the live farm. The field-distance gable comparison kept the existing gable.
+
 Use the [farmhouse brief](Art/Farmhouse.md), [kit plan](../Art/Blender/house_kit_plan.py), [texture preparation script](../Art/Blender/prepare_house_textures.py) and [importer](../EditorScripts/ImportHouseKit.py). Reuse the tinted scans. Reduce repeating plaster detail and layer varied cracks separately so future repairs can remove them.
 
 Check adjacent interior panels and the exterior gable from the field. Keep IDs, dimensions, pivots, doors, bed and start clear. Record midnight light leaks from about 10 m away. The porch lamp decision and lighting experiments stay separate in §4.6.
