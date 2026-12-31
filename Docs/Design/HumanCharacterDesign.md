@@ -11,7 +11,7 @@ How to make a person for the game: the head, the hair, the body and the clothes,
 | **Failed** | Tried here and given up, with the reason |
 | **Untested** | Read about or worked out, not tried here |
 
-The scripts and test pictures are not in this repository. They are in `Saved/AgentWork/farmer-character/` on the maintainer's laptop, which Git ignores, and in the project's shared files, except the Blender script for the hair ([section 5](#still-open)). [Section 10](#10-what-is-still-open) says what has to happen before they can move here.
+The scripts and test pictures are not in this repository. They are in `Saved/AgentWork/farmer-character/` on the maintainer's laptop, which Git ignores, and in the project's shared files. The Blender scripts for the hair are in `ready-farmer-round3d/hair-scripts/` in that folder ([section 5](#still-open)). [Section 10](#10-what-is-still-open) says what has to happen before they can move here.
 
 ## 1. The short version
 
@@ -208,13 +208,13 @@ Still pictures of a few turns don't show stretching. Before anyone plays with ne
 
 ### Still open
 
-- **The Blender script that builds the strands isn't in the repository and wasn't found on the laptop** (31 December). Only its result is there, `Groom_Farmer_Hair_guides.abc`. Save the script beside it before anyone changes the hair or starts the next person from it.
+- **The Blender scripts rebuild the farmer's hair, but not yet another person's.** They are in `Saved/AgentWork/farmer-character/ready-farmer-round3d/hair-scripts/`; its `README.md` has the run order. On 31 December they gave the same strands as the farmer's hair file. `step2.py` stands in for the body's script `make3.py`, which needs files that aren't on the laptop: it scales the strands by 1.05, turns them -8.566° about Z and moves them (-0.02526, -0.14035, -0.03927) m. `hair4.py` reads the hairline, the tail's middle line and the tie from the farmer's earlier hair (`old.npz`), and the script that made that file is missing. The next person needs their own, and their own placement on the head.
 - **A cheap version.** Low settings and a handheld may not draw strands at all, and a head without hair isn't acceptable there. Every hairstyle needs strips for those, made from the strands. That is the best use for an outside tool ([section 9](#9-outside-help)), since our own strips failed.
 - The farmer's tail goes frizzy for a moment when she straightens up from sowing, and it is a little stiff.
 - Dark slits on the crown, and a grainy shadow from the tail on her neck and shoulder.
 - Nobody has judged the hair at night.
 
-The hair file, the Unreal scripts and the measurements are on @DunderGG's laptop, in `Saved/AgentWork/farmer-character/ready-farmer-round3d/` (start with `REPORT.md`), which Git ignores. They move to `Art/Blender/` once the farmer is approved ([section 10](#10-what-is-still-open)).
+The hair file, the Blender and Unreal scripts and the measurements are on @DunderGG's laptop, in `Saved/AgentWork/farmer-character/ready-farmer-round3d/` (start with `REPORT.md`), which Git ignores. They move to `Art/Blender/` once the farmer is approved ([section 10](#10-what-is-still-open)).
 
 ## 6. Body, clothes and pose
 
