@@ -41,6 +41,13 @@ From [Poly Haven](https://polyhaven.com/license), CC0 1.0, used on the farmhouse
 - [Weathered Planks](https://polyhaven.com/a/weathered_planks), photographed by Dimitrios Savva and processed by Dario Barresi: the bare timber on the farmhouse and the weathered fence around the farm.
 - [Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry), photographed by Dimitrios Savva and processed by Rico Cilliers: the fieldstone wall under that fence.
 
+### The farmer
+
+The player character is adapted from two public models:
+
+- [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars, Copyright (c) 2020 Microsoft, MIT License: her body.
+- [GNM](https://github.com/google/GNM) head model by Google, Apache License 2.0: her head.
+
 ### Sound recordings
 
 All under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so credit is optional; we give it gladly:
@@ -68,7 +75,7 @@ The recorded notes in the title theme and the farm's music come from two librari
 Much of Project Vestige is made with AI tools, directed by David Bennehag. [LICENSING.md](LICENSING.md#ai-generated-images) says what that means for the rights, and the [records](Docs/LicensingRecords.md) say which tool made which file.
 
 - **Claude Code** (Anthropic), **Codex** (OpenAI) and **GitHub Copilot** (GitHub): code, tools and documentation, and the scripts that build models, textures, animations, sounds and music.
-- **OpenAI's image generation**, through ChatGPT and Codex: concept art, promotional images, the title screen's art, and the HUD's frames, lamps and compass landmarks.
+- **OpenAI's image generation**, through ChatGPT and Codex: concept art, promotional images, the title screen's art, the HUD's frames, lamps and compass landmarks, and the farmer's face, whose skin is painted from her [character sheet](Images/ConceptArt/Characters/SleeperF-Codex.png).
   - The [home farm studies](Images/ConceptArt/HomeFarm/README.md) were generated through Codex from @DunderGG's direction and the project's own artwork. The [inherited farm](Images/ConceptArt/HomeFarm/InheritedFarm-Codex.png) builds on [Inheritance](Images/ConceptArt/HomeFarm/Inheritance-Codex.png) through successive soil, vegetation and haze studies.
   - The [dirty spring studies and material reference](Docs/Art/FarmEquipment.md#studies-and-review) were generated through Codex from @DunderGG's direction, farm captures and the project's home farm artwork. The [Blender model](Art/Blender/make_dirty_spring.py) uses original procedural geometry and colours.
   - The [photograph studies](Docs/Spoilers/Art/README.md#home-farm-photograph) (spoilers) also draw on the project's devlog photographs and title concept. OpenAI image generation through Codex, directed by @DunderGG.
