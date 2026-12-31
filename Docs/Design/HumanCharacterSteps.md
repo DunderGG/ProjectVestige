@@ -4,7 +4,7 @@ The order of work for making one person for the game, from a picture to someone 
 
 [HumanCharacterDesign.md](HumanCharacterDesign.md) is the other half: why it is done this way, what failed, the hair in detail and the outside tools. Read its sections 1 to 4 before you start, and section 5 before step 4. The marks **Proven**, **Blender only**, **Failed** and **Untested** mean the same here.
 
-**How far you can trust it (31 December 2026).** The steps are what was done for one person, the farmer, a young woman with a ponytail. She has been played in a trial copy of the game, by day. Steps 1 to 3 have also been tried on a man's sheet, as far as a bald head with its first skin. Nobody has followed the whole page for a second person yet. What will probably change is listed [at the end](#what-may-still-change).
+**How far you can trust it (31 December 2026).** The steps are what was done for one person, the farmer, a young woman with a ponytail. She was played in a trial copy of the game first, by day, and is the game's player character since the same day. Steps 1 to 3 have also been tried on a man's sheet, as far as a bald head with its first skin. Nobody has followed the whole page for a second person yet. What will probably change is listed [at the end](#what-may-still-change).
 
 ## Before you start
 
@@ -12,7 +12,7 @@ The order of work for making one person for the game, from a picture to someone 
 
 1. **Is this person worth it?** People are rare in the game ([GameDesign.md, section 8](../GameDesign.md#humans)). Expect several days and more than one round with @DunderGG.
 2. **Commit nothing made this way before its licence records are in.** On 31 December 2026 @DunderGG said yes to the **farmer's** ready-made body (MIT) and head tool (Apache 2.0) in the public repository. That covers her only: ask again for the next person, also when the sources are the same. Until the yes and the records are there, work in ignored folders ([licences](HumanCharacterDesign.md#10-what-is-still-open)).
-3. **The person's own brief** in [Docs/Art/](../Art/README.md) wins on height, colours, clothes and what is approved. This page wins on the method: [Farmer.md](../Art/Farmer.md) still orders an older one that was rejected.
+3. **The person's own brief** in [Docs/Art/](../Art/README.md) wins on height, colours, clothes and what is approved. This page wins on the method: [Farmer.md](../Art/Farmer.md) is the farmer's.
 4. **One agent uses Unreal at a time.** Check that no Unreal is running before each run, and never close one that you didn't start.
 
 ### What you need
@@ -28,7 +28,7 @@ The order of work for making one person for the game, from a picture to someone 
 
 ### Where the farmer's scripts are
 
-They are not in this repository. On @DunderGG's laptop:
+The import into the game is in this repository: [`ImportFarmer.py`](../../EditorScripts/ImportFarmer.py) and [`SetUpFarmer.py`](../../EditorScripts/SetUpFarmer.py), which read the finished files in `Art/Export/Farmer/`. The scripts that made those files are not. On @DunderGG's laptop:
 
 - `Saved/AgentWork/human-character-guide/build-scripts/`: head and Blender scripts. Start with its `README.md`.
 - `Saved/AgentWork/farmer-character/ready-farmer-round3d/`: Unreal scripts, results and `REPORT.md`, and the hair in `hair-scripts/`.
@@ -249,7 +249,7 @@ It can be tried as it is for another person on the same bones, since only the po
 
 ### 12. Import into Unreal
 
-**First, prove that the folder for the new assets is ignored by Git.** Use a new folder under `Content/MetaHumans/`, where the farmer's trial is too, and run `git check-ignore -v Content/MetaHumans/x.uasset`. **If it prints nothing, stop:** the rule exists on @DunderGG's laptop and may not be committed yet. Then add the line `/Content/MetaHumans/` to `.git/info/exclude`, which changes no tracked file, and run the check again. The folder's name is historical. Nothing in it has to be a MetaHuman.
+**First, prove that the folder for the new assets is ignored by Git.** Use a new folder under `Content/MetaHumans/`, where the farmer's trial is too, and run `git check-ignore -v Content/MetaHumans/x.uasset`. **If it prints nothing, stop.** The folder's name is historical. Nothing in it has to be a MetaHuman.
 
 Copy the folder to a dated backup before every import. Run the full editor off-screen, not the commandlet:
 
@@ -262,7 +262,7 @@ UnrealEditor.exe Vestige.uproject -RenderOffScreen -unattended -nosplash -nosoun
 
 **Do, in this order** (`ue_ready_farmer_test.py`, `ue_round3_parts.py`)
 
-1. **Mesh**, through Interchange, onto the skeleton `SK_Mannequin`: `recompute_normals` off, `import_morph_targets` on, no materials, no animations, no physics asset. Check that half the height is between 85 and 105 cm and that the triangles are the new file's.
+1. **Mesh**, through Interchange, onto the skeleton `SK_Mannequin`: `recompute_normals` off, `import_morph_targets` on, no materials, no animations. No physics asset for a trial; a person who goes into the game gets `PA_Mannequin`, as `ImportFarmer.py` does it. Check that half the height is between 85 and 105 cm and that the triangles are the new file's.
 2. **Pictures**: colour as sRGB with BC7, relief as a normal map without sRGB.
 3. **Materials**, one per slot. Reading a slot out of the mesh gives a copy, so build the whole list again and set it back, then read it once more to prove it.
 
@@ -277,7 +277,7 @@ UnrealEditor.exe Vestige.uproject -RenderOffScreen -unattended -nosplash -nosoun
 
 4. **Idle.** Two faults to repair after the import, both in the script: the root bone comes in 100 times too large (set its scale to 1), and the foot targets `ik_foot_l` and `ik_foot_r` still stand where the mannequin's feet were (move them to the feet), or the game pulls the feet away.
 5. **Hair**, then its width, its material, its detail mode and its swing, as in section 5.
-6. **Binding** of the hair to the face's material slot. **Delete the old binding and Blueprint first, as files, before Unreal starts.** Otherwise Unreal keeps the old one and quietly makes `Binding1` beside it.
+6. **Binding** of the hair to the face's material slot. **Update an old binding in place**, as `ImportFarmer.py` does, and check its slot number after a new body. Deleting it while Unreal runs makes Unreal keep the old one and quietly make `Binding1` beside it. Only in a trial that will be thrown away may you delete the old binding and Blueprint instead, as files, before Unreal starts.
 7. **A Blueprint** with the body and the hair. Never delete and make the same Blueprint in one session: it comes back without its body.
 
 **Ends when** the status file says every part is there, the hair's position agrees with Blender's within about 1 mm, and the first pictures in `L_Farm` show a whole person. Eyes, skin that lets a little light in, and simpler versions for distance are still plain or missing here *(untested)*.
@@ -286,8 +286,8 @@ UnrealEditor.exe Vestige.uproject -RenderOffScreen -unattended -nosplash -nosoun
 
 Never change the real player Blueprint, the real game mode or a map for a trial (`ue_farmer_playable.py`):
 
-1. A **copy of the animation Blueprint**, with only the idle swapped.
-2. A **child of `BP_PlayerCharacter`** with the new mesh, the copied animation Blueprint, the scale from step 10, the hair, and the mannequin's own material overrides cleared.
+1. A **child of the animation Blueprint** `ABP_Unarmed`, with only the idle replaced, like `ABP_Farmer`. A copy would miss every later change to the moves.
+2. A **child of `BP_PlayerCharacter`** with the new mesh, that animation Blueprint, the scale from step 10, and the hair. The child inherits the farmer's body and her `Hair` component: **change that component, and don't add a second one**, or the person wears two heads of hair.
 3. A **copy of `BP_GameMode`** that spawns that child.
 4. A start file that opens the farm with `?game=<that game mode>` and **a save folder of its own** (`-userdir=`), so that nobody's real save is touched. Give the same game mode as the default for that run too, with `-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:GlobalDefaultGameMode=<that game mode>`, or the mannequin comes back after the first night. It is an argument in the start file: no config file changes.
 
@@ -307,8 +307,8 @@ Drive the person with the real controls from a script, and save pictures and num
 | Every tool, and above all bending to sow | Hands on the tool, hair outside the back, no smudges |
 | A tight circle for 20 seconds, both ways, with the hair measured | Never more than 5 % longer |
 | From the game camera, near and far | Shape and colours hold, no seams at a distance |
-| In sun, in shade, at sunrise and **at night** | Hair and skin keep their colour. The farmer's night is not judged yet |
-| Frame time against the mannequin, in one run, plugged in | A difference that you can report. The farmer: about 5 ms on the laptop |
+| In sun, in shade, at sunrise and **at night** | Hair and skin keep their colour. For the farmer, pictures show it; @DunderGG hasn't judged her night yet |
+| Frame time against the mannequin, in one run, plugged in | A difference that you can report. The farmer: 3.8 ms on High on the laptop |
 
 Look at the pictures enlarged. Agents called edges fixed that @DunderGG saw at once.
 
@@ -320,7 +320,7 @@ Look at the pictures enlarged. Agents called edges fixed that @DunderGG saw at o
 2. The inputs of every script, not only the scripts. Part of the farmer's head can't be made again, because the files its script reads were never saved.
 3. The licences: the ready-made body, GNM and the concept picture, with their rows in the [licensing records](../LicensingRecords.md). @DunderGG's yes for this person, too.
 4. New lessons, dated, in this page and in the guide.
-5. The art review, then the import for real into `Content/Vestige/`.
+5. The art review, then the import for real into `Content/Vestige/`. [`ImportFarmer.py`](../../EditorScripts/ImportFarmer.py) is the pattern: it updates every asset in place, checks each one and saves only then.
 
 ## What changes for another person
 
@@ -352,6 +352,7 @@ Look at the pictures enlarged. Agents called edges fixed that @DunderGG saw at o
 | The person is 170 m tall, or gone | The idle's root scale | Step 12, point 4 |
 | The mannequin is back after a night | Only the start address names the game mode | Step 13, point 4 |
 | An old version keeps showing | An old binding or Blueprint was kept | Step 12, points 6 and 7 |
+| Two heads of hair | A second hair component on a child of the player's Blueprint | Step 13, point 2 |
 
 ## What may still change
 

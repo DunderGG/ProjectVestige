@@ -4,7 +4,7 @@ How to make a person for the game: the head, the hair, the body and the clothes,
 
 **To make a person, follow [HumanCharacterSteps.md](HumanCharacterSteps.md)**, step by step. This page is the reason behind each step, the hair in detail, and what failed.
 
-**What it can't tell you yet.** The farmer isn't finished. @DunderGG called her alright for now on 31 December 2026, and performance, looks, physics and animation come later. The route recommended below runs in Unreal, but only in a trial copy and by day. So every claim here carries one of these marks:
+**What it can't tell you yet.** The farmer isn't finished. @DunderGG called her alright for now on 31 December 2026, and performance, looks, physics and animation come later. The route recommended below runs in the game: she is the player character. So every claim here carries one of these marks:
 
 | Mark | Meaning |
 |---|---|
@@ -28,7 +28,7 @@ The scripts and test pictures are not in this repository. They are on the mainta
 
 | Route | What happened | Mark | Use it for |
 |---|---|---|---|
-| **GNM head, ready-made body, own hair** | Closest to the picture so far. On the game's own skeleton she walks, runs and uses every tool in a trial copy of the game (31 December) | Proven, only by day | **Anyone who has to look like a concept picture.** First choice |
+| **GNM head, ready-made body, own hair** | Closest to the picture so far. On the game's own skeleton she walks, runs and uses every tool, and is the game's player character (31 December) | Proven | **Anyone who has to look like a concept picture.** First choice |
 | **MetaHuman** | Worked from start to finish, four versions of the farmer. Good skin and eyes, but she never looked like the concept | Proven | A person with no picture to match, or a stand-in for a devlog picture. Not in the public repository, see below |
 | **A finished ready-made character** | A freely licensed one was running quickly and cheaply. Her own face was thin and nobody we knew, and hair made for another head left gaps | Proven | The body only |
 | **MakeHuman (MPFB) in Blender** | Clean mesh, approved by an agent's art review, rejected by @DunderGG at first sight: a dated face and plastic hair | Failed | Nothing on its own |
@@ -38,7 +38,7 @@ The scripts and test pictures are not in this repository. They are on the mainta
 - **Likeness.** The MetaHuman's head shape ended about 1 mm from the fitted head on average, and it still didn't look like her. Epic's skin, brows, eyes and hair carry as much of the likeness as the shape does, and those can only be picked from Epic's own range or replaced one by one.
 - **Licence.** On Unreal 5.8 a MetaHuman can't go into this public repository (our reading of Epic's licence, not confirmed by Epic). The 5.9 licence looks looser. Ask Epic before the first commit.
 
-Cost is **not** a reason yet. On the laptop with integrated graphics, at 1080p in `L_Farm`, the middle frame time was 11.2 ms with nobody, 11.5 ms with a first ready-made character (19,840 triangles, hair as strips) and 14.7 ms with the finest MetaHuman (42,400 hair strands). The farmer recommended here is much heavier than that first one: about 85,000 triangles without the hair (31 December), where the [plan](CharacterCreationDesign.md#3-art) is at most 40,000 with it, and about 53,400 strands. She costs about 5 ms more per frame than the mannequin, about 3.5 ms of it hair ([section 5](#making-it-cheaper-proven-compared-in-still-pictures)).
+Cost is **not** a reason yet. On the laptop with integrated graphics, at 1080p in `L_Farm`, the middle frame time was 11.2 ms with nobody, 11.5 ms with a first ready-made character (19,840 triangles, hair as strips) and 14.7 ms with the finest MetaHuman (42,400 hair strands). The farmer recommended here is much heavier than that first one: about 85,000 triangles without the hair (31 December), where the [plan](CharacterCreationDesign.md#3-art) is at most 40,000 with it, and about 53,400 strands. In the game she costs 3.8 ms more per frame than the mannequin on High and 3.3 ms on Low, about 2 ms of it hair (31 December; the trial copy measured about 5 ms, 3.5 ms of it hair) ([section 5](#making-it-cheaper-proven-compared-in-still-pictures)).
 
 For the farmer, looks count for more than frame time (@DunderGG, 2026-12-30). That holds only for the farmer.
 
@@ -105,7 +105,7 @@ The steps: make the head as above, give it to Epic's own fitting (`conform_to_ta
 
 ## 5. The hair
 
-Hair took more attempts than the face, and a poor hairline ruins a good head. The farmer's hair (31 December 2026) is the version to start the next person from. It runs in a trial copy of the game and isn't in the repository yet. @DunderGG has played with it: it no longer stretches, but the swing is a little stiff.
+Hair took more attempts than the face, and a poor hairline ruins a good head. The farmer's hair (31 December 2026) is the version to start the next person from. It is in the game, on the player character. @DunderGG has played with it: it no longer stretches, but the swing is a little stiff.
 
 | Tried | Result | Mark |
 |---|---|---|
@@ -154,7 +154,7 @@ Hair took more attempts than the face, and a poor hairline ruins a good head. Th
 - **Check which group is the ponytail after every import.** Unreal doesn't always list the groups in the same order, and `GroupID` can read 0 for both. Go by the name, `Group_1`, or by the number of strands (18,620 in the farmer's tail).
 - Set the interpolation quality to low while testing. High took about 20 minutes.
 - **Bind it to the head.** Binding ties each strand to a spot on the skin, so the hair follows the head. Pick the part of the face mesh that is **skin**. Once the teeth were picked by mistake, and the hair tilted by about 10 degrees.
-- **Make the binding again whenever the body or the hair is imported again.**
+- **The binding rebuilds itself when the body or the hair is imported again in place.** Its slot number doesn't follow a new body, so check it. Don't delete the binding to make it again.
 - In the editor the farmer's hair is drawn about 10 cm too high. In the running game it sits right, so judge its place there.
 - If the hair was made on an older version of the head, give that older head to the binding as its **source**. A new fit had moved our head by 2 cm.
 
@@ -165,11 +165,11 @@ Hair took more attempts than the face, and a poor hairline ruins a good head. Th
 - Mix **three colours**, dark, middle and light, from the lock's shade (`groom_root_uv`), a little chance per strand, and the way from root to tip, so roots are darker. The farmer's warm blonde is dark (0.150, 0.084, 0.040), middle (0.600, 0.350, 0.155), light (0.980, 0.640, 0.330).
 - **Choose the colours in Unreal, in the farm, in sun and in shade.** Blender's colours came out copper red there, and two sets that looked blonde on paper turned ash green.
 - Roughness 0.88, specular 0.08, backlit 0.30 and scatter 0. Python can't name the backlit input, so the script goes through *Make Material Attributes*, where it is called ClearCoat and scatter is Metallic. At specular 0.35 the sky's reflection turned the crown silver.
-- **Orange and grey patches** come from indirect light: orange is sun bounced off the ground, grey is the sky. `r.HairStrands.SkyLighting.IntegrationType=1` removes both. Only the trial's start file sets it. The real game needs that line in its config, which is a change for the whole project and @DunderGG's to approve.
+- **Orange and grey patches** come from indirect light: orange is sun bounced off the ground, grey is the sky. `r.HairStrands.SkyLighting.IntegrationType=1` removes both. It stands under `[SystemSettings]` in `Config/DefaultEngine.ini`, because the quality levels set it too and only that section outranks them ([Systems/13-Animation.md](../Systems/13-Animation.md#the-farmers-body-and-hair)).
 
 ### Making it cheaper (proven, compared in still pictures)
 
-The hair, not the body, is what a person costs. The farmer's body costs about 1 to 2 ms more than the mannequin, her hair about 3.5 ms. That is from the laptop, plugged in, at 1080p in `L_Farm`, in a timing test that ran at half the game's normal speed, so only the differences count.
+The hair, not the body, is what a person costs. In the trial, the farmer's body cost about 1 to 2 ms more than the mannequin, her hair about 3.5 ms. In the game it was 3.8 ms together on High, about 2 ms of it hair (31 December). The trial's numbers are from the laptop, plugged in, at 1080p in `L_Farm`, in a timing test that ran at half the game's normal speed, so only the differences count.
 
 - Set the groom's detail mode to **Auto** with a bias of **-0.1**. Unreal then draws fewer and thicker strands the smaller she is on screen, instead of jumping between fixed levels. It more than halved the hair's cost, measured on battery, and still pictures from the game camera showed no difference. It hasn't been watched while the camera zooms.
 - Never compare times taken on battery with times taken plugged in. The same scene took from about 1.2 to 3.5 times as long on battery, so there is no factor to convert with.
@@ -214,12 +214,12 @@ Still pictures of a few turns don't show stretching. Before anyone plays with ne
 ### Still open
 
 - **The Blender scripts rebuild the farmer's hair, but not yet another person's.** They are in `Saved/AgentWork/farmer-character/ready-farmer-round3d/hair-scripts/`; its `README.md` has the run order. On 31 December they gave the same strands as the farmer's hair file. `step2.py` stands in for the body's script `make3.py`, which needs files that aren't on the laptop: it scales the strands by 1.05, turns them -8.566° about Z and moves them (-0.02526, -0.14035, -0.03927) m. `hair4.py` reads the hairline, the tail's middle line and the tie from the farmer's earlier hair (`old.npz`), which came from older scripts (`hair-before/` in `human-character-guide/build-scripts/`). The next person needs their own, and their own placement on the head.
-- **A cheap version.** Low settings and a handheld may not draw strands at all, and a head without hair isn't acceptable there. Every hairstyle needs strips for those, made from the strands. That is the best use for an outside tool ([section 9](#9-outside-help)), since our own strips failed.
+- **A cheap version.** On Windows every quality level draws strands, Low too (31 December). A handheld or a weak graphics card may not, or not fast enough, and a head without hair isn't acceptable there. Every hairstyle needs strips for those, made from the strands. That is the best use for an outside tool ([section 9](#9-outside-help)), since our own strips failed.
 - The farmer's tail goes frizzy for a moment when she straightens up from sowing, and it is a little stiff.
 - Dark slits on the crown, and a grainy shadow from the tail on her neck and shoulder.
-- Nobody has judged the hair at night.
+- At night, by a lamp, indoors and on every quality level the hair was looked at in off-screen pictures only (31 December). @DunderGG hasn't judged it there yet.
 
-The hair file, the Blender and Unreal scripts and the measurements are on @DunderGG's laptop, in `Saved/AgentWork/farmer-character/ready-farmer-round3d/` (start with `REPORT.md`), which Git ignores. They move to `Art/Blender/` once the licence records are in ([section 10](#10-what-is-still-open)).
+The hair file, the Blender and Unreal scripts and the measurements are on @DunderGG's laptop, in `Saved/AgentWork/farmer-character/ready-farmer-round3d/` (start with `REPORT.md`), which Git ignores. They still have to move to `Art/Blender/` ([section 10](#10-what-is-still-open)).
 
 ## 6. Body, clothes and pose
 
@@ -309,14 +309,10 @@ Our reviews' weak point is judgement, not tools: agents approved a head that @Du
 
 ## 10. What is still open
 
-- **The recommended route at night.** By day the farmer walks and works in `L_Farm` in a trial copy (31 December 2026). Nobody has judged her at night, and her body still has too many triangles and no simpler versions for distance.
-- **Licences, before anything made this way enters the repository:**
-  - @DunderGG said yes on 31 December 2026 to the farmer's head from GNM (Apache 2.0) and her body from Microsoft's [Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT) in the public repository. It is an exception for her: [CONTRIBUTING.md](../../CONTRIBUTING.md) accepts those licences for code and doesn't name them for art, so another person or source needs a yes of its own. Still to do: the credits, the licence texts beside the files, the rows in the [licensing records](../LicensingRecords.md), the line in [LICENSING.md](../../LICENSING.md) that says everything from others is CC0, and "Art sources" in [GameDesign.md](../GameDesign.md), section 12.
-  - The skin is painted from an AI-made concept sheet. [LICENSING.md](../../LICENSING.md) allows such pictures in the game's art, but the rows of `SleeperF` and `SleeperM` say "concept and modelling reference only" and have to change, and the text shown in stores about AI-made art has to include characters.
-  - GNM needs its own record as a tool, and its licence notices kept with the files.
-- **The farmer's brief.** [Farmer.md](../Art/Farmer.md) still describes the MPFB route. It is being edited by others, and needs a pointer to this guide as soon as they are done.
+- **Her weight on the computer.** Her body has too many triangles and no simpler versions for distance.
+- **Licences for the next person.** @DunderGG said yes on 31 December 2026 to the farmer's head from GNM (Apache 2.0) and her body from Microsoft's [Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT) in the public repository. Her records are in: [LICENSING.md](../../LICENSING.md), [CREDITS.md](../../CREDITS.md), the [licensing records](../LicensingRecords.md) and both licence texts in `Art/Export/Farmer/`. It is an exception for her and these two sources: [CONTRIBUTING.md](../../CONTRIBUTING.md) accepts those licences for code and doesn't name them for art, so another person or source needs a yes of its own.
 - **The steps as a whole.** Nobody has made a second person with [HumanCharacterSteps.md](HumanCharacterSteps.md) from start to finish.
-- **The scripts.** Once those records are in, the final ones move to `Art/Blender/`, cleaned up, with their sources noted. Until then this guide describes them and doesn't link to them.
+- **The scripts that made her** still have to move to `Art/Blender/`, cleaned up, with their sources noted and run once from an empty folder. Until then this guide describes them and doesn't link to them. The import into the game is in [`ImportFarmer.py`](../../EditorScripts/ImportFarmer.py) and [`SetUpFarmer.py`](../../EditorScripts/SetUpFarmer.py).
 - **Hair on low settings and on a handheld**, and a looser swing, see section 5.
 - **An older face and darker skin, and anyone's body but one.** Everything here comes from one young woman, apart from the shape of one man's head (31 December), who has no body or hair. Painting the skin from pictures also has to work with the skin colours of [character creation](CharacterCreationDesign.md).
 
