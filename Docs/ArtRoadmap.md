@@ -46,7 +46,7 @@ Follow [the farmer](Roadmap.md#the-farmer) and [one town loop](Roadmap.md#milest
 
 | ID | Brief | Priority | Status |
 |---|---|---|---|
-| ART-011 | [Farmer production sheet](Art/Farmer.md) | High | Concept and model of the feminine build approved for now (round 3d, 2026-12-31), integration and refinement in [the roadmap](Roadmap.md#the-farmer) |
+| ART-011 | [Farmer production sheet](Art/Farmer.md) | High | Feminine build approved for now (round 3d) and in the game as the player character (2026-12-31). Refinement and the masculine build are in [the roadmap](Roadmap.md#the-farmer) |
 | ART-012 | [Character creator](Art/InterfaceArt.md) | Medium | Planned |
 | ART-013 | [Town kit and first restoration](Art/EnvironmentalArt.md) | High | Planned |
 | ART-014 | [First resident sheet](Art/CharacterArt.md) | High | Planned |

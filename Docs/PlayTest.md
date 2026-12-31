@@ -33,6 +33,14 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 3. **When he says he is done,** the agent reads the new notes and turns each one into a fix, a tick or a new check in this file, an item in [Roadmap.md](Roadmap.md), or an answer to his question.
 4. **Afterwards,** the agent moves the session to "Handled notes" with a table that says where each note went, and leaves his own words under it unchanged.
 
+### The farmer as the player character, 2026-12-31
+
+For the milestone 2 play-test, commit “Make the farmer the player character”.
+
+- [ ] Play for ten minutes as you normally would. Does she steer like the character you are used to, and does her ponytail move well when you run, turn and jump?
+- [ ] Use the hoe, the watering can and the seeds from the normal camera. Do the tools look right in her hands, and is her hair out of the way?
+- [ ] Stand outside at night, then by a lamp and in the farmhouse. Do her skin and hair look right?
+
 ### Farmhouse plaster, 2026-12-31
 
 For the milestone 2 play-test, commit “Dress the farmhouse south-window wall”.

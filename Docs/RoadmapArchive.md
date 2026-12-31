@@ -581,6 +581,13 @@ Carry out these steps in order, except that writing and art preparation can over
 
 ## 5. Milestone 3 and later
 
+### The farmer
+
+- [x] Put the farmer in the game as the player character, before the [slice play-test](Roadmap.md#47-starting-and-testing-the-slice), because the items after this one build on her (@DunderGG, 2026-12-31)
+   - Done 2026-12-31, as she was, without polishing: `BP_PlayerCharacter` wears her from `Content/Vestige/Characters/Farmer/`, imported from `Art/Export/Farmer/` by `EditorScripts/ImportFarmer.py` and `SetUpFarmer.py` ([Systems.md, section 13](Systems/13-Animation.md#the-farmers-body-and-hair)). The licence exception, her credits, her records and both licence texts are in, and so is the stores' text that names characters, whose wording @DunderGG approved
+   - Seen off-screen in the normal game by day, at night, by a lamp and indoors, with every tool, on Low, High and Cinematic, and in a packaged build. All quality levels on Windows draw her strands. She costs 3.8 ms a frame more than the mannequin on High and 3.3 ms on Low (laptop, plugged in, 1920x1080)
+   - `Vestige.uproject` names the HairStrands plugin, and nothing in the repository needs a MetaHuman or its plugin. Her [art page](Art/Farmer.md) is rewritten
+
 ### Seasons and weather
 
 - [x] Crops that don't fit the new season die when it changes
