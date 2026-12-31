@@ -16,6 +16,7 @@ Never infer attraction or eligibility from a character's gender, pronouns, robot
 | **The nomad** | Adult human | **Friendship-only** | Chooses to keep traveling; platonic intimacy with clear boundaries |
 | **Sal** | Adult robot | **Friendship-only** | Clinic attendant and town source |
 | **The Administrator** | Adult robot | **Friendship-only** | Town chair; no romance planned |
+| **The Greeter** *(working name)* | Adult robot | **Not romanceable** *(outside the first-release cut)* | No romance planned; her human-like look implies nothing about eligibility |
 | **The sibling** | Family | **Never romanceable** | Family thread only |
 | **The living exhibit** | Survivor | **Never romanceable** | Recovery and agency come first; never a rescue reward |
 | **Morrow** | Adult human | **Not romanceable by default** | Living organic brain in a robotic body (L-55); coerced recruitment arc, eligibility undecided |

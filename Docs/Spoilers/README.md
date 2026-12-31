@@ -22,6 +22,7 @@ The documents in this folder reveal the story, its secrets and the characters' b
 - [Characters/Alice.md](Characters/Alice.md): Alice's pre-war character concept and potential human romance arc in the planned release roster.
 - [Characters/Reed.md](Characters/Reed.md): a provisional human romance character who blends into robot society through social presentation.
 - [Characters/AuthorityIntermediary.md](Characters/AuthorityIntermediary.md): Morrow, a human covert recruiter with a living organic brain inside a robotic interior and a convincing human exterior.
+- [Characters/Greeter.md](Characters/Greeter.md): the Greeter, a pre-war Hearthwell show model in a wasteland showroom; a provisional sheet, outside the first-release cut.
 - [Items/Farm.md](Items/Farm.md): descriptions for the everyday crops, seeds, tools and the sprinkler, Ready for the game.
 - [Items/Contamination.md](Items/Contamination.md): names and descriptions for the cleaning crop and the mutated crops, and the lore of the farm's contaminated rows.
 - [Dialogue/README.md](Dialogue/README.md): voice-ready draft scenes organized by story phase.

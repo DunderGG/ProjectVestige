@@ -32,6 +32,7 @@ Contents
 | Product | What it is | Slogan | Source |
 |---|---|---|---|
 | HB-7 "Homebody" | The home robot line Hob belongs to | none yet | [Hob.md](Characters/Hob.md), [Hob-Everyday.md](Dialogue/Hob-Everyday.md) (`Hob.Meet.Answer.Name`) |
+| HG-1 "Greeter" *(working name, proposed)* | A one-off show model for showrooms and stage demonstrations, never sold | none yet | [Greeter.md](Characters/Greeter.md) |
 | SnugSleep *(working name)* | The home cryo pod | "Shelter for the whole family!" (small print: additional pods sold separately, delivery times may vary) | [Lore.md, section 9](Lore.md#why-the-sleeper-was-in-the-pod) |
 | Home thinking machines | Household advice and decisions | "Why think when Hearthwell thinks for you?" | [Lore.md, section 3](Lore.md#thinking-machines) |
 | Engineered livestock | "Self-shearing" sheep, "low-maintenance" hens | none yet | [Lore.md, section 11](Lore.md#11-smaller-hooks) |
