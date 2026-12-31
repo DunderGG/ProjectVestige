@@ -39,5 +39,10 @@ Content/Megascans/
 Content/MSPresets/
 Content/Quixel/
 
+# Unreal MetaHuman assets made in UE 5.8 fall under the Unreal Engine EULA (not the Epic Content License) and stay
+# ignored while on UE 5.8. Revisit after moving to UE 5.9 (whose EULA section 3 appears to allow sharing them).
+# Nothing in the repository may refer to /Game/MetaHumans: a public clone would miss it.
+Content/MetaHumans/
+
 # Python bytecode that Blender and the editor write next to the art and editor scripts when they run them.
 __pycache__/
