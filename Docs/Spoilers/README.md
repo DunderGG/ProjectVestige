@@ -13,6 +13,7 @@ The documents in this folder reveal the story, its secrets and the characters' b
 - [HUD/TargetCard.md](HUD/TargetCard.md): the dirty spring's name and line on the HUD target card, Ready for the game.
 - [Brands.md](Brands.md): the pre-war companies and brands already in use, with their printed voice and guardrails; a new brand gets its entry here first.
 - [Devlog.md](Devlog.md): the rules for the short in-world pieces that end some devlog posts, and the list of published pieces.
+- [Characters/](Characters/README.md): every character with a concept picture side by side at one scale, and how far each character has come.
 - [Characters/Engineer.md](Characters/Engineer.md): the engineer's character sheet.
 - [Characters/Hob.md](Characters/Hob.md): Hob's character sheet.
 - [Characters/Archivist.md](Characters/Archivist.md): the Index archivist's character sheet.

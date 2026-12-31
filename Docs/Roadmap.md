@@ -347,6 +347,7 @@ Not in it: weather, energy, land health, combat, survival needs and romance. Ref
    - Before the first one is modelled: redraw its concept sheet as [CharacterModelDesign.md](Design/CharacterModelDesign.md#3-what-a-concept-sheet-has-to-show) asks, in its maker's outline and colours, and decide with the architect the skeleton that walking robots share
 - [ ] Gifts, requests and personal events
 - [ ] Romance, dating and marriage with robots and humans; a partner moves to the farm
+   - Before the first human in it is modelled: redraw their concept sheet in the style of [the farmer's](../Images/ConceptArt/Characters/SleeperF-Codex.png). The first two are drawn like a comic, with the same pose and shoulder bag and a similar jacket
 - [ ] Recruiting befriended robots to work on the farm
 - [ ] Town restoration, the main story: repair the water pump, power, clinic and market, each unlocking something new
 - [ ] Shops
