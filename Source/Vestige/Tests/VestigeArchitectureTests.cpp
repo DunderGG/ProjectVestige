@@ -381,6 +381,20 @@ namespace VestigeArchitectureTests
 			}
 			ASSERT_THAT(IsTrue(FilesChecked > 0));
 		}
+
+		/** The farmer's hair needs the plugin. Other plugins may switch it on today, so the project names it itself. */
+		TEST_METHOD(TheHairPluginIsNamed)
+		{
+			FString Project;
+			ASSERT_THAT(IsTrue(FFileHelper::LoadFileToString(Project, *FPaths::GetProjectFilePath())));
+			Project.ReplaceInline(TEXT(" "), TEXT(""));
+			const int32 EntryStart = Project.Find(TEXT("\"Name\":\"HairStrands\""));
+			ASSERT_THAT(IsTrue(EntryStart != INDEX_NONE, TEXT("Vestige.uproject doesn't list HairStrands")));
+			const int32 EntryEnd = Project.Find(TEXT("}"), ESearchCase::CaseSensitive, ESearchDir::FromStart, EntryStart);
+			ASSERT_THAT(IsTrue(EntryEnd != INDEX_NONE));
+			ASSERT_THAT(IsTrue(Project.Mid(EntryStart, EntryEnd - EntryStart).Contains(TEXT("\"Enabled\":true")),
+				TEXT("Vestige.uproject doesn't enable HairStrands")));
+		}
 	};
 }
 

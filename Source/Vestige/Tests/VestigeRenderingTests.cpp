@@ -8,6 +8,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
+#include "Scalability.h"
 
 // A namespace keeps the fixture's short name from hiding other declarations in unity builds.
 namespace VestigeRenderingTests
@@ -28,6 +29,10 @@ namespace VestigeRenderingTests
 	}
 
 	constexpr const TCHAR* ScalabilityLevels[] = {TEXT("0"), TEXT("1"), TEXT("2"), TEXT("3"), TEXT("Cine")};
+
+	/** The variables that each, at 0, would leave the farmer bald: there are no hair cards to fall back to. */
+	constexpr const TCHAR* HairSwitches[] = {
+		TEXT("r.HairStrands.Enable"), TEXT("r.HairStrands.Strands"), TEXT("r.HairStrands.Binding"), TEXT("r.HairStrands.Simulation")};
 
 	/** The console variable's current integer value, or MIN_int32 when the engine has no such variable. */
 	int32 ReadVariable(const TCHAR* Name)
@@ -138,6 +143,58 @@ namespace VestigeRenderingTests
 				ASSERT_THAT(AreEqual(ReadScalabilityInt(TEXT("ReflectionQuality"), Level, TEXT("r.Lumen.Reflections.Allow")), 1));
 			}
 			ASSERT_THAT(AreEqual(ReadScalabilityInt(TEXT("ReflectionQuality"), TEXT("2"), TEXT("r.SSR.Quality")), 0));
+		}
+
+		/**
+		 * Levels 0 to 3 set the variable to 2, which gives the farmer's hair orange and grey patches. The project's line outranks
+		 * the quality groups, so it stays 1 whichever level is applied (Systems/13-Animation.md).
+		 */
+		TEST_METHOD(HairTakesTheSkyLightEvenly)
+		{
+			const Scalability::FQualityLevels Before = Scalability::GetQualityLevels();
+			// From Low (0) to Cinematic (4).
+			for (int32 Level = 0; Level <= 4; ++Level)
+			{
+				Scalability::FQualityLevels Levels = Before;
+				Levels.SetShadingQuality(Level);
+				Scalability::SetQualityLevels(Levels, true);
+				const int32 Applied = ReadVariable(TEXT("r.HairStrands.SkyLighting.IntegrationType"));
+				if (Applied != 1)
+				{
+					AddError(FString::Printf(TEXT("At shading quality %d the hair's sky light integration is %d, not 1."), Level, Applied));
+				}
+			}
+			Scalability::SetQualityLevels(Before, true);
+		}
+
+		/** Never a bald farmer. This holds on Windows: the engine's Android and iOS configs turn three of the switches off. */
+		TEST_METHOD(NoQualityLevelTurnsHairOff)
+		{
+			for (const TCHAR* Switch : HairSwitches)
+			{
+				ASSERT_THAT(AreEqual(ReadVariable(Switch), 1, Switch));
+			}
+
+			const FConfigFile* Merged = GConfig->FindConfigFile(GScalabilityIni);
+			ASSERT_THAT(IsNotNull(Merged));
+			int32 LevelsChecked = 0;
+			for (const TPair<FString, FConfigSection>& Section : AsConst(*Merged))
+			{
+				if (!Section.Key.Contains(TEXT("@")))
+				{
+					continue;
+				}
+				++LevelsChecked;
+				for (const TCHAR* Switch : HairSwitches)
+				{
+					int32 Value = 1;
+					if (GConfig->GetInt(*Section.Key, Switch, Value, GScalabilityIni) && Value == 0)
+					{
+						AddError(FString::Printf(TEXT("%s sets %s to 0."), *Section.Key, Switch));
+					}
+				}
+			}
+			ASSERT_THAT(IsTrue(LevelsChecked > 0));
 		}
 
 		/** The engine's Low has no shadows: the sun would light the farmhouse floor through its roof. */

@@ -4,7 +4,7 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 
 **Status:** the template's mannequin and animation Blueprint, with the held tool attached to `hand_r`. The farm action montages are built (2026-12-09, [section 15](15-EffectsAndFeedback.md), the farm action feedback). The till swing holds the real hoe in both hands (2026-12-27).
 
-**References:** Epic's "Animation Blueprints", "Linked Animation Layers", "Property Access" and "Animation Optimization" pages; Lyra's animation Blueprint, which uses linked animation layers per held item and thread-safe update functions.
+**References:** Epic's "Animation Blueprints", "Linked Animation Layers", "Property Access" and "Animation Optimization" pages; Lyra's animation Blueprint, which uses linked animation layers per held item and thread-safe update functions, and whose per-body variants (`ABP_PistolAnimLayers_Feminine`) are child animation Blueprints that only replace animations. For hair: Epic's "Hair Rendering and Simulation" pages and the engine's `Plugins/Runtime/HairStrands` source. Lyra has no strand hair.
 
 **Rules:**
 
@@ -18,3 +18,13 @@ One of the [system guides](../Systems.md); read [How to use this document](../Sy
 **Pitfalls:**
 
 - Casting to the character every frame in the animation Blueprint; cache it in `NativeInitializeAnimation`.
+
+## The farmer's body and hair
+
+How she was made, and every hair setting with its reason, is in [HumanCharacterDesign.md](../Design/HumanCharacterDesign.md#5-the-hair). This part says how she sits in the game.
+
+**Rules:**
+
+- **She is never bald.** No quality level, device profile or config line may set `r.HairStrands.Enable`, `.Strands`, `.Binding` or `.Simulation` to 0 while the hair has no strips for low settings.
+- **Hair takes the sky light evenly.** `r.HairStrands.SkyLighting.IntegrationType=1` stands under `[SystemSettings]` in `DefaultEngine.ini`. The quality levels set that variable too, and that section outranks them, so one line holds at every level.
+- **The HairStrands plugin is listed in `Vestige.uproject`.** The importer for hair files (`AlembicHairImporter`) isn't: the import command switches it on with `-EnablePlugins`.
