@@ -200,7 +200,7 @@ class BuildHomeFarmBlockoutTests(unittest.TestCase):
     def test_setup_scripts_share_the_approved_landmarks(self):
         self.unreal.Vector = lambda *xyz: xyz
         self.unreal.Rotator = lambda roll, pitch, yaw: yaw
-        for key, x, y, yaw in (("well", 280, -740, 0), ("spring", 7280, 660, 0),
+        for key, x, y, yaw in (("well", 280, -740, 0), ("spring", 7280, 660, 120),
                                ("bin", 2980, 2560, 180), ("seeds", 1480, -2840, 0),
                                ("machines", 1480, -2640, 0), ("hob", 880, -840, -90),
                                ("start", 780, -1180, 35)):

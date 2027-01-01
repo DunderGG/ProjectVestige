@@ -133,6 +133,8 @@ namespace VestigeLevelTests
 	constexpr double ApronWidth = 150.0; // Flat ground kept clear on every side of the field.
 	const FTransform ToCottageAxes(FRotator(0.0, -35.0, 0.0)); // Rotate the individual shapes before taking bounds.
 	constexpr double FrontClearance = 150.0; // Clear ground before each service prop.
+	constexpr double SpringBankEdge = 150.0; // The spring's shore approach begins at this local +Y offset.
+	constexpr double SpringApproachHalfWidth = 200.0;
 	constexpr double CameraPadding = 50.0; // Includes the probe at both ends and along both sides.
 
 	constexpr double CameraBoxTop = 250.0;
@@ -498,14 +500,35 @@ namespace VestigeLevelTests
 			return CollectBlockers(*Level, Channel, ToCottageAxes, SearchArea);
 		}
 
-		/** Every service prop with its footprint and the clear strip before it: east of the well and shops, west of the bin, south of the spring. */
+		/** A service prop, its clear strip with its axes, and the walk's destination in world axes. */
 		struct FService
 		{
 			const AActor* Prop = nullptr;
-			FBox Footprint;
 			FBox2D Strip;
 			FVector2D Front;
+			FTransform Axes = FTransform::Identity;
+
+			bool HasClearFront(const ULevel& Level, double FloorZ, const TArray<FBlocker>& WorldBlockers) const
+			{
+				if (Axes.Equals(FTransform::Identity))
+				{
+					return !IsBlocked(WorldBlockers, BodyBox(Strip, FloorZ), Prop);
+				}
+
+				const FBox LocalBody = BodyBox(Strip, FloorZ - Axes.GetLocation().Z);
+				const FBox2D SearchArea = Flatten(LocalBody.TransformBy(Axes));
+				const TArray<FBlocker> LocalBlockers = CollectBlockers(Level, ECC_Pawn, Axes.Inverse(), SearchArea);
+				return !IsBlocked(LocalBlockers, LocalBody, Prop);
+			}
 		};
+
+		FService SpringService() const
+		{
+			const double FarEdge = SpringBankEdge + FrontClearance;
+			const FBox2D LocalStrip(FVector2D(-SpringApproachHalfWidth, SpringBankEdge), FVector2D(SpringApproachHalfWidth, FarEdge));
+			const FTransform SpringAxes(Spring->GetActorQuat(), Spring->GetActorLocation());
+			return {Spring, LocalStrip, FVector2D(SpringAxes.TransformPosition(FVector(0.0, FarEdge, 0.0))), SpringAxes};
+		}
 
 		TArray<FService> Services() const
 		{
@@ -517,13 +540,10 @@ namespace VestigeLevelTests
 				const FBox Box = ActorFootprint(*Prop);
 				const double Left = Prop == Bin ? Box.Min.X - FrontClearance : Box.Max.X;
 				const double Right = Left + FrontClearance;
-				Found.Add({Prop, Box, FBox2D(FVector2D(Left, Box.Min.Y), FVector2D(Right, Box.Max.Y)),
+				Found.Add({Prop, FBox2D(FVector2D(Left, Box.Min.Y), FVector2D(Right, Box.Max.Y)),
 					FVector2D((Left + Right) * 0.5, Box.GetCenter().Y)});
 			}
-			const FBox SpringBox = ActorFootprint(*Spring);
-			Found.Add({Spring, SpringBox,
-				FBox2D(FVector2D(SpringBox.Min.X, SpringBox.Max.Y), FVector2D(SpringBox.Max.X, SpringBox.Max.Y + FrontClearance)),
-				FVector2D(SpringBox.GetCenter().X, SpringBox.Max.Y + FrontClearance)});
+			Found.Add(SpringService());
 			return Found;
 		}
 
@@ -972,7 +992,7 @@ namespace VestigeLevelTests
 			for (const FFarmFacts::FService& Service : Services)
 			{
 				ASSERT_THAT(IsTrue(Service.Strip.GetSize().X > 0.0 && Service.Strip.GetSize().Y > 0.0, *Service.Prop->GetName()));
-				ASSERT_THAT(IsFalse(IsBlocked(Blockers, BodyBox(Service.Strip, Farm.FloorZ()), Service.Prop), *Service.Prop->GetName()));
+				ASSERT_THAT(IsTrue(Service.HasClearFront(*Farm.Level, Farm.FloorZ(), Blockers), *Service.Prop->GetName()));
 			}
 		}
 
@@ -1012,7 +1032,7 @@ namespace VestigeLevelTests
 			FFarmFacts Farm;
 			ASSERT_THAT(IsTrue(Farm.Load()));
 			ASSERT_THAT(IsTrue(FVector2D(Farm.Spring->GetActorLocation()).Equals(Farm.Site(109, 57), 1.0)));
-			const TArray<FVector2D> Route = {Farm.Site(97, 59), Farm.Site(109, 59)};
+			const TArray<FVector2D> Route = {Farm.Site(97, 59), Farm.SpringService().Front};
 			ASSERT_THAT(IsTrue(RouteIsClear(Route, CollectBlockers(*Farm.Level, ECC_Pawn), Farm.Spring, Farm.FloorZ())));
 		}
 

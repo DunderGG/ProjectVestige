@@ -33,6 +33,13 @@ Checks for recent changes that haven't been confirmed in the editor yet. Each na
 3. **When he says he is done,** the agent reads the new notes and turns each one into a fix, a tick or a new check in this file, an item in [Roadmap.md](Roadmap.md), or an answer to his question.
 4. **Afterwards,** the agent moves the session to "Handled notes" with a table that says where each note went, and leaves his own words under it unchanged.
 
+### The dirty spring, 2027-01-01
+
+For the milestone 2 play-test, commits “Refine the dirty spring materials”, “Replace the dirty spring stand-in” and “Reveal the dirty spring inlet”.
+
+- [ ] Walk out of the cottage by day and at night. See when the pink water comes into view and whether the cascade reads as flowing water on the way to the spring.
+- [ ] Walk around the low bank. Check whether the granite and moss read at play distance, the submerged drain looks like a crack under moving water, and the scoop stone feels like the natural place to stop.
+
 ### The farmer as the player character, 2026-12-31
 
 For the milestone 2 play-test, commit “Make the farmer the player character”.

@@ -2,7 +2,7 @@
 
 ## ART-005 · Dirty water source
 
-@DunderGG approved the spring concept and the Unreal blockout on 2026-12-26. Use the [r4 sheet](#production-handoff) for dimensions, r2 for the overall form and r3 for the submerged outlet. The [mesh task](../Roadmap.md#46-interface-and-input) remains open.
+@DunderGG approved the spring concept and the Unreal blockout on 2026-12-26. The [live spring](#unreal-integration) follows the [r4 sheet](#production-handoff) for dimensions, r2 for the form and r3 for the submerged outlet.
 
 ### The spring beside the field
 
@@ -40,7 +40,7 @@ Use the [material reference](../../Images/ConceptArt/Equipment/ART-005-r4-Materi
 
 #### Modelling dimensions
 
-All measurements are in centimetres relative to the spring pivot. In Unreal +X is east, +Y faces the field and +Z is up. The drawing clips buried rock at grade. The lowest corner extends 24.3 below grade.
+All measurements are in centimetres relative to the spring pivot. In the Unreal import's local axes, +X points toward the taller peak, +Y faces the scoop bank and +Z is up. The drawing clips buried rock at grade. The lowest corner extends 24.3 below grade.
 
 | Feature | Measured blockout or modelling guide |
 |---|---|
@@ -52,7 +52,7 @@ All measurements are in centimetres relative to the spring pivot. In Unreal +X i
 
 #### Placement evidence and remaining work
 
-The temporary UE 5.8 study on `L_Farm` kept the [planned position](../Levels/HomeFarm/README.md) at world (1280, −240, −0.5), yaw 0°, 4.24 m from the field's northeast corner. It used a 400 × 300 × 54 blocker and an interaction box with half extents (210, 160, 65) centred at Z 65. The saved `BP_DirtyWaterSource` still uses the [original shapes](../../EditorScripts/SetUpDirtyWaterSource.py).
+The temporary UE 5.8 study on `L_Farm` kept the [position planned at the time](../Levels/HomeFarm/README.md) at world (1280, −240, −0.5), yaw 0°, 4.24 m from the field's northeast corner. It used a 400 × 300 × 54 blocker and an interaction box with half extents (210, 160, 65) centred at Z 65. The [original shapes](../../EditorScripts/SetUpDirtyWaterSource.py) were the saved blockout.
 
 The well and original spring were captured from 220 cm away. The enlarged spring remained distinct from the pump well in greyscale thumbnails without prompts. The full approach cleared the overlap check. The farmer walked around the spring and on to the well, stopped 185.1 cm from the spring centre along Y with a live capsule radius of 35, and filled an empty can to 8/8 dirty. The camera stayed 400 cm from the pawn in all 13 enlarged views.
 
@@ -73,3 +73,9 @@ The exported mesh measures 393.56 × 296.97 × 143.03 cm. Its 7,536 triangles ex
 - **Finish.** Import vertex colours with Replace and keep the three material slots. The Blender shaders are previews. Rebuild granite and moss from the colour data, give the pool a translucent surface over the drain and light the cascade locally. Check the inlet after dark and the drain from both straight and oblique views. Follow the [art workflow](README.md#brief-and-handoff-template) for integration.
 
 The FBX carries linear `Col` colours and no UV maps. Use object-space detail for `MI_Spring_Granite`, transparency for `MI_Spring_Pool` and the separate `MI_Spring_Flow` slot for the cascade and six ripple arcs. If retaining the combined translucent mesh, keep Nanite off and provide LODs on import. The Blender lighting rigs stay outside the asset.
+
+### Unreal integration
+
+The granite and damp stone reuse the farm’s Fieldstone colour, roughness and normal textures and use vertex colours to place moss. The pool uses moving surface normals and carries the stronger pink tint while leaving the submerged drain visible. Broken, staggered foam highlights move down the falling sheet and into ripples at the foot of the cascade. The combined mesh uses 7,536, 3,768 and 1,883 triangles across its three LODs. Nanite is disabled. Only the granite section casts shadows.
+
+`EditorScripts/ImportDirtySpring.py` regenerates `/Game/Vestige/Meshes/SM_DirtySpring` and the six material packages in `/Game/Vestige/Materials/Spring` with `-SpringProduction`. Add `-SpringMaterialsOnly` to regenerate the material graphs while keeping the existing mesh package. Rerunning the importer overwrites manual edits to the generated graphs. `EditorScripts/IntegrateDirtySpring.py` updates the Blueprint. The farm instance sits at (7280, 660, −0.5) cm. Its 120° yaw reveals the pink cascade and a sliver of the pool a few steps outside the cottage. @DunderGG approved hiding the five separate decorative blockout rocks so the inlet stays visible. Their collision was already off. See the [water guide](../Systems/24-Water.md) for the production collision and interaction shapes.
