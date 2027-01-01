@@ -6,7 +6,7 @@
 
 <p align="center"><img src="CharacterLooks.jpg" alt="Eight characters in three rows. The old outlines in black are hard to tell apart. In the new ones Gage is a wide machine with a gauge in his chest, Cleo a tall, upright robot with lenses on her head, a case on her back and a scanner in her hand, Alice has a high bun, wide trousers and a painter's case, and Reed wears a work coat and a magnifying headset. The last row shows them in rough colour, and Cleo in polished steel with an ink-blue scarf." width="100%"></p>
 
-Gage, Alice and Reed are rough shapes for judging outline and colour, not a style to copy. Cleo is her first sheet with the changes pasted in, so her shapes and her style are meant, and only the seams are rough.
+Gage, Alice and Reed are rough shapes for judging outline and colour, not a style to copy. Cleo is her first sheet with the changes pasted in, so her shapes and her style are meant. Her waist and hips are only a filler, because the first sheet hides them under the cloth and the bags. Her prompt describes them instead.
 
 ## Who owns what
 
@@ -74,7 +74,7 @@ Alice and Reed come after the first release, so Gage and Cleo are painted first.
 
 ## Prompts
 
-Written for ChatGPT, one new chat for each character. Gage, Alice and Reed get no attached pictures: older sheets pull the new one back towards the old look. Cleo is the other way round, since her old look is the one to keep. Her chat starts with two pictures: her first sheet, `Images/ConceptArt/Archivist-CGPT.png`, and her figure cut out of the bottom row above. Prompt 1 is for judging the look. Prompt 2 asks for the views a modeller needs, and is worth its time only when the look is right.
+Written for ChatGPT, one new chat for each character. Gage, Alice and Reed get no attached pictures: older sheets pull the new one back towards the old look. Cleo is the other way round, since her old look is the one to keep. Her chat starts with one picture, her first sheet, `Images/ConceptArt/Archivist-CGPT.png`. Don't attach the edited figure from the bottom row above: its hips are only a filler. Prompt 1 is for judging the look. Prompt 2 asks for the views a modeller needs, and is worth its time only when the look is right.
 
 ### Gage
 
@@ -125,9 +125,9 @@ Keep this exact robot: same outline, proportions, parts, colours and painting fi
 **Prompt 1, the look**
 
 ```text
-Picture 1 is the finished design of my robot archivist. I like it. Keep it and change only what I list below. Picture 2 is a rough cut-and-paste edit of her that shows the new colours and what is gone. Use it as a guide for those, not for quality: redraw every part cleanly. Where picture 2 differs from the list, follow the list.
+The attached picture is the finished design of my robot archivist. I like it. Keep it and change only what I list below. Everything that I don't mention stays as it is.
 
-Keep exactly as in picture 1: the shape of her head, with its uneven cluster of camera lenses and brass rims, the large main lens, the slim mechanical neck, the shapes of her chest, arm, hand, knee, shin and foot plates, the dark joints, the paper tubes on her back, the design of her hand-held field scanner, and the realistic, worn, futuristic painting style.
+Keep exactly: the shape of her head, with its uneven cluster of camera lenses and brass rims, the large main lens, the slim mechanical neck, the shapes of her chest, arm, hand, knee, shin and foot plates, the dark joints, the paper tubes on her back, the design of her hand-held field scanner, and the realistic, worn, futuristic painting style.
 
 Change these things:
 1. Metal: all cream plates become bare polished steel, a light, cool grey that reflects its surroundings softly. No cream, beige or white paint anywhere.
@@ -135,17 +135,17 @@ Change these things:
 3. Wear: fewer and smaller chips, only on edges and round bolts. No spots in the middle of a plate. She is well kept.
 4. Eyes and screens: all blue light becomes a soft, pale green, like the tuning light of an old radio.
 5. Head: no antennas and no loose cables. The outline of the head is only the smooth shell and the lenses.
-6. Hips: remove the long cloth, the belt and all bags and pouches. Show a ribbed, dark mechanical waist, as wide as the belt was, and a small, plain steel hip plate instead.
+6. Waist and hips: remove the long cloth, the belt and all bags and pouches. The attached picture hides what is under them, so design it from the same kind of parts as the rest of her. The dark, segmented midriff below her chest continues down to a compact mechanical pelvis, as wide as the belt is now. A large, round, dark hip joint sits on each side, built like her shoulder and knee joints. A curved, worn steel plate covers the outside of each hip, and it has the same edges, bolts and thickness as her thigh plates. Between the legs there is only dark, simple machinery. It must look as if it can bend and walk.
 7. Back: replace the brown leather backpack with a flat, rigid, dark steel document case in the same place, and keep the paper tubes beside it, in dark metal. Remove the strap across her chest and every buckle. Two short, dark brackets over the shoulders hold the case.
 8. Scarf: keep it, short and neat, in plain ink blue without holes or frayed ends.
-9. Proportions: slightly longer legs. She is 190 cm tall and upright. Her waist and hips stay as wide as in picture 1, so that she looks sturdy and balanced. She stands with her feet a little apart, and there is a clear, open gap between her legs from the hips to the feet.
-10. Mark: the symbol from the old hip cloth, an open square frame with three rising dots joined by a fine line, moves to two places. Small, in dark ink blue, on the outside of her right upper arm. Larger, in pale grey, in the middle of the document case on her back. Copy its shape exactly from picture 1. Both are stencilled paint, slightly worn. Nowhere else.
+9. Proportions: slightly longer legs. She is 190 cm tall and upright. Her waist and hips stay as wide as they are now, so that she looks sturdy and balanced. She stands with her feet a little apart, and there is a clear, open gap between her legs from the hips to the feet.
+10. Mark: the symbol from the old hip cloth, an open square frame with three rising dots joined by a fine line, moves to two places. Small, in dark ink blue, on the outside of her right upper arm. Larger, in pale grey, in the middle of the document case on her back. Copy its shape exactly from the attached picture. Both are stencilled paint, slightly worn. Nowhere else.
 
 At first sight she must read as a researcher: the lenses to examine with, the scanner to record with, the case to carry documents in.
 
 Layout: wide landscape sheet. The same robot, full body in front, side and back views, in a straight, balanced stance, looking straight ahead, arms a little away from the body, all three at the same scale and matching each other. One-sided parts stay on the same side of the body in every view. A plain grey 170 cm human silhouette beside the front view for scale. One larger view of the head and chest at the right. Plain light grey background, even neutral light. No text, and no logos except the mark in point 10. In the three full views her hands are empty. Show the field scanner separately, beside her.
 
-Avoid: a redesign, new parts that I haven't listed, a pinched or wasp waist, narrow hips, thighs that touch or overlap, one giant lens or a wheel of lenses, a lamp, a smooth egg-shaped head, a skirt, an apron, antennas, cream or brown plates, leather bags, blue light, heavy rust, a soldier's look, weapons, and any resemblance to an existing game or film character.
+Avoid: a redesign, new parts that I haven't listed, a smooth black band or corset at the waist, anything that looks like shorts or underwear, a plate hanging between the legs, a pinched waist, narrow hips, thighs that touch or overlap, one giant lens or a wheel of lenses, a lamp, a smooth egg-shaped head, a skirt, an apron, antennas, cream or brown plates, leather bags, blue light, heavy rust, a soldier's look, weapons, and any resemblance to an existing game or film character.
 ```
 
 **Prompt 2, the sheet for the 3D model**
