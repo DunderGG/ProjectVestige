@@ -188,6 +188,12 @@ class DocsCheckerTests(unittest.TestCase):
         self.write("README.md", "[local draft](Docs/Untracked.md)\n", tracked=False)
         self.assert_reports(("README.md:1:", "Docs/Untracked.md"))
 
+    def test_reports_agent_instructions_over_the_size_limit(self):
+        self.write("AGENTS.md", "x" * 11998 + "\n")
+        self.assert_passes()
+        self.write("AGENTS.md", "x" * 11999 + "\n")
+        self.assert_reports(("AGENTS.md:", "over the limit of 12000"))
+
     def test_scopes_coverage_to_case_sensitive_paths_in_the_path_column(self):
         self.write_license_table(
             "`Art/Export/*.png`, `Content/Vestige/` | Author | License | `Art/origin.png` | No",

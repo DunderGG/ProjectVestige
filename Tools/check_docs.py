@@ -1,7 +1,7 @@
 # Copyright (C) 2026 David Bennehag and the Project Vestige contributors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Check repository Markdown links, licensing coverage, source SPDX notices and review counts.
+"""Check repository Markdown links, licensing coverage, SPDX notices, review counts and AGENTS.md's size.
 
 Run python Tools/check_docs.py with Python 3.9+ and Git, or pass --root for
 another checkout. The Git index supplies the file names and their exact case. The
@@ -44,6 +44,9 @@ HTML_TAG = r"""</?[A-Za-z][A-Za-z0-9-]*(?=[ \t\r\n/>])(?:[^<>'"]|"[^"]*"|'[^']*'
 INLINE_COMMENT = r"<!--(?:(?!-->|\n[ \t]*\n).)*-->"
 INLINE = re.compile(INLINE_COMMENT + "|" + ESCAPE.pattern + r"|`+|" + HTML_TAG + r"|[\[\]]", re.DOTALL)
 EXTERNAL = re.compile(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//)")
+# Every agent loads this file, and some tools cut a longer one off without a warning.
+INSTRUCTIONS_FILE = "AGENTS.md"
+INSTRUCTIONS_LIMIT = 12000
 LICENSING_FILE = "Docs/LicensingRecords.md"
 LICENSING_HEADING = "## Records"
 LICENSING_ROOTS = ("Art/", "Content/Vestige/")
@@ -518,6 +521,18 @@ def check_licensing(root, files):
     return len(scoped_paths), notice_count, findings
 
 
+def check_instructions(root, files):
+    if INSTRUCTIONS_FILE not in files:
+        return []
+    text = (root / INSTRUCTIONS_FILE).read_text(encoding="utf-8")
+    # A Windows checkout ends each line with two characters, so count that on every system.
+    size = len(text) + text.count("\n")
+    if size <= INSTRUCTIONS_LIMIT:
+        return []
+    return [f"{INSTRUCTIONS_FILE}: {size} characters, over the limit of {INSTRUCTIONS_LIMIT}. "
+            "Move what not every task needs into the documents it links."]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
@@ -527,6 +542,7 @@ def main():
         count, findings = check_markdown(args.root, files)
         asset_count, notice_count, licensing_findings = check_licensing(args.root, files)
         review_findings = update_review_counts.check_index(args.root, files)
+        instruction_findings = check_instructions(args.root, files)
     except subprocess.CalledProcessError as error:
         print(error.stderr.decode(errors="replace").strip(), file=sys.stderr)
         return 2
@@ -543,7 +559,10 @@ def main():
     for finding in review_findings:
         print(finding)
     print(f"Checked the review index, found {len(review_findings)} errors.")
-    return int(bool(findings or licensing_findings or review_findings))
+    for finding in instruction_findings:
+        print(finding)
+    print(f"Checked the size of {INSTRUCTIONS_FILE}, found {len(instruction_findings)} errors.")
+    return int(bool(findings or licensing_findings or review_findings or instruction_findings))
 
 
 if __name__ == "__main__":
