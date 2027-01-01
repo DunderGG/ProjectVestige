@@ -136,6 +136,7 @@ The morning and evening tunes are at -23 LUFS and the daytime ones at -24, a lit
 2. Write the score as `Art/Audio/make_<piece>_music.py`, with an existing script as the example. A short piece for the farm uses `farm_cue.py`, as `make_farm_day_1_music.py` does, so its script holds only the notes and who plays them. The [audio guide](../Systems/14-Audio.md#making-music) has the technical rules.
 3. Make two or three versions that differ in something a listener notices, such as the lead instrument or how busy it is, and check their levels. [What the first two pieces taught](#what-the-first-two-pieces-taught) says what to compare.
 4. @DunderGG chooses by ear. Agents can't hear, so no measurement replaces this step.
-5. Put the chosen WAV in `Art/Export/` with its row in [LicensingRecords.md](../LicensingRecords.md). Add the piece to the table above and to the [sound list](../Systems/14-AudioSounds.md).
-6. Import it, and add a listening check in the game to [PlayTest.md](../PlayTest.md). Add what the answer teaches to the lessons above.
-7. `vestige-reviewer` reviews the script, the import and the licensing records before the commit.
+5. Before the import, @DunderGG plays the chosen version to a song-recognition app on a phone. If the app names a song, an agent compares our notes with that song's published preview, and @DunderGG listens to the whole song. Rewrite any passage that is too close, then repeat steps 4 and 5. An app mostly recognizes recordings, so no match doesn't prove that the tune is original. A tune that reminds anyone of a song gets the same comparison.
+6. Put the chosen WAV in `Art/Export/` with its row in [LicensingRecords.md](../LicensingRecords.md). Add the piece to the table above and to the [sound list](../Systems/14-AudioSounds.md).
+7. Import it, and add a listening check in the game to [PlayTest.md](../PlayTest.md). Add what the answer teaches to the lessons above.
+8. `vestige-reviewer` reviews the script, the import and the licensing records before the commit.
