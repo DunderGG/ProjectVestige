@@ -46,3 +46,7 @@ Content/MetaHumans/
 
 # Python bytecode that Blender and the editor write next to the art and editor scripts when they run them.
 __pycache__/
+
+# Unreal's folder for private experiments, one subfolder each. Finished assets go in Content/Vestige, and nothing
+# there may refer to /Game/Developers: a public clone would miss it.
+Content/Developers/
