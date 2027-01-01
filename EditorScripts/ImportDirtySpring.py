@@ -7,6 +7,7 @@ Run UnrealEditor-Cmd.exe Vestige.uproject -run=pythonscript
 -script=EditorScripts/ImportDirtySpring.py -AllowCommandletRendering -unattended -nopause.
 Default destination is /Game/Developers/VestigeDirtySpring. Add -SpringProduction
 to build under /Game/Vestige once the trial has been reviewed.
+Add -SpringMaterialsOnly to rebuild existing materials without reimporting the mesh.
 """
 
 import os
@@ -23,6 +24,45 @@ NAME = "SM_DirtySpring"
 FBX = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "Art", "Export", NAME + ".fbx"))
 LIB = unreal.MaterialEditingLibrary
 MP = unreal.MaterialProperty
+DEFER_NOTIFY = unreal.PropertyAccessChangeNotifyMode.NEVER
+FIELDSTONE = "/Game/Vestige/Textures/Fieldstone/T_Farm_Fieldstone_"
+
+ROCK_PROJECTION = """
+// 1.15 m per tile preserves the scale of the scan on the spring's shoulders.
+float3 P = Position / 115.0;
+float3 N = normalize(LocalNormal);
+float3 S = sign(N);
+float3 W = pow(abs(N), 5.0);
+W /= dot(W, float3(1, 1, 1));
+float2 Ux = float2(P.y * S.x, P.z) + float2(0.13, 0.29);
+float2 Uy = float2(-P.x * S.y, P.z) + float2(0.51, 0.17);
+float2 Uz = float2(P.x * S.z, P.y);
+"""
+
+ROCK_SURFACE = ROCK_PROJECTION + """
+float3 Scan = W.x * Texture2DSample(RockColor, RockColorSampler, Ux).rgb
+            + W.y * Texture2DSample(RockColor, RockColorSampler, Uy).rgb
+            + W.z * Texture2DSample(RockColor, RockColorSampler, Uz).rgb;
+float Rough = W.x * Texture2DSample(RockARM, RockARMSampler, Ux).g
+            + W.y * Texture2DSample(RockARM, RockARMSampler, Uy).g
+            + W.z * Texture2DSample(RockARM, RockARMSampler, Uz).g;
+// Keep the broad vertex colors that identify granite, moss and dry grass.
+float Relief = dot(Scan, float3(0.2126, 0.7152, 0.0722)) * 3.0;
+float3 Dry = Col.rgb * clamp(0.76 + 1.42 * (Relief - 0.76), 0.39, 1.55);
+float3 Bed = WetColor * lerp(0.84, 1.16, saturate(Relief - 0.45));
+return float4(lerp(Dry, Bed, Wet), lerp(clamp(Rough, 0.50, 0.86), 0.32, Wet));
+"""
+
+ROCK_NORMAL = ROCK_PROJECTION + """
+float2 X = Texture2DSample(RockNormal, RockNormalSampler, Ux).rg * 2.0 - 1.0;
+float2 Y = Texture2DSample(RockNormal, RockNormalSampler, Uy).rg * 2.0 - 1.0;
+float2 Z = Texture2DSample(RockNormal, RockNormalSampler, Uz).rg * 2.0 - 1.0;
+float3 D = W.x * float3(0, X.x * S.x, X.y)
+         + W.y * float3(-Y.x * S.y, 0, Y.y)
+         + W.z * float3(Z.x * S.z, Z.y, 0);
+D -= N * dot(N, D);
+return normalize(lerp(N, float3(0, 0, 1), Wet) + D * lerp(0.83, 0.20, Wet));
+"""
 
 # These are in local centimetres, with the front of the spring at +Y.
 POOL_WAVES = """
@@ -56,13 +96,38 @@ float nearDrain = 1.0 - smoothstep(0.10, 1.0, dot(bed, bed));
 return Wet * nearDrain * smoothstep(0.030, 0.150, Col.r);
 """
 
-FLOW_STREAKS = """
-// Move the narrow bands toward +Y and down the two steps.
-float along = Position.y - Position.z * 0.85 - Seconds * 43.0;
-float across = Position.x + 0.8 * sin(along * 0.24);
-float strand = 0.5 + 0.5 * sin(across * 0.82);
-float glint = 0.5 + 0.5 * sin(along * 0.49 + across * 0.23);
-return 0.50 + 0.42 * strand * strand * glint;
+WATER_NORMAL = """
+// Two low-amplitude waves move at different speeds across the water surface.
+float3 N = normalize(LocalNormal);
+float X = Position.x;
+float V = Position.y - Position.z * 0.62;
+float B = Seconds;
+float2 slope = float2(sin(X * 0.154 + V * 0.058 - B * 3.7)
+                          + 0.49 * sin(X * 0.301 - V * 0.041 + B * 2.9),
+                      sin(X * 0.093 - V * 0.147 + B * 3.0)
+                          + 0.42 * sin(X * 0.18 + V * 0.176 - B * 4.7));
+float3 D = float3(slope, 0);
+return normalize(N + Strength * (D - N * dot(D, N)));
+"""
+
+CASCADE_DETAIL = """
+// Long channels move down the curved sheet. Foam breaks up at the splash points.
+float X = Position.x - 15.0;
+float Y = Position.y;
+float V = Y - 0.72 * Position.z;
+float T = Seconds;
+float channel = 0.46 + 0.27 * sin(X * 0.58 + 1.1 * sin(V * 0.082 - T * 3.1 + X * 0.13))
+                      + 0.22 * sin(X * 1.07 + V * 0.09 - T * 3.7);
+float broken = 0.45 + 0.32 * sin(X * 0.65 + V * 0.24 - T * 7.7)
+                     + 0.23 * sin(X * 0.38 + V * 0.47 - T * 14.2);
+float ledge = 0.39 * exp(-pow(abs((Y + 82.0 + 2.5 * sin(X * 0.33)) / 2.6), 2.0))
+            + 0.44 * exp(-pow(abs((Y + 54.0 + 2.0 * sin(X * 0.52)) / 2.8), 2.0))
+            + 0.82 * exp(-pow(abs((Y + 25.0 + 2.8 * sin(X * 0.35)) / 4.1), 2.0));
+float crest = smoothstep(0.51, 0.89, broken);
+float strand = smoothstep(0.57, 0.86, channel);
+float foam = saturate(crest * ledge + strand * smoothstep(0.18, 0.72, broken) * 0.87);
+float arc = smoothstep(0.38, 0.49, Col.g);
+return float2(lerp(saturate(channel), 0.16, arc), lerp(foam, 0.16 + 0.44 * crest, arc));
 """
 
 
@@ -73,7 +138,7 @@ def fail(message):
 def node(material, expression_type, **properties):
     expression = LIB.create_material_expression(material, expression_type, 0, 0)
     for key, value in properties.items():
-        expression.set_editor_property(key, value, notify_mode=unreal.PropertyAccessChangeNotifyMode.NEVER)
+        expression.set_editor_property(key, value, notify_mode=DEFER_NOTIFY)
     return expression
 
 
@@ -104,6 +169,40 @@ def local_position(material):
                  transform_type=space.TRANSFORMPOSSOURCE_LOCAL)
     connect(world, local, "")
     return local
+
+
+def transform_vector(material, expression, source, target):
+    transformed = node(material, unreal.MaterialExpressionTransform, transform_source_type=source,
+                       transform_type=target)
+    connect(expression, transformed, "")
+    return transformed
+
+
+def local_normal(material):
+    return transform_vector(material, node(material, unreal.MaterialExpressionVertexNormalWS),
+                            unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
+                            unreal.MaterialVectorCoordTransform.TRANSFORM_LOCAL)
+
+
+def world_normal(material, expression):
+    material.set_editor_property("tangent_space_normal", False, notify_mode=DEFER_NOTIFY)
+    normal = transform_vector(material, expression, unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
+                             unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    property_input(normal, MP.MP_NORMAL)
+
+
+def fieldstone_texture(material, suffix, sampler):
+    texture = unreal.EditorAssetLibrary.load_asset(FIELDSTONE + suffix)
+    if not isinstance(texture, unreal.Texture2D):
+        fail(f"Missing approved Fieldstone texture {suffix}")
+    return node(material, unreal.MaterialExpressionTextureObjectParameter, parameter_name="Fieldstone " + suffix,
+                texture=texture, sampler_type=sampler)
+
+
+def mask(material, expression, *, r=False, g=False, b=False, a=False):
+    component = node(material, unreal.MaterialExpressionComponentMask, r=r, g=g, b=b, a=a)
+    connect(expression, component, "")
+    return component
 
 
 def multiply(material, left, right):
@@ -148,55 +247,81 @@ def glow(material, hue, detail, strength):
 
 
 def build_granite(material):
-    # Keep the exported moss, dry granite and foliage, softening only the submerged bed.
     vertex = node(material, unreal.MaterialExpressionVertexColor)
     position = local_position(material)
+    normal = local_normal(material)
     wet = custom(material, SUBMERGED_BED, "Submerged bed", {"Position": position})
-    bed_colour = color(material, "Wet Bed Tint", "845E50")
+    bed_colour = color(material, "Wet Bed Tint", "845663")
     wet_stone = custom(material, WET_STONE, "Muted wet granite with a dark fissure",
                        {"Tint": bed_colour, "Col": vertex}, unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 
-    # A flatter bed normal removes highlights along the basin's radial support triangles.
-    up = node(material, unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(0, 0, 1, 1))
-    bed_normal = node(material, unreal.MaterialExpressionTransform,
-                      transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
-                      transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
-    connect(up, bed_normal, "")
-    property_input(interpolate(material, up, bed_normal, wet), MP.MP_NORMAL)
-
-    grain = node(material, unreal.MaterialExpressionNoise, scale=0.135, levels=2, level_scale=3.0,
-                 noise_function=unreal.NoiseFunction.NOISEFUNCTION_GRADIENT_TEX3D,
-                 output_min=0.70, output_max=1.30)
-    connect(position, grain, "")
-    property_input(multiply(material, interpolate(material, vertex, wet_stone, wet), grain), MP.MP_BASE_COLOR)
-    property_input(multiply(material, scalar(material, "Dry Roughness", 0.77), grain), MP.MP_ROUGHNESS)
+    sampler = unreal.MaterialSamplerType
+    surface = custom(material, ROCK_SURFACE, "Fieldstone colour and roughness in local space", {
+        "Position": position, "LocalNormal": normal, "Col": vertex, "WetColor": wet_stone, "Wet": wet,
+        "RockColor": fieldstone_texture(material, "BaseColor", sampler.SAMPLERTYPE_COLOR),
+        "RockARM": fieldstone_texture(material, "ARM", sampler.SAMPLERTYPE_MASKS),
+    }, unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    property_input(mask(material, surface, r=True, g=True, b=True), MP.MP_BASE_COLOR)
+    property_input(mask(material, surface, a=True), MP.MP_ROUGHNESS)
+    relief = custom(material, ROCK_NORMAL, "Triplanar stone relief over the dry and wet bed", {
+        "Position": position, "LocalNormal": normal, "Wet": wet,
+        "RockNormal": fieldstone_texture(material, "Normal", sampler.SAMPLERTYPE_NORMAL),
+    }, unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    world_normal(material, relief)
 
     reflected = custom(material, DRAIN_GLOW, "Local colour on the submerged drain",
                        {"Position": position, "Wet": wet, "Col": vertex})
     glow(material, color(material, "Submerged Reflection Tint", "AE6385"), reflected, 0.085)
 
 
+def moving_water_normal(material, normal_strength):
+    ripple = custom(material, WATER_NORMAL, "Moving water normals", {
+        "Position": local_position(material), "LocalNormal": local_normal(material),
+        "Seconds": node(material, unreal.MaterialExpressionTime),
+        "Strength": scalar(material, "Wave Normal Strength", normal_strength),
+    }, unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    world_normal(material, ripple)
+
+
 def build_pool(material):
-    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT, notify_mode=DEFER_NOTIFY)
     material.set_editor_property("translucency_lighting_mode",
-                                 unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+                                 unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING,
+                                 notify_mode=DEFER_NOTIFY)
+    moving_water_normal(material, 0.038)
     hue = color(material, "Contamination Tint", "D63A9C")
     detail = moving_detail(material, POOL_WAVES, "Low waves running from the cascade")
-    property_input(color(material, "Surface Tint", "AA688E"), MP.MP_BASE_COLOR)
-    property_input(scalar(material, "Roughness", 0.29), MP.MP_ROUGHNESS)
-    # A quiet, clear face leaves the modelled crack and pebbles visible under the surface.
-    opacity = node(material, unreal.MaterialExpressionLinearInterpolate, const_a=0.17, const_b=0.28)
-    connect(detail, opacity, "Alpha")
+    property_input(color(material, "Surface Tint", "AC5892"), MP.MP_BASE_COLOR)
+    property_input(scalar(material, "Roughness", 0.27), MP.MP_ROUGHNESS)
+    edge = node(material, unreal.MaterialExpressionFresnel, exponent=3.5, base_reflect_fraction=0.0)
+    opacity = custom(material, "return 0.21 + 0.095 * Waves + 0.11 * Rim;",
+                     "Clear water across the shallows with a stronger grazing surface",
+                     {"Waves": detail, "Rim": edge})
     property_input(opacity, MP.MP_OPACITY)
-    glow(material, hue, detail, 0.075)
+    glow(material, hue, detail, 0.49)
 
 
 def build_flow(material):
-    vertex = node(material, unreal.MaterialExpressionVertexColor)
-    detail = moving_detail(material, FLOW_STREAKS, "Running streaks across two stone ledges")
-    property_input(multiply(material, vertex, detail), MP.MP_BASE_COLOR)
-    property_input(scalar(material, "Roughness", 0.27), MP.MP_ROUGHNESS)
-    glow(material, vertex, detail, 0.63)
+    # Keep the aerated falling sheet readable where the rock behind it is dark.
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE, notify_mode=DEFER_NOTIFY)
+    moving_water_normal(material, 0.12)
+    flow = custom(material, CASCADE_DETAIL, "Flow channels and broken foam at the ledges", {
+        "Position": local_position(material), "Seconds": node(material, unreal.MaterialExpressionTime),
+        "Col": node(material, unreal.MaterialExpressionVertexColor),
+    }, unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+    channel = mask(material, flow, r=True)
+    foam = mask(material, flow, g=True)
+    body = color(material, "Cascade Tint", "6E5068")
+    highlight = color(material, "Cascade Foam", "F4DFEB")
+    property_input(interpolate(material, body, highlight, foam), MP.MP_BASE_COLOR)
+    roughness = node(material, unreal.MaterialExpressionLinearInterpolate, const_a=0.19, const_b=0.41)
+    connect(foam, roughness, "Alpha")
+    property_input(roughness, MP.MP_ROUGHNESS)
+    # Keep continuous contamination colour at farm distance, even between narrow highlights.
+    strength = custom(material, "return 0.19 + 0.32 * Channel + 1.06 * Foam;",
+                      "Glints along flowing strands", {"Channel": channel, "Foam": foam})
+    glow(material, interpolate(material, color(material, "Cascade Glow", "AB6A97"), highlight, foam),
+         strength, 0.34)
 
 
 MATERIALS = (
@@ -221,10 +346,15 @@ def build_materials(folder):
     for label, graph in MATERIALS:
         parent = make_or_load(folder, "M_Spring_" + label, unreal.Material, unreal.MaterialFactoryNew())
         LIB.delete_all_material_expressions(parent)
-        parent.set_editor_property("two_sided", label != "Pool")
+        parent.set_editor_property("two_sided", label != "Pool", notify_mode=DEFER_NOTIFY)
         graph(parent)
         LIB.layout_material_expressions(parent)
         check_material_compiles(parent, fail)
+        statistics = LIB.get_statistics(parent)
+        unreal.log(f"ART-005: {parent.get_name()} "
+                   f"{statistics.get_editor_property('num_pixel_shader_instructions')} pixel instructions, "
+                   f"{statistics.get_editor_property('num_pixel_texture_samples')} pixel texture samples, "
+                   f"{statistics.get_editor_property('num_samplers')} samplers")
         instance = make_or_load(folder, "MI_Spring_" + label, unreal.MaterialInstanceConstant,
                                 unreal.MaterialInstanceConstantFactoryNew())
         LIB.set_material_instance_parent(instance, parent)
@@ -318,18 +448,46 @@ def set_mesh_details(mesh, materials):
                f"{len(mesh.get_sockets_by_tag(''))} sockets, slots {names}. Only granite casts shadows.")
 
 
+def check_existing_material_slots(root, folder):
+    mesh = unreal.EditorAssetLibrary.load_asset(root + "/Meshes/" + NAME)
+    if not isinstance(mesh, unreal.StaticMesh):
+        fail("A materials-only update requires the existing spring mesh")
+    slots = {
+        str(slot.get_editor_property("material_slot_name")): slot.get_editor_property("material_interface")
+        for slot in mesh.get_editor_property("static_materials")
+    }
+    for label, _ in MATERIALS:
+        name = "MI_Spring_" + label
+        instance = slots.get(name)
+        path = f"{folder}/{name}.{name}"
+        if not isinstance(instance, unreal.MaterialInstanceConstant) or instance.get_path_name() != path:
+            fail(f"A materials-only update requires the existing mesh slot {name} to point to {path}")
+        parent = instance.get_editor_property("parent")
+        parent_name = "M_Spring_" + label
+        path = f"{folder}/{parent_name}.{parent_name}"
+        if not isinstance(parent, unreal.Material) or parent.get_path_name() != path:
+            fail(f"A materials-only update requires {name} to use {path}")
+
+
 def main():
     _, switches, _ = unreal.SystemLibrary.parse_command_line(unreal.SystemLibrary.get_command_line())
     production = "SpringProduction" in switches
     root = "/Game/Vestige" if production else "/Game/Developers/VestigeDirtySpring"
-    materials = build_materials(root + "/Materials/Spring")
-    mesh = import_mesh(root + "/Meshes")
-    set_mesh_details(mesh, materials)
+    folder = root + "/Materials/Spring"
+    materials_only = "SpringMaterialsOnly" in switches
+    if materials_only:
+        check_existing_material_slots(root, folder)
+    materials = build_materials(folder)
+    if not materials_only:
+        mesh = import_mesh(root + "/Meshes")
+        set_mesh_details(mesh, materials)
     for parent, instance in materials.values():
         save(parent)
         save(instance)
-    save(mesh)
-    unreal.log("ART-005: saved mesh and its three spring materials in " + root)
+    if not materials_only:
+        save(mesh)
+    saved = "three spring materials" if materials_only else "mesh and its three spring materials"
+    unreal.log(f"ART-005: saved {saved} in {root}")
 
 
 if __name__ == "__main__":

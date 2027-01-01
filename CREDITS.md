@@ -39,7 +39,7 @@ From [Poly Haven](https://polyhaven.com/license), CC0 1.0, used on the farmhouse
 - [Peeling Painted Wall](https://polyhaven.com/a/peeling_painted_wall) by Dimitrios Savva: the inside walls.
 - [Old Linoleum Flooring 01](https://polyhaven.com/a/old_linoleum_flooring_01) by Charlotte Baglioni: the floor.
 - [Weathered Planks](https://polyhaven.com/a/weathered_planks), photographed by Dimitrios Savva and processed by Dario Barresi: the bare timber on the farmhouse and the weathered fence around the farm.
-- [Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry), photographed by Dimitrios Savva and processed by Rico Cilliers: the fieldstone wall under that fence.
+- [Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry), photographed by Dimitrios Savva and processed by Rico Cilliers: the fieldstone wall under that fence and the dirty spring's granite.
 
 ### The farmer
 
