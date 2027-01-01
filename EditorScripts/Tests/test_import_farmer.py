@@ -114,22 +114,22 @@ class ImportFarmerTests(unittest.TestCase):
             self.assertEqual(Path(self.farmer.source_file(name)).parent, SOURCE_FOLDER)
 
     def test_an_unchanged_texture_is_neither_imported_nor_saved(self):
-        texture = self.exists(self.texture("T_Farmer_Head_D"))
+        texture = self.exists(self.texture("T_Farmer_Head_BaseColor"))
         changed = []
-        self.assertIs(self.farmer.find_or_import_texture("T_Farmer_Head_D", changed), texture)
+        self.assertIs(self.farmer.find_or_import_texture("T_Farmer_Head_BaseColor", changed), texture)
         self.import_tasks.assert_not_called()
         self.assertEqual(changed, [])
         self.assertEqual(texture.calls, [])
 
     def test_a_texture_whose_file_changed_is_imported_again(self):
-        texture = self.exists(self.texture("T_Farmer_Head_D"), source=b"an older file")
+        texture = self.exists(self.texture("T_Farmer_Head_BaseColor"), source=b"an older file")
         changed = []
-        self.farmer.find_or_import_texture("T_Farmer_Head_D", changed)
+        self.farmer.find_or_import_texture("T_Farmer_Head_BaseColor", changed)
         self.import_tasks.assert_called_once()
         self.assertEqual(changed, [texture])
 
     def test_a_texture_in_another_group_is_changed_in_place_and_saved(self):
-        for name in ("T_Farmer_Head_D", "T_Farmer_Head_N"):
+        for name in ("T_Farmer_Head_BaseColor", "T_Farmer_Head_Normal"):
             texture = self.texture(name)
             group = texture.properties["lod_group"]
             texture.properties["lod_group"] = self.unreal.TextureGroup.TEXTUREGROUP_WORLD
@@ -142,9 +142,9 @@ class ImportFarmerTests(unittest.TestCase):
             self.assertEqual(changed, [texture])
 
     def test_the_environment_variable_forces_an_unchanged_file(self):
-        self.exists(self.texture("T_Farmer_Head_D"))
+        self.exists(self.texture("T_Farmer_Head_BaseColor"))
         os.environ["VESTIGE_FARMER_IMPORT_ALL"] = "1"
-        self.assertTrue(self.farmer.needs_import("T_Farmer_Head_D"))
+        self.assertTrue(self.farmer.needs_import("T_Farmer_Head_BaseColor"))
 
     def test_a_material_is_built_again_only_for_another_version(self):
         for version, is_built in ((self.farmer.MATERIALS_VERSION, False), ("0", True), ("", True)):
@@ -170,12 +170,26 @@ class ImportFarmerTests(unittest.TestCase):
 
     # Textures
 
+    def test_a_texture_with_an_old_name_stops_the_import_before_it_changes_anything(self):
+        for name in ("T_Farmer_Body_D", "T_Farmer_Body_N", "T_Farmer_Head_D", "T_Farmer_Head_N",
+                     "T_Farmer_Top_D", "T_Farmer_Top_N", "T_Farmer_Eyes_D"):
+            old = "/Game/Vestige/Characters/Farmer/" + name
+            self.library.does_asset_exist.side_effect = lambda path, old=old: path == old
+            with self.assertRaisesRegex(RuntimeError, name):
+                self.farmer.main()
+        self.import_tasks.assert_not_called()
+        self.library.save_loaded_asset.assert_not_called()
+
+    def test_without_old_textures_the_import_goes_on(self):
+        self.library.does_asset_exist.side_effect = lambda path: False
+        self.farmer.check_old_textures()
+
     def test_a_normal_map_is_data_and_every_other_texture_is_colour_in_the_character_groups(self):
         kinds = self.unreal.TextureCompressionSettings
         groups = self.unreal.TextureGroup
         for name in self.farmer.TEXTURE_NAMES:
             settings = dict(self.farmer.texture_settings(name))
-            is_normal_map = name in ("T_Farmer_Body_N", "T_Farmer_Head_N", "T_Farmer_Top_N")
+            is_normal_map = name in ("T_Farmer_Body_Normal", "T_Farmer_Head_Normal", "T_Farmer_Top_Normal")
             self.assertEqual(settings["srgb"], not is_normal_map, name)
             self.assertIs(settings["compression_settings"], kinds.TC_NORMALMAP if is_normal_map else kinds.TC_BC7, name)
             self.assertIs(settings["lod_group"], groups.TEXTUREGROUP_CHARACTER_NORMAL_MAP if is_normal_map

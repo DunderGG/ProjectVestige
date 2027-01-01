@@ -27,7 +27,7 @@ How she was made, and every hair setting with its reason, is in [HumanCharacterD
 
 | What | Where |
 |---|---|
-| Body, materials, textures, standing pose, animation Blueprint, hair and its binding | `Content/Vestige/Characters/Farmer/`: `SK_Farmer`, `M_Farmer_*`, `T_Farmer_*_D` (colour) and `_N` (normal map), `AS_Farmer_Idle`, `ABP_Farmer`, `Groom_Farmer_Hair`, `Groom_Farmer_Hair_Binding` |
+| Body, materials, textures, standing pose, animation Blueprint, hair and its binding | `Content/Vestige/Characters/Farmer/`: `SK_Farmer`, `M_Farmer_*`, `T_Farmer_*_D` (colour) and `_N` (normal map; both get [the usual suffixes](../CodingGuidelines.md#142-content-and-asset-naming) at the next run of the import), `AS_Farmer_Idle`, `ABP_Farmer`, `Groom_Farmer_Hair`, `Groom_Farmer_Hair_Binding` |
 | The files they are imported from, with both licence texts | `Art/Export/Farmer/` |
 | The import, then the player Blueprint | `EditorScripts/ImportFarmer.py`, then `EditorScripts/SetUpFarmer.py` |
 

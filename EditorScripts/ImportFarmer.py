@@ -15,7 +15,7 @@ it is done, also after an error, so read the log: its last line is "ImportFarmer
 
 From Art/Export/Farmer into /Game/Vestige/Characters/Farmer, always updating the asset that is there:
 
-1. The seven textures, T_Farmer_*_D (colour, with the roughness in its alpha except the eyes') and _N (normal map).
+1. The seven textures, T_Farmer_*_BaseColor (with the roughness in its alpha, except the eyes') and _Normal.
 2. The seven materials, M_Farmer_*, built here.
 3. SK_Farmer on the template's SK_Mannequin, with a material in each of its six slots and PA_Mannequin.
 4. AS_Farmer_Idle, her standing pose, with the root bone's scale back to 1 and the foot targets at her feet.
@@ -26,7 +26,11 @@ From Art/Export/Farmer into /Game/Vestige/Characters/Farmer, always updating the
 A file that hasn't changed since its import is skipped. MATERIALS_VERSION and HAIR_VERSION below force their own part: raise
 one when you change how that part is made. The environment variable VESTIGE_FARMER_IMPORT_ALL=1 forces everything. The body
 and the standing pose have no version: after changing how they are imported, or fix_idle, run once with that variable set.
-Nothing is ever deleted to be made again: BP_PlayerCharacter holds the binding, and Unreal would make a second one beside it.
+The textures in the project still have their old names, ending in _D and _N: a renamed asset is a new file in Git LFS, 66 MB for
+all seven, so that waits for the next run that is needed anyway. Delete those seven before it, whatever it is for. The run makes
+the new ones and builds the materials with them. While an old one is there, the script stops before it changes anything.
+Afterwards, take this paragraph, OLD_TEXTURE_NAMES and check_old_textures out, with their tests.
+Nothing else is ever deleted to be made again: BP_PlayerCharacter holds the binding, and Unreal would make a second one beside it.
 Use this script for a changed hair file, not the editor's Reimport command, which keeps the simulation on while the hair's
 guide strands are missing.
 
@@ -53,13 +57,15 @@ GROOM_NAME = "Groom_Farmer_Hair"
 BINDING_NAME = "Groom_Farmer_Hair_Binding"
 HAIR_MATERIAL_NAME = "M_Farmer_Hair"
 HEAD_SLOT = "M_Farmer_Head"
-TEXTURE_NAMES = ("T_Farmer_Body_D", "T_Farmer_Body_N", "T_Farmer_Head_D", "T_Farmer_Head_N",
-                 "T_Farmer_Top_D", "T_Farmer_Top_N", "T_Farmer_Eyes_D")
+TEXTURE_NAMES = ("T_Farmer_Body_BaseColor", "T_Farmer_Body_Normal", "T_Farmer_Head_BaseColor", "T_Farmer_Head_Normal",
+                 "T_Farmer_Top_BaseColor", "T_Farmer_Top_Normal", "T_Farmer_Eyes_BaseColor")
+OLD_TEXTURE_NAMES = ("T_Farmer_Body_D", "T_Farmer_Body_N", "T_Farmer_Head_D", "T_Farmer_Head_N",
+                     "T_Farmer_Top_D", "T_Farmer_Top_N", "T_Farmer_Eyes_D")
 ANIMATION_BLUEPRINT_NAME = "ABP_Farmer"  # made by SetUpFarmer.py, in the same folder
 
 FORCE_VARIABLE = "VESTIGE_FARMER_IMPORT_ALL"
 VERSION_TAG = "VestigeFarmerVersion"  # an editor-only note on the asset: the version below that made it
-MATERIALS_VERSION = "1"
+MATERIALS_VERSION = "2"
 HAIR_VERSION = "1"
 
 TRIANGLES = 85531
@@ -156,7 +162,7 @@ def set_version(asset, version):
 
 
 def texture_settings(name):
-    is_normal_map = name.endswith("_N")
+    is_normal_map = name.endswith("_Normal")
     kinds = unreal.TextureCompressionSettings
     groups = unreal.TextureGroup
     return (("srgb", not is_normal_map),
@@ -225,7 +231,7 @@ def build_surface(material, color, normal, specular):
 
 
 def build_eyes(material, textures):
-    add_color_texture(material, textures["T_Farmer_Eyes_D"])
+    add_color_texture(material, textures["T_Farmer_Eyes_BaseColor"])
     add_constant(material, 0.08, unreal.MaterialProperty.MP_ROUGHNESS, 200)
     add_constant(material, 0.5, unreal.MaterialProperty.MP_SPECULAR, 300)
 
@@ -281,9 +287,9 @@ def build_hair(material, _textures):
 
 # Every material of hers with the function that fills it. All but the hair's are also the names of the body's slots.
 MATERIALS = {
-    "M_Farmer_Body": lambda m, t: build_surface(m, t["T_Farmer_Body_D"], t["T_Farmer_Body_N"], 0.35),
-    "M_Farmer_Head": lambda m, t: build_surface(m, t["T_Farmer_Head_D"], t["T_Farmer_Head_N"], 0.35),
-    "M_Farmer_Top": lambda m, t: build_surface(m, t["T_Farmer_Top_D"], t["T_Farmer_Top_N"], 0.2),
+    "M_Farmer_Body": lambda m, t: build_surface(m, t["T_Farmer_Body_BaseColor"], t["T_Farmer_Body_Normal"], 0.35),
+    "M_Farmer_Head": lambda m, t: build_surface(m, t["T_Farmer_Head_BaseColor"], t["T_Farmer_Head_Normal"], 0.35),
+    "M_Farmer_Top": lambda m, t: build_surface(m, t["T_Farmer_Top_BaseColor"], t["T_Farmer_Top_Normal"], 0.2),
     "M_Farmer_Eyes": build_eyes,
     "M_Farmer_Lashes": build_lashes,
     "M_Farmer_HairTie": build_hair_tie,
@@ -672,7 +678,14 @@ def check_folder():
     log("fact: %d assets in %s" % (len(found), FOLDER))
 
 
+def check_old_textures():
+    left = [name for name in OLD_TEXTURE_NAMES if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name))]
+    if left:
+        fail("Delete the textures with the old names first: " + ", ".join(left))
+
+
 def main():
+    check_old_textures()
     changed = []  # what to save, each asset after those it uses
     skeleton = Shared.load(SKELETON, fail)
     textures = {name: find_or_import_texture(name, changed) for name in TEXTURE_NAMES}
