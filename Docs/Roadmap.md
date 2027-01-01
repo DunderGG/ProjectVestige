@@ -305,6 +305,7 @@ Not in it: weather, energy, land health, combat, survival needs and romance. Ref
    - Clear days after rain lower the height fog enough to show the far range's ridges and the dam ([the land beyond the farm](Levels/HomeFarm/Backdrop.md#haze-and-the-time-of-day)), through the haze's one owner
 - [ ] Hob's passing lines on rain, once there is weather, and on withered crops, once a second season has crops: the same passing-line data, a new trigger each (left out of the first passing lines on 2026-11-27)
 - [ ] A forecast for the next day, read by the robot weather broadcaster
+- [ ] A radio in the farmhouse that the player can switch on: the forecast by day, and an evening voice from the [story](#story) after dark. Always with subtitles, and never the only source of something the player needs ([RoadmapSuggestions.md, item 24](RoadmapSuggestions.md#24-a-radio-in-the-farmhouse)). A new system, so it starts with the game designer and the architect
 - [ ] One festival per season in town
 - [ ] Crops that regrow, or span several seasons
 - [ ] The full end-of-season recap, grown from the slice's small one ([4.7](#47-starting-and-testing-the-slice)) by what the play-test shows (@DunderGG, 2026-11-14)
@@ -385,6 +386,12 @@ Not in it: weather, energy, land health, combat, survival needs and romance. Ref
 
 - [ ] First job for the writer: a story style guide in `Docs/Spoilers/` (the tone and where humour may land, a glossary of in-world terms, the sleeper's voice and the choices that show them growing), answering [LoreAudit.md](Spoilers/LoreAudit.md) L-09 and L-10
 - [ ] The family mystery: letters, recordings and Hob's returning memories
+   - Two small finds the later scenes depend on: pencil marks on a door frame in the farmhouse, early, and a picture card that the mail carrier brings much later
+- [ ] The evening voice on the radio (2027-01-01). Needs the radio in [Seasons and weather](#seasons-and-weather), and no character model. The drafts are F-05 and F-04 in the [scene index](Spoilers/Dialogue/README.md#scene-index) (spoilers)
+   - Listening: the writer finishes a first set of evening broadcasts, and they go in as text
+   - Answering: the player can speak on the set, for one scene with choices. After the card above
+   - A recorded voice, one and the same for every line, once the texts are final ([VoiceActing.md](VoiceActing.md))
+- [ ] The sibling in person, proposed for after the first release ([character sheet](Spoilers/Characters/Sibling.md), spoilers). Needs the wasteland road and a small indoor map, a painted concept sheet and a 3D model. The skin tone and eye colour follow what the player chose for the farmer, so it comes after [character creation](Design/CharacterCreationDesign.md)
 - [ ] The humans, about four to six, each found as a story moment
 - [ ] The parents' sealed message, delivered when the farm is whole again
 - [ ] The opening: waking from the cryo pod under the farmhouse. Not in the slice, which opens with a fade-in and Hob's lines ([4.4](#44-the-caretaker-robot), 2026-11-26)
@@ -510,5 +517,5 @@ Collected from the other documents. Each one is settled in its own document and 
 - **Common features of the genre:** fourteen of them, each with a recommended in, later or out. ([RoadmapSuggestions.md, item 18](RoadmapSuggestions.md#18-decide-in-or-out-on-common-genre-features))
 - **Skills:** small bonuses only, a few real choices, or a full skill tree. ([GameDesign.md](GameDesign.md#15-open-questions))
 - **Names:** the game, the world, the town, the coin, the caretaker, the robot makers. ([Lore.md](Spoilers/Lore.md#14-open-questions))
-- **A radio in the farmhouse:** whether it is in the first release. The story has a use for one that the player can listen to at first and answer later ([RoadmapSuggestions.md, item 24](RoadmapSuggestions.md#24-a-radio-in-the-farmhouse), [story side](Spoilers/Characters/Sibling.md#7-story-and-progression-boundaries), spoilers).
+- **The farmhouse radio:** whether it and its evening voice are in the first release. Recommended: yes, as text at first. ([Seasons and weather](#seasons-and-weather), [Story](#story))
 - **Story:** whether it ever says who struck first. ([Lore.md](Spoilers/Lore.md#14-open-questions))
