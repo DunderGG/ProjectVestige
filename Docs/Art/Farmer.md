@@ -31,7 +31,7 @@ Licences and origins are in [LicensingRecords.md](../LicensingRecords.md). `Art/
 | Triangles without hair | 85,531 | 25,000 to 40,000 with hair |
 | Hair | about 53,400 strands, 18,620 of them in the ponytail | A cheap version beside it for low settings |
 | Bones for each point | up to 8 | at most 4 |
-| Cost against the mannequin, on the laptop at 1920x1080 | 3.8 ms a frame more on High, 3.3 ms on Low, about 2 ms of it hair | Not set |
+| Cost against the mannequin, on the laptop at 1920x1080 | About 3.5 ms a frame more on High, explained by the hair (2027-01-01); 3.3 ms on Low (2026-12-31) | Not set |
 
 **Known faults,** all on the [roadmap](../Roadmap.md#the-farmer): the ponytail is a little stiff, goes frizzy when she straightens up from sowing and lifts when she lands; its shadow is grainy; there are dark slits on her crown; her skin is redder and darker than on the sheet; no simpler versions for distance; no blink, no expressions, and her mouth doesn't open. In close-ups the wall behind her shows through a slit between her lips, there are dark smudges on her jaw and pale specks at her hairline while she moves, her right hand stays open around a tool, and at Low she is nearly black in shade.
 

@@ -38,7 +38,7 @@ The scripts that make a head and the farmer are in [`Art/Blender/`](../../Art/Bl
 - **Likeness.** The MetaHuman's head shape ended about 1 mm from the fitted head on average, and it still didn't look like her. Epic's skin, brows, eyes and hair carry as much of the likeness as the shape does, and those can only be picked from Epic's own range or replaced one by one.
 - **Licence.** On Unreal 5.8 a MetaHuman can't go into this public repository (our reading of Epic's licence, not confirmed by Epic). The 5.9 licence looks looser. Ask Epic before the first commit.
 
-Cost is **not** a reason yet. On the laptop with integrated graphics, at 1080p in `L_Farm`, the middle frame time was 11.2 ms with nobody, 11.5 ms with a first ready-made character (19,840 triangles, hair as strips) and 14.7 ms with the finest MetaHuman (42,400 hair strands). The farmer recommended here is much heavier than that first one: about 85,000 triangles without the hair (31 December), where the [plan](CharacterCreationDesign.md#3-art) is at most 40,000 with it, and about 53,400 strands. In the game she costs 3.8 ms more per frame than the mannequin on High and 3.3 ms on Low, about 2 ms of it hair (31 December; the trial copy measured about 5 ms, 3.5 ms of it hair) ([section 5](#making-it-cheaper-proven-compared-in-still-pictures)).
+Cost is **not** a reason yet. On the laptop with integrated graphics, at 1080p in `L_Farm`, the middle frame time was 11.2 ms with nobody, 11.5 ms with a first ready-made character (19,840 triangles, hair as strips) and 14.7 ms with the finest MetaHuman (42,400 hair strands). The farmer recommended here is much heavier than that first one: about 85,000 triangles without the hair (31 December), where the [plan](CharacterCreationDesign.md#3-art) is at most 40,000 with it, and about 53,400 strands. In the game she costs about 3.5 ms more per frame than the mannequin on High, and the hair explains all of it (1 January 2027) ([section 5](#making-it-cheaper-proven-compared-in-still-pictures)).
 
 For the farmer, looks count for more than frame time (@DunderGG, 2026-12-30). That holds only for the farmer.
 
@@ -169,7 +169,23 @@ Hair took more attempts than the face, and a poor hairline ruins a good head. Th
 
 ### Making it cheaper (proven, compared in still pictures)
 
-The hair, not the body, is what a person costs. In the trial, the farmer's body cost about 1 to 2 ms more than the mannequin, her hair about 3.5 ms. In the game it was 3.8 ms together on High, about 2 ms of it hair (31 December). The trial's numbers are from the laptop, plugged in, at 1080p in `L_Farm`, in a timing test that ran at half the game's normal speed, so only the differences count.
+The hair, not the body, is what a person costs. It was timed on 1 January 2027 in the game: the laptop plugged in, 1080p on High, the play camera in `L_Farm`, four rounds. The same case timed twice differed by 0.5 ms on average and 1.2 ms at most. Low wasn't timed again; on 31 December she cost 3.3 ms more than the mannequin there. The laptop is much weaker than a normal desktop, so the numbers show causes and set no limit.
+
+- **Her body** costs no more than the mannequin's, and a quarter of its triangles was no faster.
+- **Her hair** costs about 3.9 ms a frame, 3.6 ms of it on the graphics card (GPU). The hair's own drawing steps take about 2.1 ms of that. Lumen's indirect light takes 1.7 ms more with hair on screen, temporal super resolution 0.5, the swing's simulation 0.5 and projecting the shadows 0.3. Two steps get cheaper: the deferred lighting by 1.2 ms and drawing the shadow maps by 0.3. Lumen runs beside other work on the graphics card, so some of its time may belong to other steps.
+
+The savings below are indications. They are no larger than the noise in the whole frame, so they were read from the drawing steps that changed in every round. Looks were judged in still pictures, not in motion.
+
+| Setting | Saves | Looks |
+|---|---|---|
+| `r.HairStrands.SkyLighting.SampleCount=4` | about 0.3 ms | No difference seen |
+| `r.HairStrands.Visibility.MSAA.SamplePerPixel=1` | about 0.3 ms | No difference from the play camera, slightly rougher up close |
+| `r.HairStrands.AutoLOD.Bias=-0.3` or `-0.6` | about 0.5 ms, the same for both | Specks, and gaps where the scalp shows |
+| `r.HairStrands.Voxelization=0` | about 0.6 ms | Pale, flat hair |
+| `r.HairStrands.Simulation=0` | about 0.3 ms | No swing |
+| `r.HairStrands.Visibility.ComputeRaster=1` | Nothing: slower, and one round took 154 ms a frame | Not compared |
+
+None of them is switched on.
 
 - Set the groom's detail mode to **Auto** with a bias of **-0.1**. Unreal then draws fewer and thicker strands the smaller she is on screen, instead of jumping between fixed levels. It more than halved the hair's cost, measured on battery, and still pictures from the game camera showed no difference. It hasn't been watched while the camera zooms.
 - Never compare times taken on battery with times taken plugged in. The same scene took from about 1.2 to 3.5 times as long on battery, so there is no factor to convert with.
@@ -309,7 +325,7 @@ Our reviews' weak point is judgement, not tools: agents approved a head that @Du
 
 ## 10. What is still open
 
-- **Her weight on the computer.** Her body has too many triangles and no simpler versions for distance.
+- **Her hair's cost** on the measuring PC and on a handheld, see section 5. Her body cost nothing extra on the laptop; fewer triangles wait until another machine shows a need.
 - **Licences for the next person.** @DunderGG said yes on 31 December 2026 to the farmer's head from GNM (Apache 2.0) and her body from Microsoft's [Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT) in the public repository. Her records are in: [LICENSING.md](../../LICENSING.md), [CREDITS.md](../../CREDITS.md), the [licensing records](../LicensingRecords.md) and both licence texts in `Art/Export/Farmer/`. It is an exception for her and these two sources: [CONTRIBUTING.md](../../CONTRIBUTING.md) accepts those licences for code and doesn't name them for art, so another person or source needs a yes of its own.
 - **The steps as a whole.** Nobody has made a second person with [HumanCharacterSteps.md](HumanCharacterSteps.md) from start to finish.
 - **Hair on low settings and on a handheld**, and a looser swing, see section 5.

@@ -308,7 +308,7 @@ Drive the person with the real controls from a script, and save pictures and num
 | A tight circle for 20 seconds, both ways, with the hair measured | Never more than 5 % longer |
 | From the game camera, near and far | Shape and colours hold, no seams at a distance |
 | In sun, in shade, at sunrise and **at night** | Hair and skin keep their colour. For the farmer, pictures show it; @DunderGG hasn't judged her night yet |
-| Frame time against the mannequin, in one run, plugged in | A difference that you can report. The farmer: 3.8 ms on High on the laptop |
+| Frame time against the mannequin, in one run, plugged in | A difference that you can report. The farmer: about 3.5 ms on High on the laptop |
 
 Look at the pictures enlarged. Agents called edges fixed that @DunderGG saw at once.
 
