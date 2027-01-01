@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Settings for Codex in this project. Codex reads this file only when the project is trusted.
+
+# Shorten a conversation to a summary once it reaches this many tokens. Codex reads the whole
+# conversation again at every step, so a long one uses up a plan's limit quickly.
+model_auto_compact_token_limit = 100000

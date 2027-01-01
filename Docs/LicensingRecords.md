@@ -29,7 +29,7 @@ Not recorded yet: `.editorconfig` and `.vsconfig`, whose origin nobody wrote dow
 | `Art/Audio/*.py`, `Art/Audio/vestige_audio/*.py` | We | GPL-3.0-or-later | Python scripts that synthesize or prepare the game's sounds outside Unreal Engine, written by AI agents. By Claude Code (Anthropic): `prepare_money_tick.py`, `prepare_voice_lines.py`, `make_farm_morning_music.py` (its melody and accompaniment by Codex), the other `make_farm_*_music.py` scripts, `make_title_music.py`, `make_title_menu_sounds.py` and `vestige_audio/`. By Codex (OpenAI): `make_action_refused.py`, `make_shop_purchase.py`, `make_shop_insufficient_funds.py`, `prepare_farm_recordings.py` and `prepare_well_pour.py`. Which tool wrote the other three wasn't recorded | No |
 | `Tools/*.ps1`, `Tools/VerifyVestige/*.ps1` | We | GPL-3.0-or-later | Written by AI agents: GitHub Copilot in VS Code and Claude Code (Anthropic) | No |
 | `Tools/*.py`, `Tools/tests/*.py` | We | GPL-3.0-or-later | The tools were written by an AI agent, Claude Code (Anthropic). The tests check the repository's own tools; what wrote them wasn't recorded | No |
-| `.clang-format`, `.gitattributes`, `.gitignore` | We | GPL-3.0-or-later | Written for Project Vestige | No |
+| `.clang-format`, `.codex/config.toml`, `.gitattributes`, `.gitignore` | We | GPL-3.0-or-later | Written for Project Vestige | No |
 
 ### Game content made in Unreal
 
