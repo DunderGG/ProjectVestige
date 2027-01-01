@@ -588,6 +588,8 @@ Carry out these steps in order, except that writing and art preparation can over
    - Seen off-screen in the normal game by day, at night, by a lamp and indoors, with every tool, on Low, High and Cinematic, and in a packaged build. All quality levels on Windows draw her strands. She costs 3.8 ms a frame more than the mannequin on High and 3.3 ms on Low (laptop, plugged in, 1920x1080)
    - `Vestige.uproject` names the HairStrands plugin, and nothing in the repository needs a MetaHuman or its plugin. Her [art page](Art/Farmer.md) is rewritten
 - [x] The old MetaHuman characters in `Content/MetaHumans/`, which Git ignores: deleted on 2027-01-01, as @DunderGG decided. Nothing used them. The farmer's two trial versions are still in that folder
+- [x] The scripts that made the farmer, moved to `Art/Blender/` and run once from an empty folder
+   - Done 2027-01-01: `Art/Blender/make_farmer.py` builds her from the Rocketbox originals in about two minutes, the same on every run. Her triangles, hair and pose match the farmer in the game, and no point is more than 1.5 mm off. `Art/Blender/person_head/` makes a head from any person's sheet ([the steps](Design/HumanCharacterSteps.md#where-the-farmers-scripts-are))
 
 ### Seasons and weather
 

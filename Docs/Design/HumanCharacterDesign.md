@@ -13,7 +13,7 @@ How to make a person for the game: the head, the hair, the body and the clothes,
 | **Failed** | Tried here and given up, with the reason |
 | **Untested** | Read about or worked out, not tried here |
 
-The scripts and test pictures are not in this repository. They are on the maintainer's laptop, in `Saved/AgentWork/`, which Git ignores: the head and body in `human-character-guide/build-scripts/`, the hair in `farmer-character/ready-farmer-round3d/hair-scripts/` ([section 5](#still-open)), and the Unreal scripts beside it. [Section 10](#10-what-is-still-open) says what has to happen before they can move here.
+The scripts that make a head and the farmer are in [`Art/Blender/`](../../Art/Blender/); [the steps](HumanCharacterSteps.md#where-the-farmers-scripts-are) say which is which. The test pictures and a few measuring scripts are only on the maintainer's laptop, in `Saved/AgentWork/`, which Git ignores.
 
 ## 1. The short version
 
@@ -213,13 +213,13 @@ Still pictures of a few turns don't show stretching. Before anyone plays with ne
 
 ### Still open
 
-- **The Blender scripts rebuild the farmer's hair, but not yet another person's.** They are in `Saved/AgentWork/farmer-character/ready-farmer-round3d/hair-scripts/`; its `README.md` has the run order. On 31 December they gave the same strands as the farmer's hair file. `step2.py` stands in for the body's script `make3.py`, which needs files that aren't on the laptop: it scales the strands by 1.05, turns them -8.566° about Z and moves them (-0.02526, -0.14035, -0.03927) m. `hair4.py` reads the hairline, the tail's middle line and the tie from the farmer's earlier hair (`old.npz`), which came from older scripts (`hair-before/` in `human-character-guide/build-scripts/`). The next person needs their own, and their own placement on the head.
+- **The scripts lay the farmer's hair, not yet another person's.** [`lay_hair.py`](../../Art/Blender/farmer/lay_hair.py) gives the same strands on every run. It reads the tie, the hairline and the tail's middle line from `Art/Blender/data/farmer_hair_measurements.json`, which were read from our own earlier version of her hair, made after her sheet and fitted over a MetaHuman head. The next person needs their own, and their own placement on the head.
 - **A cheap version.** On Windows every quality level draws strands, Low too (31 December). A handheld or a weak graphics card may not, or not fast enough, and a head without hair isn't acceptable there. Every hairstyle needs strips for those, made from the strands. That is the best use for an outside tool ([section 9](#9-outside-help)), since our own strips failed.
 - The farmer's tail goes frizzy for a moment when she straightens up from sowing, and it is a little stiff.
 - Dark slits on the crown, and a grainy shadow from the tail on her neck and shoulder.
 - At night, by a lamp, indoors and on every quality level the hair was looked at in off-screen pictures only (31 December). @DunderGG hasn't judged it there yet.
 
-The hair file, the Blender and Unreal scripts and the measurements are on @DunderGG's laptop, in `Saved/AgentWork/farmer-character/ready-farmer-round3d/` (start with `REPORT.md`), which Git ignores. They still have to move to `Art/Blender/` ([section 10](#10-what-is-still-open)).
+The hair file is `Art/Export/Farmer/Groom_Farmer_Hair.abc`. The tests' scripts and measurements are on @DunderGG's laptop, in `Saved/AgentWork/farmer-character/ready-farmer-round3d/` (start with `REPORT.md`), which Git ignores.
 
 ## 6. Body, clothes and pose
 
@@ -312,7 +312,6 @@ Our reviews' weak point is judgement, not tools: agents approved a head that @Du
 - **Her weight on the computer.** Her body has too many triangles and no simpler versions for distance.
 - **Licences for the next person.** @DunderGG said yes on 31 December 2026 to the farmer's head from GNM (Apache 2.0) and her body from Microsoft's [Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT) in the public repository. Her records are in: [LICENSING.md](../../LICENSING.md), [CREDITS.md](../../CREDITS.md), the [licensing records](../LicensingRecords.md) and both licence texts in `Art/Export/Farmer/`. It is an exception for her and these two sources: [CONTRIBUTING.md](../../CONTRIBUTING.md) accepts those licences for code and doesn't name them for art, so another person or source needs a yes of its own.
 - **The steps as a whole.** Nobody has made a second person with [HumanCharacterSteps.md](HumanCharacterSteps.md) from start to finish.
-- **The scripts that made her** still have to move to `Art/Blender/`, cleaned up, with their sources noted and run once from an empty folder. Until then this guide describes them and doesn't link to them. The import into the game is in [`ImportFarmer.py`](../../EditorScripts/ImportFarmer.py) and [`SetUpFarmer.py`](../../EditorScripts/SetUpFarmer.py).
 - **Hair on low settings and on a handheld**, and a looser swing, see section 5.
 - **An older face and darker skin, and anyone's body but one.** Everything here comes from one young woman, apart from the shape of one man's head (31 December), who has no body or hair. Painting the skin from pictures also has to work with the skin colours of [character creation](CharacterCreationDesign.md).
 

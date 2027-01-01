@@ -28,15 +28,15 @@ The order of work for making one person for the game, from a picture to someone 
 
 ### Where the farmer's scripts are
 
-The import into the game is in this repository: [`ImportFarmer.py`](../../EditorScripts/ImportFarmer.py) and [`SetUpFarmer.py`](../../EditorScripts/SetUpFarmer.py), which read the finished files in `Art/Export/Farmer/`. The scripts that made those files are not. On @DunderGG's laptop:
+All in this repository:
 
-- `Saved/AgentWork/human-character-guide/build-scripts/`: head and Blender scripts. Start with its `README.md`.
-- `Saved/AgentWork/farmer-character/ready-farmer-round3d/`: Unreal scripts, results and `REPORT.md`, and the hair in `hair-scripts/`.
+- [`Art/Blender/person_head/`](../../Art/Blender/person_head/): **for any person.** `fit_head.py` makes the head from a sheet (steps 2 and 3), `make_head.py` turns it into a file for Blender and pictures to look at.
+- [`Art/Blender/make_farmer.py`](../../Art/Blender/make_farmer.py) and the nine steps in [`farmer/`](../../Art/Blender/farmer/): **the farmer only.** One command builds her files from the ready-made body in about two minutes. On 1 January 2027 it was run from an empty folder: the same triangles, hair and pose as the farmer in the game, with 77 of her 44,918 points more than 0.1 mm away and none more than 1.5 mm.
+- [`ImportFarmer.py`](../../EditorScripts/ImportFarmer.py) and [`SetUpFarmer.py`](../../EditorScripts/SetUpFarmer.py): the import into the game.
 
-Use them as worked examples, not as a program to run on someone else:
+Use the farmer's scripts as a worked example, not as a program to run on someone else. They are full of measurements in metres and pixels that fit only her, and their short names come from the days of trying things out. Run them once before you start, so you know your setup works. Then take the method, and measure again.
 
-- **They hold her numbers.** `s2.py`, `h1.py`, `hair4.py`, `face.py` and `strap.py` are full of measurements in metres and pixels that fit only her. Take the method and measure again. `canvas.py`, `fit_head.py` and `look.py` in `head/` were written to work for anyone.
-- **They have never been run from an empty folder in one go**, and their paths point to the machine they were written on. Put the work folder in one variable at the top.
+Three things are still only on @DunderGG's laptop, in `Saved/AgentWork/`: the scripts that compare an outline with the sheet (`sil.py`, `outl.py`, `cmp.py`) and carry points from the pictures to the head (`pose.py`, `gen.py`), in `human-character-guide/build-scripts/`, the face shapes' script (`gnm_face_shapes.py`) in the same place, and the trial's Unreal scripts (`run.ps1`, `ue_*.py`) in `farmer-character/ready-farmer-round3d/`.
 
 ### Rules for every step
 
@@ -66,7 +66,7 @@ Use them as worked examples, not as a program to run on someone else:
 | [14. Tests](#14-test-it-in-the-game) | Measurements and pictures | Proven, except at night | **Yes**: to play |
 | [15. Hand over](#15-hand-over) | Report, licences, open points | Not finished yet | |
 
-**The farmer's scripts run in another order in places.** Her skin was finished inside the script for all the pictures, after the neck was joined. The order above is the one to use, because it shows the face and the hair to @DunderGG before days go into the body. `face.py` and `ao.py` have to be taken out of `tex3.py` and `h1.py` for that, and the painted scalp out of `tex3.py`. They pick their areas by height on the joined body, so they need new limits on a bare head.
+**The farmer's scripts run in another order in places.** Her skin is finished inside `paint_pictures.py`, after the neck is joined. The order above is the one to use, because it shows the face and the hair to @DunderGG before days go into the body. For that, take the painting of the face and the scalp out of `paint_pictures.py`, and `openness()` out of `join_head.py`. They pick their areas by height on the joined body, so they need new limits on a bare head.
 
 ### 1. Check and measure the sheet
 
@@ -83,12 +83,12 @@ Use them as worked examples, not as a program to run on someone else:
 
 **Do**
 
-1. Cut each head view out of the sheet. Scale each so that crown to chin is 518 pixels. **Crown means the skull, guessed under the hair**, about the same amount below the hair's top in every view. Put it in the middle of an empty square of 3,400 pixels in the sheet's background colour (`canvas.py`).
-2. Fit all views together as one person: scenario `SINGLE_PERSON_IMAGES` with `same_person_preset()` (`fit_head.py`).
-3. Draw the fitted head over each picture and look (`look.py`).
-4. Save the shape with the neck straight, all 253 person numbers and the expression, and the **original number of every point**, as a whole-number attribute on the points, so that it survives cutting and joining. Face shapes need it later. `ue_export.py` doesn't do this yet: it numbers the points anew.
+1. Cut each head view out of the sheet. Scale each so that crown to chin is 518 pixels. **Crown means the skull, guessed under the hair**, about the same amount below the hair's top in every view. Put it in the middle of an empty square of 3,400 pixels in the sheet's background colour. `fit_head.py` does this from a small file with each view's box, crown and chin; its first lines show one.
+2. Fit all views together as one person: scenario `SINGLE_PERSON_IMAGES` with `same_person_preset()` (`fit_head.py` again).
+3. Look at `fit_on_views.jpg`, where it draws the fitted head over each picture.
+4. Save the shape with the neck straight, all 253 person numbers and the expression, and the **original number of every point**, as a whole-number attribute on the points, so that it survives cutting and joining. Face shapes need it later. `make_head.py` keeps it in the `.blend` as `gnm_point`. An FBX can't hold it, and the farmer's head was made before this, so hers doesn't have it.
 5. **Save the camera of each picture**, which the fit gives too. A ray from it through any spot in the picture meets the head at the right place. That is how the hairline, the hair tie and the ponytail's line get from the sheet to the head (`pose.py`, `gen.py`).
-6. Export the skin and eyes, and leave out the shoulders. For anyone who will speak, keep the mouth lining, teeth and tongue too, which `ue_export.py` drops.
+6. Export the skin and eyes, and leave out the shoulders. For anyone who will speak, keep the mouth lining, teeth and tongue too, which `make_head.py` leaves out.
 
 **Ends when** eyes, nose, mouth, jaw and ear lie on the picture in every view, and the head doesn't look like someone else from any side.
 
@@ -100,19 +100,19 @@ Use them as worked examples, not as a program to run on someone else:
 What to know about the result:
 
 - GNM gives **one** set of person numbers and a separate expression for each picture. Use the average of the expressions, so leave out any picture with a smile or a frown.
-- **The eyes look slightly crossed** when the irises come from the picture. The farmer's eyes were turned about 4.5 degrees outward each, by moving the eyes' picture (`h1.py`).
+- **The eyes look slightly crossed** when the irises come from the picture. The farmer's eyes were turned about 4.5 degrees outward each, by moving the eyes' picture (`join_head.py`).
 - The skull is a guess, and hair hides that. Check the crown from the side against the sheet before step 4.
 
 ### 3. Paint the face
 
 **Do**
 
-1. Lay the pictures onto the head: each part of the skin from the picture that sees it most directly, and an unseen side mirrored from the other (`head3.py`, which expects the views as `multi/1_front.png`, `2_three.png` and `3_side.png`, then `ue_export.py` for the FBX and `bald.py` to look at it). That gives a face with plain skin where the hair was, in under a minute. **It is where the painting starts, not the finished face.**
-2. **Take the light out of the picture.** A concept picture has shade painted under the nose, in the eye corners, under the lip and between the lips. In the game it turns into dark lines that never move. Replace it with the skin beside it (`face.py`).
+1. Lay the pictures onto the head: each part of the skin from the picture that sees it most directly, and an unseen side mirrored from the other (`fit_head.py` paints it, and `make_head.py` renders it bald). That gives a face with plain skin where the hair was, in under a minute. **It is where the painting starts, not the finished face.**
+2. **Take the light out of the picture.** A concept picture has shade painted under the nose, in the eye corners, under the lip and between the lips. In the game it turns into dark lines that never move. Replace it with the skin beside it (`paint_pictures.py`).
 3. Remove what doesn't belong to the skin: smudged freckles, and hair at the temples, which stays behind as a dark streak. Leave real sideburns and brows, unless strands will replace them.
 4. The picture comes out at 2,048 pixels. The farmer's was enlarged to 4,096, sharpened a little and given a very fine grain, so that skin close up isn't blurry. Enlarging adds no detail, so try 2,048 first.
 5. Add freckles or marks as a layer of its own, sized in millimetres. The farmer has about 1,700, most of them 0.15 to 0.6 mm in radius, thickest over nose and cheeks.
-6. Darken the folds that the game's light can't see into: inside the ears, the nostrils and beside the nose. Work out how open each point is to its surroundings (40 directions, 3 cm far) and use that, instead of painting by eye (`ao.py`).
+6. Darken the folds that the game's light can't see into: inside the ears, the nostrils and beside the nose. Work out how open each point is to its surroundings (40 directions, 3 cm far) and use that, instead of painting by eye (`openness()` in `join_head.py`).
 7. Paint the eyes as a picture of their own, seen from the front: iris, dark ring, pupil, and a shadow under the upper lid.
 
 **Ends when** the bald head stands beside the concept at the same size, front, three-quarter and side, in fair light ([section 7](HumanCharacterDesign.md#7-judging-it-fairly)). **Show it and wait for the answer.** An agent's approval isn't enough here.
@@ -129,7 +129,7 @@ The hair is made on the bald head, so it doesn't have to wait for the body. The 
 4. Paint the scalp in the hair's colour, darker at the roots, with a soft, uneven edge along the hairline. Without it, gaps between the strands look like bald patches.
 5. Once the body is there, move long hair clear of the neck and back, and look again.
 
-**For short or loose hair** *(untested)* the farmer's layout can't be reused. `hair4.py` places every strand by its angle around the ponytail's tie, and all of them run to that tie. A man with short waves needs a new layout: directions drawn on the scalp from the sheet's views, a whorl at the crown, and a length for each area. The locks, the attributes, the export, the material and the binding do carry over. Make a rough trial on the bald head first, since this is the largest unknown for a second person.
+**For short or loose hair** *(untested)* the farmer's layout can't be reused. `lay_hair.py` places every strand by its angle around the ponytail's tie, and all of them run to that tie. A man with short waves needs a new layout: directions drawn on the scalp from the sheet's views, a whorl at the crown, and a length for each area. The locks, the attributes, the export, the material and the binding do carry over. Make a rough trial on the bald head first, since this is the largest unknown for a second person.
 
 **Ends when** the hairline, temples, crown and outline look right close up, beside the sheet. **Show it.**
 
@@ -143,7 +143,7 @@ The hair is made on the bald head, so it doesn't have to wait for the body. The 
 4. Cut off the head, hair, jewellery and any part that isn't wanted.
 5. Remove the stored normals and sharp edges, merge double points, and split the mesh once. The original is coarse, and corners show on arms and legs.
 6. Give each face a label for what it is: skin, top, shorts, neck. Later steps go by these names.
-7. **Look for what the original wore.** The skin pictures keep the marks of straps, a watch or a ring. Paint them out with the skin beside them (`strap.py`).
+7. **Look for what the original wore.** The skin pictures keep the marks of straps, a watch or a ring. Paint them out with the skin beside them (`finish_pictures.py`).
 
 **Ends when** there is one clean body with named parts, no head and no leftovers, and a saved table of joints.
 
@@ -172,7 +172,7 @@ The hair is made on the bald head, so it doesn't have to wait for the body. The 
 1. Cut each garment out of the body's own surface along curves that you draw as formulas: neckline, armhole, hem. Then it fits by itself.
 2. Lift it off the skin and give its edge a thickness. Give all points along one edge the same direction, or a thin trim gets ragged.
 3. Pull the skin **in** under the cloth instead of deleting it right at the edge.
-4. Let the cloth's open edges go on inward until they are 3 mm **under** the skin, with that skin's own bone weights (`lip()` in `make3.py`). Otherwise light shows through at the armpit. This is the **last** change to the shape: do it in step 10, after the mesh is made finer.
+4. Let the cloth's open edges go on inward until they are 3 mm **under** the skin, with that skin's own bone weights (`lip()` in `fit_to_mannequin.py`). Otherwise light shows through at the armpit. This is the **last** change to the shape: do it in step 10, after the mesh is made finer.
 5. Grow shoes from the person's own feet, then give them the sheet's height at toe, tongue and heel. Without that they come out flat.
 6. Let cloth hang and span. A top doesn't follow every hollow of the body under it.
 
@@ -190,7 +190,7 @@ The hair is made on the bald head, so it doesn't have to wait for the body. The 
 4. Close the 4 mm with a strip of faces that **shares** its points with both sides. Two meshes that only touch show a line.
 5. Smooth the neck's sides and the shoulders until they run on in one line. Keep the chin out of it.
 6. Share the bones over the neck: fully head at the jaw and under the chin, blending to neck over about 3 cm in front and 7 cm at the back.
-7. Move the hair with the same scale and place as the head (`place()` in `hair4.py` and `h1.py`).
+7. Move the hair with the same scale and place as the head (`place()` in `lay_hair.py` and `join_head.py`).
 8. Make the small things now: lashes along the upper lid, the hair tie from the place that step 4 saved, corrections to lips and ears.
 
 **Ends when** no line or step shows at the neck in low light from the side, also with the head turned.
@@ -204,7 +204,7 @@ The hair is made on the bald head, so it doesn't have to wait for the body. The 
 3. Paint cloth from measurements: rib width, stitch length, trim width, all in millimetres on the body.
 4. Make the relief from heights in metres, so its strength is right at any picture size. Save it in **DirectX** form.
 5. Put roughness into the colour picture's fourth channel. The farmer has skin about 0.60, face 0.56, cloth 0.88 and trim 0.80.
-6. Fill every unused part of the picture with the nearest used colour (`pad.py`). Seen from afar Unreal blends neighbours, and skin colour leaked onto the shorts' seams.
+6. Fill every unused part of the picture with the nearest used colour (`finish_pictures.py`). Seen from afar Unreal blends neighbours, and skin colour leaked onto the shorts' seams.
 
 **Ends when** there are no seams at neck, shoulders or waist, and no pattern that runs crooked over the body.
 
@@ -233,7 +233,7 @@ The hair is made on the bald head, so it doesn't have to wait for the body. The 
 | `mesh_smooth_type`, `colors_type` | `FACE`, `LINEAR` |
 | Material slots | One per material, with its final name |
 
-**Check:** read the file back into Blender. The person must be about as tall as intended (the farmer 1.81 m). The skeleton as a whole reads back with a scale of 0.01, which is right. A person of about 1.8 **centimetres** means that point 9 was skipped. Play `Art/Export/AS_Farm_Till.fbx` on it, and look at shoulders, armpits, hips and knees in the swing. `view3.py` also sets a run and a deep bend by hand, as still poses. The rest pose must agree with the animation file's. Then repeat the outline check from step 6.
+**Check:** read the file back into Blender. The person must be about as tall as intended (the farmer 1.81 m). The skeleton as a whole reads back with a scale of 0.01, which is right. A person of about 1.8 **centimetres** means that point 9 was skipped. Play `Art/Export/AS_Farm_Till.fbx` on it, and look at shoulders, armpits, hips and knees in the swing. Set a run and a deep bend by hand too, as still poses. The rest pose must agree with the animation file's. Then repeat the outline check from step 6.
 
 **The size in Unreal** is the wanted height divided by the height of the exported person. The farmer comes out about 1.81 m tall and is scaled by 0.96 to 1.74 m. A man of 1.82 m needs his own number.
 
@@ -241,7 +241,7 @@ The hair is made on the bald head, so it doesn't have to wait for the body. The 
 
 ### 11. Make a standing pose
 
-The template's idle leans forward with one foot ahead, which reads as a bad back. The farmer's own (`upright.py`, `idle.py`) is a breathing loop of 4 seconds at 50 pictures a second on the same bones: hips and shoulders square, spine upright, arms hanging, feet slightly out, and about one degree of movement per bone in chest and shoulders.
+The template's idle leans forward with one foot ahead, which reads as a bad back. The farmer's own (`make_pose_and_hair_file.py`) is a breathing loop of 4 seconds at 50 pictures a second on the same bones: hips and shoulders square, spine upright, arms hanging, feet slightly out, and about one degree of movement per bone in chest and shoulders.
 
 It can be tried as it is for another person on the same bones, since only the pose is in it *(untested)*. An older or tired character needs another posture, and posture tells more about a person at our camera distance than the face does.
 
@@ -317,7 +317,7 @@ Look at the pictures enlarged. Agents called edges fixed that @DunderGG saw at o
 ### 15. Hand over
 
 1. A report with what changed, what still looks wrong, where each file is and how to undo it.
-2. The inputs of every script, not only the scripts. Part of the farmer's head can't be made again, because the files its script reads were never saved.
+2. The inputs of every script, not only the scripts, and **one run of everything from an empty folder**, compared with what is in the game. Python's sets and Blender's mesh elements come in a new order on every run, so a script that depends on it makes a slightly different person each time: sort, or keep the order things came in. The farmer's head can't be fitted again, because the files its first script read were never saved. The head itself is kept (`Art/Blender/data/farmer_head.fbx`).
 3. The licences: the ready-made body, GNM and the concept picture, with their rows in the [licensing records](../LicensingRecords.md). @DunderGG's yes for this person, too.
 4. New lessons, dated, in this page and in the guide.
 5. The art review, then the import for real into `Content/Vestige/`. [`ImportFarmer.py`](../../EditorScripts/ImportFarmer.py) is the pattern: it updates every asset in place, checks each one and saves only then.
@@ -359,4 +359,4 @@ Look at the pictures enlarged. Agents called edges fixed that @DunderGG saw at o
 - **The farmer herself.** @DunderGG called her alright for now on 31 December. Her performance, looks, physics and animation come later ([Roadmap.md, "The farmer"](../Roadmap.md#the-farmer)).
 - **Steps never done:** face shapes on a finished person, simpler versions for distance, skin that lets light in, and hair for low settings and handhelds.
 - **The numbers of triangles and bones** have to come down, and that may change steps 6 and 10.
-- **The scripts** should become one set that takes a person's measurements from a file. That is worth doing for the second person, not before: only then is it clear what two people have in common.
+- **The farmer's scripts** should become one set that takes a person's measurements from a file. That is worth doing for the second person, not before: only then is it clear what two people have in common.

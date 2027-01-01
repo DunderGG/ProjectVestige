@@ -14,14 +14,14 @@ The farmer is the game's player character. This page says what she is, how she g
 
 | Part | Where it comes from | Files in `Art/Export/Farmer/` |
 |---|---|---|
-| Head | Google's GNM head model, fitted to her sheet. Her fit is in `Art/Blender/data/farmer_head_fit.npz` | `SK_Farmer.fbx` |
+| Head | Google's GNM head model, fitted to her sheet. The head is kept as `Art/Blender/data/farmer_head.fbx`, and the numbers of her fit as `farmer_head_fit.npz` beside it | `SK_Farmer.fbx` |
 | Body | Two Microsoft Rocketbox avatars, joined and reshaped to her sheet. Her skin below the neck comes from their textures, retoned | `SK_Farmer.fbx`, `T_Farmer_Body_*.png` |
 | Face | Painted from [her sheet](../../Images/ConceptArt/Characters/SleeperF-Codex.png) | `T_Farmer_Head_BaseColor.png` |
 | Clothes | Our own: ribbed tank top, shorts and shoes, cut from her body's shape | `SK_Farmer.fbx`, `T_Farmer_Top_*.png`, `T_Farmer_Body_*.png` (the shorts and shoes in it) |
 | Hair | Our own strands, with 19 guide strands that make the ponytail swing | `Groom_Farmer_Hair.abc` |
 | Standing pose | Our own, on the template mannequin's bones | `AS_Farmer_Idle.fbx` |
 
-Licences and origins are in [LicensingRecords.md](../LicensingRecords.md). `EditorScripts/ImportFarmer.py` imports these files, and `EditorScripts/SetUpFarmer.py` puts her on the player Blueprint.
+Licences and origins are in [LicensingRecords.md](../LicensingRecords.md). `Art/Blender/make_farmer.py` builds these files in about two minutes. `EditorScripts/ImportFarmer.py` imports these files, and `EditorScripts/SetUpFarmer.py` puts her on the player Blueprint.
 
 ### How she measures up (2026-12-31)
 
