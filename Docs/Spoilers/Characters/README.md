@@ -20,7 +20,7 @@ The heights of Hob, the sleeper and the Greeter come from their documents. The o
 | **[The Administrator](Administrator.md)** | Civitas town manager | None | Document only | Yes |
 | **[Alice](Alice.md)** | Human from before the war, from a second pod | [Alice](../../../Images/ConceptArt/Alice-GMN.jpg) | Concept picture | Later |
 | **[Reed](Reed.md)** | Human living quietly among robots | [Reed](../../../Images/ConceptArt/Reed-GMN.jpg) | Concept picture | Later |
-| **[The sibling](Sibling.md)** | The sleeper's younger sibling, now old | None | Document only, a proposal | Later |
+| **[Margaret](Sibling.md)**, the sibling | The sleeper's little sister, now old; a voice on the radio | None, and none needed while she is only a voice | Document and first draft scenes | Her voice: proposed. In person: later |
 | **[Morrow](AuthorityIntermediary.md)** | Human recruiter for the Continuance Authority | None | Document only | Later |
 | **[The Greeter](Greeter.md)** | Hearthwell show model | [Dressed](../../../Images/ConceptArt/Characters/Greeter-Codex.png), [body only](../../../Images/ConceptArt/Characters/Greeter-Codex-Base.png) | Concept picture | Later |
 

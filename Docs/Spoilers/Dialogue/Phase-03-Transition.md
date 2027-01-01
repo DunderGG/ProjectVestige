@@ -154,9 +154,9 @@ The nomad then decides whether the approved terms work for the route:
 
 ### A shelter survivor *(merged into the sibling)*
 
-**Note:** Decided 2026-12-27 (LoreAudit L-40 Option A): the elderly shelter survivor **is** the sleeper's sibling. Use [F-03](Phase-06-Family.md#f-03---the-sibling-remains-their-own-person) for the reunion; keep the boundary tone below as reference for how wary they are of robots and uninvited visitors. The [character sheet](../Characters/Sibling.md) holds the current proposal.
+**Note:** Decided 2026-12-27 (LoreAudit L-40 Option A): the elderly shelter survivor **is** the sleeper's sibling. She is [Margaret](../Characters/Sibling.md). The player meets her over the radio in [F-04](Phase-06-Family.md#f-04---nobody-here-by-that-name) and in person in [F-03](Phase-06-Family.md#f-03---the-sibling-remains-their-own-person), so the exchange below is not played for her. Keep it as a reference for how she sets limits with a stranger.
 
-**Knowledge:** This person speaks only for their own experience. Their name, pronouns and exact underground history remain open.
+**Knowledge:** This person speaks only for their own experience.
 
 **SHELTER SURVIVOR:** You're looking for the people who stayed underground?
 

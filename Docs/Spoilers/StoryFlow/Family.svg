@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1280" viewBox="0 0 1500 1280" role="img" aria-labelledby="title description">
 	<title id="title">Parallel family story flow</title>
-	<desc id="description">Family artifacts and memories appear in flexible order, and their emotional weight is independent of the larger political truth. Hob's late sealed message resolves that the parents stayed to maintain the sleeper's shelter, died after Cinderium exposure, and were laid to rest beneath the old pear tree. Its visible home-restoration threshold is not a completion percentage. A sibling encounter is a separate optional path and is not guaranteed by the message.</desc>
+	<desc id="description">Family artifacts and memories appear in flexible order, and their emotional weight is independent of the larger political truth. Hob's late sealed message resolves that the parents stayed to maintain the sleeper's shelter, died after Cinderium exposure, and were laid to rest beneath the old pear tree. Its visible home-restoration threshold is not a completion percentage. The sleeper's sister Margaret has a separate optional path beside it: her voice on the radio (F-05), the recognition on the air (F-04) and the meeting at her shelter (F-03).</desc>
 	<defs>
 		<marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
 			<path d="M 0 0 L 10 5 L 0 10 z" fill="#435466"/>
@@ -25,13 +25,16 @@
 	</defs>
 
 	<rect class="background" width="1500" height="1280"/>
-	<text class="small" x="45" y="35">Drafted scenes F-01 to F-03 · parallel to the central trials story; artifacts do not have a fixed order</text>
+	<text class="small" x="45" y="35">Drafted scenes F-01 to F-05 · parallel to the central trials story; artifacts do not have a fixed order</text>
 
 	<path class="branch" d="M 750 175 V 245"/>
 	<path class="branch" d="M 750 390 V 455"/>
 	<path class="branch" d="M 750 600 V 665"/>
 	<path class="path" d="M 750 780 V 850"/>
-	<path class="branch" d="M 1080 317 H 1130 V 815 H 1280 V 850"/>
+	<path class="branch" d="M 1080 122 H 1280 V 245"/>
+	<path class="branch" d="M 1280 390 V 455"/>
+	<path class="branch" d="M 1280 600 V 850"/>
+	<path class="branch" d="M 1280 980 V 1015"/>
 
 	<rect class="card" x="420" y="70" width="660" height="105" rx="12"/>
 	<text text-anchor="middle" x="750" y="106">
@@ -44,8 +47,8 @@
 	<text text-anchor="middle" x="750" y="281">
 		<tspan class="title">F-01 · THE FAMILY IN FRAGMENTS</tspan>
 		<tspan class="copy" x="750" dy="27">The player knows the parents are gone; early traces keep the exact fate unclear</tspan>
-		<tspan class="copy" x="750" dy="21">A recovered letter says the sibling was away when the war began</tspan>
-		<tspan class="copy" x="750" dy="21">The sibling may be alive; this lead is not a promise or location</tspan>
+		<tspan class="copy" x="750" dy="21">A recovered letter says Midge was away when the war began</tspan>
+		<tspan class="copy" x="750" dy="21">She may be alive; this lead is not a promise or location</tspan>
 	</text>
 
 	<rect class="card" x="420" y="455" width="660" height="145" rx="12"/>
@@ -71,18 +74,34 @@
 		<tspan class="copy" x="700" dy="21">Does not settle world population or the Continuance Trials</tspan>
 	</text>
 
+	<rect class="optional" x="1100" y="245" width="360" height="145" rx="12"/>
+	<text text-anchor="middle" x="1280" y="281">
+		<tspan class="title">F-05 · THE NIGHT DESK</tspan>
+		<tspan class="copy" x="1280" dy="27">The farmhouse radio works; evenings only</tspan>
+		<tspan class="copy" x="1280" dy="21">An unnamed voice helps whoever is stuck</tspan>
+		<tspan class="copy" x="1280" dy="21">Nothing says who she is</tspan>
+	</text>
+
+	<rect class="optional" x="1100" y="455" width="360" height="145" rx="12"/>
+	<text text-anchor="middle" x="1280" y="491">
+		<tspan class="title">F-04 · NOBODY HERE BY THAT NAME</tspan>
+		<tspan class="copy" x="1280" dy="27">After the card, once the radio can answer</tspan>
+		<tspan class="copy" x="1280" dy="21">The player calls her Midge</tspan>
+		<tspan class="copy" x="1280" dy="21">Silence is valid and can be picked up later</tspan>
+	</text>
+
 	<rect class="optional" x="1100" y="850" width="360" height="130" rx="12"/>
 	<text text-anchor="middle" x="1280" y="887">
-		<tspan class="title">F-03 · SIBLING MEETING</tspan>
-		<tspan class="copy" x="1280" dy="27">Only if this path is chosen</tspan>
-		<tspan class="copy" x="1280" dy="21">Elderly shelter survivor (L-40); name &amp; timing open</tspan>
+		<tspan class="title">F-03 · MEETING MARGARET</tspan>
+		<tspan class="copy" x="1280" dy="27">Only if this path is chosen; come alone</tspan>
+		<tspan class="copy" x="1280" dy="21">At her shelter on the dam road</tspan>
 		<tspan class="copy" x="1280" dy="21">Kinship grants no automatic trust</tspan>
 	</text>
 
 	<rect class="open" x="1100" y="1015" width="360" height="100" rx="12"/>
 	<text text-anchor="middle" x="1280" y="1051">
-		<tspan class="title">SIBLING SETS THE PACE</tspan>
-		<tspan class="copy" x="1280" dy="27">Talk, wait or leave; their choice</tspan>
+		<tspan class="title">MARGARET SETS THE PACE</tspan>
+		<tspan class="copy" x="1280" dy="27">Talk, wait or visit; her choice</tspan>
 	</text>
 
 	<line x1="500" y1="1080" x2="550" y2="1080" class="path"/>

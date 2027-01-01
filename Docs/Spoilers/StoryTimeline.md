@@ -65,7 +65,7 @@ The Keeper story can develop alongside repairs: a service failure exposes how se
 
 ### Family traces begin
 
-Letters, photographs, damaged recordings or Hob's partial memories can appear during farm restoration. Early pieces should be affectionate, ordinary or incomplete: they establish that the parents stayed above ground and are gone, but do not determine their fate or explain the missing family pod. The sibling is confirmed as the elderly shelter survivor (L-40 Option A, 2026-12-27); their name, pronouns and whether the sleeper meets them remain undecided.
+Letters, photographs, damaged recordings or Hob's partial memories can appear during farm restoration. Early pieces should be affectionate, ordinary or incomplete: they establish that the parents stayed above ground and are gone, but do not determine their fate or explain the missing family pod. One early trace, height marks on a door frame, gives the player the name of the sleeper's little sister: Midge. Nothing yet says what became of her.
 
 ### Knowledge boundary and handoff
 
@@ -130,7 +130,9 @@ Other encounters can build the feeling of a populated robot world: the administr
 
 ### The family mystery continues in parallel
 
-Farm finds, messages and the mail carrier can gradually widen the family's story. Each artifact should add a piece of ordinary context or a credible lead; none should announce that the parents' fate or the sibling's meeting is already solved. The sibling remains an optional story thread whose name, pronouns and meeting timing are open (confirmed as the elderly shelter survivor, L-40).
+Farm finds, messages and the mail carrier can gradually widen the family's story. Each artifact should add a piece of ordinary context or a credible lead; none should announce that the parents' fate or the sister's whereabouts are already solved.
+
+Once the farmhouse radio works, an unnamed voice is on it in the evenings, helping whoever is stuck with something ([F-05](Dialogue/Phase-06-Family.md#f-05---the-night-desk)). She is [Margaret](Characters/Sibling.md), the sleeper's sister, and nothing says so. Later the mail carrier brings a card she wrote as a child, and once the player can answer on the radio, they can call her by the name on it ([F-04](Dialogue/Phase-06-Family.md#f-04---nobody-here-by-that-name)). All of it is optional.
 
 ### First irregularities
 
@@ -176,7 +178,7 @@ Wellspring residents also retain their own concerns. They may fear that exposing
 
 The lore also leaves room for a second sleeper, a human living in disguise among robots, an Authority-altered intermediary, and the sleeper's sibling (who **is** the elderly shelter survivor, L-40 Option A). These are possible paths, not a required checklist or a fixed cast. If included, each should enter through a credible lead and have a distinct relationship to the sleeper and the world:
 
-- The sleeper's sibling (the elderly shelter survivor) can offer a first-hand but limited account of how one underground community endured; they do not stand for all hidden humans. Their name, pronouns and whether or when they meet the sleeper remain undecided.
+- The sleeper's sister [Margaret](Characters/Sibling.md) (the elderly shelter survivor) can offer a first-hand but limited account of how one underground community endured; she does not stand for all hidden humans. The player knows her over the radio first.
 - A second sleeper can share the disorientation of waking into a changed world while having their own history and choices.
 - Discovering a disguised human can create a secret held by both people, not automatic permission for the sleeper to reveal it.
 - The Authority's intermediary can offer one person's perspective on an imposed service role and human-contact work; she is distinct from Reed and the Index's living exhibit, not a directory to other survivors or proof of the Authority's full reach.
@@ -285,7 +287,7 @@ No branch should treat withholding testimony as failure, force reconciliation wi
 
 Family traces appear from the opening onward in the farm, old addresses, letters, photographs, recordings and Hob's damaged memory. Their order can vary with exploration. Each item should provide a credible piece of the family's history without requiring the player to find every item to understand the late message.
 
-The player learns only gradually that the parents stayed above ground and are gone; the sleeper entered the pod because only one family pod arrived before the war; and the sibling was away when the war began and may still be alive. At the message scene, the family thread resolves: the parents stayed to maintain the farm's shelter, became fatally ill through repeated Cinderium exposure, and died at the farm. Hob laid them to rest beneath the old pear tree at the garden's edge. The sibling is confirmed as the elderly shelter survivor (L-40 Option A); their name, pronouns and whether the sleeper meets them remain undecided.
+The player learns only gradually that the parents stayed above ground and are gone; the sleeper entered the pod because only one family pod arrived before the war; and the sleeper's sister Margaret was away when the war began and may still be alive. At the message scene, the family thread resolves: the parents stayed to maintain the farm's shelter, became fatally ill through repeated Cinderium exposure, and died at the farm. Hob laid them to rest beneath the old pear tree at the garden's edge. The message does not say what became of Margaret, because the parents never knew.
 
 ### Hob's sealed message
 
@@ -295,13 +297,13 @@ The message explains the parents' informed choice to keep the sleeper's shelter 
 
 ### The sibling remains a separate question
 
-The sibling is definite in the sleeper's story and confirmed as **the elderly shelter survivor** (LoreAudit L-40 Option A, 2026-12-27): away as a child when the war began, they survived underground, are now old, tough, and wary of robots, and are strictly separate from Alice, Reed, the nomad and Morrow. Their name, pronouns and exact meeting point remain open; the [character sheet](Characters/Sibling.md) holds the current proposal.
+The sibling is **Margaret**, called Midge by her family, and she is **the elderly shelter survivor** (LoreAudit L-40 Option A, 2026-12-27; name and radio role decided 2027-01-01): away as a child when the war began, she survived underground, is now old, tough and wary of robots, and is strictly separate from Alice, Reed, the nomad and Morrow. The order is her voice on the radio (`F-05`), the card, the recognition on the air (`F-04`), and then, if the player goes, the meeting at her shelter (`F-03`). She never moves to the farm. See the [character sheet](Characters/Sibling.md).
 
-If the sibling is encountered, they are a person with their own history, boundaries and response to the sleeper. Kinship does not grant automatic trust, access to their memories or authority over their choices. Their story must fit the cast rules in [Lore.md section 10](Lore.md#humans) and should not turn the nomad's private contact circuit into a convenient directory.
+Margaret is a person with her own history, boundaries and response to the sleeper. Kinship does not grant automatic trust, access to her memories or authority over her choices. Her story must fit the cast rules in [Lore.md section 10](Lore.md#humans) and should not turn the nomad's private contact circuit into a convenient directory.
 
 ### Closing the family thread
 
-The family-message payoff gives the sleeper closure: the parents chose to stay, the reason they died, where Hob laid them to rest, and the freedom to make a future without turning the farm into a shrine. It leaves room for the sibling's future to remain open and does not answer unrelated regional mysteries.
+The family-message payoff gives the sleeper closure: the parents chose to stay, the reason they died, where Hob laid them to rest, and the freedom to make a future without turning the farm into a shrine. It leaves Margaret's story to its own scenes and does not answer unrelated regional mysteries.
 
 ## Parallel thread — The Continuance Authority
 
@@ -335,8 +337,8 @@ Space clues across the story and let evidence accumulate from independent source
 | Layer | Starting target (first release) | Likely post-release |
 |---|---|---|
 | **Locations** | Farm, Wellspring, **the old research campus**, **1 faction hub first** (**the Archive** as provisional default for heritage seeds, codex/lore and Reed's outer quarter; **trade-off:** swap to **the Bastion** first if combat, smelting and night survival ship before lore/seeds) | Second faction hub, Iron Ridge pass zones, separate city maps |
-| **Main story** | Phase 1 (Opening), Phase 2 (Early, Wellspring + farm restoration), Phase 3 (Transition clues), compact Phase 4–5 at the single research campus, Phase 6 through `F-02` | Continuance Authority slow-discovery arc, `F-03` sibling meeting |
-| **Humans (limit: 2 NPCs besides the player)** | **The nomad** + **the living exhibit** *(clarified by @DunderGG, 2026-12-27: the player doesn't count against the 2-human limit; swap once L-30 is decided)* | Alice, Reed, Morrow, the sibling (elderly shelter survivor) |
+| **Main story** | Phase 1 (Opening), Phase 2 (Early, Wellspring + farm restoration), Phase 3 (Transition clues), compact Phase 4–5 at the single research campus, Phase 6 through `F-02`. *Proposed 2027-01-01, not decided:* Margaret's voice (`F-05`), her card and `F-04` with its second ending, since they need no character model | Continuance Authority slow-discovery arc, `F-03` meeting with Margaret, her shelter and her visit |
+| **Humans (limit: 2 NPCs besides the player)** | **The nomad** + **the living exhibit** *(clarified by @DunderGG, 2026-12-27: the player doesn't count against the 2-human limit; swap once L-30 is decided)*. *Proposed:* a voice on the radio doesn't use one of the two places | Alice, Reed, Morrow, Margaret in person (elderly shelter survivor) |
 | **Robots** | Hob, Gage, Cleo, Sal, the Administrator, Brink, Darn, plus background residents | Extra hub Archons/commanders |
 | **Romances** | Prototype **one** robot romance first (L-36 gate), then second robot romance; hold third full arc slot open until L-30/L-56 are decided | Concurrent multi-romance expansion |
 
@@ -345,7 +347,7 @@ Space clues across the story and let evidence accumulate from independent source
 - Exact quest, friendship and hub prerequisites for the middle reveal and optional investigations.
 - The identity, history, wishes and future of the living exhibit and other harmed people.
 - Which researchers or institutional leaders are identified, what they knew, and what accountability the affected people want.
-- The sibling's name, pronouns, underground history, and whether or when the sleeper meets them (confirmed as the elderly shelter survivor, 2026-12-27; proposals in the [character sheet](Characters/Sibling.md#11-open-decisions)).
+- How much of Margaret is in the first release, and whether she ever visits the farm ([character sheet](Characters/Sibling.md#11-open-decisions)).
 - How much the player can learn from optional investigations without making them necessary to understand the main story.
 - Which character arcs are implemented in the first playable story slice, and how the broader town-restoration arc interleaves with them.
 

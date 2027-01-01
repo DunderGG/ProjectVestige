@@ -100,10 +100,10 @@
 	<rect class="optional" x="40" y="745" width="410" height="160" rx="12"/>
 	<text text-anchor="middle" x="245" y="780">
 		<tspan class="title">T-05 · OPTIONAL SURVIVOR ENCOUNTERS</tspan>
-		<tspan class="copy" x="245" dy="25">Sibling (elderly shelter survivor; see F-03)</tspan>
+		<tspan class="copy" x="245" dy="25">Margaret, the sister: see F-05, F-04, F-03</tspan>
 		<tspan class="copy" x="245" dy="20">Second sleeper: peer meeting, already awake</tspan>
 		<tspan class="copy" x="245" dy="20">Disguised person: secret stays theirs</tspan>
-		<tspan class="copy" x="245" dy="20">Reunion drafted in F-03</tspan>
+		<tspan class="copy" x="245" dy="20">None of them is a guide to the others</tspan>
 	</text>
 	<rect class="uncertain" x="40" y="960" width="410" height="150" rx="12"/>
 	<text text-anchor="middle" x="245" y="996">

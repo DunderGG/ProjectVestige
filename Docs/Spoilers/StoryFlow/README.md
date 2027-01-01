@@ -85,7 +85,7 @@ Expands each response lane into its specific permissions, possible outcomes, and
 
 ## Parallel family thread
 
-Family evidence appears in flexible order. The late message has a visible delivery threshold and resolves the parents' fate; the sibling's path remains open.
+Family evidence appears in flexible order. The late message has a visible delivery threshold and resolves the parents' fate. Margaret's scenes run beside it: her voice on the radio, the recognition and the optional meeting.
 
 ![Family story flow](Family.svg)
 
