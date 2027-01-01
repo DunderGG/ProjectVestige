@@ -540,7 +540,7 @@ Our assets live under `Content/Vestige/`, split by type. Leave the template's fo
 | `SM_` | Static mesh | `SM_Crop_Turnip_Ripe` |
 | `SK_` | Skeletal mesh | `SK_Farmer` |
 | `M_` / `MI_` | Material / material instance | `MI_Soil_Watered` |
-| `T_` | Texture (with suffix `_D`, `_N`, `_ORM`) | `T_Soil_D` |
+| `T_` | Texture, with the suffix `_BaseColor`, `_Normal` or `_ARM` (ambient occlusion, roughness and metallic in red, green and blue) for a surface | `T_Hoe_BaseColor` |
 | `IA_` / `IMC_` | Input action / mapping context | `IA_UseTool` |
 | `S_` / `SC_` | Sound wave / sound cue | `S_Water_FillCan` |
 | `MSS_` / `MSP_` | MetaSound source / MetaSound patch | `MSS_Footstep_Soil` |
