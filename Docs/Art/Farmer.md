@@ -55,7 +55,7 @@ Licences and origins are in [LicensingRecords.md](../LicensingRecords.md). `Edit
 | Route | Result |
 |---|---|
 | MPFB (MakeHuman) base in Blender, 2026-12-28 | Rejected by @DunderGG: too cheap and dated beside her sheet |
-| Unreal MetaHuman, 2026-12-28 | Not used: she never looked like the sheet, and by our reading of Epic's licence a MetaHuman can't go into the public repository on Unreal 5.8. The local files are in `Content/MetaHumans/`, which Git ignores, and nothing in the repository refers to them |
+| Unreal MetaHuman, 2026-12-28 | Not used: she never looked like the sheet, and by our reading of Epic's licence a MetaHuman can't go into the public repository on Unreal 5.8. The files were only on the laptop and were deleted on 2027-01-01, as @DunderGG decided |
 | GNM head on a Rocketbox body, 2026-12-30 and 31 | **Used.** Approved for now |
 
 The checks written for skeletal meshes on the first route (`Art/Blender/vestige_art/validate.py`, tested by `check_vestige_art.py`) are kept for later bodies and outfits. She doesn't go through them.
