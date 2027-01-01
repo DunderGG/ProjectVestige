@@ -977,6 +977,7 @@ namespace FarmWaterTests
 		}
 
 		// ---- The dirty source ----
+		static inline const FVector ScoopStoneApproach = FVector(-33.f, 190.f, 90.f);
 
 		TEST_METHOD(TheDirtySourceWarnsAboutSoilAndFillsTheFirstEmptyCanEvenWhenTheWellIsDry)
 		{
@@ -1062,9 +1063,8 @@ namespace FarmWaterTests
 			Hud.SetHudWidgetForTests(Widget);
 			Hud.FollowPawnForTests(Farmer);
 
-			const FVector Offset(103.f, 0.f, 0.f);
-			Farmer->SetActorLocation(WellLocation + Offset + FVector(0.f, 0.f, 90.f));
-			Farmer->FindComponentByClass<UFarmTargetingComponent>()->AimAt(-Offset.GetSafeNormal());
+			Farmer->SetActorLocation(WellLocation + ScoopStoneApproach);
+			Farmer->FindComponentByClass<UFarmTargetingComponent>()->AimAt(-ScoopStoneApproach.GetSafeNormal2D());
 			Farmer->FindComponentByClass<UVestigeInteractionComponent>()->Scan();
 			return Widget;
 		}
@@ -1158,7 +1158,7 @@ namespace FarmWaterTests
 			ASSERT_THAT(IsTrue(GetHeldWater() == 0));
 		}
 
-		TEST_METHOD(TheTroughBlueprintCanBeFacedAndUsedFromTheSideAndCorner)
+		TEST_METHOD(TheSpringCanBeFacedAndUsedAroundItsBank)
 		{
 			UClass* SourceClass =
 				LoadClass<AFarmDirtyWaterSource>(nullptr, TEXT("/Game/Vestige/Blueprints/BP_DirtyWaterSource.BP_DirtyWaterSource_C"));
@@ -1169,12 +1169,19 @@ namespace FarmWaterTests
 			UFarmTargetingComponent& Targeting = *Farmer->FindComponentByClass<UFarmTargetingComponent>();
 			UVestigeInteractionComponent& Interaction = *Farmer->FindComponentByClass<UVestigeInteractionComponent>();
 
-			// The blocking base extends 60 x 42 cm from centre, and the farmer's capsule is 42 cm in radius.
-			const FVector Offsets[] = {FVector(103.f, 0.f, 0.f), FVector(0.f, -85.f, 0.f), FVector(-90.f, -72.f, 0.f)};
+			// Probe the side, rear, rear corner, both shore ends and scoop stone.
+			// These positions clear the collision hull by at least 44 cm and keep the facing ray outside the query box.
+			const FVector Offsets[] = {FVector(238.f, 0.f, 90.f), FVector(0.f, -190.f, 90.f), FVector(-198.f, -144.f, 90.f),
+				FVector(-140.f, 180.f, 90.f), FVector(140.f, 180.f, 90.f), ScoopStoneApproach};
 			for (const FVector& Offset : Offsets)
 			{
-				Farmer->SetActorLocation(Source.GetActorLocation() + Offset + FVector(0.f, 0.f, 90.f));
-				Targeting.AimAt(-Offset.GetSafeNormal());
+				Farmer->SetActorLocation(Source.GetActorLocation() + Offset);
+				const FVector Away = Offset.GetSafeNormal2D();
+				Targeting.AimAt(Away);
+				Interaction.Scan();
+				ASSERT_THAT(IsTrue(Interaction.GetFocusedActor() == nullptr, Offset.ToString()));
+
+				Targeting.AimAt(-Away);
 				Interaction.Scan();
 
 				ASSERT_THAT(IsTrue(Interaction.GetFocusedActor() == &Source, Offset.ToString()));

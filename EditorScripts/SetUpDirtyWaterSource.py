@@ -9,7 +9,8 @@ Run with VestigeEditor built and the editor closed. From the project folder in C
         -script="%CD:\=/%/EditorScripts/SetUpDirtyWaterSource.py" ^
         -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash
 
-Creates or updates BP_DirtyWaterSource and MI_Prop_Contamination. Does not open or save a map.
+Creates or updates the blockout BP_DirtyWaterSource and MI_Prop_Contamination.
+Stops if the production spring is already installed. Does not open or save a map.
 """
 
 import os
@@ -25,6 +26,7 @@ from vestige_art.palette import PALETTE, hex_to_linear  # noqa: E402
 
 BLUEPRINT_FOLDER = "/Game/Vestige/Blueprints"
 BLUEPRINT_NAME = "BP_DirtyWaterSource"
+PRODUCTION_MESH = "/Game/Vestige/Meshes/SM_DirtySpring.SM_DirtySpring"
 MATERIAL_FOLDER = "/Game/Vestige/Materials"
 WATER_MATERIAL_NAME = "MI_Prop_Contamination"
 WATER_COLOR = "D63A9C"  # Raspberry-magenta, the contamination cue in GameDesign.md §15.
@@ -131,12 +133,17 @@ def configure_shape(component, mesh, material, size, center, rotation=(0, 0, 0),
     return changed
 
 
-def set_up_blueprint(water):
+def set_up_blueprint():
     factory = unreal.BlueprintFactory()
     factory.set_editor_property("parent_class", unreal.FarmDirtyWaterSource)
     blueprint, changed = get_or_create(BLUEPRINT_FOLDER, BLUEPRINT_NAME, unreal.Blueprint, factory)
-    if not isinstance(unreal.get_default_object(blueprint.generated_class()), unreal.FarmDirtyWaterSource):
+    defaults = unreal.get_default_object(blueprint.generated_class())
+    if not isinstance(defaults, unreal.FarmDirtyWaterSource):
         raise RuntimeError(f"{BLUEPRINT_NAME} is not derived from FarmDirtyWaterSource")
+    current_mesh = defaults.get_editor_property("source_mesh").get_editor_property("static_mesh")
+    if current_mesh is not None and current_mesh.get_path_name() == PRODUCTION_MESH:
+        raise RuntimeError(f"{BLUEPRINT_NAME} already uses the production spring. Use IntegrateDirtySpring.py.")
+    water = set_up_water_material()
 
     subsystem = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     library = unreal.SubobjectDataBlueprintFunctionLibrary
@@ -188,4 +195,4 @@ def set_up_blueprint(water):
 
 
 if __name__ == "__main__":
-    set_up_blueprint(set_up_water_material())
+    set_up_blueprint()
