@@ -1,6 +1,6 @@
 # Project Vestige agents
 
-Claude Code subagents that take specialist roles in Project Vestige's work. The shared rules are in `AGENTS.md`; the coordinator-only procedure and host capability matrix are in [`Docs/AgentWorkflow.md`](../Docs/AgentWorkflow.md); Claude Code's agent mapping is in `CLAUDE.md`. This file gives the role overview and Claude-specific utilities, not another copy of the workflow.
+Claude Code subagents that take specialist roles in Project Vestige's work. The shared rules are in `AGENTS.md`; the workflow, its lanes and the host capability matrix are in [`Docs/AgentWorkflow.md`](../Docs/AgentWorkflow.md); Claude Code's agent mapping is in `CLAUDE.md`. This file gives the role overview and Claude-specific utilities, not another copy of the workflow.
 
 | Agent | Role | Writes |
 |---|---|---|
@@ -24,8 +24,8 @@ The diagram's source is [`agent-flow.puml`](agent-flow.puml) (PlantUML). After c
 
 To see where a task's tokens went, run `python Tools/measure_agent_tokens.py` for the last sessions, one line each, or `python Tools/measure_agent_tokens.py --session latest` for one session split by the roles in the diagram; it reads Claude Code's transcripts on this PC and prints numbers only.
 
-**Lanes.** Use the [lane and tripwire rules in AGENTS.md](../AGENTS.md#how-work-is-done). Lane C requires naming the tripwire and the part of the change that crosses it in the brief.
+**Lanes.** Use the [lane and tripwire rules in AgentWorkflow.md](../Docs/AgentWorkflow.md#lanes-and-tripwires). Lane C requires naming the tripwire and the part of the change that crosses it in the brief.
 
 **Writing.** Lore, story, dialogue and other text with a voice go to the writer and skip the flow. Text that goes into the game is marked Ready by the writer, then entered by the implementer as `FText` data and code-reviewed in its lane.
 
-Claude Code loads the named agents from `.claude/agents/`. Other runners can use the same role briefs and the [delegation and handoff rules](../AGENTS.md#delegation-and-handoffs). The reasons for the workflow are in the 2026-11-11 entry in [Docs/DecisionLog.md](../Docs/DecisionLog.md). Personal Claude Code settings go in `.claude/settings.local.json`, which Git ignores.
+Claude Code loads the named agents from `.claude/agents/`. Other runners can use the same role briefs and the [delegation and handoff rules](../Docs/AgentWorkflow.md#delegation-and-handoffs). The reasons for the workflow are in the 2026-11-11 entry in [Docs/DecisionLog.md](../Docs/DecisionLog.md). Personal Claude Code settings go in `.claude/settings.local.json`, which Git ignores.

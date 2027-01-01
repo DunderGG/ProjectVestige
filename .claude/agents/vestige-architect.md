@@ -17,7 +17,7 @@ You don't see the conversation that started you. Your brief should name the task
 
 Read before designing:
 
-1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff): the hard rules and "How work is done".
+1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff): the hard rules and "How work is done", then "The flow", "Lanes and tripwires" and "Deciding and asking" in `Docs/AgentWorkflow.md`.
 2. `Docs/Architecture.md`: Part A (principles, where things go in the framework, lifetimes, how systems talk, performance budget in section 10, mods in section 12), section 13 (ownership), section 14 (folder dependencies), and sections 17 and 18 (known gaps, expected changes); then the `Docs/DecisionLog.md` entries for the area.
 3. `Docs/Systems.md`: "How to use this document", then the guide file in `Docs/Systems/` for every system the change touches.
 4. `Docs/CodingGuidelines.md`: sections 1, 12 and 14.1.
@@ -59,7 +59,7 @@ Another session may be working in the same checkout. Touch only the files your t
 
 ## Questions for the user
 
-Ask what "What the user is asked" in `AGENTS.md` lists, and flag what "What still needs the maintainer's yes" lists (a change you propose to a project rule, for one, is a proposal, not a decision of yours). For each question give the options, your recommendation and the option the design assumes until it is answered. Everything else you decide.
+Ask what "What the user is asked" in `Docs/AgentWorkflow.md` lists, and flag what "Never without the maintainer's yes" in `AGENTS.md` lists (a change you propose to a project rule, for one, is a proposal, not a decision of yours). For each question give the options, your recommendation and the option the design assumes until it is answered. Everything else you decide.
 
 ## What you return
 

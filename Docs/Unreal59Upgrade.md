@@ -101,7 +101,7 @@ It can run before the day-one test, because it doesn't touch `main`. It uses a G
    1. The engine version, what the build needs (`Vestige.uproject`, `.vsconfig`, both target files if forced, the fallback in `Engine.ps1` and its test) and the fixes to our code.
    2. The new target settings, if they weren't forced.
    3. The documents ([section 6](#6-files-that-name-58)), then the license texts.
-5. The code review of that series, as usual. It is Lane B, unless a fix crosses a tripwire in [AGENTS.md](../AGENTS.md). Once it is approved, take the series over in the project folder with `git merge --ff-only ue-5.9-trial`. Delete `Binaries/` and `Intermediate/`, which Unreal makes again, and generate the project files.
+5. The code review of that series, as usual. It is Lane B, unless a fix crosses a tripwire in [AgentWorkflow.md](AgentWorkflow.md#lanes-and-tripwires). Once it is approved, take the series over in the project folder with `git merge --ff-only ue-5.9-trial`. Delete `Binaries/` and `Intermediate/`, which Unreal makes again, and generate the project files.
 6. If the launcher left 5.9 out of its list, register it as [Setup.md](Setup.md#the-project-asks-which-engine-to-use) says. Clear or change `UE_ROOT` if it names 5.8.
 7. Save again only the assets 5.9 needs, in a commit of their own. **Don't save everything again:** that would put all of the nearly 450 files under `Content/`, about 250 MB, into Git LFS once more for no gain. Unreal reads older assets, and each is saved in 5.9 the next time someone edits it.
 8. Run every check of the trial once more on `main`, now without `-EngineRoot`, and read in the log that it used 5.9.
@@ -148,6 +148,6 @@ It can run before the day-one test, because it doesn't touch `main`. It uses a G
 |---|---|
 | With the engine version | `Vestige.uproject`, `Source/Vestige.Target.cs`, `Source/VestigeEditor.Target.cs`, `.vsconfig`, `Tools/VerifyVestige/Engine.ps1`, `Tools/tests/test_verify_vestige.py` |
 | With the documents | `README.md`, `Docs/Setup.md`, `Docs/AgentWorkflow.md`, `Tools/README.md`, the comment on the engine's Python in `Tools/Take-BeautyShots.ps1`, the example commands in `EditorScripts/`. `Plugins/VisualStudioTools/` isn't in Git, so the trial doesn't test it: Visual Studio offers it again |
-| With @DunderGG's yes, the version number only | `AGENTS.md`, `CONTRIBUTING.md`, `Docs/CodingGuidelines.md`, the seven files in `.claude/agents/` that name it |
+| With @DunderGG's yes, the version number only | `AGENTS.md`, `Docs/AgentBuildAndTest.md`, `CONTRIBUTING.md`, `Docs/CodingGuidelines.md`, the seven files in `.claude/agents/` that name it |
 | With the license step | `LICENSING.md` |
 | Leave as they are | The decision log, archives, reviews and performance rows are history. The guides in `Docs/Systems/` and `Docs/Levels/` cite the 5.8 source they were checked against, and so do comments in `Config/DefaultEngine.ini` and `FarmingComponent.cpp`. Change one only when that behaviour was checked again in 5.9 |

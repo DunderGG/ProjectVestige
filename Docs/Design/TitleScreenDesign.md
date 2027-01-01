@@ -279,7 +279,7 @@ Position the message in the reserved space below the ordinary choices in the fin
 .\Tools\Verify-Vestige.ps1 -Task title-polish -Game -Filter Vestige.Smoke
 ```
 
-7. Launch a second, isolated game **without a map argument**. Check the log for L_Title and capture the screen with UI. Exercise Quit in its own process and verify a clean exit from the button. Run the [milestone packaging checks](../../AGENTS.md) before the packaged play-test, including Shipping and cook logs. Test the packaged executable without an editor, again with disposable data. Verify that Settings works before any farm exists and that exiting after New game and relaunching permits Continue before sleep.
+7. Launch a second, isolated game **without a map argument**. Check the log for L_Title and capture the screen with UI. Exercise Quit in its own process and verify a clean exit from the button. Run the [milestone packaging checks](../AgentBuildAndTest.md) before the packaged play-test, including Shipping and cook logs. Test the packaged executable without an editor, again with disposable data. Verify that Settings works before any farm exists and that exiting after New game and relaunching permits Continue before sleep.
 
 ### Visual and performance comparison
 

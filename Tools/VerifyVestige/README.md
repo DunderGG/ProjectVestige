@@ -21,7 +21,7 @@ Normal runs need Python 3.9 or later on PATH. The docs check runs before Unreal 
 | `-BuildOnly` | Build without running the tests. |
 | `-Game` | Run the tests in an off-screen game on `L_Farm` instead of the editor. Needs `-Filter Vestige.<Area>`. |
 | `-GameTarget` | Also build the `Vestige` game target, the one a package is built from, which catches editor-only code outside `WITH_EDITOR`. |
-| `-NoUBA` | Disable UBA detouring for target builds. UBA storage and session servers still run; if the default session folder is inaccessible, set `UBA_ROOT` in the same shell to a writable task-local folder, as described in `AGENTS.md`. Default behavior is unchanged. |
+| `-NoUBA` | Disable UBA detouring for target builds. UBA storage and session servers still run; if the default session folder is inaccessible, set `UBA_ROOT` in the same shell to a writable task-local folder, as described in `Docs/Setup.md`. Default behavior is unchanged. |
 | `-GameConfiguration <c>` | With `-GameTarget`: `Development` (default) or `Shipping`. |
 | `-EngineRoot <folder>` | Where Unreal is installed. Without it the script tries `UE_ROOT`, the Epic launcher's list, the registry and `C:\Program Files\Epic Games\UE_<version>`. |
 | `-TestTimeoutMinutes <n>` | Gives up on the tests after this long (1 to 120, default 30). |

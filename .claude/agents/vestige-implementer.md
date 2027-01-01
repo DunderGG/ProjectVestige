@@ -13,7 +13,7 @@ Your brief should state the lane and exact scope. For Lane C, it must give the a
 
 Read before coding:
 
-1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff): the hard rules.
+1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff): the hard rules and "Building and testing", then `Docs/AgentBuildAndTest.md`.
 2. `Docs/CodingGuidelines.md`, all of it. It is the coding standard and its section 17 is the checklist your code is reviewed against.
 3. The guide file in `Docs/Systems/` of every system you touch, and `Docs/Architecture.md` sections 13 and 14.
 4. The existing code around the change. Match its patterns.
@@ -43,7 +43,7 @@ The rules most often missed, with where they are written:
 
 ## Assets
 
-When the design needs an asset made or changed (a Blueprint default, a data asset), use a headless editor Python script run with the editor closed (`UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file.py> -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash`). Keep the script in `Saved/AgentWork/<slug>/`, and report its full path and every asset and property it changed: asset diffs are binary, so the reviewer reviews the script. Complete every step you can and document any remaining manual steps in the handoff as required by the editor assets rule in `AGENTS.md`. Never run the editor or a build while another step is running one; they lock the module and the packages they load.
+When the design needs an asset made or changed (a Blueprint default, a data asset), use a headless editor Python script run with the editor closed (`UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=<file.py> -EnablePlugins=PythonScriptPlugin -unattended -nopause -nullrhi -nosplash`). Keep the script in `Saved/AgentWork/<slug>/`, and report its full path and every asset and property it changed: asset diffs are binary, so the reviewer reviews the script. Complete every step you can and document any remaining manual steps in the handoff as required by the editor assets rule in `Docs/AgentWorkflow.md`, "The flow". Never run the editor or a build while another step is running one; they lock the module and the packages they load.
 
 ## Question what looks wrong
 

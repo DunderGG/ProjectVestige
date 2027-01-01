@@ -1,5 +1,5 @@
 @startuml agent-flow
-' Project Vestige agent flow. The rules behind it are in AGENTS.md, "How work is done" and "Lanes".
+' Project Vestige agent flow. The rules behind it are in Docs/AgentWorkflow.md, "The flow" and "Lanes and tripwires".
 ' Render: right-click in VS Code > Preview Current Diagram (PlantUML extension), or
 ' java -jar plantuml.jar -tpng .claude/agent-flow.puml
 skinparam shadowing false

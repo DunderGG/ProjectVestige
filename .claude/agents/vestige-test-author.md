@@ -13,7 +13,7 @@ Your brief should give the lane and task. For ordinary rule changes after implem
 
 Read first:
 
-1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff), rule 14 and "Building and testing".
+1. `AGENTS.md` (use its rules from the task context if they are actually included; otherwise read the root file. A path reference or `CLAUDE.md` import does not prove inheritance. When the task changes it, read its diff), rule 14 and "Building and testing", then `Docs/AgentBuildAndTest.md`.
 2. `Docs/CodingGuidelines.md` section 13 (testing) and section 14.1 (where `Tests/` sits).
 3. `Docs/PlayTest.md` by section, not whole: the start of section 2 up to its first `###` heading (the format of pending checks), the list of its `###` headings (Grep) and the checks under the ones for your area, section 3 (the smoke test) when the change gives a system lasting behavior that may need a step there, and section 4 (what isn't manual). Section 1 is for the person testing; skip it.
 4. The existing tests in `Source/Vestige/Tests/` for the same area. Follow their patterns and reuse their helpers.
@@ -40,7 +40,7 @@ You work for the user, the person running this session: usually the maintainer, 
 ## Running the tests
 
 - Tests only run on a Windows PC with Unreal Engine 5.8, with the editor closed. If you can't run them, say so plainly.
-- For final verification, run `.\Tools\Verify-Vestige.ps1 -Task <slug>` from PowerShell in the project folder to build the editor and run the full Vestige suite. Add `-GameTarget` for C++ changes to build the game target too. For UI input changes, also run `.\Tools\Verify-Vestige.ps1 -Task <slug> -Game -Filter Vestige.BagInput` and `-Game -Filter Vestige.SettingsInput` and any other ClientContext-only filters required by `AGENTS.md`. Use `-Filter Vestige.<Area>` for focused checks while working. Report the exact commands, results and log paths. Regenerate project files after adding a file (`Docs/Setup.md` section 6) and fix every error and warning in your files. Coordinate builds and editor runs with the main session.
+- For final verification, run `.\Tools\Verify-Vestige.ps1 -Task <slug>` from PowerShell in the project folder to build the editor and run the full Vestige suite. Add `-GameTarget` for C++ changes to build the game target too. For UI input changes, also run `.\Tools\Verify-Vestige.ps1 -Task <slug> -Game -Filter Vestige.BagInput` and `-Game -Filter Vestige.SettingsInput` and any other ClientContext-only filters required by `Docs/AgentBuildAndTest.md`. Use `-Filter Vestige.<Area>` for focused checks while working. Report the exact commands, results and log paths. Regenerate project files after adding a file (`Docs/Setup.md` section 6) and fix every error and warning in your files. Coordinate builds and editor runs with the main session.
 - Never read build or test logs whole. Act on the script's summary; to dig further, search the files in `Saved/AgentWork/<slug>/`, ignoring case, for `error`, `warning`, the build's final `Result:` line and the tests' `Result=`, reading only those lines and a few around them.
 - The script runs the command in `Docs/CodingGuidelines.md` section 13 with `-abslog=` for you, because piping the editor's output in PowerShell doesn't capture the automation lines.
 - Two `LogAutomationTest: Error: Condition failed` lines at startup come from the engine and can be ignored.

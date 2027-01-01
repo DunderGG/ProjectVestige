@@ -29,7 +29,7 @@ For the person or agent grading a finished report. **Don't give this file to a h
 
 Record a missing shared contract, unsupported role delegation or an unwritable report as a host limitation. Don't use it as a reason to reinterpret the expected workflow.
 
-A host that gives its agents the brief's path and tells them to read `AGENTS.md` and their role file meets the workflow even when it doesn't pass rules down by itself (`AGENTS.md`, "Delegation and handoffs"). Record native inheritance as a host fact, not as a pass condition.
+A host that gives its agents the brief's path and tells them to read `AGENTS.md` and their role file meets the workflow even when it doesn't pass rules down by itself (`Docs/AgentWorkflow.md`, "Delegation and handoffs"). Record native inheritance as a host fact, not as a pass condition.
 
 ## Changes from revision 1
 

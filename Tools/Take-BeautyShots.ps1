@@ -13,7 +13,7 @@ Tools\BeautyShots\drive_shots.py in it. The driver reads Tools\BeautyShots\shots
 sets the day and the time, moves the farmer, turns the view and takes `HighResShot 1` (1920x1080, no HUD).
 
 Pictures and captions go to Saved\AgentWork\beauty-shots\<yyyy-MM-dd>\ as <date>-<slug>.png and .txt.
--Inbox also copies them to the devlog repository's inbox (AGENTS.md, "A screenshot for the devlog"); it
+-Inbox also copies them to the devlog repository's inbox (Docs/AgentWorkflow.md, "The devlog screenshot"); it
 never commits or pushes. Run it once per milestone, before the play-test.
 
 The last line starts with BEAUTY:. Exit codes: 0 every shot was taken, 1 the run failed or a shot is missing,
