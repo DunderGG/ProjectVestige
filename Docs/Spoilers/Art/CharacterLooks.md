@@ -2,11 +2,11 @@
 
 > **Spoilers.** New looks for Gage, Cleo, Alice and Reed, and what every other character may and may not share with them.
 
-@DunderGG asked for this on 2026-12-31, after the [line-up](../Characters/README.md) showed that Hob, Gage and Cleo look like one family, and Alice and Reed like the same person twice. He looked at the first round the same day and set the rule that leads this one: **a character's look shows their job or purpose.** The looks below are design calls made for him to overrule. They become final when he has chosen a painted sheet. Each character's own document stays the source for who they are.
+@DunderGG asked for this on 2026-12-31, after the [line-up](../Characters/README.md) showed that Hob, Gage and Cleo look like one family, and Alice and Reed like the same person twice. He looked at the first round the same day and set the rule that leads this one: **a character's look shows their job or purpose.** On 2027-01-01 he turned down the redesigned Cleo and kept the design of her first sheet, with a new metal colour and small changes to her frame. The looks below are design calls made for him to overrule. They become final when he has chosen a painted sheet. Each character's own document stays the source for who they are.
 
-<p align="center"><img src="CharacterLooks.jpg" alt="Eight characters in three rows. The old outlines in black are hard to tell apart. In the new ones Gage is a wide machine with a gauge in his chest, Cleo a thin column with a wheel of lenses at her head, Alice has a high bun, wide trousers and a painter's case, and Reed wears a work coat and a magnifying headset. The last row shows them in rough colour." width="100%"></p>
+<p align="center"><img src="CharacterLooks.jpg" alt="Eight characters in three rows. The old outlines in black are hard to tell apart. In the new ones Gage is a wide machine with a gauge in his chest, Cleo a tall, slim robot with lenses on her head, a case on her back and a scanner in her hand, Alice has a high bun, wide trousers and a painter's case, and Reed wears a work coat and a magnifying headset. The last row shows them in rough colour, and Cleo in polished steel with an ink-blue scarf." width="100%"></p>
 
-The four new figures are rough shapes for judging outline and colour, not a style to copy.
+Gage, Alice and Reed are rough shapes for judging outline and colour, not a style to copy. Cleo is her first sheet with the changes pasted in, so her shapes and her style are meant, and only the seams are rough.
 
 ## Who owns what
 
@@ -16,7 +16,7 @@ First the job, then the thing that shows it, then an outline and two leading col
 |---|---|---|---|---|---|---|
 | **Hob** (finished) | Home caretaker | Apron and hand tools | 1.50 m | Small body, big rounded head, antennas | Cream, green | Screen with two cyan eyes |
 | **Gage** | Engineer for pumps and heavy machines | Pressure gauge in the chest, tool arm | 1.65 m | Low, wide block without a neck, one huge arm | Ochre yellow, black | Amber window |
-| **Cleo** | Archivist and researcher | Lens wheel, sample tubes, record cards | 1.90 m | Thin column, two circles for a head | Polished steel, ink blue | Pale green lenses |
+| **Cleo** | Archivist and researcher | Cluster of camera lenses, field scanner, document case on her back | 1.90 m | Tall and slim, wide head with lenses at the side, square case behind the shoulder | Polished steel, ink blue | Pale green lenses |
 | **The Greeter** | Welcomes guests | Made to be looked at. The jacket and the knife are what happened since | 2.10 m | Long limbs, rolled hair | White china, olive jacket | Human face in china |
 | **The farmer** | Farms | The tools in hand | 1.74 m or 1.82 m | Plain and athletic | Chosen by the player | Chosen by the player |
 | **Alice** | Sign painter *(proposed)* | The striped painter's case and its brushes | 1.62 m | High bun, wide trousers, the case at her side | Coral, off-white | Open and confident |
@@ -27,7 +27,7 @@ First the job, then the thing that shows it, then an outline and two leading col
 Six rules follow:
 
 1. **The job comes first.** If a stranger can't guess it from the picture, the look isn't finished.
-2. **Only the nomad wears a strap across the chest, pouches or a scarf.** Those three did most to make everyone look alike.
+2. **Only the nomad wears a strap across the chest or pouches.** With loose cloth at the hips, those did most to make everyone look alike. A scarf is shared by two: the nomad's is ragged and brown, Cleo's is short, neat and ink blue.
 3. **Only Hob has antennas.** Gage and Cleo lose theirs.
 4. **Only the sibling is old and white-haired.**
 5. **Check who wears it.** Clothes, hair, colours and work mean different things on different people. Look at each combination for a caricature before painting, above all for characters of colour.
@@ -37,7 +37,7 @@ Six rules follow:
 
 **Gage.** Olive armour made him a soldier. He was built by a weapons company, but his life's work is repairs, so he has coated himself in the rust-proof ochre paint of old construction machines. It is protection and not decoration, which he has no patience for. A little olive still shows where the paint has chipped, which tells his past without a word. His body is a pump housing with a bolted flange, still flat-sided and angular as everything from Ironside, and the gauge in his chest fits his name. It also solves a problem in the game: Ironside made most of the hostile robots, and a friendly one mustn't be mistaken for them at a distance. The tool housing locks on over an ordinary hand. When he lets his guard down, he can take it off and set it beside him. The bare steel leg is the one that was crushed and rebuilt.
 
-**Cleo.** She examines, takes samples and writes down what she finds, and each of these has its place on her: the wheel of lenses and the brass fingertips, the glass tubes, and the slot that prints her record cards. Her steel is pressed in the shape of a closed laboratory coat, because a Civitas wears its uniform as its body. The lens wheel is the turret from [her sheet](../Characters/Archivist.md#1-character-identity), made large enough to be seen from the game camera. It is modelled on microscopes and opticians' instruments of the 1950s. The ring of light around the lens in use makes her easy to find at night, as the reading lamp of the first round would have, but that made her look like furniture. So did a chest full of card drawers, which was tried and dropped.
+**Cleo.** Her first sheet was already right about the job: lenses to examine with, a scanner to record with and a case to carry documents in. What made her look like Hob was the rest of it, the cream paint, the antennas, the cloth at the hips, the bags and the blue eyes. Those go, and the design underneath stays. Her plates become bare, polished steel, as a Civitas should be, with ink blue as the second colour and far fewer chips, because she looks after herself. The colour alone wouldn't be enough: filled in black, the old sheet still has Hob's antennas and Hob's apron. Slightly longer legs and a narrow waist do the rest. Two redesigns from scratch were tried and dropped. A reading lamp over her shoulder and a chest of card drawers made her look like furniture, and a large wheel of lenses at her head looked clumsy and lost the futuristic head that @DunderGG likes.
 
 **Alice.** Her document says that she starts something creative that brings people together, and leaves open what it is. The proposal is that she is a sign painter. The pre-war world was covered in painted advertising, and she lettered some of it. Now she gets people and robots to decide for themselves what goes on a wall. She already "keeps a table going" in her first scene, and that table can hold paint. The first round had her in patched trousers. They were meant as mending with care, but patched clothes on a Black woman repeat an old caricature of poverty, so they are gone. She is now the best-dressed person in the cast, with the tools of a skilled trade in her hand. Two more ideas were dropped for what they would say on her: a one-piece suit in orange, which looks like a prison uniform, and a large box on her back, which makes her a carrier of loads.
 
@@ -48,7 +48,7 @@ Six rules follow:
 After the sheets are approved, the writer updates these. Until then the documents stand.
 
 - [Engineer.md](../Characters/Engineer.md): the plating is olive and charcoal, and becomes ochre over old olive. The dial moves from his wrist to his chest. In event 1 his sensors glow "a hard, dull green". They become a hard, dull amber, since amber is already his colour later and green goes to Cleo. By the forge he takes off his gauntlets, and with this look he takes off the tool housing instead.
-- [Archivist.md](../Characters/Archivist.md): the lens turret grows into a wheel, the sample tubes and the card slot are new, and the satchel moves from across her torso to her back.
+- [Archivist.md](../Characters/Archivist.md): ivory enamel becomes polished steel with ink blue, the eyes become pale green, and the satchel across her torso becomes the case on her back. The lens turret stays as it is described.
 - [Alice.md](../Characters/Alice.md): sign painter as her trade, and painting walls together as her project, if the writer agrees. She looks about thirty-five and Black.
 - [Reed.md](../Characters/Reed.md): the coat, plate, gloves and headset, and an answer to what people take him for. His work as a dial repairer was already proposed. He looks about forty and South Asian.
 - [CharacterModelDesign.md](../../Design/CharacterModelDesign.md#2-telling-the-characters-apart): the eye colours of Gage and Cleo, and that a robot who has chosen a civil life may be repainted, while its maker still shows in shape and old paint.
@@ -66,7 +66,7 @@ So that they don't collide later. These are only reserved ideas:
 
 - **Gage's width** needs a wide collision capsule and his own size in the pathfinding, so every path that he walks has to be wide enough for him.
 - **Gage's yellow** has to stay darker and duller than the yellow outline that marks what the player can use. Check it in the game.
-- **Cleo's lens wheel** can be one part that turns, and the ring can glow without being a real light. The front shell ends at the top of the thighs, so it stays clear of the legs.
+- **Cleo's lenses** can slide in and out as one part, and glow without being a real light. Her scarf is short enough to be a solid shape instead of moving cloth.
 - **Alice's case** is a rigid part that follows one hand. She has to put it down before she does anything with both. Her twists and bun can be solid shapes instead of loose strands *(untested)*.
 - **Reed's headset** is one part with a hinge. His coat has to open at the back when he walks, and a coat on a walking body hasn't been tried in the game.
 
@@ -74,7 +74,7 @@ Alice and Reed come after the first release, so Gage and Cleo are painted first.
 
 ## Prompts
 
-Written for ChatGPT, one new chat for each character and no attached pictures: older sheets pull the new one back towards the old look. Prompt 1 is for judging the look. Prompt 2 asks for the views a modeller needs, and is worth its time only when the look is right.
+Written for ChatGPT, one new chat for each character. Gage, Alice and Reed get no attached pictures: older sheets pull the new one back towards the old look. Cleo is the other way round, since her old look is the one to keep. Her chat starts with two pictures: her first sheet, `Images/ConceptArt/Archivist-CGPT.png`, and her figure cut out of the bottom row above. Prompt 1 is for judging the look. Prompt 2 asks for the views a modeller needs, and is worth its time only when the look is right.
 
 ### Gage
 
@@ -125,27 +125,26 @@ Keep this exact robot: same outline, proportions, parts, colours and painting fi
 **Prompt 1, the look**
 
 ```text
-Character concept sheet for a 3D game model.
+Picture 1 is the finished design of my robot archivist. I like it. Keep it and change only what I list below. Picture 2 is a rough cut-and-paste edit of her that shows the new colours and what is gone. Use it as a guide for those, not for quality: redraw every part cleanly. Where picture 2 differs from the list, follow the list.
 
-Subject: a robot archivist and field researcher. Retro-futuristic, as if designed in the 1950s. She examines old documents and machines, records what she finds and files it. At first sight she must read as a scientist: part laboratory instrument, part researcher in a laboratory coat. She is precise, curious and a little too eager. She reads as female through posture and bearing, not through a female body.
+Keep exactly as in picture 1: the shape of her head, with its uneven cluster of camera lenses and brass rims, the large main lens, the slim mechanical neck, the shapes of her chest, arm, hand, knee, shin and foot plates, the dark joints, the paper tubes on her back, the design of her hand-held field scanner, and the realistic, worn, futuristic painting style.
 
-Outline, the most important part: a tall, thin, upright column. She is 190 cm tall and narrow, with long arms and long, straight legs. A large round wheel of lenses, as big as her head, sits in front of her left eye and reaches out well beyond the side of her head, so that the head and the wheel together look like two overlapping circles.
+Change these things:
+1. Metal: all cream plates become bare polished steel, a light, cool grey that reflects its surroundings softly. No cream, beige or white paint anywhere.
+2. Second colour: the dark panels on her head, shoulders and shins become deep ink-blue enamel.
+3. Wear: fewer and smaller chips, only on edges and round bolts. No spots in the middle of a plate. She is well kept.
+4. Eyes and screens: all blue light becomes a soft, pale green, like the tuning light of an old radio.
+5. Head: no antennas and no loose cables. The outline of the head is only the smooth shell and the lenses.
+6. Hips: remove the long cloth, the belt and all bags and pouches. Show a slim, ribbed, dark mechanical waist and a small, plain steel hip plate instead.
+7. Back: replace the brown leather backpack with a flat, rigid, dark steel document case in the same place, and keep the paper tubes beside it, in dark metal. Remove the strap across her chest and every buckle. Two short, dark brackets over the shoulders hold the case.
+8. Scarf: keep it, short and neat, in plain ink blue without holes or frayed ends.
+9. Proportions: slightly longer legs and a narrower waist. She is 190 cm tall, slim and upright. The thigh plates stay slim and separate, as in picture 1.
 
-The lens wheel: a flat, dark disc with a brass rim and six different round lenses, like the revolving lens holder of a microscope or the instrument an optician tests eyes with. It turns to bring another lens in front of her eye. The lens in use has a thin ring of clean white light around it.
+At first sight she must read as a researcher: the lenses to examine with, the scanner to record with, the case to carry documents in.
 
-Head: a small, smooth, plain steel egg with no mouth. Her right eye is one small round lens. Both eyes glow a soft, pale green, like the tuning light of an old radio.
+Layout: wide landscape sheet. The same robot, full body in front, side and back views, in a straight, balanced stance, looking straight ahead, arms a little away from the body, all three at the same scale and matching each other. One-sided parts stay on the same side of the body in every view. A plain grey 170 cm human silhouette beside the front view for scale. One larger view of the head and chest at the right. Plain light grey background, even neutral light. No text, no logos, every plate and badge blank. In the three full views her hands are empty. Show the field scanner separately, beside her.
 
-Body: polished steel, gone soft grey. The front and hips are one smooth, hard steel shell in the shape of a closed laboratory coat, with ivory enamel lapels, a row of small brass buttons and a straight lower edge at the top of the thighs. The hips are straight, not flared. On the chest, a blank ivory number plate on one side and three small glass sample tubes in a brass clip on the other. At the waist, one narrow brass-rimmed slot with a paper record card coming out of it: she prints what she finds. The legs are fluted with straight vertical grooves, like classical stone columns.
-
-Hands: long, careful fingers. The fingertips are worn down to bare brass, because she touches everything she studies. Her left forearm is ivory enamel with a small dark scanner window. A flat, dark document case lies tight against her back.
-
-Colours: polished steel leads. Dark ink-blue enamel on the shoulders and one cuff. Small ivory and brass parts.
-
-Finish: stylised realism, like a well-made film prop. Real, worn materials, soft shading, no drawn outlines. Wear has a reason: paint is chipped on edges and round bolts, grime sits in corners. Large calm surfaces between the details. She is cleaner and better kept than most robots of her age.
-
-Layout: wide landscape sheet. The same robot, full body in front, side and back views, in a straight, balanced stance, looking straight ahead, arms a little away from the body, all three at the same scale and matching each other. One-sided parts stay on the same side of the body in every view. A plain grey 170 cm human silhouette beside the front view for scale. One larger view of the head, the lens wheel and the chest at the right. Plain light grey background, even neutral light. No text, no logos, every plate and badge blank.
-
-Avoid: drawers, knobs, anything that looks like furniture, a lamp or lampshade, a skirt, a mostly cream or ivory body, a scarf, loose cloth, an apron, belts, pouches, a strap across the chest, antennas, tablets, screens, bright blue or red lights, breasts, high heels, heavy rust, and any resemblance to an existing game or film character.
+Avoid: a redesign, new parts that I haven't listed, one giant lens or a wheel of lenses, a lamp, a smooth egg-shaped head, a skirt, an apron, antennas, cream or brown plates, leather bags, blue light, heavy rust, a soldier's look, weapons, and any resemblance to an existing game or film character.
 ```
 
 **Prompt 2, the sheet for the 3D model**
@@ -153,14 +152,14 @@ Avoid: drawers, knobs, anything that looks like furniture, a lamp or lampshade, 
 ```text
 Keep this exact robot: same outline, proportions, parts, colours and painting finish. Make a second sheet with only details, on the same plain light grey background, in the same even light, with no text:
 - the head from the front, both sides and the back, large, all at the same scale
-- the lens wheel turned to three different lenses, and swung aside so that both eyes are free
-- how the wheel is fixed to the head, from behind
 - the head tilted, as when she studies someone
-- the slot at the waist, empty and with a card coming out, and the three sample tubes
-- one hand open and one holding a sheet of paper, with the worn brass fingertips
-- the left forearm with the scanner window
-- the document case on her back, closed and open
-- one hip and knee bent as in walking
+- the lens cluster up close, with the main lens pushed out and pulled in
+- the neck and shoulders without the scarf
+- the field scanner on her forearm, and held in her hand
+- the case on her back, closed and open, with the paper tubes, and how the two brackets hold it
+- one hand open and one holding a sheet of paper
+- the waist and hips from the front and the side
+- one hip and knee bent as in walking, showing that no parts collide
 ```
 
 ### Alice
