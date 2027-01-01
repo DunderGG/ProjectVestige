@@ -25,6 +25,8 @@ These hold for every piece, whatever the voice.
 - Opens with a header: a short in-world description of what the piece is ("A postcard with no address, held at the post office for collection."). No "From the world of the game" label; the separate card under the sign-off marks it as fiction.
 - Ends with a stamp line. On a postcard or a transmission: a 24-hour time and the weather ("18:20. Haze thinning."). On a notice (an ad, notice or sign): the printed thing's own small line, such as a catalogue page or a print code ("Spring catalogue, page 12."), never a time, since a printed thing wasn't written at a moment.
 - Shows the world first: each piece gives readers a real glimpse of the world and its history, within the spoiler rules. It may echo its post's mood or a detail, but never retells the post's development work from inside the world (@DunderGG, 2026-12-12).
+- **Never looks like an earlier piece** (@DunderGG, 2027-01-01). Compare it with every piece already published, not only the last one. A `kind` may return only when its paper, colours and layout are clearly different at a glance; new words on the same sheet are not enough.
+- **Prefers something that was and is no longer** (@DunderGG, 2027-01-01): a small story from a life, a habit or a place that is gone, written by or for one of the characters, or made by one of the companies in [Brands.md](Brands.md). The spoiler rules still win: nobody a player hasn't met is named, and no piece tells a character's fate.
 
 ## Frequency
 
@@ -32,7 +34,7 @@ Every post (@DunderGG, 2026-11-27, replacing "about one in four, never two in a 
 
 ## Other voices
 
-All under the same spoiler rules. The devlog site draws each with its own look, set by the piece's `kind`: `postcard`, `notice`, `form`, `service-tag`, `transmission` or `photographs`.
+All under the same spoiler rules. The piece's `kind` sets how the devlog site draws it. The kinds used so far are `postcard`, `notice`, `form`, `service-tag`, `transmission` and `photographs`. Each has one look, and that look is now used: a new piece gets a new kind, or an old kind redrawn so it is clearly different at a glance (see [Form](#form)).
 
 - **Old ads, notices and signs** (`notice`): printed things still around from before the war, or put up since. The brand behind a printed piece has its voice and guardrails in [Brands.md](Brands.md); a brand not yet listed there gets its entry before the piece is written.
 - **Found postcards from strangers** (`postcard` or `form`; first used 2026-12-11, approved by @DunderGG 2026-12-12): ordinary post written before the war by someone unnamed and never met, never sent, showing everyday life in the Automation Age. Never the sleeper's family, never found at the farm, and no name, gender or place for the writer, so no reader takes it for a character to look for. Morrow's postcards keep their own voice; a stranger's card is plainly someone else's everyday life.
@@ -49,7 +51,9 @@ Before publishing, check:
 2. Lore consistency: each fact hinted is settled in this folder and matches the decision log.
 3. Length (3 to 6 lines, about 70 words) and the stamp line.
 4. The previous post's piece used a different voice.
-5. @DunderGG's approval of this piece.
+5. The drawn piece, seen beside every earlier one, looks like none of them: paper, colours and layout.
+6. It tells of something that was and is no longer, or there is a reason it doesn't.
+7. @DunderGG's approval of this piece.
 
 Then add the piece's row to the table below.
 
