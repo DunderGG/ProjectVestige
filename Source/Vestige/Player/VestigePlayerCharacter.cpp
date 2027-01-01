@@ -100,6 +100,8 @@ AVestigePlayerCharacter::AVestigePlayerCharacter(const FObjectInitializer& Objec
 	HeldTool->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	HeldTool->SetGenerateOverlapEvents(false);
 	HeldTool->SetCastShadow(false);
+	// The tool moves with the hand, so Unreal would update its global distance field for it every frame.
+	HeldTool->bAffectDistanceFieldLighting = false;
 }
 
 UAbilitySystemComponent* AVestigePlayerCharacter::GetAbilitySystemComponent() const
