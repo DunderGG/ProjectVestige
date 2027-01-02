@@ -4,7 +4,9 @@
 
 Cleo is an Index field researcher who visits Wellspring to document its pre-war municipal aquifer infrastructure. Her journey examines whether preserving history justifies stripping it of local ownership and human consent. Her personal growth transforms her from a detached data collector into an ethical steward of memory, eventually leading her to invite the sleeper to the Archive.
 
-<p align="center"><img src="../../../Images/ConceptArt/Archivist-CGPT.png" alt="Cleo, the Index archivist: a light and adaptable frame suited to carrying records and working in the field" width="100%"></p>
+<p align="center"><img src="../../../Images/ConceptArt/Characters/Cleo-Codex.png" alt="Character sheet of Cleo, the Index archivist: a tall, slender robot in polished steel and ink blue, with pale green lenses, a short scarf, a hand-held scanner, and a flat document case with two tubes on her back" width="100%"></p>
+
+The [turnaround](../../../Images/ConceptArt/Characters/Cleo-Turnaround-Codex.png) decides her shape and her colours, because the warm light in this sheet makes her steel look cream.
 
 ## 1. Character Identity
 
@@ -13,11 +15,12 @@ Cleo is an Index field researcher who visits Wellspring to document its pre-war 
 - **Original Pre-War Function:** Sold as an institutional cataloger, municipal registry clerk, and civic records attendant ("*Civitas Lexis: Preserving Yesterday for a Better Tomorrow!*").
 - **Gender and Pronouns:** Identifies as a woman and uses she/her pronouns in dialogue and interpersonal relations. In formal Index peer registries and technical telemetry logs, she accepts or is indexed under she/it. Her identity is her chosen self-conception, independent of her mechanical frame.
 - **Appearance & Field Modifications:**
-  - An upright, slender, and agile frame built from stamped steel and ivory enamel plates, now weathered and brushed with field repairs.
-  - An articulating optical turret mounted over her left ocular socket that shifts with soft, mechanical clicks between macro-inspection (for scanning microscopic watermarks, microfiche, and faded carbon ink) and wide-angle focal lengths (for surveying masonry and pipe geometry).
-  - A weatherproof satchel of reinforced dark leatherette and brass clasps slung across her torso, housing archival vellum, carbon-transfer paper, and sample sleeves.
-  - A wrist-mounted optical digitizer and contact scanner on her left forearm.
-  - A discreet, hand-engraved Index emblem (an open square frame containing three ascending dots joined by a fine line) stamped into her collarplate.
+  - An upright, slender, and agile frame, 1.90 m tall, built from polished steel plates with ink-blue enamel on the crown, shoulders, and shins. It is well kept, with small chips at the edges and bolts.
+  - Three pale green lenses: one large lens in an articulating turret on the left of her face, and a smaller one at each side of her head. The turret shifts with soft, mechanical clicks between macro-inspection (for scanning microscopic watermarks, microfiche, and faded carbon ink) and wide-angle focal lengths (for surveying masonry and pipe geometry).
+  - A flat, rigid document case of dark steel on her back, held by two short brackets over the shoulders, housing archival vellum, carbon-transfer paper, and sample sleeves. Two document tubes sit beside it.
+  - A hand-held field scanner with a green screen, used as optical digitizer and contact scanner.
+  - A short, neat ink-blue scarf that covers her collarplate. She has no antennas and wears no belt, pouches, hip cloth, or straps.
+  - The Index emblem (an open square frame containing three ascending dots joined by a fine line), painted small on her right upper arm and large on the document case.
 - **Mannerisms and Voice:**
   - Crisp, measured, and rhythmic cadence with a soft acoustic resonance.
   - When excited by a historical finding or novel deduction, her speech noticeably accelerates, and she reflexively verbalizes analytical observations (*"Subject exhibits a twelve percent respiratory elevation... my apologies, a lingering diagnostic habit"*).
@@ -139,7 +142,7 @@ Trust develops across five distinct narrative stages grounded in careful documen
 ### Stage 4: Ethical Stewardship & Hub Invitation — The Archive Route
 - **Attitude:** Deep mutual trust, emotional warmth, intellectual companionship.
 - **Key Event 4 — The Route to the Archive:**
-  - *Trigger:* Follows Event 3 (The Privacy Dispute); meet Cleo at the **Town Hall records annex in the afternoon** as she packs her monograph folio into the courier satchel (deliberately distinct from Gage's 19:00 workshop dispatch).
+  - *Trigger:* Follows Event 3 (The Privacy Dispute); meet Cleo at the **Town Hall records annex in the afternoon** as she packs her monograph folio into her document case (deliberately distinct from Gage's 19:00 workshop dispatch).
   - *Scene:* Cleo finishes compiling her Wellspring Monograph—carrying forward whichever Event 3 outcome was chosen—complete with Keeper oral credits and the sleeper's verified annotations. She prepares to travel to the Archive for peer review.
   - *The Reveal:* Cleo hands the sleeper an **Archive reader's key** and sketches safe waypoints around active curfew enforcers and feral machine corridors (a scholarly reader's pass with staggered stack access, distinct from Gage's reinforced Bastion convoy pass).
   - *Hub Unlock:* Unlocks **The Archive** as a visitable location on the world map. This unlock is earned through completing the Wellspring records exchange; it does **not** require gift-grinding or entering a romance.
@@ -223,7 +226,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 **Condition:** Sleeper visits Cleo's blueprint table, laid out with yellowed municipal schematics and rolled microfiche.
 
 > **CLEO:**
-> *(Her left ocular turret rotates with a soft `[Click-whir]`, shifting from a creased schematic to the sleeper.)*
+> *(Her lens turret rotates with a soft `[Click-whir]`, shifting from a creased schematic to the sleeper.)*
 > "Ah. Sleeper. Or rather—Citizen. Forgive me; my indexing subroutines default to pre-war civic designations. You walked in at a remarkably convenient moment."
 >
 > *(She taps a polished brass stylus against a blueprint labeled in faded blue ink.)*
@@ -293,7 +296,7 @@ These scripts provide direct reference for dialogue tables, cinematic cues, and 
 > *(Standing at the edge of the drainage ditch, looking out across the planted fields toward the fading sun. She holds a small brass caliper loosely in her fingers.)*  
 > "At this hour, the Cinderium dust in the upper atmosphere refracts solar radiation at approximately six hundred and twenty nanometers. In the old world, humans called this 'golden hour.' My pre-war civic manuals described it as an optimal aesthetic window for public parks."
 > 
-> *(She turns to look at the sleeper. Her multi-lens turret rotates once and settles on a soft, warm portrait aperture.)*  
+> *(She turns to look at the sleeper. Her lens turret rotates once and settles on a soft portrait aperture.)*  
 > "When I arrived in Wellspring, my parameters were straightforward: measure, catalog, extract, depart. I viewed you as an anomaly—a biological relic that survived seventy years of silence. But during these past months..."
 > 
 > *(She hesitates, looking down at her hands, which are smudged with field soil and carbon ink).*  

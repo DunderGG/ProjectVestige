@@ -19,7 +19,7 @@ Related: the art direction is in [GameDesign.md, section 12](../GameDesign.md#12
 
 ## 2. Telling the characters apart
 
-This is the biggest risk with the current concept art. Hob, the [engineer](../../Images/ConceptArt/Engineer-CGPT.png) and the [archivist](../../Images/ConceptArt/Archivist-CGPT.png) are drawn as close relatives. The heads and the builds differ, but all three have chipped cream plates with brown spots, the same round knees and ankles, pouches on a belt, a cloth at the hip and an antenna. From the game camera those shared parts are most of what shows.
+This is the biggest risk with the current concept art. Hob, the [engineer](../../Images/ConceptArt/Engineer-CGPT.png) and the archivist on her [first sheet](../../Images/ConceptArt/Archivist-CGPT.png) are drawn as close relatives. The archivist's [new turnaround](../../Images/ConceptArt/Characters/Cleo-Turnaround-Codex.png), approved by @DunderGG on 2027-01-02, solves it for her, and the engineer's sheet is still to be redrawn. The heads and the builds differ, but all three have chipped cream plates with brown spots, the same round knees and ankles, pouches on a belt, a cloth at the hip and an antenna. From the game camera those shared parts are most of what shows.
 
 The written lore already has the answer. Each robot belongs to a maker, and the makers build differently ([Lore.md, section 7](../Spoilers/Lore.md#7-the-robot-makers)). Hob is a Hearthwell, the archivist a Civitas and the engineer an Ironside. The models follow the maker, and where a concept sheet disagrees, the sheet is redrawn. The words in *italics* are added here, the rest is from the lore:
 
@@ -31,7 +31,7 @@ The written lore already has the answer. Each robot belongs to a maker, and the 
 
 Three rules follow (decided by the main session, for @DunderGG to overrule, [GameDesign.md, section 14](../GameDesign.md#14-decision-log)):
 
-1. **Cream belongs to Hearthwell.** A robot from another maker may carry a cream or ivory part, never a mostly cream body. The archivist's written description has ivory plates on a steel frame, so there the steel has to lead.
+1. **Cream belongs to Hearthwell.** A robot from another maker may carry a cream or ivory part, never a mostly cream body. The archivist's ivory plates became polished steel for this reason.
 2. **The outline test.** Fill the new robot and every finished one with black, side by side, at the size they have on screen. Whoever can't be named from the outline changes shape before getting any detail.
 3. **Eyes are never water's azure `58AEFF`.** That colour means water and nothing else ([GameDesign.md, section 12](../GameDesign.md#12-presentation)). Most robot sheets show blue eyes. Hob's greener cyan is the one approved exception, and should stay Hob's. Raspberry-magenta means contamination, and on the HUD red means danger, so a friendly robot has neither. Each character's own eye colour is settled with its new sheet, together with what is already written about it.
 
