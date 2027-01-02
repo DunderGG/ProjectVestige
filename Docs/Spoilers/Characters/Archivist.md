@@ -16,6 +16,7 @@ The [turnaround](../../../Images/ConceptArt/Characters/Cleo-Turnaround-Codex.png
 - **Gender and Pronouns:** Identifies as a woman and uses she/her pronouns in dialogue and interpersonal relations. In formal Index peer registries and technical telemetry logs, she accepts or is indexed under she/it. Her identity is her chosen self-conception, independent of her mechanical frame.
 - **Appearance & Field Modifications:**
   - An upright, slender, and agile frame, 1.90 m tall, built from polished steel plates with ink-blue enamel on the crown, shoulders, and shins. It is well kept, with small chips at the edges and bolts.
+  - A one-piece, faceted chest cover of pressed steel, left plain apart from a small ink-blue enamel number plate, **CL-840**, on her left side, where a uniform has its name badge. Civitas numbered its robots, and she wore it at the registry desk.
   - Three pale green lenses: one large lens in an articulating turret on the left of her face, and a smaller one at each side of her head. The turret shifts with soft, mechanical clicks between macro-inspection (for scanning microscopic watermarks, microfiche, and faded carbon ink) and wide-angle focal lengths (for surveying masonry and pipe geometry).
   - A flat, rigid document case of dark steel on her back, held by two short brackets over the shoulders, housing archival vellum, carbon-transfer paper, and sample sleeves. Two document tubes sit beside it.
   - A hand-held field scanner with a green screen, used as optical digitizer and contact scanner.
