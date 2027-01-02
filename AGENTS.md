@@ -76,7 +76,7 @@ C++ compiles only on a Windows PC with Unreal Engine 5.8, never in a cloud conta
 
 - `Tools/Verify-Vestige.ps1` builds the editor and runs the `Vestige` tests. Whoever changes source or tests last runs it, and it must pass, with `-GameTarget` for a commit that changes C++ and extra `-Game` runs for UI input.
 - Ask the user to close the editor first. Run one build, commandlet or editor at a time.
-- A manual check covers only feel and looks, at most three per feature, in `Docs/PlayTest.md` in the same commit.
+- Manual checks: only feel and looks, at most three per feature, in `Docs/PlayTest.md` in the same commit. Art: show pictures.
 
 ## Read when it applies
 
