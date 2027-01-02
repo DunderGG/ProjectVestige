@@ -44,6 +44,12 @@ A bug fix still starts with its failing test. When the change touches a rule, th
 
 Two more rules for every host are in `AGENTS.md`, "How work is done": start subagents without the conversation history, and end the conversation after a finished round.
 
+**Starting the next chat for the user** (@DunderGG, 2027-01-02). Always show the ready-made message, then ask one yes-or-no question: "Shall I start this in a new chat?" On a yes:
+
+- Open one chat with exactly that message, never a copy of this conversation. Use the same project, the same checkout (not a new worktree) and the same model, unless the user names another. Link it, then do no more work in the old chat, so that two chats don't share the checkout or the plan's limit.
+- In Codex the tool is `create_thread`, with the `local` environment. In a Claude project thread, ask the coordinator for the new thread. In Claude Code, use the desktop app's hand-off tool where there is one. If the host has no such tool, give the message only and don't ask.
+- Don't offer a chat to keep busy. When what is left is a small visual check or polish nobody asked for, say that the work is done and list it in the brief instead.
+
 - The main session starts the specialist subagents required by the lane and passes their results between steps. Use the runner's named agents if available. Otherwise, give general-purpose subagents `AGENTS.md` and the matching role files in [`.claude/agents/`](../.claude/agents/). Apply the role instructions with the runner's equivalent tools. Design, code, art and sound reviews each require a reviewer separate from the author of the work being reviewed. The reviewer may approve with minor suggestions as the role brief allows.
 - Keep one brief in `Saved/AgentWork/<slug>/brief.md`. Start with the lane and tripwires checked on two lines, then give the task and the user's words, the roadmap item if any, who the work is for, the approved design if any, the planned commit subject, and the task's files and their owners. Give each agent the brief's path, its role, and the latest findings or decisions it needs. Keep scratch work and evidence in the same folder.
 - Art and sound preparation can overlap code work. The main session assigns one writer per shared file and schedules builds, commandlets and editor runs one at a time. When the feature integrates art or sound, final integration review checks the imported assets and their references together after both sides are ready.
