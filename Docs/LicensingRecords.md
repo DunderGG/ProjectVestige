@@ -118,7 +118,7 @@ Not recorded yet: `.editorconfig` and `.vsconfig`, whose origin nobody wrote dow
 | `Docs/Spoilers/Art/PastWell-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), 2026-12-26. Porch and bend studies. [Sources](Spoilers/Art/OpeningReveal.md#sources) (spoilers). Visual reference only | No |
 | `Docs/Spoilers/Art/Bend-Codex.png` | David Bennehag | AI terms | OpenAI image generation through Codex (model ID not exposed), 2026-12-26. Porch study and ART-022 r2b. [Sources](Spoilers/Art/OpeningReveal.md#sources) (spoilers). Visual reference only | No |
 | `Docs/Spoilers/Characters/LineUp.jpg` and the masks in `Docs/Spoilers/Characters/LineUp/` | David Bennehag | AI terms | The characters' front views, cut out of the AI-generated sheets in `Images/ConceptArt/` (ChatGPT, Codex and Google Gemini Apps, see their own rows) and placed at one scale by `Tools/make_character_lineup.py`. The masks were made with BiRefNet (MIT) run through rembg (MIT); nothing was painted or generated anew. Reference only | No |
-| `Docs/Spoilers/Art/CharacterLooks.jpg` | David Bennehag | AI terms | The line-up's cut-out figures (see the row above) beside flat shapes for three new looks, drawn as vector shapes by a script written by Claude (Anthropic), 2026-12-31. Reference only | No |
+| `Docs/Spoilers/Art/CharacterLooks.jpg` | David Bennehag | AI terms | The line-up's cut-out figures (see the row above) beside flat shapes for two new looks, drawn as vector shapes by a script written by Claude (Anthropic), 2026-12-31, and Gage's figure, recoloured by another such script, 2027-01-02. Reference only | No |
 
 ### Sounds from recordings
 
