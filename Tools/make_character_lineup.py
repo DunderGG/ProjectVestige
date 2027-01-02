@@ -60,7 +60,7 @@ ROWS = (
     (
         Figure("Hob", "Hob-CGPT.png", (235, 0, 600, 832), 1.50, True, head_top=38),
         Figure("Gage", "Engineer-CGPT.png", (300, 0, 680, 742), 1.70, head_top=28),
-        Figure("Cleo", "Archivist-CGPT.png", (330, 0, 660, 735), 1.80, head_top=27),
+        Figure("Cleo", "Characters/Cleo-Turnaround-Codex.png", (265, 0, 590, 845), 1.90, True),
         Figure("The Greeter", "Characters/Greeter-Codex.png", (470, 0, 740, 622), 2.10, True),
     ),
     (

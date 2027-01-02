@@ -4,7 +4,7 @@ Everyone who has a concept picture so far, drawn at the same scale, and where ea
 
 <p align="center"><img src="LineUp.jpg" alt="Ten figures at the same scale in two rows. Robots: Hob, Gage, Cleo and the Greeter. Humans: the sleeper's two builds, Alice, Reed and two versions of the nomad." width="100%"></p>
 
-The heights of Hob, the sleeper and the Greeter come from their documents. The ones marked as a guess aren't written down anywhere: they were picked for this picture and decide nothing.
+The heights of Hob, Cleo, the sleeper and the Greeter come from their documents. The ones marked as a guess aren't written down anywhere: they were picked for this picture and decide nothing.
 
 ## Where each one stands
 
@@ -14,7 +14,7 @@ The heights of Hob, the sleeper and the Greeter come from their documents. The o
 | **[The sleeper](../Lore.md#the-sleeper)**, feminine build | The player character | [Feminine build](../../../Images/ConceptArt/Characters/SleeperF-Codex.png) | **Model made**, approved for now on 31 December 2026; see [The farmer](../../Roadmap.md#the-farmer) in the roadmap | Yes |
 | **[The sleeper](../Lore.md#the-sleeper)**, masculine build | The player character | [Masculine build](../../../Images/ConceptArt/Characters/SleeperM-Codex.png) | Concept picture | Yes |
 | **[Gage](Engineer.md)** | Ironside engineer of the Iron Creed | [Engineer](../../../Images/ConceptArt/Engineer-CGPT.png) | Concept picture, to be redrawn before modelling | Yes |
-| **[Cleo](Archivist.md)** | Civitas archivist of the Index | [Archivist](../../../Images/ConceptArt/Archivist-CGPT.png) | Concept picture, to be redrawn before modelling | Yes |
+| **[Cleo](Archivist.md)** | Civitas archivist of the Index | [Sheet](../../../Images/ConceptArt/Characters/Cleo-Codex.png), [turnaround](../../../Images/ConceptArt/Characters/Cleo-Turnaround-Codex.png) | Look approved on 2 January 2027, ready to model | Yes |
 | **[The nomad](Nomad.md)** | Human trader born after the war | [Version 1](../../../Images/ConceptArt/NomadF-CGPT.png), [version 2](../../../Images/ConceptArt/NomadM-CGPT.png) | Two concept pictures, one still to be chosen | Yes |
 | **[Sal](ClinicRobot.md)** | Civitas clinic robot | None | Document only | Yes |
 | **[The Administrator](Administrator.md)** | Civitas town manager | None | Document only | Yes |
@@ -28,7 +28,7 @@ The heights of Hob, the sleeper and the Greeter come from their documents. The o
 
 ## What the line-up shows
 
-- **Hob, Gage and Cleo look like one family.** Their outlines differ, but all three have the same chipped cream plates, dark round joints, belt pouches and hanging cloth. Their makers should set them apart: olive and black for Gage's Ironside, polished steel for Cleo's Civitas ([character model design, section 2](../../Design/CharacterModelDesign.md#2-telling-the-characters-apart)). Redraw both sheets before anyone models them.
+- **Hob and Gage look like one family.** Their outlines differ, but both have the same chipped cream plates, dark round joints, belt pouches and hanging cloth. Their makers should set them apart ([character model design, section 2](../../Design/CharacterModelDesign.md#2-telling-the-characters-apart)). Redraw Gage's sheet before anyone models him. Cleo had the same problem until her new sheet: polished steel, no antennas, no bags and no cloth.
 - **Alice and Reed are drawn in another style**, with dark outlines like a comic. They also share a pose, a similar jacket and a shoulder bag. Bring their sheets in line with the sleeper's before modelling them.
 
 The new looks that keep them apart, with a prompt for each picture, are in [CharacterLooks.md](../Art/CharacterLooks.md).
